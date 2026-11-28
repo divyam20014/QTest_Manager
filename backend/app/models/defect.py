@@ -112,6 +112,10 @@ class Defect(Base, TenantScopedMixin):
     fixed_in_release_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("releases.id"), nullable=True
     )
+    # ADR-156: the release the fix is planned for, and the build that has it. The database keeps
+    # both in the defect's own project.
+    target_release_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    fixed_in_build_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     # Phase 6 (AI/SaaS vision roadmap, PV-6.4): a simple fixed taxonomy,
     # settable any time during triage, not required at creation.
     root_cause: Mapped[str | None] = mapped_column(String, nullable=True)

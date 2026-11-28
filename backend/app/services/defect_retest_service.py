@@ -380,7 +380,13 @@ def record_retest_result(
     before_status = defect.status
 
     if req.result == "pass":
-        closed = defect_service.can_close(role_code, permissions)
+        defect_service.check_independent_verification(
+            db, defect, actor_user_id, role_code, "Verified"
+        )
+        # The organization may want every fix Verified first, even when the caller could close.
+        closed = defect_service.can_close(
+            role_code, permissions
+        ) and not defect_service.requires_verify_before_close(db, tenant_id)
         defect_service.apply_transition(
             db,
             defect,

@@ -112,6 +112,11 @@ export interface Defect {
   found_in_build_name: string | null
   fixed_in_release_id: string | null
   fixed_in_release_name: string | null
+  /** ADR-156 */
+  target_release_id?: string | null
+  target_release_name?: string | null
+  fixed_in_build_id?: string | null
+  fixed_in_build_name?: string | null
   root_cause: RootCause | null
   module_id: string | null
   module_name: string | null
@@ -197,6 +202,10 @@ export interface DefectCreateRequest {
 
 export interface DefectUpdateRequest {
   expected_version?: number
+  /** ADR-156: null clears. */
+  target_release_id?: string | null
+  fixed_in_build_id?: string | null
+  fixed_in_release_id?: string | null
   title?: string
   severity?: Severity
   priority?: Priority

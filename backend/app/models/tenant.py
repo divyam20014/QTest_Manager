@@ -49,6 +49,10 @@ class Tenant(Base, UUIDPKMixin):
     reports_hidden_from_testers: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )
+    # ADR-156: a fixed defect must be Verified before it can be Closed.
+    require_verify_before_close: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
     # ADR-152: new test runs must name an environment and a build.
     require_run_environment_build: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"

@@ -2159,3 +2159,13 @@ The importer's project check used the role's name, so only the role code `tester
 ## ADR-155: CI results can name the environment and build
 
 **Decision.** The CI webhook accepts optional `environment` and `build` names (case-insensitive; the build is looked for in the run's project). They fill in a run that does not record them yet and never replace what it does. An unknown name refuses that result and no other, the same way an unknown run case does. The change is audited against the service token. Payloads without the new fields behave exactly as before.
+
+## ADR-156: The fix-and-retest loop: target release, fix build, who verifies
+
+**Context.** Much of the loop already existed (ADR-118): a retest creates a run of linked test cases, each retest is a new run case so earlier ones are never overwritten, and its result moves the defect on. What was missing was where a fix is planned and shipped, and rules about who may confirm it.
+
+**Decision.** A defect gets an optional **target release** and **fixed-in build**, beside the existing found-in build and fixed-in release. The database keeps both in the defect's own project (composite keys), and a build that belongs to a release cannot be the fix for a different fixed-in release. They change through the ordinary defect update (with `expected_version`) and show on the defect page's "Fix, release and build" card; existing defects say "Not recorded". An organization setting, off by default, requires a fix to be **Verified before the defect is Closed**: moving from Retest to Closed is refused, and a passed retest marks the defect Verified even for someone who could close it. (From Fixed a defect could never be closed directly.) Separately, and always, **whoever last marked a defect Fixed cannot verify or close that fix** (from Fixed or Retest) unless they are an Admin; the person is found from the audit log. Developers still cannot verify because they cannot record test results (ADR-143). Migration `e8a0c2d4f6b7`.
+
+**Not built.** Import and export columns for the new fields: the standard defect file is a fixed 22-field catalogue (ADR-115, ADR-120) and widening it was left out. The verification panel is the existing Retests tab: it already lists every attempt with its outcome, which reopened defects keep.
+
+**Consequences.** The self-verification rule can block a small team where one person fixes and tests; an Admin can always step in.

@@ -21,6 +21,8 @@ class TenantSettingsOut(BaseModel):
     reports_hidden_from_testers: bool = False
     # ADR-152
     require_run_environment_build: bool = False
+    # ADR-156
+    require_verify_before_close: bool = False
 
 
 class TenantSettingsUpdateRequest(BaseModel):
@@ -43,6 +45,8 @@ class TenantSettingsUpdateRequest(BaseModel):
     reports_hidden_from_testers: bool | None = None
     # ADR-152: new test runs must name an environment and a build.
     require_run_environment_build: bool | None = None
+    # ADR-156: a fixed defect must be Verified before it can be Closed.
+    require_verify_before_close: bool | None = None
 
     @field_validator("default_currency_code")
     @classmethod

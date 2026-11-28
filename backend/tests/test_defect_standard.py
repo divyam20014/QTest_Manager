@@ -556,7 +556,10 @@ def test_permission_matrix_for_tester_manager_admin(client, platform_admin) -> N
     # Manager: assigns, closes, exports, deletes.
     assert manager.patch(f"/api/v1/defects/{did}", json={"assigned_to": tester_id}).is_success
     assert manager.get("/api/v1/defects/export.csv").status_code == 200
-    walk(manager, did, "Open", "Fixed", "Verified", "Closed")
+    walk(manager, did, "Open", "Fixed")
+    # Whoever marked it Fixed does not verify their own fix (ADR-156): the Admin does.
+    walk(client, did, "Verified")
+    walk(manager, did, "Closed")
     assert manager.delete(f"/api/v1/defects/{did}").status_code == 200
     # Admin: everything, including import.
     other = make_defect(client, env, title="Admin defect")

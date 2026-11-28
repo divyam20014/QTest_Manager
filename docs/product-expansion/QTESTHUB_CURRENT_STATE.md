@@ -79,6 +79,16 @@ Approved choices: environment, build and release on runs, optional unless the or
 - **Test results:** full backend suite 1,832 of 1,834 passed (1 h 31 min). One failure is the known import speed budget (GAP-69). One test listing all settings needed the new setting and was updated (its file passes). **Browser suite not run.**
 - **Migration rehearsal** on a temporary copy of the development database: both migrations upgraded, downgraded and upgraded again; existing records unchanged; the existing run is "not recorded"; no broken foreign keys. The development database is at `b5d7f9a1c3e4`.
 
+### Phase 5: defect management (2026-11-29)
+
+Approved choices: a target release and a fixed-in build on defects; a verification panel; suggestions confirmed by a person; an optional verify-before-close rule; no verifying your own fix; attempts kept; a Task column and import parity.
+
+- **Much of the loop already existed** (ADR-118): a retest run of the defect's linked test cases, a new run case for every retest so earlier attempts are never overwritten, and a result that moves the defect on, with the Retests tab listing every attempt. That tab serves as the verification panel. No new retest or suggestion code was needed.
+- **Built** (ADR-156, migration `e8a0c2d4f6b7`): target release and fixed-in build on defects (same-project keys, a "Fix, release and build" card); an organization setting requiring a fix to be Verified before Closed (in practice it blocks Retest to Closed, since Fixed never went straight to Closed); and the rule that whoever marked a defect Fixed cannot verify or close that fix unless an Admin.
+- **Not built:** import and export columns for the new fields (the 22-field standard was left unchanged); a Task column on the defect list (the list already filters by task).
+- **Test results:** full backend suite 1,841 of 1,842 passed after two older tests were updated for the new rule (they had one manager fix and verify alone). The one failure is the known import speed budget (GAP-69). The browser suite was not run.
+- **Migration rehearsal** on a temporary copy of the development database: upgrade, downgrade and upgrade; existing records unchanged; no broken foreign keys.
+
 ## How to read these documents
 
 | Mark | Meaning |

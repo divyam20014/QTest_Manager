@@ -212,7 +212,8 @@ def test_tester_cannot_close_but_can_advance_earlier_states(
         f"/api/v1/defects/{defect_id}/status", json={"status": "Fixed"}
     )
     assert fixed_response.status_code == 200
-    verified_response = tester_client.patch(
+    # The tester marked it Fixed, so someone else verifies the fix (ADR-156): here the Admin.
+    verified_response = client.patch(
         f"/api/v1/defects/{defect_id}/status", json={"status": "Verified"}
     )
     assert verified_response.status_code == 200

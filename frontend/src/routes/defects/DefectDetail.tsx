@@ -48,6 +48,7 @@ import { useToast } from '@/lib/toast'
 import { useCanListUsers } from '@/lib/useCanListUsers'
 import { cn } from '@/lib/utils'
 import { ExecutionStatusBadge } from '@/routes/testcases/ExecutionStatusBadge'
+import { DefectFixCard } from './DefectFixCard'
 import { AssignDialog, RetestDialog, StatusChangeDialog,  type ActionDefect } from './DefectActionDialogs'
 import { useDefectPermissions } from '@/lib/useDefectPermissions'
 import { DefectStatusBadge } from './DefectStatusBadge'
@@ -187,6 +188,7 @@ export function DefectDetail() {
       content: (
         <div className="flex flex-col gap-6">
           <DetailsCard defect={defect} />
+          <DefectFixCard defect={defect} canEdit={perms.canEdit && !locked} />
           <TraceabilityCard defect={defect} executionConsoleUrl={executionConsoleUrl} />
           {defect.execution_evidence && <EvidenceCard defect={defect} />}
           <RootCauseCard

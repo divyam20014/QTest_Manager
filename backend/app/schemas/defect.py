@@ -163,6 +163,9 @@ class DefectCreateRequest(BaseModel):
     found_in_build_id: UUID | None = None
     fix_version: str | None = Field(default=None, max_length=FIX_VERSION_MAX)
     fixed_in_release_id: UUID | None = None
+    # ADR-156
+    target_release_id: UUID | None = None
+    fixed_in_build_id: UUID | None = None
     root_cause: RootCause | None = None
     root_cause_notes: str | None = Field(default=None, max_length=ROOT_CAUSE_NOTES_MAX)
     labels: list[str] | None = None
@@ -218,6 +221,9 @@ class DefectUpdateRequest(BaseModel):
     found_in_build_id: UUID | None = None
     fix_version: str | None = Field(default=None, max_length=FIX_VERSION_MAX)
     fixed_in_release_id: UUID | None = None
+    # ADR-156
+    target_release_id: UUID | None = None
+    fixed_in_build_id: UUID | None = None
     resolution: Resolution | None = None
     root_cause: RootCause | None = None
     root_cause_notes: str | None = Field(default=None, max_length=ROOT_CAUSE_NOTES_MAX)
@@ -491,6 +497,10 @@ class DefectOut(BaseModel):
     found_in_build_name: str | None
     fixed_in_release_id: UUID | None
     fixed_in_release_name: str | None
+    target_release_id: UUID | None = None
+    target_release_name: str | None = None
+    fixed_in_build_id: UUID | None = None
+    fixed_in_build_name: str | None = None
     root_cause: RootCause | None
     module_id: UUID | None
     module_name: str | None

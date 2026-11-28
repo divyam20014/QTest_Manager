@@ -16,6 +16,8 @@ export interface TenantSettings {
   reports_hidden_from_testers: boolean
   /** ADR-152 */
   require_run_environment_build?: boolean
+  /** ADR-156 */
+  require_verify_before_close?: boolean
 }
 
 export interface TenantSettingsUpdateRequest {
@@ -31,6 +33,7 @@ export interface TenantSettingsUpdateRequest {
   testers_see_assigned_cases_only?: boolean
   reports_hidden_from_testers?: boolean
   require_run_environment_build?: boolean
+  require_verify_before_close?: boolean
 }
 
 export function getSettings(): Promise<TenantSettings> {

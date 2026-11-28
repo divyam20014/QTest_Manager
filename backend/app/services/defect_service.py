@@ -487,7 +487,55 @@ _TRACKED = (
     "labels",
     "fix_version",
     "fixed_in_release_id",
+    "target_release_id",
+    "fixed_in_build_id",
 )
+
+
+def _check_fix_build_release(
+    db: Session, build_id: UUID | None, release_id: UUID | None, errors: dict[str, str]
+) -> None:
+    """A build that belongs to a release cannot be the fix for a different one (ADR-156)."""
+    if build_id is None or release_id is None or "fixed_in_build_id" in errors:
+        return
+    build_release = db.execute(
+        select(Build.release_id).where(Build.id == build_id)
+    ).scalar_one_or_none()
+    if build_release is not None and build_release != release_id:
+        errors["fixed_in_build_id"] = "That build belongs to a different release"
+
+
+def requires_verify_before_close(db: Session, tenant_id: UUID) -> bool:
+    return bool(
+        db.execute(
+            select(Tenant.require_verify_before_close).where(Tenant.id == tenant_id)
+        ).scalar_one()
+    )
+
+
+def check_independent_verification(
+    db: Session, defect: Defect, actor_user_id: UUID, role_code: str, target: str
+) -> None:
+    """ADR-156: whoever marked a defect Fixed does not verify or close their own fix, unless an
+    Admin does. Applies from Fixed or Retest, where the fix is being checked."""
+    if target not in ("Verified", "Closed") or defect.status not in ("Fixed", "Retest"):
+        return
+    if role_code == "admin":
+        return
+    fixer = db.execute(
+        select(AuditLog.user_id)
+        .where(
+            AuditLog.tenant_id == defect.tenant_id,
+            AuditLog.entity_type == "defect",
+            AuditLog.entity_id == defect.id,
+            AuditLog.action == "defect.status_changed",
+            AuditLog.event_metadata["to"].as_string() == "Fixed",
+        )
+        .order_by(AuditLog.created_at.desc())
+        .limit(1)
+    ).scalar_one_or_none()
+    if fixer is not None and fixer == actor_user_id:
+        raise ForbiddenError("You marked this defect Fixed, so someone else has to verify the fix")
 
 
 def _snapshot(defect: Defect) -> dict[str, Any]:
@@ -795,6 +843,13 @@ def create_defect(
     _check_asset(
         db, tenant_id, Release, req.fixed_in_release_id, project_id, "fixed_in_release_id", errors
     )
+    _check_asset(
+        db, tenant_id, Release, req.target_release_id, project_id, "target_release_id", errors
+    )
+    _check_asset(
+        db, tenant_id, Build, req.fixed_in_build_id, project_id, "fixed_in_build_id", errors
+    )
+    _check_fix_build_release(db, req.fixed_in_build_id, req.fixed_in_release_id, errors)
     _check_environment_id(db, tenant_id, req.environment_id, errors)
     case_ids = list(req.test_case_ids)
     primary_case_id = req.test_case_id or (origin.test_case_id if origin else None)
@@ -837,6 +892,8 @@ def create_defect(
         found_in_build_id=req.found_in_build_id,
         fix_version=_plain(req.fix_version),
         fixed_in_release_id=req.fixed_in_release_id,
+        target_release_id=req.target_release_id,
+        fixed_in_build_id=req.fixed_in_build_id,
         root_cause=req.root_cause,
         root_cause_notes=_md(req.root_cause_notes),
         labels=req.labels or [],
@@ -1020,6 +1077,18 @@ def update_defect(
             errors,
         )
         defect.fixed_in_release_id = req.fixed_in_release_id
+    if "target_release_id" in changes:
+        _check_asset(
+            db, tenant_id, Release, req.target_release_id, project.id, "target_release_id", errors
+        )
+        defect.target_release_id = req.target_release_id
+    if "fixed_in_build_id" in changes:
+        _check_asset(
+            db, tenant_id, Build, req.fixed_in_build_id, project.id, "fixed_in_build_id", errors
+        )
+        defect.fixed_in_build_id = req.fixed_in_build_id
+    if "fixed_in_build_id" in changes or "fixed_in_release_id" in changes:
+        _check_fix_build_release(db, defect.fixed_in_build_id, defect.fixed_in_release_id, errors)
     if "labels" in changes:
         defect.labels = req.labels if req.labels is not None else []
     if "root_cause" in changes:
@@ -1590,6 +1659,14 @@ def apply_transition(
     problem = transition_error(defect.status, new_status)
     if problem is not None:
         raise ConflictError(problem)
+    if (
+        new_status == "Closed"
+        and defect.status in ("Fixed", "Retest")
+        and requires_verify_before_close(db, defect.tenant_id)
+    ):
+        raise ConflictError(
+            "This organization requires a fix to be Verified before the defect is Closed"
+        )
     tenant_id = defect.tenant_id
     previous_status, previous_resolution = defect.status, defect.resolution
     new_resolution = _resolve_resolution(
@@ -1703,6 +1780,7 @@ def update_status(
     problem = transition_error(defect.status, new_status)
     if problem is not None:
         raise ConflictError(problem)
+    check_independent_verification(db, defect, actor_user_id, role_code, new_status)
 
     apply_transition(
         db,
@@ -2466,10 +2544,16 @@ def to_out_many(db: Session, defects: list[Defect]) -> list[DefectOut]:
         db, Environment.id, Environment.name, (d.environment_id for d in defects)
     )
     build_names = lookups.value_map(
-        db, Build.id, Build.name, (d.found_in_build_id for d in defects)
+        db,
+        Build.id,
+        Build.name,
+        (i for d in defects for i in (d.found_in_build_id, d.fixed_in_build_id)),
     )
     release_names = lookups.value_map(
-        db, Release.id, Release.name, (d.fixed_in_release_id for d in defects)
+        db,
+        Release.id,
+        Release.name,
+        (i for d in defects for i in (d.fixed_in_release_id, d.target_release_id)),
     )
     module_names = lookups.value_map(
         db, TestModule.id, TestModule.name, (d.module_id for d in defects)
@@ -2512,6 +2596,8 @@ def to_out_many(db: Session, defects: list[Defect]) -> list[DefectOut]:
             environment_name=environment_names.get(defect.environment_id),
             found_in_build_name=build_names.get(defect.found_in_build_id),
             fixed_in_release_name=release_names.get(defect.fixed_in_release_id),
+            target_release_name=release_names.get(defect.target_release_id),
+            fixed_in_build_name=build_names.get(defect.fixed_in_build_id),
             module_name=module_names.get(defect.module_id),
             assigned_to_name=user_names.get(defect.assigned_to),
             task_ref=task_refs.get(defect.task_id),
@@ -2538,6 +2624,8 @@ def _defect_out(
     environment_name: str | None,
     found_in_build_name: str | None,
     fixed_in_release_name: str | None,
+    target_release_name: str | None,
+    fixed_in_build_name: str | None,
     module_name: str | None,
     assigned_to_name: str | None,
     task_ref: tuple[str | None, str] | None,
@@ -2584,6 +2672,10 @@ def _defect_out(
         found_in_build_id=defect.found_in_build_id,
         found_in_build_name=found_in_build_name,
         fixed_in_release_id=defect.fixed_in_release_id,
+        target_release_id=defect.target_release_id,
+        target_release_name=target_release_name,
+        fixed_in_build_id=defect.fixed_in_build_id,
+        fixed_in_build_name=fixed_in_build_name,
         fixed_in_release_name=fixed_in_release_name,
         root_cause=cast(RootCause, defect.root_cause) if defect.root_cause else None,
         module_id=defect.module_id,

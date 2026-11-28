@@ -146,6 +146,7 @@ export function Settings() {
               <div className="flex flex-col gap-4">
                 <TesterVisibilityCard />
                 <TestRunRulesCard />
+                <DefectRulesCard />
                 <AISettingsCard />
                 <SubscriptionCard />
                 <ExportCard />
@@ -809,6 +810,51 @@ export function AISettingsCard() {
   }
 
   return <AISettingsForm initial={settingsQuery.data} />
+}
+
+// ADR-156: whether a fix must be Verified before the defect can be Closed.
+function DefectRulesCard() {
+  const queryClient = useQueryClient()
+  const settingsQuery = useQuery({ queryKey: ['settings'], queryFn: getSettings })
+  const { show: showToast } = useToast()
+  const saveMutation = useMutation({
+    mutationFn: (required: boolean) => updateSettings({ require_verify_before_close: required }),
+    onSuccess: (data) => {
+      queryClient.setQueryData(['settings'], data)
+      showToast('success', 'Defect rules saved')
+    },
+  })
+  const serverError = saveMutation.error instanceof ApiError ? saveMutation.error.message : null
+  const initial = settingsQuery.data
+  if (!initial) return null
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Defect Fixes</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="flex max-w-xl flex-col gap-3 text-sm">
+          <label className="flex items-start gap-3">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={!!initial.require_verify_before_close}
+              disabled={saveMutation.isPending}
+              onChange={(e) => saveMutation.mutate(e.target.checked)}
+            />
+            <span>
+              <span className="font-medium">A fix must be Verified before the defect is Closed</span>
+              <span className="block text-xs text-[var(--muted-foreground)]">
+                A passed retest then marks the defect Verified, and someone closes it afterwards. Whoever marked a
+                defect Fixed cannot verify or close that fix themselves unless they are an Admin.
+              </span>
+            </span>
+          </label>
+          <FormError>{serverError}</FormError>
+        </div>
+      </CardContent>
+    </Card>
+  )
 }
 
 // ADR-152: whether a new test run must say which environment and build it runs against.

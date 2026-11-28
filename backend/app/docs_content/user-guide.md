@@ -1046,3 +1046,17 @@ On an open run, tick test cases and use **Assign** or **Set due date** to change
 all of them in one step. The result called "ignored" is now shown as **N/A**
 (press N, or I, in the execution console). It is still left out of pass rates.
 Recording a result again replaces the earlier one; the activity log keeps the history.
+
+### Fixes, releases and builds on a defect
+
+The **Fix, release and build** card on a defect shows its **target release** (where
+the fix is planned), the **build** that has the fix and the **release** it shipped
+in. Anyone who may edit the defect can change them; older defects say **Not
+recorded**. The **Retests** tab keeps every retest with its result, so a reopened
+defect shows its earlier attempts.
+
+Whoever marked a defect **Fixed** cannot verify or close that fix themselves:
+another person with permission to run tests does it (an Admin may do either). Under
+**Settings > Fields > Defect Fixes** an Admin can also require a fix to be
+**Verified** before the defect is **Closed**; a passed retest then marks it
+Verified and someone closes it afterwards.

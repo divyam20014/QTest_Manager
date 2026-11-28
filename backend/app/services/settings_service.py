@@ -38,6 +38,7 @@ def to_out(tenant: Tenant) -> TenantSettingsOut:
         testers_see_assigned_cases_only=tenant.testers_see_assigned_cases_only,
         reports_hidden_from_testers=tenant.reports_hidden_from_testers,
         require_run_environment_build=tenant.require_run_environment_build,
+        require_verify_before_close=tenant.require_verify_before_close,
     )
 
 
@@ -109,6 +110,7 @@ def update_settings(
         "testers_see_assigned_cases_only",
         "reports_hidden_from_testers",
         "require_run_environment_build",
+        "require_verify_before_close",
     ):
         new_value = getattr(req, key)
         if new_value is not None and new_value != getattr(tenant, key):
