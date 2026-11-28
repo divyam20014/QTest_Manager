@@ -18,6 +18,8 @@ export interface TenantSettings {
   require_run_environment_build?: boolean
   /** ADR-156 */
   require_verify_before_close?: boolean
+  /** ADR-158: hours a person can be allocated per week. */
+  weekly_capacity_hours?: string
 }
 
 export interface TenantSettingsUpdateRequest {
@@ -34,6 +36,7 @@ export interface TenantSettingsUpdateRequest {
   reports_hidden_from_testers?: boolean
   require_run_environment_build?: boolean
   require_verify_before_close?: boolean
+  weekly_capacity_hours?: number
 }
 
 export function getSettings(): Promise<TenantSettings> {

@@ -23,11 +23,18 @@ from app.schemas.planning import (
     SprintUpdateRequest,
     TaskSprintRequest,
 )
+from app.schemas.release_mgmt import (
+    ChecklistCreateRequest,
+    ChecklistUpdateRequest,
+    ScopeKind,
+    SignOffRequest,
+)
 from app.schemas.task import TaskDependencyRequest
 from app.services import (
     dependency_service,
     milestone_service,
     planning_service,
+    release_service,
     sprint_service,
     task_service,
 )
@@ -226,3 +233,105 @@ def remove_dependency(
         db, ctx.tenant_id, ctx.role_code, ctx.user_id, task_id, depends_on_task_id
     )
     return envelope(task_service.to_detail_out(db, task).model_dump(mode="json"))
+
+
+# --- release readiness, checklist and sign-off (ADR-157) -------------------------------------
+
+
+@router.get("/releases/{release_id}/readiness")
+def release_readiness(
+    release_id: UUID,
+    ctx: SessionContext = Depends(get_current_context),
+    db: Session = Depends(get_db),
+) -> dict:
+    out = release_service.readiness(
+        db,
+        ctx.tenant_id,
+        ctx.role_code,
+        ctx.user_id,
+        release_id,
+        can_sign_off="release.signoff" in ctx.permissions,
+    )
+    return envelope(out.model_dump(mode="json"))
+
+
+@router.get("/releases/{release_id}/scope/{kind}")
+def release_scope(
+    release_id: UUID,
+    kind: ScopeKind,
+    limit: int = Query(default=100, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
+    ctx: SessionContext = Depends(get_current_context),
+    db: Session = Depends(get_db),
+) -> dict:
+    out = release_service.scope_list(
+        db, ctx.tenant_id, ctx.role_code, ctx.user_id, release_id, kind, limit=limit, offset=offset
+    )
+    return envelope(out.model_dump(mode="json"))
+
+
+@router.get("/releases/{release_id}/sign-offs")
+def release_sign_offs(
+    release_id: UUID,
+    ctx: SessionContext = Depends(get_current_context),
+    db: Session = Depends(get_db),
+) -> dict:
+    items = release_service.list_sign_offs(
+        db, ctx.tenant_id, ctx.role_code, ctx.user_id, release_id
+    )
+    return envelope([i.model_dump(mode="json") for i in items])
+
+
+@router.post("/releases/{release_id}/sign-off")
+def release_sign_off(
+    release_id: UUID,
+    req: SignOffRequest,
+    ctx: SessionContext = Depends(require_permission("release.signoff")),
+    db: Session = Depends(get_db),
+) -> dict:
+    out = release_service.sign_off(
+        db,
+        ctx.tenant_id,
+        ctx.role_code,
+        ctx.user_id,
+        release_id,
+        note=req.note,
+        override_reason=req.override_reason,
+    )
+    return envelope(out.model_dump(mode="json"))
+
+
+@router.post("/releases/{release_id}/checklist")
+def add_checklist_item(
+    release_id: UUID,
+    req: ChecklistCreateRequest,
+    ctx: SessionContext = Depends(require_permission("planning.manage")),
+    db: Session = Depends(get_db),
+) -> dict:
+    out = release_service.add_checklist_item(
+        db, ctx.tenant_id, ctx.role_code, ctx.user_id, release_id, req.text
+    )
+    return envelope(out.model_dump(mode="json"))
+
+
+@router.patch("/release-checklist/{item_id}")
+def update_checklist_item(
+    item_id: UUID,
+    req: ChecklistUpdateRequest,
+    ctx: SessionContext = Depends(require_permission("planning.manage")),
+    db: Session = Depends(get_db),
+) -> dict:
+    out = release_service.update_checklist_item(
+        db, ctx.tenant_id, ctx.role_code, ctx.user_id, item_id, text=req.text, done=req.done
+    )
+    return envelope(out.model_dump(mode="json"))
+
+
+@router.delete("/release-checklist/{item_id}")
+def delete_checklist_item(
+    item_id: UUID,
+    ctx: SessionContext = Depends(require_permission("planning.manage")),
+    db: Session = Depends(get_db),
+) -> dict:
+    release_service.delete_checklist_item(db, ctx.tenant_id, ctx.role_code, ctx.user_id, item_id)
+    return envelope({"deleted": True})

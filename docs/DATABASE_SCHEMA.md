@@ -548,3 +548,8 @@ Migration `b5d7f9a1c3e4`: the check on `import_sessions.kind` allows `requiremen
 ## Changes for ADR-156
 
 Migration `e8a0c2d4f6b7`: unique `(id, project_id)` on `defects`; `defects.target_release_id` and `fixed_in_build_id`, each with a composite foreign key `(column, project_id)` to `releases` or `builds`; `tenants.require_verify_before_close` (default false).
+
+## Changes for ADR-157 and ADR-158
+
+- `f9b1d3e5a7c8`: `release_checklist_items` and `release_approvals`, both with a composite key `(release_id, project_id)` to `releases`, forced row-level security and archive guard triggers. `release_approvals` is append-only: trigger `release_approvals_append_only` raises SQLSTATE `QT003` on update or delete, and `UPDATE` and `DELETE` are revoked from the application role. Permission `release.signoff`, granted to the Admin and QA Lead system roles.
+- `a0c2e4f6b8d9`: `resource_allocations(project_id, user_id, hours_per_week, start_date, end_date, created_by)` and `work_logs(project_id, task_id, user_id, work_date, hours, note)` (task by composite key; hours 0.25 to 24), both with forced row-level security and archive guards; `tenants.weekly_capacity_hours` (default 40, 1 to 168); permission `worklog.record`, granted to every role holding `task.manage` or `task.transition`.

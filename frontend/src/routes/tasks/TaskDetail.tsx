@@ -15,6 +15,7 @@ import { useAuth } from '@/lib/auth'
 import { coveragePercent, HEALTH_LABEL, HEALTH_TONE, taskHealth } from '@/lib/taskRollup'
 import { taskLabel } from '@/lib/taskTree'
 import { TaskDependencies } from '@/routes/tasks/TaskDependencies'
+import { TaskTimeCard } from '@/routes/tasks/TaskTimeCard'
 import { TaskDialog } from '@/routes/tasks/TaskDialog'
 import { formatHours } from '@/lib/planning'
 import {
@@ -163,6 +164,7 @@ export function TaskDetail() {
       </section>
 
       <TaskDependencies key={task.id} task={task} canManage={canManage} />
+      <TaskTimeCard key={`time-${task.id}`} taskId={task.id} archived={false} />
 
       <Tabs
         items={[

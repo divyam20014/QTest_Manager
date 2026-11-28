@@ -1,3 +1,4 @@
+from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy import select
@@ -39,6 +40,7 @@ def to_out(tenant: Tenant) -> TenantSettingsOut:
         reports_hidden_from_testers=tenant.reports_hidden_from_testers,
         require_run_environment_build=tenant.require_run_environment_build,
         require_verify_before_close=tenant.require_verify_before_close,
+        weekly_capacity_hours=Decimal(tenant.weekly_capacity_hours).quantize(Decimal("0.01")),
     )
 
 
@@ -125,6 +127,16 @@ def update_settings(
                 metadata={"key": key, "value": new_value},
             )
             changed_visibility = True
+
+    if (
+        req.weekly_capacity_hours is not None
+        and req.weekly_capacity_hours != tenant.weekly_capacity_hours
+    ):
+        changes["weekly_capacity_hours"] = {
+            "from": str(tenant.weekly_capacity_hours),
+            "to": str(req.weekly_capacity_hours),
+        }
+        tenant.weekly_capacity_hours = req.weekly_capacity_hours
 
     if changes:
         record_audit_event(

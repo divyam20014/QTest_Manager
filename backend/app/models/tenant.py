@@ -1,6 +1,7 @@
 from datetime import datetime
+from decimal import Decimal
 
-from sqlalchemy import Boolean, CheckConstraint, DateTime, String, func
+from sqlalchemy import Boolean, CheckConstraint, DateTime, Numeric, String, func
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -48,6 +49,10 @@ class Tenant(Base, UUIDPKMixin):
     )
     reports_hidden_from_testers: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
+    )
+    # ADR-158: hours a person can be allocated per week.
+    weekly_capacity_hours: Mapped[Decimal] = mapped_column(
+        Numeric(5, 2), nullable=False, default=Decimal("40"), server_default="40"
     )
     # ADR-156: a fixed defect must be Verified before it can be Closed.
     require_verify_before_close: Mapped[bool] = mapped_column(

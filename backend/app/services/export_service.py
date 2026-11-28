@@ -55,6 +55,7 @@ from app.models.identity import Permission, Role, RolePermission, User
 from app.models.notification import Notification
 from app.models.planning import Milestone, Sprint, SprintTaskHistory, TaskDependency
 from app.models.project import Project, ProjectMember
+from app.models.release_mgmt import ReleaseApproval, ReleaseChecklistItem
 from app.models.report_schedule import ReportSchedule
 from app.models.requirement import (
     Requirement,
@@ -62,6 +63,7 @@ from app.models.requirement import (
     RequirementTestCaseLink,
     RequirementVersion,
 )
+from app.models.resource import ResourceAllocation, WorkLog
 from app.models.saved_report import SavedReport
 from app.models.saved_view import SavedView
 from app.models.shared_step import SharedStep
@@ -175,6 +177,12 @@ _EXPORT_MODELS: list[tuple[str, type[DeclarativeBase]]] = [
     ("sprint_task_history", SprintTaskHistory),
     # ADR-147
     ("task_dependencies", TaskDependency),
+    # ADR-157
+    ("release_checklist_items", ReleaseChecklistItem),
+    ("release_approvals", ReleaseApproval),
+    # ADR-158
+    ("resource_allocations", ResourceAllocation),
+    ("work_logs", WorkLog),
 ]
 
 

@@ -14,6 +14,8 @@ import {
   type Release,
   type ReleaseStatus,
 } from '@/api/testAssets'
+import { Link } from 'react-router-dom'
+
 import { Button } from '@/components/ui/button'
 import { Combobox } from '@/components/ui/combobox'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -250,7 +252,9 @@ export function BuildsReleasesCard({ projectId, canManage }: { projectId: string
             {releasesQuery.data?.map((r) => (
               <li key={r.id} className="flex items-center justify-between gap-2">
                 <span className="min-w-0">
-                  {r.name}
+                  <Link to={`/projects/${projectId}/releases/${r.id}`} className="underline-offset-2 hover:underline">
+                    {r.name}
+                  </Link>
                   {(r.status || r.release_date) && (
                     <span className="ml-2 text-xs text-[var(--muted-foreground)]">
                       {[r.status, r.release_date].filter(Boolean).join(' · ')}

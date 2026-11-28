@@ -523,3 +523,29 @@ Additions in ADR-097: the test case list endpoints take `quarantined=any|only|ex
 **CI (ADR-155).** `POST /ci/{tenant_id}/webhooks/test-results` accepts optional `environment` and `build` (names); an unknown name rejects that result with a detail, others in the batch are unaffected.
 
 **Fix, release and build (ADR-156).** Defect payloads carry `target_release_id`, `target_release_name`, `fixed_in_build_id` and `fixed_in_build_name`. Create and `PATCH /defects/{id}` accept `target_release_id` and `fixed_in_build_id` (null clears; 422 for another project's release or build, or for a build that belongs to a release different from `fixed_in_release_id`). `PATCH /defects/{id}/status` and `POST /defects/{id}/retest-result` answer 403 to someone who marked the defect Fixed and tries to verify or close it (Admin excepted). `GET`/`PATCH /settings` carry `require_verify_before_close`; when on, Retest to Closed answers 409 and a passed retest marks the defect Verified.
+
+**Release readiness and sign-off (ADR-157).**
+
+| Method | Path | Notes | Who |
+|---|---|---|---|
+| GET | /releases/{id}/readiness | figures for the release's scope (`scope`, `tasks_done`, `requirements_covered`, `cases`, `defects`), the checklist, the newest sign-off and `can_sign_off` | anyone who can open the project |
+| GET | /releases/{id}/scope/{kind} | the records behind a number; `kind` is `tasks`, `requirements`, `runs`, `plans`, `defects` or `cases`; `limit` (at most 500), `offset` | anyone who can open the project |
+| GET | /releases/{id}/sign-offs | newest first, with the snapshot; the newest has `scope_changed_since` | anyone who can open the project |
+| POST | /releases/{id}/sign-off | `{note?, override_reason?}`; 422 `override_reason` when checklist items or critical defects are open and no reason is given; 409 for a cancelled release | `release.signoff` |
+| POST | /releases/{id}/checklist | `{text}` | `planning.manage` |
+| PATCH / DELETE | /release-checklist/{id} | `{text?, done?}` | `planning.manage` |
+
+**Allocations, time and workload (ADR-158).**
+
+| Method | Path | Notes | Who |
+|---|---|---|---|
+| GET | /projects/{id}/allocations | all for those who see everyone, otherwise the caller's | anyone who can open the project |
+| POST | /projects/{id}/allocations | `{user_id, hours_per_week, start_date, end_date}`; the response has `warnings` (weeks over capacity across projects) | `project.members.manage` |
+| PATCH / DELETE | /allocations/{id} | | `project.members.manage` |
+| POST | /tasks/{id}/work-logs | `{work_date, hours, note?}`; 422 for a future day, under 0.25 or over 24 hours, or over 24 on the day | `worklog.record` |
+| GET | /tasks/{id}/time | `total_hours`, `estimate_hours`, and `entries` (the caller's own unless allowed to see everyone; `entries_hidden`) | anyone who can open the project |
+| PATCH / DELETE | /work-logs/{id} | the author's own only; others' answer 404 | `worklog.record` |
+| GET | /projects/{id}/work-logs | `user_id`, `start`, `end`, `limit`, `offset`; the caller's own unless allowed to see everyone | anyone who can open the project |
+| GET | /projects/{id}/workload | `start`, `weeks` (1 to 26); per person and week `allocated_hours`, `logged_hours`; `own_only` | anyone who can open the project |
+
+`GET`/`PATCH /settings` carry `weekly_capacity_hours`.

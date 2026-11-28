@@ -54,6 +54,7 @@ def test_admin_can_read_and_update_settings(client: TestClient, platform_admin: 
         "reports_hidden_from_testers": False,
         "require_run_environment_build": False,
         "require_verify_before_close": False,
+        "weekly_capacity_hours": "40.00",
         "testers_see_assigned_cases_only": False,
     }
 

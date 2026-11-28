@@ -41,6 +41,7 @@ from app.api import (
     report_schedule,
     reporting,
     requirements,
+    resource,
     roles,
     saved_views,
     scim,
@@ -262,6 +263,7 @@ app.include_router(users.router, prefix="/api/v1")
 app.include_router(projects.router, prefix="/api/v1")
 app.include_router(teams.router, prefix="/api/v1")
 app.include_router(planning.router, prefix="/api/v1")
+app.include_router(resource.router, prefix="/api/v1")
 app.include_router(import_export.router, prefix="/api/v1")
 app.include_router(test_cases.router, prefix="/api/v1")
 app.include_router(csv_import.router, prefix="/api/v1")

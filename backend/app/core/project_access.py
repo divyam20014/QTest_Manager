@@ -110,6 +110,9 @@ PROJECT_PARAMETERS: dict[str, str | None] = {
     "defect_id": _own("defects"),
     "depends_on_task_id": _own("tasks"),
     "milestone_id": _own("milestones"),
+    "item_id": _own("release_checklist_items"),
+    "allocation_id": _own("resource_allocations"),
+    "log_id": _own("work_logs"),
     "module_id": _own("test_modules"),
     "release_id": _own("releases"),
     "requirement_id": _own("requirements"),
@@ -139,6 +142,7 @@ PROJECT_PARAMETERS: dict[str, str | None] = {
 
 NOT_PROJECT_PARAMETERS: dict[str, str] = {
     "owner_type": "says what owner_id is",
+    "kind": "says which list of a release's records; the release names the project",
     "link_id": "only appears under the record it links, which names the project",
     "dashboard_id": "personal and team dashboards",
     "definition_id": "organization-wide custom field",

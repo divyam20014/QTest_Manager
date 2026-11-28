@@ -32,6 +32,7 @@ import { useToast } from '@/lib/toast'
 
 import { MilestonesCard } from './ProjectMilestones'
 import { PlanEditDialog } from './PlanEditDialog'
+import { ProjectResourcing } from './ProjectResourcing'
 import { BuildsReleasesCard } from './ProjectReleases'
 
 // ADR-122 / ADR-131: the Planning tab, in two sections: test suites and plans, and the releases
@@ -42,7 +43,7 @@ export function ProjectPlanning() {
   const { user } = useAuth()
   const canManage = isManagerOrAbove(user)
   const asked = params.get('section')
-  const section = asked === 'releases' || asked === 'milestones' ? asked : 'suites'
+  const section = asked === 'releases' || asked === 'milestones' || asked === 'resourcing' ? asked : 'suites'
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title="Planning" description="Milestones, test suites and plans, and the releases and builds this project tracks." />
@@ -69,6 +70,11 @@ export function ProjectPlanning() {
                 <MilestonesCard projectId={projectId} />
               </div>
             ),
+          },
+          {
+            key: 'resourcing',
+            label: 'Workload',
+            content: <ProjectResourcing projectId={projectId} />,
           },
           {
             key: 'releases',

@@ -1,6 +1,7 @@
+from decimal import Decimal
 from ipaddress import ip_network
 
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 
 from app.schemas.platform import TenantPrimaryDomain
 from app.schemas.project import DOMAIN_MAX_CHARS, MAX_PROJECT_DOMAINS, NO_DOMAIN
@@ -23,6 +24,8 @@ class TenantSettingsOut(BaseModel):
     require_run_environment_build: bool = False
     # ADR-156
     require_verify_before_close: bool = False
+    # ADR-158
+    weekly_capacity_hours: Decimal = Decimal("40")
 
 
 class TenantSettingsUpdateRequest(BaseModel):
@@ -47,6 +50,10 @@ class TenantSettingsUpdateRequest(BaseModel):
     require_run_environment_build: bool | None = None
     # ADR-156: a fixed defect must be Verified before it can be Closed.
     require_verify_before_close: bool | None = None
+    # ADR-158: hours a person can be allocated per week (1 to 168).
+    weekly_capacity_hours: Decimal | None = Field(
+        default=None, ge=1, le=168, max_digits=5, decimal_places=2
+    )
 
     @field_validator("default_currency_code")
     @classmethod

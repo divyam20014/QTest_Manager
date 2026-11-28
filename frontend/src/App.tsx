@@ -42,6 +42,7 @@ const TaskDetail = lazyRoute(() => import('@/routes/tasks/TaskDetail'), 'TaskDet
 const WorkspaceSettings = lazyRoute(() => import('@/routes/admin/WorkspaceSettings'), 'WorkspaceSettings')
 const UsersRoles = lazyRoute(() => import('@/routes/admin/UsersRoles'), 'UsersRoles')
 const ProjectActivity = lazyRoute(() => import('@/routes/projects/ProjectActivity'), 'ProjectActivity')
+const ReleaseDetail = lazyRoute(() => import('@/routes/projects/ReleaseDetail'), 'ReleaseDetail')
 const ProjectPlanning = lazyRoute(() => import('@/routes/projects/ProjectPlanning'), 'ProjectPlanning')
 const ProjectSettings = lazyRoute(() => import('@/routes/projects/ProjectSettings'), 'ProjectSettings')
 const ProjectTeam = lazyRoute(() => import('@/routes/projects/ProjectTeam'), 'ProjectTeam')
@@ -122,6 +123,7 @@ export function App() {
             <Route path="details" element={<LegacyProjectDetailsRedirect />} />
             <Route path="tasks" element={<TasksList />} />
             <Route path="tasks/:taskId" element={<TaskDetail />} />
+            <Route path="releases/:releaseId" element={<ReleaseDetail />} />
             {/* ADR-128: the Requirements list is gone; requirements live in tasks. */}
             <Route path="requirements" element={<Navigate to="../tasks?view=requirements" replace />} />
             <Route

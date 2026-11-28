@@ -1,4 +1,5 @@
 DELETE /api/v1/access-rules/{rule_id}  ->  require_permission(access_rule.manage)
+DELETE /api/v1/allocations/{allocation_id}  ->  require_permission(project.members.manage)
 DELETE /api/v1/attachments/{attachment_id}  ->  require_permission(record.contribute)
 DELETE /api/v1/auth/sessions/{session_id}  ->  signed-in
 DELETE /api/v1/builds/{build_id}  ->  require_permission(environment.manage)
@@ -19,6 +20,7 @@ DELETE /api/v1/projects/{project_id}  ->  require_permission(project.delete)
 DELETE /api/v1/projects/{project_id}/dashboard  ->  signed-in
 DELETE /api/v1/projects/{project_id}/dashboard/default  ->  require_project_permission(project.edit)
 DELETE /api/v1/projects/{project_id}/members/{user_id}  ->  require_permission(project.members.manage)
+DELETE /api/v1/release-checklist/{item_id}  ->  require_permission(planning.manage)
 DELETE /api/v1/releases/{release_id}  ->  require_permission(environment.manage)
 DELETE /api/v1/report-builder/reports/{report_id}  ->  require_permission(report.view), require_reports_not_hidden
 DELETE /api/v1/report-schedules/{schedule_id}  ->  require_permission(report.schedule_manage)
@@ -42,6 +44,7 @@ DELETE /api/v1/test-runs/{run_id}  ->  require_permission(testrun.delete)
 DELETE /api/v1/test-runs/{run_id}/cases/{test_run_case_id}  ->  require_permission(testrun.create)
 DELETE /api/v1/test-suites/{suite_id}  ->  require_permission(testrun.create)
 DELETE /api/v1/users/{user_id}  ->  require_permission(user.manage)
+DELETE /api/v1/work-logs/{log_id}  ->  require_permission(worklog.record)
 GET /api/v1/access-rules  ->  require_permission(access_rule.manage)
 GET /api/v1/access-rules/active  ->  signed-in
 GET /api/v1/access-rules/{rule_id}  ->  require_permission(access_rule.manage)
@@ -110,6 +113,7 @@ GET /api/v1/platform/tenants  ->  require_platform_admin
 GET /api/v1/platform/tenants/{tenant_id}/subscription  ->  require_platform_admin
 GET /api/v1/projects  ->  signed-in
 GET /api/v1/projects/{project_id}  ->  signed-in
+GET /api/v1/projects/{project_id}/allocations  ->  signed-in
 GET /api/v1/projects/{project_id}/backlog  ->  signed-in
 GET /api/v1/projects/{project_id}/builds  ->  signed-in
 GET /api/v1/projects/{project_id}/dashboard  ->  signed-in
@@ -130,7 +134,12 @@ GET /api/v1/projects/{project_id}/test-cases/export.xlsx  ->  require_any_permis
 GET /api/v1/projects/{project_id}/test-plans  ->  signed-in
 GET /api/v1/projects/{project_id}/test-runs  ->  signed-in
 GET /api/v1/projects/{project_id}/test-suites  ->  signed-in
+GET /api/v1/projects/{project_id}/work-logs  ->  signed-in
+GET /api/v1/projects/{project_id}/workload  ->  signed-in
 GET /api/v1/ready  ->  none
+GET /api/v1/releases/{release_id}/readiness  ->  signed-in
+GET /api/v1/releases/{release_id}/scope/{kind}  ->  signed-in
+GET /api/v1/releases/{release_id}/sign-offs  ->  signed-in
 GET /api/v1/report-builder/reports  ->  require_permission(report.view), require_reports_not_hidden
 GET /api/v1/report-builder/reports/{report_id}  ->  require_permission(report.view), require_reports_not_hidden
 GET /api/v1/report-builder/reports/{report_id}/export.csv  ->  require_permission(report.view), require_reports_not_hidden
@@ -198,6 +207,7 @@ GET /api/v1/tasks/{task_id}/history  ->  signed-in
 GET /api/v1/tasks/{task_id}/rollup  ->  signed-in
 GET /api/v1/tasks/{task_id}/test-cases  ->  signed-in
 GET /api/v1/tasks/{task_id}/test-runs  ->  signed-in
+GET /api/v1/tasks/{task_id}/time  ->  signed-in
 GET /api/v1/teams  ->  require_any_permission(project.members.manage|user.manage)
 GET /api/v1/templates  ->  signed-in
 GET /api/v1/test-cases  ->  signed-in
@@ -229,6 +239,7 @@ GET /api/v1/user-guide  ->  signed-in
 GET /api/v1/users  ->  require_any_permission(project.members.manage|user.manage)
 GET /api/v1/users/me/history  ->  signed-in
 PATCH /api/v1/access-rules/{rule_id}  ->  require_permission(access_rule.manage)
+PATCH /api/v1/allocations/{allocation_id}  ->  require_permission(project.members.manage)
 PATCH /api/v1/builds/{build_id}  ->  require_permission(environment.manage)
 PATCH /api/v1/custom-fields/definitions/{definition_id}  ->  require_permission(field_customization.manage)
 PATCH /api/v1/dashboards/{dashboard_id}  ->  signed-in
@@ -249,6 +260,7 @@ PATCH /api/v1/platform/tenants/{tenant_id}/data-region  ->  require_platform_adm
 PATCH /api/v1/platform/tenants/{tenant_id}/status  ->  require_platform_admin
 PATCH /api/v1/projects/{project_id}  ->  require_permission(project.edit)
 PATCH /api/v1/projects/{project_id}/members/{user_id}/role  ->  require_permission(project.members.manage)
+PATCH /api/v1/release-checklist/{item_id}  ->  require_permission(planning.manage)
 PATCH /api/v1/releases/{release_id}  ->  require_permission(environment.manage)
 PATCH /api/v1/report-builder/reports/{report_id}  ->  require_permission(report.view), require_reports_not_hidden
 PATCH /api/v1/report-schedules/{schedule_id}  ->  require_permission(report.schedule_manage)
@@ -268,6 +280,7 @@ PATCH /api/v1/test-run-cases/{test_run_case_id}/assign  ->  require_permission(t
 PATCH /api/v1/test-runs/{run_id}  ->  require_permission(testrun.create)
 PATCH /api/v1/test-suites/{suite_id}  ->  require_permission(testrun.create)
 PATCH /api/v1/users/{user_id}  ->  require_permission(user.manage)
+PATCH /api/v1/work-logs/{log_id}  ->  require_permission(worklog.record)
 POST /api/v1/access-rules  ->  require_permission(access_rule.manage)
 POST /api/v1/access-rules/preview  ->  require_permission(access_rule.manage)
 POST /api/v1/ai/assistant/query  ->  signed-in
@@ -319,6 +332,7 @@ POST /api/v1/platform/plans  ->  require_platform_admin
 POST /api/v1/platform/tenants  ->  require_platform_admin
 POST /api/v1/platform/tenants/{tenant_id}/clear-ip-allowlist  ->  require_platform_admin
 POST /api/v1/projects  ->  require_permission(project.create)
+POST /api/v1/projects/{project_id}/allocations  ->  require_project_permission(project.members.manage)
 POST /api/v1/projects/{project_id}/archive  ->  require_permission(project.delete)
 POST /api/v1/projects/{project_id}/builds  ->  require_permission(environment.manage)
 POST /api/v1/projects/{project_id}/builds/bulk  ->  require_permission(environment.manage)
@@ -339,6 +353,8 @@ POST /api/v1/projects/{project_id}/test-plans  ->  require_permission(testrun.cr
 POST /api/v1/projects/{project_id}/test-runs  ->  require_project_permission(testrun.create)
 POST /api/v1/projects/{project_id}/test-suites  ->  require_permission(testrun.create)
 POST /api/v1/public/leads  ->  none
+POST /api/v1/releases/{release_id}/checklist  ->  require_permission(planning.manage)
+POST /api/v1/releases/{release_id}/sign-off  ->  require_permission(release.signoff)
 POST /api/v1/report-builder/preview  ->  require_permission(report.view), require_reports_not_hidden
 POST /api/v1/report-builder/reports  ->  require_permission(report.view), require_reports_not_hidden
 POST /api/v1/report-builder/reports/{report_id}/run  ->  require_permission(report.view), require_reports_not_hidden
@@ -366,6 +382,7 @@ POST /api/v1/tasks/{task_id}/dependencies  ->  require_resource_permission(task.
 POST /api/v1/tasks/{task_id}/rank  ->  require_resource_permission(task.manage, task)
 POST /api/v1/tasks/{task_id}/status  ->  require_resource_permission(task.transition, task)
 POST /api/v1/tasks/{task_id}/test-cases  ->  require_resource_permission(task.manage, task)
+POST /api/v1/tasks/{task_id}/work-logs  ->  require_permission(worklog.record)
 POST /api/v1/teams  ->  require_permission(user.manage)
 POST /api/v1/test-cases/bulk-assign-module  ->  signed-in
 POST /api/v1/test-cases/bulk-update  ->  signed-in

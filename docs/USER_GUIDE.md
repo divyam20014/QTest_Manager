@@ -1060,3 +1060,30 @@ another person with permission to run tests does it (an Admin may do either). Un
 **Settings > Fields > Defect Fixes** an Admin can also require a fix to be
 **Verified** before the defect is **Closed**; a passed retest then marks it
 Verified and someone closes it afterwards.
+
+### Releases: readiness, checklist and sign-off
+
+Open a release from **Planning > Releases & builds**. Its page shows what is in it,
+how ready it is, its checklist and who has signed it off. A release holds the
+tasks, test runs, test plans and defects that name it (a defect by its target or
+fixed-in release; a run by its release or build, or because its plan has the
+release), and the requirements of its tasks. Click any figure to see the records
+behind it.
+
+The **checklist** is a list of things to check before the release; tick them off as
+they are done. **Sign off** (Admin and QA Lead) records who signed, when, a note
+and the figures, scope and checklist as they were. If checklist items or critical
+defects are still open you can sign anyway, but must give a reason, which is kept.
+A sign-off can never be edited or deleted; the page says when what is in the
+release has changed since the latest one, and you can sign again.
+
+### Time, allocations and workload
+
+On a task, **Log time** to record hours worked on a day. You see your own entries;
+the Managers of the project and Admins see the project's; everyone sees only the
+task's total. Under **Planning > Workload**, someone who manages the team can
+**allocate** people to the project for hours a week. Allocating more than the
+weekly capacity (an Admin sets it under **Settings > Fields > Weekly Capacity**,
+40 hours to begin with) warns but does not stop you. The table compares planned
+with logged hours for each week; people who may not see everyone see only their
+own row. Capacity does not know about holidays or leave.

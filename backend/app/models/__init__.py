@@ -31,6 +31,7 @@ from app.models.notification import Notification
 from app.models.planning import Milestone, Sprint, SprintTaskHistory, TaskDependency
 from app.models.platform_audit import PlatformAuditEvent
 from app.models.project import Project, ProjectMember
+from app.models.release_mgmt import ReleaseApproval, ReleaseChecklistItem
 from app.models.report_schedule import ReportSchedule
 from app.models.requirement import (
     Requirement,
@@ -38,6 +39,7 @@ from app.models.requirement import (
     RequirementTestCaseLink,
     RequirementVersion,
 )
+from app.models.resource import ResourceAllocation, WorkLog
 from app.models.saved_report import SavedReport
 from app.models.saved_view import SavedView
 from app.models.scim_token import ScimToken
@@ -63,6 +65,10 @@ from app.models.user_invite import UserInvite
 
 __all__ = [
     "Milestone",
+    "ReleaseApproval",
+    "ResourceAllocation",
+    "WorkLog",
+    "ReleaseChecklistItem",
     "Sprint",
     "SprintTaskHistory",
     "TaskDependency",

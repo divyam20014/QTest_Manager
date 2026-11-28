@@ -147,6 +147,7 @@ export function Settings() {
                 <TesterVisibilityCard />
                 <TestRunRulesCard />
                 <DefectRulesCard />
+                <CapacityCard />
                 <AISettingsCard />
                 <SubscriptionCard />
                 <ExportCard />
@@ -810,6 +811,55 @@ export function AISettingsCard() {
   }
 
   return <AISettingsForm initial={settingsQuery.data} />
+}
+
+// ADR-158: the hours a person can be allocated in a week, used for over-allocation warnings.
+function CapacityCard() {
+  const queryClient = useQueryClient()
+  const settingsQuery = useQuery({ queryKey: ['settings'], queryFn: getSettings })
+  const { show: showToast } = useToast()
+  const [value, setValue] = useState<string | null>(null)
+  const saveMutation = useMutation({
+    mutationFn: (hours: number) => updateSettings({ weekly_capacity_hours: hours }),
+    onSuccess: (data) => {
+      queryClient.setQueryData(['settings'], data)
+      setValue(null)
+      showToast('success', 'Weekly capacity saved')
+    },
+  })
+  const serverError = saveMutation.error instanceof ApiError ? saveMutation.error.message : null
+  const initial = settingsQuery.data
+  if (!initial) return null
+  const shown = value ?? String(Number(initial.weekly_capacity_hours ?? 40))
+  const hours = Number(shown)
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Weekly Capacity</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <form
+          className="flex max-w-xl flex-wrap items-end gap-3 text-sm"
+          onSubmit={(e) => {
+            e.preventDefault()
+            saveMutation.mutate(hours)
+          }}
+        >
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="weekly-capacity">Hours a person can be allocated each week</Label>
+            <Input id="weekly-capacity" type="number" min={1} max={168} step={0.5} className="w-28" value={shown} onChange={(e) => setValue(e.target.value)} />
+          </div>
+          <Button type="submit" size="sm" loading={saveMutation.isPending} disabled={!(hours >= 1 && hours <= 168) || value === null}>
+            Save
+          </Button>
+          <p className="basis-full text-xs text-[var(--muted-foreground)]">
+            One number for the whole organization. It does not account for holidays or leave; allocating beyond it only warns.
+          </p>
+          <FormError>{serverError}</FormError>
+        </form>
+      </CardContent>
+    </Card>
+  )
 }
 
 // ADR-156: whether a fix must be Verified before the defect can be Closed.

@@ -331,6 +331,8 @@ def test_a_retest_result_needs_permission_to_execute_tests(w: World) -> None:
 
 QA_LEAD = {
     "planning.manage",  # ADR-145: it can manage tasks
+    "release.signoff",  # ADR-157
+    "worklog.record",  # ADR-158: it can work tasks
     "project.view.all",
     "task.manage",
     "task.transition",
@@ -362,6 +364,7 @@ QA_LEAD = {
 }
 DEVELOPER = {
     "task.transition",
+    "worklog.record",  # ADR-158: it can work tasks
     "defect.create",
     "defect.edit",
     "defect.change_status",

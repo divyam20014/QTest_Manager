@@ -89,6 +89,17 @@ Approved choices: a target release and a fixed-in build on defects; a verificati
 - **Test results:** full backend suite 1,841 of 1,842 passed after two older tests were updated for the new rule (they had one manager fix and verify alone). The one failure is the known import speed budget (GAP-69). The browser suite was not run.
 - **Migration rehearsal** on a temporary copy of the development database: upgrade, downgrade and upgrade; existing records unchanged; no broken foreign keys.
 
+### Phase 6: resource and release management (2026-11-29)
+
+Approved choices (all twelve recommendations, including who sees time entries): one definition of what is in a release; readiness for that scope with each number opening its records; a free-text checklist; sign-off with a snapshot by a new `release.signoff` permission (Admin and QA Lead), with a written reason when things are open and never blocking; allocations that warn and never block; work logs; a workload view; one organization-wide weekly capacity.
+
+- **6A and 6B** (ADR-157, migration `f9b1d3e5a7c8`): release scope and readiness, the checklist, and sign-offs that cannot be changed or deleted (a trigger, and no UPDATE or DELETE for the application role). The whole-project readiness report remains, labelled as it was (ADR-137).
+- **6C** (ADR-158, migration `a0c2e4f6b8d9`): allocations with over-allocation warnings across projects, work logs (own entries only; Admins and the Managers assigned to the project see the project's; everyone sees a task's total), the workload table, and the weekly capacity setting.
+- **Not built:** holidays and leave in capacity; time rolled up to parents, milestones, sprints or releases; editing a work log (it can be deleted and logged again); a time report.
+- **To know:** QA Leads see every project but not other people's time entries unless they are also assigned as a Manager. "Changed since sign-off" notices added or removed records, not a record's changed status.
+- **Test results:** full backend suite 1,889 of 1,892 passed (1 h 32 min). One failure is the known import speed budget (GAP-69). Two were role tests that list each role's permissions and every route parameter; they were updated for the new permissions and one new parameter, and their files pass. **Browser suite not run.**
+- **Migration rehearsal** on a temporary copy of the development database: both migrations upgraded, downgraded and upgraded again; existing records unchanged (the only difference is 7 new permission grants: 2 for sign-off, 5 for time logging); no broken foreign keys.
+
 ## How to read these documents
 
 | Mark | Meaning |
