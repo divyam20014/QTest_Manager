@@ -12,9 +12,9 @@ secure enough to deploy" without re-reading the whole codebase.
   (a `sessions` table row; the cookie value is just its UUID, looked up on
   every request) rather than a self-contained signed token — there is no
   server-side signing key whose compromise would forge arbitrary sessions.
-- **Expiration**: an idle timeout (`SESSION_TTL_MINUTES`, default 30 — a
+- **Expiration**: an idle timeout (`SESSION_TTL_MINUTES`, default 1440 (24 hours) — a
   session not seen for this long is revoked on its next use) and an absolute
-  ceiling (`SESSION_ABSOLUTE_TTL_HOURS`, default 12, set once MFA succeeds).
+  ceiling (`SESSION_ABSOLUTE_TTL_HOURS`, default 24, set once MFA succeeds).
 - **Secure logout**: `POST /auth/logout` sets `revoked_at` on the session row
   server-side (not just clearing the cookie client-side) — a captured,
   already-logged-out cookie can never be replayed.

@@ -44,7 +44,7 @@ Server-side Platform Admin session. No tenant column, no RLS (platform table, sa
 | admin_id | UUID FK platform_admins ON DELETE CASCADE | indexed |
 | token_hash | TEXT UNIQUE NOT NULL | SHA-256 of the cookie token; the raw token is never stored |
 | stage | TEXT NOT NULL | `password_ok` (grants no API access) \| `mfa_verified` |
-| created_at / last_seen_at | TIMESTAMPTZ | idle timeout (`PLATFORM_SESSION_IDLE_MINUTES`, default 30) is measured from `last_seen_at`, which is rewritten at most once a minute (ADR-083) |
+| created_at / last_seen_at | TIMESTAMPTZ | idle timeout (`PLATFORM_SESSION_IDLE_MINUTES`, default 1440) is measured from `last_seen_at`, which is rewritten at most once a minute (ADR-083) |
 | expires_at | TIMESTAMPTZ NOT NULL | absolute: 10 min for `password_ok`, 8 h for `mfa_verified` |
 | mfa_verified_at | TIMESTAMPTZ | |
 | revoked_at | TIMESTAMPTZ | logout, deactivation, password change, MFA reset, lockout |

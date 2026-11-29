@@ -30,8 +30,8 @@ class Settings(BaseSettings):
     )
 
     session_cookie_name: str = "qth_session"
-    session_ttl_minutes: int = 30
-    session_absolute_ttl_hours: int = 12
+    session_ttl_minutes: int = 1440
+    session_absolute_ttl_hours: int = 24
 
     # Multiplies the per-minute sign-in/MFA rate limits (app/core/rate_limit.py
     # `scaled`). Dev/e2e only; production must leave it at 1.
@@ -150,11 +150,11 @@ class Settings(BaseSettings):
     # plane described above). A distinct cookie name keeps a tenant session
     # from ever being read as a platform session and vice versa.
     platform_session_cookie_name: str = "qth_platform_session"
-    platform_session_absolute_ttl_hours: int = 8
+    platform_session_absolute_ttl_hours: int = 24
     # ADR-083: session hardening. Idle expiry, optional IP binding (off by default
     # because mobile / VPN users change address) and the step-up freshness window
     # for sensitive actions. The User-Agent binding is always on.
-    platform_session_idle_minutes: int = 30
+    platform_session_idle_minutes: int = 1440
     platform_session_bind_ip: bool = False
     platform_step_up_minutes: int = 5
     # The password-verified, pre-MFA session is short-lived: it only has to

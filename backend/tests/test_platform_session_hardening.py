@@ -498,7 +498,7 @@ def _prod(**overrides) -> Settings:
 
 def test_hardening_defaults() -> None:
     fresh = Settings()
-    assert fresh.platform_session_idle_minutes == 30
+    assert fresh.platform_session_idle_minutes == 1440
     assert fresh.platform_session_bind_ip is False
     assert fresh.platform_step_up_minutes == 5
     validate_for_production(_prod())

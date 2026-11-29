@@ -55,7 +55,7 @@ Platform Administration is protected by two steps (ADR-074). Open `/platform-adm
 
 **Using a recovery code.** On the code screen choose *Use a recovery code instead* and enter one code (hyphens and case do not matter). Each recovery code works exactly once, so enrol a new authenticator soon after using one (ask another platform admin for *Reset MFA*, or use the CLI below).
 
-**Sessions.** You stay signed in for up to 8 hours, or 30 minutes of inactivity, whichever comes first; *Sign out* ends the session immediately. Changing an admin's password, deactivating them, resetting their MFA or locking the account ends all of their sessions.
+**Sessions.** You stay signed in for up to 24 hours, or 24 hours of inactivity, whichever comes first; *Sign out* ends the session immediately. Changing an admin's password, deactivating them, resetting their MFA or locking the account ends all of their sessions.
 
 **Session protection (ADR-083).** A session is tied to the browser (User-Agent) it signed in with: if the same cookie shows up from a different one, the session is ended and the attempt is recorded in the *Audit* tab as `session_binding_failed`. If your browser updates or you switch to a desktop-site view mid-session you will be signed out once; sign in again. After `PLATFORM_SESSION_IDLE_MINUTES` (default 30) without activity you are signed out with a message saying so (`session_idle_expired` in the Audit tab). Operators can also set `PLATFORM_SESSION_BIND_IP=true` to end a session when the IP changes; it is off by default because mobile and VPN users change address.
 
