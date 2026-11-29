@@ -63,6 +63,7 @@ GET /api/v1/auth/sso/{tenant_id}/status  ->  none
 GET /api/v1/calendar  ->  signed-in
 GET /api/v1/custom-fields/definitions  ->  signed-in
 GET /api/v1/custom-fields/values/{owner_type}/{owner_id}  ->  signed-in
+GET /api/v1/dashboard-presets  ->  signed-in
 GET /api/v1/dashboard/activity-stream  ->  require_permission(report.view)
 GET /api/v1/dashboard/domain-distribution  ->  require_permission(report.view)
 GET /api/v1/dashboard/summary  ->  require_permission(report.view)
@@ -92,6 +93,7 @@ GET /api/v1/export/jobs/{job_id}  ->  require_permission(tenant.settings.manage)
 GET /api/v1/export/jobs/{job_id}/download  ->  require_permission(tenant.settings.manage)
 GET /api/v1/field-options  ->  signed-in
 GET /api/v1/health  ->  none
+GET /api/v1/metrics  ->  signed-in
 GET /api/v1/my-work/reviews  ->  signed-in
 GET /api/v1/my-work/run-cases  ->  signed-in
 GET /api/v1/my-work/summary  ->  signed-in
@@ -121,6 +123,9 @@ GET /api/v1/projects/{project_id}/members  ->  require_any_permission(project.me
 GET /api/v1/projects/{project_id}/milestones  ->  signed-in
 GET /api/v1/projects/{project_id}/modules  ->  signed-in
 GET /api/v1/projects/{project_id}/releases  ->  signed-in
+GET /api/v1/projects/{project_id}/reports/fix-loop  ->  require_reports_not_hidden
+GET /api/v1/projects/{project_id}/reports/release-focus  ->  require_reports_not_hidden
+GET /api/v1/projects/{project_id}/reports/sprints  ->  require_reports_not_hidden
 GET /api/v1/projects/{project_id}/requirements  ->  signed-in
 GET /api/v1/projects/{project_id}/requirements/coverage  ->  signed-in
 GET /api/v1/projects/{project_id}/shared-steps  ->  signed-in
@@ -197,6 +202,7 @@ GET /api/v1/settings/subscription/plans  ->  signed-in
 GET /api/v1/settings/subscription/usage  ->  require_permission(tenant.settings.manage)
 GET /api/v1/settings/workspace  ->  signed-in
 GET /api/v1/sprints/{sprint_id}  ->  signed-in
+GET /api/v1/sprints/{sprint_id}/report  ->  require_reports_not_hidden
 GET /api/v1/sso/config  ->  require_permission(sso.manage)
 GET /api/v1/status-labels  ->  signed-in
 GET /api/v1/task-statuses  ->  signed-in

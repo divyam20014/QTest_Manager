@@ -75,6 +75,30 @@ export const WIDGET_META: Record<ProjectWidgetType, WidgetMeta> = {
     group: 'Analytics',
     needsReports: true,
   },
+  sprint_progress: {
+    label: 'Sprint progress',
+    description: 'The active sprint: done, not done, scope changes, and velocity of recent sprints.',
+    group: 'Operations',
+    needsReports: true,
+  },
+  release_scope: {
+    label: 'Next release',
+    description: 'Tasks, test cases, defects and checklist for the nearest unshipped release.',
+    group: 'Analytics',
+    needsReports: true,
+  },
+  workload_week: {
+    label: 'Workload this week',
+    description: 'Planned against logged hours per person this week.',
+    group: 'Operations',
+    needsReports: false,
+  },
+  fix_loop: {
+    label: 'Fix and retest',
+    description: 'Time to verify a fix, reopen rate and the retest queue.',
+    group: 'Analytics',
+    needsReports: true,
+  },
   upcoming_milestones: {
     label: 'Upcoming milestones',
     description: 'Releases and run due dates coming up.',
@@ -126,6 +150,10 @@ export const DEFAULT_LAYOUT: ProjectLayoutWidget[] = [
   { widget_type: 'overdue_cases', size: 'M' },
   { widget_type: 'recent_activity', size: 'S' },
   { widget_type: 'recent_defects', size: 'L' },
+  { widget_type: 'sprint_progress', size: 'M' },
+  { widget_type: 'release_scope', size: 'M' },
+  { widget_type: 'workload_week', size: 'M' },
+  { widget_type: 'fix_loop', size: 'M' },
 ]
 
 // --- layout editing ------------------------------------------------------------------------

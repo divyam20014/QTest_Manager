@@ -25,11 +25,14 @@ from app.core.xlsx_report import SheetSpec, build_workbook, safe_cell
 from app.models.defect import Defect
 from app.models.execution import TestRun, TestRunCase
 from app.models.identity import User
-from app.models.project import Project
+from app.models.planning import Sprint, SprintTaskHistory
+from app.models.project import Project, ProjectMember
+from app.models.release_mgmt import ReleaseApproval
 from app.models.requirement import Requirement
+from app.models.resource import WorkLog
 from app.models.saved_report import SavedReport
 from app.models.task import Task, TaskStatus, TaskTestCaseLink
-from app.models.test_asset import Release
+from app.models.test_asset import Build, Release
 from app.models.test_case import TestCase
 from app.models.test_module import TestModule
 from app.schemas.report_builder import (
@@ -159,8 +162,112 @@ def _build_source(source: str) -> tuple[Any, Select, dict[str, Any], Any, Any]:
             .where(Task.deleted_at.is_(None))
         )
         return Task, base, exprs, Task.project_id, Task.tenant_id
+    if source == "requirements":
+        owner = aliased(User)
+        exprs = {
+            "id": cast(Requirement.id, String()),
+            "display_id": Requirement.display_id,
+            "title": Requirement.title,
+            "status": Requirement.status,
+            "type": Requirement.requirement_type,
+            "priority": Requirement.priority,
+            "owner": _person(owner),
+            "task": Task.display_id,
+            "created_at": Requirement.created_at,
+            "project": Project.name,
+        }
+        base = (
+            select(Requirement.id)
+            .select_from(Requirement)
+            .join(Project, Project.id == Requirement.project_id)
+            .outerjoin(owner, owner.id == Requirement.owner_id)
+            .outerjoin(Task, Task.id == Requirement.task_id)
+            .where(Requirement.deleted_at.is_(None))
+        )
+        return Requirement, base, exprs, Requirement.project_id, Requirement.tenant_id
+    if source == "sprints":
+        exprs = {
+            "id": cast(Sprint.id, String()),
+            "name": Sprint.name,
+            "state": Sprint.state,
+            "start_date": Sprint.start_date,
+            "end_date": Sprint.end_date,
+            "started_at": Sprint.started_at,
+            "closed_at": Sprint.closed_at,
+            "tasks": select(func.count())
+            .select_from(Task)
+            .where(Task.sprint_id == Sprint.id)
+            .scalar_subquery(),
+            "recorded_tasks": select(func.count())
+            .select_from(SprintTaskHistory)
+            .where(SprintTaskHistory.sprint_id == Sprint.id)
+            .scalar_subquery(),
+            "created_at": Sprint.created_at,
+            "project": Project.name,
+        }
+        base = select(Sprint.id).select_from(Sprint).join(Project, Project.id == Sprint.project_id)
+        return Sprint, base, exprs, Sprint.project_id, Sprint.tenant_id
+    if source == "releases":
+        exprs = {
+            "id": cast(Release.id, String()),
+            "name": Release.name,
+            "status": Release.status,
+            "release_date": Release.release_date,
+            "tasks": select(func.count())
+            .select_from(Task)
+            .where(Task.release_id == Release.id, Task.deleted_at.is_(None))
+            .scalar_subquery(),
+            "builds": select(func.count())
+            .select_from(Build)
+            .where(Build.release_id == Release.id)
+            .scalar_subquery(),
+            "runs": select(func.count())
+            .select_from(TestRun)
+            .where(TestRun.release_id == Release.id, TestRun.deleted_at.is_(None))
+            .scalar_subquery(),
+            "defects": select(func.count())
+            .select_from(Defect)
+            .where(
+                (Defect.target_release_id == Release.id)
+                | (Defect.fixed_in_release_id == Release.id),
+                Defect.deleted_at.is_(None),
+            )
+            .scalar_subquery(),
+            "signed_off": select(func.count())
+            .select_from(ReleaseApproval)
+            .where(ReleaseApproval.release_id == Release.id)
+            .scalar_subquery(),
+            "created_at": Release.created_at,
+            "project": Project.name,
+        }
+        base = (
+            select(Release.id).select_from(Release).join(Project, Project.id == Release.project_id)
+        )
+        return Release, base, exprs, Release.project_id, Release.tenant_id
+    if source == "work_logs":
+        person = aliased(User)
+        exprs = {
+            "id": cast(WorkLog.id, String()),
+            "work_date": WorkLog.work_date,
+            "hours": WorkLog.hours,
+            "person": _person(person),
+            "task": Task.display_id,
+            "task_title": Task.title,
+            "created_at": WorkLog.created_at,
+            "project": Project.name,
+        }
+        base = (
+            select(WorkLog.id)
+            .select_from(WorkLog)
+            .join(Project, Project.id == WorkLog.project_id)
+            .join(person, person.id == WorkLog.user_id)
+            .outerjoin(Task, Task.id == WorkLog.task_id)
+        )
+        return WorkLog, base, exprs, WorkLog.project_id, WorkLog.tenant_id
     reporter = aliased(User)
     assignee = aliased(User)
+    target_release = aliased(Release)
+    fix_build = aliased(Build)
     exprs = {
         "id": cast(Defect.id, String()),
         "title": Defect.title,
@@ -174,6 +281,8 @@ def _build_source(source: str) -> tuple[Any, Select, dict[str, Any], Any, Any]:
         "project": Project.name,
         "release": Release.name,
         "task": Task.display_id,
+        "target_release": target_release.name,
+        "fixed_in_build": fix_build.name,
     }
     base = (
         select(Defect.id)
@@ -183,6 +292,8 @@ def _build_source(source: str) -> tuple[Any, Select, dict[str, Any], Any, Any]:
         .outerjoin(assignee, assignee.id == Defect.assigned_to)
         .outerjoin(Release, Release.id == Defect.fixed_in_release_id)
         .outerjoin(Task, Task.id == Defect.task_id)
+        .outerjoin(target_release, target_release.id == Defect.target_release_id)
+        .outerjoin(fix_build, fix_build.id == Defect.fixed_in_build_id)
         .where(Defect.deleted_at.is_(None))
     )
     return Defect, base, exprs, Defect.project_id, Defect.tenant_id
@@ -232,6 +343,17 @@ def _scoped_base(
         base = base.where(project_col.in_(accessible))
     if definition.source == "test_cases":
         base = tester_visibility.scope_case_query(db, ctx_tenant, role_code, user_id, base)
+    if definition.source == "work_logs":
+        # Private time: your own entries, and the whole project's for Admins and for the Managers
+        # assigned to it (ADR-158).
+        if role_code != "admin":
+            managed = (
+                select(ProjectMember.project_id).where(ProjectMember.user_id == user_id)
+                if role_code == "manager"
+                else None
+            )
+            own = WorkLog.user_id == user_id
+            base = base.where(own | WorkLog.project_id.in_(managed) if managed is not None else own)
     for flt in definition.filters:
         base = base.where(_predicate(exprs[flt.field], specs[flt.field], flt))
     return entity, base, exprs

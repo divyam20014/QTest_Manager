@@ -157,6 +157,11 @@ PROJECT_WIDGET_CATALOGUE: tuple[tuple[str, str], ...] = (
     ("overdue_cases", "M"),
     ("recent_activity", "S"),
     ("recent_defects", "L"),
+    # ADR-159
+    ("sprint_progress", "M"),
+    ("release_scope", "M"),
+    ("workload_week", "M"),
+    ("fix_loop", "M"),
 )
 PROJECT_WIDGET_TYPES = tuple(key for key, _ in PROJECT_WIDGET_CATALOGUE)
 
@@ -176,6 +181,10 @@ ProjectWidgetType = Literal[
     "recent_defects",
     "my_pending",
     "recent_activity",
+    "sprint_progress",
+    "release_scope",
+    "workload_week",
+    "fix_loop",
 ]
 
 
@@ -190,3 +199,67 @@ class ProjectLayoutIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     widgets: list[ProjectWidgetIn] = Field(max_length=MAX_WIDGETS_PER_PROJECT_DASHBOARD)
+
+
+# --- ADR-159: role presets ------------------------------------------------------------------
+# Starting layouts a person can adopt and then edit. They are not tied to a role: the same
+# widgets, the same permissions. Organization presets use only widgets that need no settings.
+
+DASHBOARD_PRESETS: dict[str, dict[str, Any]] = {
+    "management": {
+        "label": "Management",
+        "description": "How healthy delivery and quality are across projects.",
+        "organization": [
+            {"widget_type": "kpi_summary", "size": "L"},
+            {"widget_type": "open_defects_by_severity", "size": "M"},
+            {"widget_type": "defect_aging", "size": "M"},
+            {"widget_type": "defect_leakage", "size": "M"},
+            {"widget_type": "recent_activity", "size": "S"},
+        ],
+        "project": [
+            {"widget_type": "kpi_strip", "size": "L"},
+            {"widget_type": "release_scope", "size": "M"},
+            {"widget_type": "task_progress", "size": "M"},
+            {"widget_type": "defect_severity", "size": "S"},
+            {"widget_type": "upcoming_milestones", "size": "S"},
+            {"widget_type": "requirement_traceability", "size": "S"},
+        ],
+    },
+    "project": {
+        "label": "Project",
+        "description": "How the team is doing against the plan.",
+        "organization": [
+            {"widget_type": "kpi_summary", "size": "L"},
+            {"widget_type": "my_assigned_cases", "size": "M"},
+            {"widget_type": "recent_activity", "size": "M"},
+        ],
+        "project": [
+            {"widget_type": "sprint_progress", "size": "M"},
+            {"widget_type": "task_progress", "size": "M"},
+            {"widget_type": "workload_week", "size": "M"},
+            {"widget_type": "upcoming_milestones", "size": "S"},
+            {"widget_type": "release_scope", "size": "M"},
+            {"widget_type": "recent_activity", "size": "S"},
+        ],
+    },
+    "qa": {
+        "label": "QA",
+        "description": "Test results, coverage and the fix-and-retest loop.",
+        "organization": [
+            {"widget_type": "kpi_summary", "size": "L"},
+            {"widget_type": "execution_trend", "size": "M"},
+            {"widget_type": "status_distribution", "size": "S"},
+            {"widget_type": "flaky_tests", "size": "M"},
+            {"widget_type": "defect_aging", "size": "M"},
+        ],
+        "project": [
+            {"widget_type": "test_status", "size": "S"},
+            {"widget_type": "execution_trend", "size": "M"},
+            {"widget_type": "module_coverage", "size": "M"},
+            {"widget_type": "requirement_traceability", "size": "S"},
+            {"widget_type": "fix_loop", "size": "M"},
+            {"widget_type": "overdue_cases", "size": "M"},
+            {"widget_type": "tester_performance", "size": "M"},
+        ],
+    },
+}

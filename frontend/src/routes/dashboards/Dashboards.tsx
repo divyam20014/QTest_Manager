@@ -7,6 +7,7 @@ import { ApiError } from '@/api/client'
 import {
   MAX_DASHBOARDS,
   createDashboard,
+  replaceDashboardWidgets,
   deleteDashboard,
   listDashboards,
   renameDashboard,
@@ -14,6 +15,7 @@ import {
   type DashboardSummaryItem,
 } from '@/api/dashboards'
 import { hasPermission } from '@/api/auth'
+import { listDashboardPresets } from '@/api/deliveryReports'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { EmptyState, ErrorState } from '@/components/ui/empty-state'
@@ -42,6 +44,8 @@ export function Dashboards() {
   const { ask, dialog } = useConfirm()
   const [nameDialog, setNameDialog] = useState<NameDialog>(null)
   const [name, setName] = useState('')
+  const [presetKey, setPresetKey] = useState('')
+  const presets = useQuery({ queryKey: ['dashboard-presets'], queryFn: listDashboardPresets, staleTime: Infinity })
 
   const key = ['dashboards', 'list', userId]
   const list = useQuery({ queryKey: key, queryFn: listDashboards, retry: 1 })
@@ -51,7 +55,14 @@ export function Dashboards() {
   const team = items.find((d) => d.is_team_default)
 
   const create = useMutation({
-    mutationFn: (n: string) => createDashboard(n),
+    mutationFn: async (n: string) => {
+      const made = await createDashboard(n)
+      const preset = presetKey ? presets.data?.[presetKey as keyof typeof presets.data] : undefined
+      if (!preset) return made
+      // A starting layout: ordinary widgets, editable afterwards (ADR-159).
+      const widgets = preset.organization.map((w) => ({ ...w, settings: {} })) as Parameters<typeof replaceDashboardWidgets>[1]
+      return replaceDashboardWidgets(made.id, widgets)
+    },
     onSuccess: (d) => {
       void refresh()
       navigate(`/dashboards/${d.id}`)
@@ -86,6 +97,7 @@ export function Dashboards() {
 
   function openDialog(next: NameDialog) {
     setName(next?.mode === 'rename' ? next.item.name : '')
+    setPresetKey('')
     setNameDialog(next)
   }
 
@@ -183,7 +195,14 @@ export function Dashboards() {
           </Link>
         }
         title="Manage dashboards"
-        description="Build your own dashboards from a fixed set of widgets. They are private to you."
+        description={
+          <>
+            Build your own dashboards from a fixed set of widgets. They are private to you.{' '}
+            <Link to="/metrics" className="text-[var(--link)] hover:underline">
+              Metric definitions
+            </Link>
+          </>
+        }
         actions={
           <Button type="button" disabled={atLimit} onClick={() => openDialog({ mode: 'create' })}>
             <Plus className="mr-1 size-4" aria-hidden="true" /> New dashboard
@@ -234,6 +253,26 @@ export function Dashboards() {
             Dashboard name
           </label>
           <Input id="dash-name" value={name} maxLength={60} autoFocus onChange={(e) => setName(e.target.value)} />
+          {nameDialog?.mode === 'create' && presets.data && (
+            <>
+              <label htmlFor="dash-preset" className="text-sm font-medium">
+                Start from
+              </label>
+              <select
+                id="dash-preset"
+                className="h-9 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--background)] px-2 text-sm"
+                value={presetKey}
+                onChange={(e) => setPresetKey(e.target.value)}
+              >
+                <option value="">An empty dashboard</option>
+                {Object.entries(presets.data).map(([key, pr]) => (
+                  <option key={key} value={key}>
+                    {pr.label} — {pr.description}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => setNameDialog(null)}>
               Cancel

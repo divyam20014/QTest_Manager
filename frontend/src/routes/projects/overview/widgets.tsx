@@ -44,6 +44,7 @@ import { categoricalColor } from '@/routes/reporting/palette'
 import { KpiStrip } from './KpiStrip'
 import { Async, BarRows, Note, Tile, ViewLink, WidgetFrame, useOverviewQuery } from './shared'
 import { defectPath, testRunPath } from '@/lib/entityRoutes'
+import { FixLoopWidget, ReleaseScopeWidget, SprintProgressWidget, WorkloadWeekWidget } from './deliveryWidgets'
 
 const TrendLineChart = lazy(() => import('@/routes/dashboardCharts').then((m) => ({ default: m.TrendLineChart })))
 
@@ -137,7 +138,7 @@ function TestStatusWidget({ projectId }: WidgetProps) {
               </ul>
               {s!.executed > 0 && (
                 <p className="text-xs text-[var(--muted-foreground)]">
-                  Case pass rate {percentLabel(s!.pass_rate)} of {s!.executed} executed
+                  Pass rate {percentLabel(s!.pass_rate)} of {s!.executed} executed
                 </p>
               )}
             </div>
@@ -819,4 +820,8 @@ export const PROJECT_WIDGETS: Record<ProjectWidgetType, (p: WidgetProps) => Reac
   recent_defects: (p) => <RecentDefectsWidget {...p} />,
   my_pending: (p) => <MyPendingWidget {...p} />,
   recent_activity: (p) => <RecentActivityWidget {...p} />,
+  sprint_progress: (p) => <SprintProgressWidget {...p} />,
+  release_scope: (p) => <ReleaseScopeWidget {...p} />,
+  workload_week: (p) => <WorkloadWeekWidget {...p} />,
+  fix_loop: (p) => <FixLoopWidget {...p} />,
 }

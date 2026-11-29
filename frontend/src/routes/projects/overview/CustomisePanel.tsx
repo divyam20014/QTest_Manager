@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
@@ -10,6 +10,7 @@ import {
   saveProjectLayout,
 } from '@/api/projectDashboard'
 import { ApiError } from '@/api/client'
+import { listDashboardPresets, type PresetKey } from '@/api/deliveryReports'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogFooter } from '@/components/ui/dialog'
 import { FormError } from '@/components/ui/form-field'
@@ -109,6 +110,15 @@ export function CustomisePanel({
     setAnnouncement(`${WIDGET_META[item.widget_type].label} moved ${direction} to position ${index + delta + 1} of ${draft.length}`)
   }
 
+  const presets = useQuery({ queryKey: ['dashboard-presets'], queryFn: listDashboardPresets, staleTime: Infinity })
+
+  function applyPreset(key: string) {
+    const preset = presets.data?.[key as PresetKey]
+    if (!preset) return
+    setDraft(toDraft(preset.project as ProjectLayout['widgets'], layout.catalogue))
+    setAnnouncement(`${preset.label} layout applied. Save to keep it.`)
+  }
+
   return (
     <Dialog open onClose={onClose} title="Customise dashboard" className="max-w-2xl">
       <div className="flex flex-col gap-4 text-sm" data-testid="customise-panel">
@@ -116,6 +126,26 @@ export function CustomisePanel({
           Choose the widgets this project&apos;s Overview shows and their order. This changes your view of this
           project only; the organisation dashboard for all projects is separate. {SOURCE_TEXT[layout.layout_source]}
         </p>
+        {presets.data && (
+          <div className="flex items-center gap-2">
+            <label htmlFor="dash-preset" className="text-[var(--muted-foreground)]">
+              Start from
+            </label>
+            <select
+              id="dash-preset"
+              className="h-9 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--background)] px-2"
+              value=""
+              onChange={(e) => applyPreset(e.target.value)}
+            >
+              <option value="">Choose a layout…</option>
+              {Object.entries(presets.data).map(([key, p]) => (
+                <option key={key} value={key}>
+                  {p.label} — {p.description}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         <ol className="flex flex-col gap-1.5" aria-label="Dashboard widgets">
           {draft.map((w, i) => {
             const meta = WIDGET_META[w.widget_type]

@@ -21,6 +21,10 @@ export type ProjectWidgetType =
   | 'recent_defects'
   | 'my_pending'
   | 'recent_activity'
+  | 'sprint_progress'
+  | 'release_scope'
+  | 'workload_week'
+  | 'fix_loop'
 
 export interface ProjectLayoutWidget {
   widget_type: ProjectWidgetType

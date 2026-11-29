@@ -19,7 +19,16 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.core.field_standards import DEFECT_STATUSES
 
-Source = Literal["test_cases", "test_runs", "defects", "tasks"]
+Source = Literal[
+    "test_cases",
+    "test_runs",
+    "defects",
+    "tasks",
+    "requirements",
+    "sprints",
+    "releases",
+    "work_logs",
+]
 FieldType = Literal["text", "enum", "id", "number", "date", "bool"]
 Operator = Literal["eq", "neq", "in", "contains", "gt", "gte", "lt", "lte", "is_null"]
 
@@ -111,6 +120,63 @@ SOURCES: dict[str, dict[str, FieldSpec]] = {
         "release": FieldSpec("Fixed in release", "text", groupable=True),
         # ADR-127: the task the defect belongs to (its TASK_ id).
         "task": FieldSpec("Task", "text", groupable=True),
+        # ADR-156
+        "target_release": FieldSpec("Target release", "text", groupable=True),
+        "fixed_in_build": FieldSpec("Fixed in build", "text", groupable=True),
+    },
+    # ADR-159
+    "requirements": {
+        "id": FieldSpec("ID", "id", sortable=False),
+        "display_id": FieldSpec("Requirement ID", "text"),
+        "title": FieldSpec("Title", "text"),
+        "status": FieldSpec(
+            "Status", "enum", groupable=True, options=("draft", "approved", "retired")
+        ),
+        "type": FieldSpec("Type", "text", groupable=True),
+        "priority": FieldSpec("Priority", "text", groupable=True),
+        "owner": FieldSpec("Owner", "text", groupable=True),
+        "task": FieldSpec("Task", "text", groupable=True),
+        "created_at": FieldSpec("Created", "date"),
+        "project": FieldSpec("Project", "text", groupable=True),
+    },
+    "sprints": {
+        "id": FieldSpec("ID", "id", sortable=False),
+        "name": FieldSpec("Name", "text"),
+        "state": FieldSpec(
+            "State", "enum", groupable=True, options=("planned", "active", "closed")
+        ),
+        "start_date": FieldSpec("Starts", "date"),
+        "end_date": FieldSpec("Ends", "date"),
+        "started_at": FieldSpec("Started", "date"),
+        "closed_at": FieldSpec("Closed", "date"),
+        "tasks": FieldSpec("Tasks now", "number"),
+        "recorded_tasks": FieldSpec("Tasks recorded in its history", "number"),
+        "created_at": FieldSpec("Created", "date"),
+        "project": FieldSpec("Project", "text", groupable=True),
+    },
+    "releases": {
+        "id": FieldSpec("ID", "id", sortable=False),
+        "name": FieldSpec("Name", "text"),
+        "status": FieldSpec("Status", "text", groupable=True),
+        "release_date": FieldSpec("Release date", "date"),
+        "tasks": FieldSpec("Tasks", "number"),
+        "builds": FieldSpec("Builds", "number"),
+        "runs": FieldSpec("Test runs", "number"),
+        "defects": FieldSpec("Defects (target or fixed in)", "number"),
+        "signed_off": FieldSpec("Sign-offs", "number"),
+        "created_at": FieldSpec("Created", "date"),
+        "project": FieldSpec("Project", "text", groupable=True),
+    },
+    # Private: a person's own entries, and the project's for Admins and its assigned Managers.
+    "work_logs": {
+        "id": FieldSpec("ID", "id", sortable=False),
+        "work_date": FieldSpec("Day", "date"),
+        "hours": FieldSpec("Hours", "number"),
+        "person": FieldSpec("Person", "text", groupable=True),
+        "task": FieldSpec("Task", "text", groupable=True),
+        "task_title": FieldSpec("Task title", "text"),
+        "created_at": FieldSpec("Logged", "date"),
+        "project": FieldSpec("Project", "text", groupable=True),
     },
     # ADR-127: tasks and sub-tasks. Status and priority are tenant-configurable, so they are text;
     # `category` is the fixed meaning of the status.

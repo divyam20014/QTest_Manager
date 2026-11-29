@@ -258,3 +258,10 @@ Central handlers for application, validation, data, rate-limit and unexpected er
 | **F-09** | Several planning documents are out of date. For example `SAAS_GAP_ANALYSIS.md` still lists no production frontend build, no error monitoring, no backup scripts and unstructured logs, all of which now exist. `IMPLEMENTATION_STATUS.md` was last committed 2026-11-11. | [V] | Medium |
 | **F-10** | History keeps at most 300 characters of each old and new value; editing a draft or in-review case overwrites the current version. Re-recording a step verdict replaces it, with the earlier value only in the audit entry. | [V] `core/audit_diff.py`, `execution_service.record_verdict` | Medium |
 | **F-11** | Backend tests migrate a second database on the same server using the default role passwords. Role passwords are server-wide, so this would change them on a server using other passwords. | [V] `tests/conftest.py`, migrations | Medium |
+
+## Phase 7: reports and analytics (ADR-159)
+
+- **7A:** metric glossary (`/metrics` page and API), pass rates renamed (Pass rate, Step pass rate, Run-case pass rate), Management/Project/QA presets for project and organization dashboards.
+- **7B:** sprint progress with velocity, next release, workload this week project widgets, backed by `/projects/{id}/reports/*` and `/sprints/{id}/report`.
+- **7C:** fix and retest widget (time to verify, reopen rate, retest queue); report builder sources requirements, sprints, releases, work logs (private) and target release / fixed-in build on defects.
+- No migration. Tests: `backend/tests/test_delivery_reports.py`, `frontend/src/lib/deliveryReports.test.ts`.

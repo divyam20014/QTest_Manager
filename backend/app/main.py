@@ -25,6 +25,7 @@ from app.api import (
     csv_import,
     dashboards,
     defects,
+    delivery_reports,
     execution,
     export,
     field_customization,
@@ -263,6 +264,7 @@ app.include_router(users.router, prefix="/api/v1")
 app.include_router(projects.router, prefix="/api/v1")
 app.include_router(teams.router, prefix="/api/v1")
 app.include_router(planning.router, prefix="/api/v1")
+app.include_router(delivery_reports.router, prefix="/api/v1")
 app.include_router(resource.router, prefix="/api/v1")
 app.include_router(import_export.router, prefix="/api/v1")
 app.include_router(test_cases.router, prefix="/api/v1")

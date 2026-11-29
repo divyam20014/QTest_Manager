@@ -549,3 +549,5 @@ Additions in ADR-097: the test case list endpoints take `quarantined=any|only|ex
 | GET | /projects/{id}/workload | `start`, `weeks` (1 to 26); per person and week `allocated_hours`, `logged_hours`; `own_only` | anyone who can open the project |
 
 `GET`/`PATCH /settings` carry `weekly_capacity_hours`.
+
+**Metrics, presets and delivery reports (ADR-159).** `GET /metrics`, `GET /dashboard-presets`, `GET /projects/{id}/reports/sprints?count=`, `GET /sprints/{id}/report`, `GET /projects/{id}/reports/release-focus`, `GET /projects/{id}/reports/fix-loop`. The last four follow project access and the hidden-reports switch. The report builder sources requirements, sprints, releases and work_logs are listed by `GET /report-builder/sources`.
