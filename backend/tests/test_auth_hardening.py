@@ -110,10 +110,22 @@ def test_idle_session_timeout_expires_session(
     _login_and_verify(client, tenant_id, "admin@horizon.com", "AdminPassw0rd!")
     assert client.get("/api/v1/auth/me").status_code == 200
 
+    # ADR-161: the idle limit is 24 hours. Just inside it the session still works...
     with owner_engine.begin() as conn:
         conn.execute(
             text(
-                "UPDATE sessions SET last_seen_at = now() - interval '31 minutes' "
+                "UPDATE sessions SET last_seen_at = now() - interval '23 hours 59 minutes' "
+                "WHERE tenant_id = :tenant_id"
+            ),
+            {"tenant_id": tenant_id},
+        )
+    assert client.get("/api/v1/auth/me").status_code == 200
+
+    # ...and just past it the session is rejected for inactivity.
+    with owner_engine.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE sessions SET last_seen_at = now() - interval '24 hours 1 minute' "
                 "WHERE tenant_id = :tenant_id"
             ),
             {"tenant_id": tenant_id},

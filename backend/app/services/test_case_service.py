@@ -1568,6 +1568,10 @@ def approve_test_case(
     if case.status != "ready_for_review":
         raise ConflictError(f"Cannot approve from status '{case.status}'")
     _authorize_reviewer(case, role_code, actor_user_id)
+    # Maker-checker, like the defect rule "whoever marked it Fixed cannot verify it": the author
+    # of a test case cannot approve it. An Admin is excepted so a one-person tenant is not stuck.
+    if case.created_by == actor_user_id and role_code != "admin":
+        raise ForbiddenError("You wrote this test case, so someone else has to approve it")
 
     version = _get_current_version(db, case)
     from datetime import UTC, datetime

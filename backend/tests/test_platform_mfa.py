@@ -351,10 +351,18 @@ def test_expired_and_idle_sessions_are_rejected(client: TestClient, owner_engine
     headers = sign_in(client)
     assert client.get(TENANTS, headers=headers).status_code == 200
 
+    # ADR-161: the idle limit is 24 hours. Just inside it the session still works...
     with owner_engine.begin() as conn:
         conn.execute(
             text("UPDATE platform_sessions SET last_seen_at = :t"),
-            {"t": datetime.now(UTC) - timedelta(minutes=31)},
+            {"t": datetime.now(UTC) - timedelta(hours=23, minutes=59)},
+        )
+    assert client.get(TENANTS, headers=headers).status_code == 200
+    # ...and just past it the session is rejected.
+    with owner_engine.begin() as conn:
+        conn.execute(
+            text("UPDATE platform_sessions SET last_seen_at = :t"),
+            {"t": datetime.now(UTC) - timedelta(hours=24, minutes=1)},
         )
     assert client.get(TENANTS, headers=headers).status_code == 401  # idle timeout
 

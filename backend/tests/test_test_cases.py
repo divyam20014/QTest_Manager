@@ -433,3 +433,29 @@ def test_deprecate_requires_admin_or_manager_and_is_terminal(
 
     again = client.post(f"/api/v1/test-cases/{case['id']}/deprecate")
     assert again.status_code == 409
+
+
+def test_author_cannot_approve_their_own_case_but_another_approver_can(
+    client: TestClient, platform_admin: dict
+) -> None:
+    """Maker-checker: a non-admin author is refused; an Admin (a different person) may approve."""
+    tenant_id, project_id = _setup_admin_and_project(client, platform_admin)
+    manager_id = _create_user(client, "mgr@horizon.com", "Manager One", "manager", "ManagerPassw0rd!")
+    client.post(f"/api/v1/projects/{project_id}/members", json={"user_id": manager_id})
+    manager = TestClient(client.app)
+    _login_and_verify(manager, tenant_id, "mgr@horizon.com", "ManagerPassw0rd!")
+
+    created = manager.post(
+        f"/api/v1/projects/{project_id}/test-cases",
+        json={"title": "Manager Wrote This One", "priority": "High", "steps": _sample_steps()},
+    )
+    assert created.status_code == 200, created.text
+    case_id = created.json()["data"]["id"]
+    assert manager.post(f"/api/v1/test-cases/{case_id}/submit-review").status_code == 200
+
+    own = manager.post(f"/api/v1/test-cases/{case_id}/approve")
+    assert own.status_code == 403
+    assert "someone else" in own.json()["error"]["message"]
+
+    # The Admin is a different person from the author, so this succeeds.
+    assert client.post(f"/api/v1/test-cases/{case_id}/approve").status_code == 200

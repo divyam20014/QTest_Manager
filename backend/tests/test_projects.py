@@ -373,3 +373,17 @@ def test_manager_user_id_must_belong_to_tenant(client: TestClient, platform_admi
     accepted = client.post("/api/v1/projects", json=payload)
     assert accepted.status_code == 200, accepted.text
     assert accepted.json()["data"]["manager_user_id"] == admin_id
+
+
+def test_project_name_has_a_maximum_length(client: TestClient, platform_admin: dict) -> None:
+    """An unbounded name reached the unique index and answered HTTP 500 (QA finding)."""
+    bootstrap = _bootstrap_tenant(client, platform_admin)
+    _login_and_verify(client, bootstrap["tenant"]["id"], "admin@horizon.com", "AdminPassw0rd!")
+
+    assert client.post("/api/v1/projects", json={"name": "N" * 255}).status_code == 200
+    too_long = client.post("/api/v1/projects", json={"name": "N" * 256})
+    assert too_long.status_code == 422
+    huge = client.post("/api/v1/projects", json={"name": "N" * 1_000_000})
+    assert huge.status_code == 422
+    project_id = client.post("/api/v1/projects", json={"name": "Short enough"}).json()["data"]["id"]
+    assert client.patch(f"/api/v1/projects/{project_id}", json={"name": "N" * 256}).status_code == 422

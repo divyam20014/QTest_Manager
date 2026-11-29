@@ -10,6 +10,7 @@ DEFAULT_PROJECT_DOMAINS = ("Motor", "Health", "Travel", "Life", "Property")
 # What reports call a project without a domain. No organization may use it as a domain.
 NO_DOMAIN = "No domain"
 DOMAIN_MAX_CHARS = 60
+PROJECT_NAME_MAX_CHARS = 255  # same ceiling as a test case title; an unbounded name reached the unique index and returned HTTP 500
 MAX_PROJECT_DOMAINS = 30
 
 Priority = Literal["Low", "Medium", "High", "Critical"]
@@ -108,7 +109,7 @@ class _OptionalDetails(BaseModel):
 
 
 class ProjectCreateRequest(_OptionalDetails):
-    name: str = Field(min_length=3)
+    name: str = Field(min_length=3, max_length=PROJECT_NAME_MAX_CHARS)
     domain: str | None = Field(default=None, max_length=DOMAIN_MAX_CHARS)
     priority: Priority = "Medium"
     status: ProjectStatus = "On Track"
@@ -130,7 +131,7 @@ class ProjectCreateRequest(_OptionalDetails):
 
 
 class ProjectUpdateRequest(_OptionalDetails):
-    name: str | None = Field(default=None, min_length=3)
+    name: str | None = Field(default=None, min_length=3, max_length=PROJECT_NAME_MAX_CHARS)
     # Send null to clear an optional detail.
     domain: str | None = Field(default=None, max_length=DOMAIN_MAX_CHARS)
     priority: Priority | None = None
