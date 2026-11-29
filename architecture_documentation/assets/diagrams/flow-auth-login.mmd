@@ -1,18 +1,6 @@
-%% Flowchart: Authentication (credentials or SSO branch) + MFA
+%% Flowchart: Authentication (credentials) + MFA
 flowchart TD
-    Start(["User visits Login page"]) --> Choice{"Sign in with SSO?\n(only shown if tenant_id is a valid UUID)"}
-    Choice -- "No" --> Creds["Enter tenant_id, email, password"]
-    Choice -- "Yes" --> CheckSSO["GET /auth/sso/{tenant_id}/status"]
-    CheckSSO --> SSOEnabled{"SSO enabled\nfor tenant?"}
-    SSOEnabled -- "No" --> ShowMsg["Show: SSO not configured"] --> Creds
-    SSOEnabled -- "Yes" --> Redirect["Redirect to IdP\nauthorization endpoint"]
-    Redirect --> IdPAuth["User authenticates at IdP"]
-    IdPAuth --> Callback["IdP redirects back with code+state"]
-    Callback --> ValidateState{"state cookie\nmatches?"}
-    ValidateState -- "No" --> Reject1(["401: Invalid/expired SSO attempt"])
-    ValidateState -- "Yes" --> Exchange["Exchange code for tokens;\nprovision user if first login\n(role = tenant default, never admin)"]
-    Exchange --> SSOSession["Create session\n(mfa_verified=true - IdP already authenticated)"]
-    SSOSession --> Dashboard(["Redirect to Dashboard"])
+    Start(["User visits Login page"]) --> Creds["Enter tenant_id, email, password"]
 
     Creds --> Submit["POST /auth/login"]
     Submit --> RateLimit{"Rate limit OK?\n(10/min per IP)"}

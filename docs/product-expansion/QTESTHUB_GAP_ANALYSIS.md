@@ -12,10 +12,10 @@ Statuses: **Implemented**, **Partial**, **Missing**, **Investigate**, **Not requ
 | Workspaces | Not required (v1) [R] | No layer exists between tenant and project. "Workspace" currently names tenant menu defaults. |
 | Departments | Not required (v1) [R] | Can later be an attribute of a team. |
 | Teams | Missing | Only per-project membership exists. |
-| Users | Implemented | Invites, deactivation, erasure, SCIM. |
+| Users | Implemented | Invites, deactivation, erasure. |
 | Roles and permissions | Partial | 3 system roles, custom roles, 41 codes. Project override is route-level only (F-06). No developer or read-only stakeholder role. |
 | Audit logs | Implemented | Hash-chained, append-only for the app role. Values truncated (F-10). |
-| Organization settings | Implemented | Branding, security, SSO, fields, integrations, data, task statuses, environments. Primary domain list is insurance-only. |
+| Organization settings | Implemented | Branding, security, fields, integrations, data, task statuses, environments. Primary domain list is insurance-only. |
 
 ## B. Project management
 

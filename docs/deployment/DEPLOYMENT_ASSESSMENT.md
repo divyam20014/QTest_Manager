@@ -38,8 +38,7 @@ later sections of this pass (and future readers) don't re-derive it.
 - **External services**: SMTP (optional, for MFA/notification/invite email —
   fails loudly if "real" delivery mode is selected without SMTP configured,
   rather than silently not sending), Sentry (optional, error monitoring,
-  no-op if `SENTRY_DSN` unset), an OIDC identity provider (optional, per
-  tenant, for SSO), Google's Gemini API (optional, per tenant, for AI test
+  no-op if `SENTRY_DSN` unset), Google's Gemini API (optional, per tenant, for AI test
   case generation/review — tenant-supplied API key, encrypted at rest with a
   Fernet key).
 - **Logging/error handling**: structured JSON logs to stdout (one object per
@@ -107,10 +106,8 @@ HTTP).
   configuration is validated structurally (nginx config is syntactically
   valid, expects a cert at a documented path) but not against a real
   browser/certificate.
-- No real external OIDC IdP or SCIM client exists in this environment — SSO
-  and SCIM (Tier 4) are validated against spec shapes and stubs, not a real
-  Okta/Azure AD/Google Workspace tenant. This was already disclosed when
-  Tier 4 shipped and remains true.
+- SSO (OIDC) and SCIM were removed (ADR-160), so there is no identity-provider
+  integration left to validate.
 - No real cloud object storage account exists in this environment — the S3
   storage backend is validated by code review and unit tests against a
   mocked client, not a real bucket.

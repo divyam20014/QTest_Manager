@@ -50,7 +50,7 @@ The current architecture is described in [Current state](QTESTHUB_CURRENT_STATE.
 | API authorisation | Per-route dependencies plus service checks | Add a test that lists every route with its required permission and fails on an unlisted route |
 | Input validation | Pydantic, Markdown sanitising, formula guard on export | Keep |
 | Uploads | Allowlist, signature check, size limit, checksum | Add malware scanning before wider commercial use; serve downloads as attachments **[U: not checked]** |
-| Sensitive data | AI keys and SSO secrets encrypted; erasure exists | Extend erasure review to new tables with user references |
+| Sensitive data | AI keys encrypted; erasure exists | Extend erasure review to new tables with user references |
 | Rate limiting | In process memory | With more than one API process or server, limits multiply. Use a shared store or limit at the proxy |
 | Audit | Hash chain, checkpoints | Audit sign-off, overrides, role and scope changes |
 | Backup and recovery | Scripts in two places; guides exist | Pick one set; schedule; **rehearse a restore** with attachments; set recovery targets **[U]** |

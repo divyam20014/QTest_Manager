@@ -182,18 +182,10 @@ export capability. **Status: complete (Tier 4, ADR-054).**
 if a tenant admin excludes their own network; no in-app recovery path.**
 
 ### Phase 19 — SSO (SAML/OIDC) (PV-11.1)
-Largest single item in this release — a new external-identity-provider
-integration touching the auth layer. Recommend its own dedicated security review
-before approval, same as Phase 12's new auth plane. **Status: complete for OIDC
-only (Tier 4, ADR-054) — SAML deliberately descoped (no real IdP reachable from
-this sandbox to validate against either protocol). Validated against a stub IdP;
-a real pre-launch validation pass against an actual IdP remains a required
-follow-up before production reliance.**
+**Status: built in Tier 4 (ADR-054), then removed (ADR-160).** Single sign-on no longer exists; users sign in with a password and the application's own MFA.
 
 ### Phase 20 — SCIM provisioning (PV-11.2)
-Depends on Phase 19 (SSO) existing — SCIM is normally paired with an identity
-provider integration. **Status: complete for Users only, no Groups/Roles sync
-(Tier 4, ADR-054) — same stub-vs-real-IdP verification caveat as Phase 19.**
+**Status: built in Tier 4 (ADR-054), then removed (ADR-160).** SCIM provisioning no longer exists; users are created by invitation or by an administrator.
 
 ### Phase 21 — Data residency readiness (PV-11.6)
 Infrastructure/deployment-config work, likely the least code-heavy but most
@@ -247,4 +239,4 @@ tenant's own test-case repository via the existing Module system.**
   but the concrete first implementation targets the Gemini API.
 - **Phase 9 (notifications): both email and in-app channels**, not email-only.
 - **Phase 20 (SCIM) confirmed needed** — not dropped despite its dependency on
-  Phase 19 (SSO) existing first.
+  Phase 19 (SSO) existing first. *(Later reversed: SSO and SCIM were removed, ADR-160.)*

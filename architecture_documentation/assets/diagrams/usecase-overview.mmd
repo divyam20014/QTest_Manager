@@ -8,7 +8,6 @@ flowchart LR
         MG(["Manager / Full-Access Custom Role"])
         TS(["Tester / Restricted Custom Role"])
         CI(["External CI/CD System"])
-        IDP(["Tenant Identity Provider"])
     end
 
     subgraph UC_Platform["Platform Administration"]
@@ -20,7 +19,6 @@ flowchart LR
     subgraph UC_Admin["Tenant Administration"]
         UC4(["Manage Users & Invites"])
         UC5(["Build Custom Roles & Permissions"])
-        UC6(["Configure SSO / SCIM"])
         UC7(["Configure Branding / IP Allowlist"])
         UC8(["Manage Field Customization\n(severity/priority/custom fields)"])
         UC9(["Manage Service Tokens (CI/CD)"])
@@ -56,15 +54,12 @@ flowchart LR
     end
 
     PA --> UC1 & UC2 & UC3
-    TA --> UC4 & UC5 & UC6 & UC7 & UC8 & UC9 & UC10
+    TA --> UC4 & UC5 & UC7 & UC8 & UC9 & UC10
     TA --> UC11 & UC13 & UC20 & UC21 & UC23 & UC24
     MG --> UC11 & UC13 & UC16 & UC20 & UC21 & UC23 & UC24
     TS --> UC12 & UC17 & UC18 & UC20 & UC25
     MG --> UC12 & UC14 & UC15 & UC22 & UC25 & UC26
     CI --> UC19
-    IDP -.->|"authenticates"| TA
-    IDP -.->|"authenticates"| MG
-    IDP -.->|"authenticates"| TS
 
     UC19 -.include.-> UC18
     UC18 -.extend.-> UC20

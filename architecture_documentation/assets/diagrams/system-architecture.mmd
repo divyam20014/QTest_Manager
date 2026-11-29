@@ -6,8 +6,6 @@ flowchart TB
         Browser["Tenant User Browser\n(React SPA)"]
         PlatAdminBrowser["Platform Admin Browser\n(/platform-admin, HTTP Basic)"]
         CISystem["External CI/CD System\n(service-token bearer auth)"]
-        IdP["Tenant Identity Provider\n(OIDC, per-tenant)"]
-        SCIMClient["IdP SCIM Client\n(user provisioning)"]
     end
 
     subgraph Edge["Edge / Reverse Proxy (prod only)"]
@@ -50,8 +48,6 @@ flowchart TB
     SPA -- "fetch, same-origin /api/v1" --> FastAPI
 
     CISystem -- "POST /api/v1/ci/{tenant_id}/webhooks/test-results\nBearer service-token" --> FastAPI
-    IdP -- "OIDC discovery/token/callback" --> FastAPI
-    SCIMClient -- "/api/v1/scim/v2/{tenant_id}/*\nBearer SCIM token" --> FastAPI
 
     FastAPI --> AuthCore
     FastAPI --> RateLimit
@@ -70,4 +66,4 @@ flowchart TB
     Worker -. "report_schedule_service\nreportlab PDF + SMTP" .-> SMTP
 
     classDef external fill:#eee,stroke:#999,stroke-dasharray: 3 3;
-    class Gemini,SMTP,S3,Sentry,IdP,SCIMClient,CISystem external;
+    class Gemini,SMTP,S3,Sentry,CISystem external;

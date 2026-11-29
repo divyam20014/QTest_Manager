@@ -88,7 +88,7 @@ established pattern — followed for every module delivered so far — is:
     descriptions, test case text) that gets fed to a model.
   - **Usage/token metering accuracy** tests, since this feeds tenant-level cost
     tracking.
-- **Phase 12 (Automation/CI, new machine-auth plane)** and **Phase 19 (SSO)**: both
+- **Phase 12 (Automation/CI, new machine-auth plane)** and **Phase 19 (SSO, since removed — ADR-160)**: both
   introduce new authentication surfaces. Each gets the same route-discovery
   security-hardening sweep applied to the existing human-auth and platform-admin
   planes, extended to cover the new plane, plus a dedicated security review before

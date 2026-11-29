@@ -148,7 +148,7 @@ Companion documents: [Gap analysis](QTESTHUB_GAP_ANALYSIS.md), [Product blueprin
 
 - Layers: `api/` (routes) → `services/` (rules) → `models/` (SQLAlchemy), with `schemas/` (Pydantic) at the boundary. A modular monolith.
 - Base path `/api/v1`. Responses use a `{data, error}` envelope.
-- Separate route groups for the platform console, SCIM (`/Users`), OIDC SSO, a CI results webhook and public marketing.
+- Separate route groups for the platform console, a CI results webhook and public marketing.
 - List sizes are capped (typically 100 or 200 per page; exports 50,000 rows; the task tree 2,000).
 
 ## 5. Data model [V]
@@ -171,7 +171,7 @@ Present **only** as listed. There are no tables for workspaces, departments, tea
 
 ## 6. Authentication and authorisation [V]
 
-- Tenant sign-in: email, password, then a one-time code (5 minutes, 3 attempts). OIDC single sign-on and SCIM provisioning exist. SAML is deliberately not built (`PRODUCT_VISION.md`).
+- Tenant sign-in: email, password, then a one-time code (5 minutes, 3 attempts). Single sign-on and SCIM provisioning were removed (ADR-160).
 - Sessions: 30-minute idle and 12-hour absolute settings. Tenant IP allowlist.
 - Platform administrators: a separate plane with password and authenticator app (TOTP), recovery codes, lockout after 5 failures, step-up for sensitive actions, an origin check, and its own hash-chained audit.
 - System roles: `admin`, `manager`, `tester`; tenants can add custom roles. 41 permission codes.
@@ -192,7 +192,7 @@ Present **only** as listed. There are no tables for workspaces, departments, tea
 
 | Integration | State |
 |---|---|
-| OIDC SSO, SCIM | Built |
+| OIDC SSO, SCIM | Removed (ADR-160) |
 | CI results webhook (`POST /webhooks/test-results`) with service tokens | Built |
 | AI | One provider (Google Gemini) behind an `AIProvider` interface. Per tenant: off until enabled, with its own encrypted API key and usage log |
 | Email (SMTP) | Built; delivery mode is `simulated` or `real` |

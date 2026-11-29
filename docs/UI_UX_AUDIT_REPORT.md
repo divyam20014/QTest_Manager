@@ -80,7 +80,7 @@ Access: every signed-in user reaches a screen unless noted; individual actions a
 | `/admin/roles` | Roles & Permissions | Permission matrix, custom roles | Save, **Deactivate role** | roles |
 | `/admin/audit-logs` | Audit Logs | Tamper-evident event log | Filter, Export CSV, Verify chain, Load more | audit |
 | `/admin/environments` | Environments | Test environments | Create, **Delete** | environments |
-| `/settings` | Settings | Org, branding, SSO/SCIM, tokens, custom fields, schedules, AI | Many tabs; **revoke/delete** actions | settings and others |
+| `/settings` | Settings | Org, branding, tokens (SSO/SCIM tabs removed, ADR-160), custom fields, schedules, AI | Many tabs; **revoke/delete** actions | settings and others |
 | `/account` | My Account | Profile, MFA, sessions | Change password, revoke session | auth |
 | `*` | Not found | 404 | Back to dashboard | – |
 | outside the shell | `/login`, `/signup`, `/accept-invite/:token`, `/platform-admin`, 10 marketing paths; dev-only `/_design-system` | | | |

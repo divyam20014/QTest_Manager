@@ -3,9 +3,8 @@ flowchart TB
     TenantUser(["Tenant User"])
     PlatformAdmin(["Platform Admin"])
     CISystemEnt(["CI/CD System"])
-    IdPEnt(["Identity Provider"])
 
-    P1["1.0 Authentication &\nSession Management\napp/api/auth.py, sso.py"]
+    P1["1.0 Authentication &\nSession Management\napp/api/auth.py"]
     P2["2.0 RBAC & Permission\nEnforcement\napp/core/auth.py, roles.py"]
     P3["3.0 Project & Portfolio\nManagement\napp/api/projects.py"]
     P4["4.0 Test Case Authoring &\nVersioning\napp/api/test_cases.py"]
@@ -27,7 +26,6 @@ flowchart TB
     DS8[("D8 attachments\n(disk/S3)")]
 
     TenantUser --> P1
-    IdPEnt --> P1
     P1 --> DS1
     P1 --> P2
     P2 --> DS1

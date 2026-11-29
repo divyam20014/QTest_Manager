@@ -90,7 +90,7 @@ tenants ─< projects ─< tasks ─< requirements ─< requirement_versions ─
 
 - **New foreign keys within a project must be composite** `(x_id, project_id)`, so the database refuses cross-project links.
 - **[R]** For new tables, also guarantee same-tenant references: composite `(x_id, tenant_id)` keys or a constraint trigger. Today this relies mainly on service validation [V].
-- `project_members` has no `tenant_id` or RLS [V]. Adding both is sound defence in depth but touches sign-in, SCIM and permission paths: do it as its own migration with isolation tests.
+- `project_members` has no `tenant_id` or RLS [V]. Adding both is sound defence in depth but touches sign-in and permission paths: do it as its own migration with isolation tests.
 - Review and document the other no-RLS tenant tables (`sessions`, `mfa_challenges`, `user_invites`, `background_jobs`) before changing them.
 
 ## 6. Migration rules for this codebase

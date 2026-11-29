@@ -589,7 +589,7 @@ Testing: `test_subscriptions.py` (default Trial on tenant creation, platform-adm
 
 ## ADR-054: Tier 4 — Enterprise SaaS foundations (tenant branding, IP allowlist, data residency readiness, tenant-wide data export, SSO via OIDC, SCIM provisioning)
 
-**Status:** Decided and implemented — the fourth tier of the post-audit remediation plan, following on from Tiers 0-3. Covers six items: Tenant branding (PV-11.4), Tenant-wide data export (PV-11.5), IP restriction/allowlisting (PV-11.3), SSO (PV-11.1), SCIM provisioning (PV-11.2), Data residency readiness (PV-11.6). Automation/CI-CD's machine-to-machine auth plane and external defect-tracker sync were explicitly descoped from this tier by the user and remain untouched.
+**Status:** Decided and implemented; the SSO and SCIM parts were later removed (ADR-160) — the fourth tier of the post-audit remediation plan, following on from Tiers 0-3. Covers six items: Tenant branding (PV-11.4), Tenant-wide data export (PV-11.5), IP restriction/allowlisting (PV-11.3), SSO (PV-11.1), SCIM provisioning (PV-11.2), Data residency readiness (PV-11.6). Automation/CI-CD's machine-to-machine auth plane and external defect-tracker sync were explicitly descoped from this tier by the user and remain untouched.
 
 **Decisions:**
 - **Tenant branding reuses Phase 1's tenant-settings mechanism and Tier 1's storage abstraction, not new ones.** `display_name`/`primary_color`/`logo_ref` are plain columns on `Tenant`, same pattern as the existing AI settings. The logo goes through `app/core/storage.py`'s `StorageBackend`, not a separate upload path — `LocalFilesystemStorage`/`S3CompatibleStorage` work unchanged. Reading branding is open to any authenticated tenant member (the app shell needs it for every user, not just admins); writing it requires `tenant.settings.manage`, the same bar as every other tenant-settings field.
@@ -1190,7 +1190,7 @@ Definitions are shown permanently on each tile (not hover-only). The metrics are
 
 ## ADR-084: Fernet key rotation (multi-key list and re-encryption script)
 
-**Status:** Decided and implemented. Builds on ADR-045 (AI credential encryption) and ADR-074 (Platform Admin MFA secrets).
+**Status:** Decided and implemented. Builds on ADR-045 (AI credential encryption) and ADR-074 (Platform Admin MFA secrets). Note: tenant SSO client secrets, mentioned below, were removed with SSO (ADR-160); the script now covers Platform Admin MFA secrets and AI keys only.
 
 **Context.** One Fernet key (`AI_CREDENTIAL_ENCRYPTION_KEY`) encrypts Platform Admin TOTP secrets, tenant AI provider API keys and tenant SSO client secrets. There was no way to change it: swapping the value made every stored secret undecryptable, so a leaked or aged key could not be retired.
 

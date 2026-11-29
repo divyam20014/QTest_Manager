@@ -73,7 +73,7 @@ auto-generated.
   panel with its description, source-code reference, and (for flowcharts)
   dims every unconnected node so the clicked node's neighborhood stands out.
 - **DFD level switcher**: dropdown to move between Level 0/1/2 diagrams.
-- **Sequence workflow picker**: left list of all 9 workflows with their note
+- **Sequence workflow picker**: left list of all 8 workflows with their note
   and source references; selecting one re-renders that diagram.
 - **Process flow legend**: diamond = decision point, green outline =
   success/terminal path, red outline = failure/rejection path — computed
@@ -108,7 +108,7 @@ auto-generated.
   it happens live.
 - The "Download Documentation" action is the browser's native print
   pipeline, not a bespoke PDF generator — see above.
-- SCIM provisioning, true GDPR physical erasure, SAML, and external tracker
+- True GDPR physical erasure, SAML, and external tracker
   sync are explicitly marked "Not Identified in Current Implementation" or
   similar in the relevant info panels, matching the same disclosures made
   in `docs/architecture/*.md`.
