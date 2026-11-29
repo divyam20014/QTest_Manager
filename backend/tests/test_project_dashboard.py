@@ -485,6 +485,11 @@ DEFAULT_ORDER = [
     "overdue_cases",
     "recent_activity",
     "recent_defects",
+    # ADR-159
+    "sprint_progress",
+    "release_scope",
+    "workload_week",
+    "fix_loop",
 ]
 
 
