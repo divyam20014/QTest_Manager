@@ -17,6 +17,7 @@ import {
 import { hasPermission } from '@/api/auth'
 import { listDashboardPresets } from '@/api/deliveryReports'
 import { Button } from '@/components/ui/button'
+import { Select } from '@/components/ui/select'
 import { Dialog } from '@/components/ui/dialog'
 import { EmptyState, ErrorState } from '@/components/ui/empty-state'
 import { EmbossedCard } from '@/components/ui/EmbossedCard'
@@ -258,9 +259,8 @@ export function Dashboards() {
               <label htmlFor="dash-preset" className="text-sm font-medium">
                 Start from
               </label>
-              <select
+              <Select
                 id="dash-preset"
-                className="h-9 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--background)] px-2 text-sm"
                 value={presetKey}
                 onChange={(e) => setPresetKey(e.target.value)}
               >
@@ -270,7 +270,7 @@ export function Dashboards() {
                     {pr.label} — {pr.description}
                   </option>
                 ))}
-              </select>
+              </Select>
             </>
           )}
           <div className="flex justify-end gap-2">

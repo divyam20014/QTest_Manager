@@ -12,6 +12,7 @@ import {
 import { ApiError } from '@/api/client'
 import { listDashboardPresets, type PresetKey } from '@/api/deliveryReports'
 import { Button } from '@/components/ui/button'
+import { Select } from '@/components/ui/select'
 import { Dialog, DialogFooter } from '@/components/ui/dialog'
 import { FormError } from '@/components/ui/form-field'
 import { useAuth } from '@/lib/auth'
@@ -131,9 +132,8 @@ export function CustomisePanel({
             <label htmlFor="dash-preset" className="text-[var(--muted-foreground)]">
               Start from
             </label>
-            <select
+            <Select
               id="dash-preset"
-              className="h-9 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--background)] px-2"
               value=""
               onChange={(e) => applyPreset(e.target.value)}
             >
@@ -143,7 +143,7 @@ export function CustomisePanel({
                   {p.label} — {p.description}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         )}
         <ol className="flex flex-col gap-1.5" aria-label="Dashboard widgets">
