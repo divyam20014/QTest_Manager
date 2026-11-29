@@ -14,9 +14,7 @@ erDiagram
     TENANTS ||--o{ USERS : "has"
     TENANTS ||--o{ PROJECTS : "owns"
     TENANTS ||--o| SUBSCRIPTIONS : "has one"
-    TENANTS ||--o| SSO_CONFIGS : "has one"
     TENANTS ||--o{ SERVICE_TOKENS : "issues"
-    TENANTS ||--o{ SCIM_TOKENS : "issues"
 
     ROLES ||--o{ ROLE_PERMISSIONS : "grants"
     PERMISSIONS ||--o{ ROLE_PERMISSIONS : "granted via"
@@ -390,21 +388,6 @@ erDiagram
         string prev_hash
         string record_hash
     }
-    SSO_CONFIGS {
-        uuid id PK
-        uuid tenant_id FK, UK
-        bool enabled
-        string issuer
-        string client_id
-        string client_secret_encrypted
-        string default_role_code
-    }
-    SCIM_TOKENS {
-        uuid id PK
-        uuid tenant_id FK
-        string token_hash
-        datetime revoked_at
-    }
     SERVICE_TOKENS {
         uuid id PK
         uuid tenant_id FK
@@ -525,5 +508,4 @@ All other tenant-owned tables carry `TenantScopedMixin` and are RLS-protected.
 ## Not Identified in Current Implementation
 
 - A dedicated "billing transactions / invoices" table does not exist — confirmed scope decision: `PLANS`/`SUBSCRIPTIONS` are schema-and-UI only, no real payment processor integration.
-- No SAML-specific tables exist (`SSO_CONFIGS` is OIDC-only) — SAML was explicitly declined/skipped as a scope decision during this engagement.
 - No dedicated GDPR "erasure request" or "retention policy" table exists yet — only `users.pseudonymized_at` (see `PROCESS_FLOW_DIAGRAMS.md` §6).

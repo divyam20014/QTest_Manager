@@ -557,3 +557,7 @@ Migration `e8a0c2d4f6b7`: unique `(id, project_id)` on `defects`; `defects.targe
 ## Changes for ADR-159
 
 None. Phase 7 reports read existing tables and the audit log.
+
+## Changes for ADR-160
+
+`sso_configs` and `scim_tokens` are dropped (migration `b8d0f2a4c6e1`), and the `sso.manage` permission is removed.

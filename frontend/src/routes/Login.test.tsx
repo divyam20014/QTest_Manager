@@ -24,7 +24,7 @@ function renderLogin() {
 }
 
 function stubFetch(
-  handlers: Partial<Record<'identify' | 'login' | 'ssoStatus', (init?: RequestInit) => Response | Promise<Response>>>,
+  handlers: Partial<Record<'identify' | 'login', (init?: RequestInit) => Response | Promise<Response>>>,
 ) {
   vi.stubGlobal(
     'fetch',
@@ -41,9 +41,6 @@ function stubFetch(
       }
       if (url.endsWith('/auth/login') && handlers.login) {
         return handlers.login(init)
-      }
-      if (url.includes('/auth/sso/') && url.endsWith('/status') && handlers.ssoStatus) {
-        return handlers.ssoStatus(init)
       }
       throw new Error(`Unexpected fetch to ${url}`)
     }),

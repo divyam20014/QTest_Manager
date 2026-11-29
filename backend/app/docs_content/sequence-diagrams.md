@@ -58,55 +58,6 @@ sequenceDiagram
 
 **Notes**: the `SELECT ... FOR UPDATE` row lock on the MFA challenge (GAP-17) closes a race where concurrent verify attempts could each read the same pre-increment `attempt_count`. Rate limiting is keyed by client IP (not `(tenant_id, email)`), a deliberate simplification documented in `docs/KNOWN_GAPS.md` GAP-16.
 
-## 2. Tenant SSO (OIDC Authorization Code Flow)
-
-**Diagram source**: [`diagrams/seq-sso-oidc.mmd`](diagrams/seq-sso-oidc.mmd)
-**Source**: `backend/app/api/sso.py`, `backend/app/services/sso_service.py`
-
-```mermaid
-sequenceDiagram
-    actor U as User (Browser)
-    participant FE as React SPA (Login.tsx)
-    participant API as FastAPI (sso.py)
-    participant SVC as sso_service
-    participant DB as PostgreSQL
-    participant IdP as Tenant Identity Provider
-
-    U->>FE: Enter tenant_id (UUID), click "Sign in with SSO"
-    FE->>API: GET /api/v1/auth/sso/{tenant_id}/status
-    API->>SVC: is_enabled(tenant_id)
-    SVC->>DB: SELECT sso_configs WHERE tenant_id
-    API-->>FE: {enabled: true/false}
-    alt SSO enabled
-        FE->>U: window.location.href = /auth/sso/{tenant_id}/login (full redirect)
-        U->>API: GET /api/v1/auth/sso/{tenant_id}/login
-        API->>SVC: get_config(tenant_id), build_authorization_url()
-        API->>API: generate random state, set httponly qth_sso_state cookie
-        API-->>U: 302 Redirect to IdP authorization_endpoint
-        U->>IdP: Authenticate (IdP's own login UI)
-        IdP-->>U: 302 Redirect to /auth/sso/{tenant_id}/callback?code&state
-        U->>API: GET /api/v1/auth/sso/{tenant_id}/callback?code&state
-        API->>API: validate state cookie == state param
-        API->>SVC: exchange_code_and_provision(tenant_id, code, redirect_uri)
-        SVC->>IdP: POST token_endpoint (exchange code for tokens)
-        IdP-->>SVC: id_token / access_token
-        SVC->>DB: SELECT users WHERE tenant_id, email (from id_token claims)
-        alt user does not exist
-            SVC->>DB: INSERT users (role = sso_configs.default_role_code, tester by default)
-        end
-        SVC->>DB: INSERT sessions (mfa_verified=true - IdP already authenticated)
-        SVC-->>API: session_row
-        API-->>U: Set-Cookie qth_session, 302 Redirect to "/", delete qth_sso_state
-        U->>FE: Load SPA at "/"
-        FE->>API: GET /api/v1/auth/me
-        API-->>FE: session context
-    else SSO not enabled
-        FE->>U: "SSO is not configured for this organization"
-    end
-```
-
-**Notes**: SSO-provisioned users are never auto-granted admin — `default_role_code` defaults to `tester`. The CSRF-style `state` cookie is `httponly`/`samesite=lax` with a 600-second max age.
-
 ## 3. Test Case Creation, Versioning & Approval
 
 **Diagram source**: [`diagrams/seq-testcase-approval.mmd`](diagrams/seq-testcase-approval.mmd)
@@ -454,5 +405,4 @@ sequenceDiagram
 
 ## Not Identified in Current Implementation
 
-- A SCIM provisioning sequence diagram was not produced — `scim.py`/`scim_service.py` are real, routed code, but were not independently re-verified end-to-end as part of this documentation pass, so a diagram would risk asserting detail not freshly confirmed against the current code.
 - GDPR physical-erasure and WORM audit-log-shipping sequences do not exist because the underlying features do not exist yet (see `PROCESS_FLOW_DIAGRAMS.md`'s GDPR flowchart and `docs/KNOWN_GAPS.md` GAP-01/GAP-03).

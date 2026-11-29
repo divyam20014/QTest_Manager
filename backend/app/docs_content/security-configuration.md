@@ -35,15 +35,6 @@ secure enough to deploy" without re-reading the whole codebase.
   pattern CSRF tokens exist to stop. Revisit if a future feature starts
   accepting `application/x-www-form-urlencoded` bodies, which would reopen
   the attack surface `SameSite=Lax` + JSON-only currently closes.
-  **One genuine exception, already handled separately**: `GET
-  /auth/sso/{tenant_id}/callback` (Tier 4) is a state-changing GET by
-  necessity — it's an OAuth redirect target, which must be a GET per the
-  OIDC spec, and it provisions/logs a user in as a side effect. This is
-  protected by its own dedicated mechanism, not the app-wide reasoning
-  above: the `state` parameter the IdP echoes back is compared against a
-  value stored in a short-lived `HttpOnly` cookie set immediately before
-  the redirect to the IdP — the standard OAuth CSRF mitigation for exactly
-  this kind of endpoint, not an oversight.
 - **Platform Administration is a separate plane** (ADR-008): HTTP Basic
   against `platform_admins`, not the session mechanism above. See §3.
 
@@ -57,7 +48,6 @@ secure enough to deploy" without re-reading the whole codebase.
 | CSV import (`POST /test-cases/import`) | 10/minute per IP | `app/api/csv_import.py` |
 | Attachment upload (3 routes) | 30/minute per IP | `app/api/attachments.py` |
 | All platform routes | 60/minute per IP | `app/core/platform_auth.py` (applied at the shared `require_platform_admin` dependency, so it runs before any route body) |
-| All SCIM routes (6 routes) | 60/minute per IP | `app/api/scim.py` |
 | **Everything else** (deployment-hardening pass) | **300/minute per IP** | `app/core/rate_limit.py`'s `Limiter(default_limits=["300/minute"])`, applied by `SlowAPIMiddleware` to any route without its own specific limit |
 
 There is no self-service "forgot password" flow in this application (users
@@ -135,8 +125,5 @@ final report for the actual run output.
   (gap-closure pass, ADR-057): `POST /platform/tenants/{id}/clear-ip-
   allowlist`, audit-logged, documented as the procedure in
   `docs/ADMINISTRATOR_GUIDE.md` §1.3/§2.2.
-- **SSO/SCIM validated against stubs/spec shapes only** (Tier 4) — no real
-  external IdP (Okta/Azure AD/Google Workspace) exists in this environment.
-  Required before production reliance: a real-IdP validation pass.
 - **No real TLS certificate** exists in this environment — HTTPS
   configuration is structurally valid but untested against a real browser.

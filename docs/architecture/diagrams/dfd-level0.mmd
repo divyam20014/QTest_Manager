@@ -3,7 +3,6 @@ flowchart LR
     TenantUser(["Tenant User\n(Admin/Manager/Tester/Custom Role)"])
     PlatformAdmin(["Platform Administrator"])
     CISystemEnt(["CI/CD Pipeline"])
-    IdPEnt(["Tenant Identity Provider"])
     EmailRecipients(["Report Email Recipients"])
     GeminiEnt(["Gemini AI Provider"])
 
@@ -18,8 +17,6 @@ flowchart LR
     CISystemEnt -- "Automated test result webhooks\n(bearer service token)" --> QTestHub
     QTestHub -- "Accept/reject outcomes" --> CISystemEnt
 
-    IdPEnt -- "OIDC identity assertion" --> QTestHub
-    QTestHub -- "Authorization redirect" --> IdPEnt
 
     QTestHub -- "Scheduled compliance report (PDF)" --> EmailRecipients
 

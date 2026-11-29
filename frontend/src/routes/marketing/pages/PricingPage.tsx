@@ -41,7 +41,6 @@ const TIERS = [
     price: 'Custom',
     priceNote: 'Tailored to your organization',
     points: [
-      'Single sign-on (OIDC) and SCIM user provisioning',
       'IP allowlists and session controls',
       'Tamper-evident audit trail and compliance reports',
       'A conversation about your governance and deployment needs',

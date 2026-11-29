@@ -165,17 +165,6 @@ A **Branding** card lets you set a display name, a primary color (applied to
 the sidebar accent), and upload a logo (PNG/JPEG/SVG/WebP, 2MB max) — shown
 to every user in your organization in the app's left sidebar.
 
-An **SSO** card configures OIDC single sign-on (issuer URL, client ID/secret
-from your identity provider, and the default role newly-provisioned SSO
-users get). SAML is not supported. Once enabled, users see a "Sign in with
-SSO" option on the login screen for your tenant — **an SSO login does not
-require this app's own MFA code**, since the identity provider is trusted to
-enforce its own. Password-based login keeps working unaffected alongside
-SSO. An **SCIM Provisioning** card lets you generate/revoke bearer tokens for
-your identity provider's SCIM client to create/update/deactivate users
-automatically — point your IdP at `/api/v1/scim/v2/{your_tenant_id}/Users`
-with one of these tokens.
-
 ### 2.2a Severities, priorities, status labels, and custom fields
 
 Under Settings, admins and managers (gated by the new `field_customization.manage`

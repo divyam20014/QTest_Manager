@@ -38,7 +38,7 @@ const GROUPS = [
     body: 'Engineering managers and administrators get the visibility and control a growing organization needs.',
     points: [
       'Execution and defect trends that show where delivery risk sits',
-      'Custom roles, project-scoped permissions and SSO (OIDC)',
+      'Custom roles, project-scoped permissions',
       'Multi-tenant isolation, IP allowlists and session control',
       'A tamper-evident audit trail of every significant action',
     ],

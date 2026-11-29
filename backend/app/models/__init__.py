@@ -42,10 +42,8 @@ from app.models.requirement import (
 from app.models.resource import ResourceAllocation, WorkLog
 from app.models.saved_report import SavedReport
 from app.models.saved_view import SavedView
-from app.models.scim_token import ScimToken
 from app.models.service_token import ServiceToken
 from app.models.shared_step import SharedStep
-from app.models.sso_config import SsoConfig
 from app.models.subscription import Plan, Subscription
 from app.models.task import Task, TaskStatus, TaskTestCaseLink
 from app.models.team import Team, TeamMember
@@ -117,8 +115,6 @@ __all__ = [
     "Release",
     "TestModule",
     "SharedStep",
-    "SsoConfig",
-    "ScimToken",
     "ServiceToken",
     "AccessRule",
     "FieldOption",

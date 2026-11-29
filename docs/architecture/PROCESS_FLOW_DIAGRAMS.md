@@ -1,28 +1,16 @@
 # Flowcharts / Process Flow Diagrams
 
 **Purpose**: show decision points, validations, and alternative/error paths for the workflows where branching logic — not strict request/response sequencing — is the point of interest.
-**Scope**: authentication (credentials + SSO branch + MFA), test case approval, role/permission management (role builder), the RBAC permission-check decision tree applied on every request, the application-wide error-handling pattern, and the GDPR/DPDP data-deletion flow (including its explicitly gated, not-yet-built branch).
+**Scope**: authentication (credentials + MFA), test case approval, role/permission management (role builder), the RBAC permission-check decision tree applied on every request, the application-wide error-handling pattern, and the GDPR/DPDP data-deletion flow (including its explicitly gated, not-yet-built branch).
 
-## 1. Authentication (Login, SSO branch, MFA)
+## 1. Authentication (Login, MFA)
 
 **Diagram source**: [`diagrams/flow-auth-login.mmd`](diagrams/flow-auth-login.mmd)
-**Source**: `backend/app/api/auth.py`, `backend/app/api/sso.py`, `backend/app/services/auth_service.py`, `frontend/src/routes/Login.tsx`
+**Source**: `backend/app/api/auth.py`, `backend/app/services/auth_service.py`, `frontend/src/routes/Login.tsx`
 
 ```mermaid
 flowchart TD
-    Start(["User visits Login page"]) --> Choice{"Sign in with SSO?\n(only shown if tenant_id is a valid UUID)"}
-    Choice -- "No" --> Creds["Enter tenant_id, email, password"]
-    Choice -- "Yes" --> CheckSSO["GET /auth/sso/{tenant_id}/status"]
-    CheckSSO --> SSOEnabled{"SSO enabled\nfor tenant?"}
-    SSOEnabled -- "No" --> ShowMsg["Show: SSO not configured"] --> Creds
-    SSOEnabled -- "Yes" --> Redirect["Redirect to IdP\nauthorization endpoint"]
-    Redirect --> IdPAuth["User authenticates at IdP"]
-    IdPAuth --> Callback["IdP redirects back with code+state"]
-    Callback --> ValidateState{"state cookie\nmatches?"}
-    ValidateState -- "No" --> Reject1(["401: Invalid/expired SSO attempt"])
-    ValidateState -- "Yes" --> Exchange["Exchange code for tokens;\nprovision user if first login\n(role = tenant default, never admin)"]
-    Exchange --> SSOSession["Create session\n(mfa_verified=true - IdP already authenticated)"]
-    SSOSession --> Dashboard(["Redirect to Dashboard"])
+    Start(["User visits Login page"]) --> Creds["Enter tenant_id, email, password"]
 
     Creds --> Submit["POST /auth/login"]
     Submit --> RateLimit{"Rate limit OK?\n(10/min per IP)"}
@@ -45,7 +33,7 @@ flowchart TD
     MarkVerified --> Dashboard
 ```
 
-**Validations shown**: rate limit, tenant status, credential match, state-cookie CSRF check, MFA code correctness/expiry/attempt budget. **Alternative paths**: SSO vs. credential login converge at "Dashboard" but SSO sessions skip the MFA branch entirely (the IdP is trusted to have already authenticated the user).
+**Validations shown**: rate limit, tenant status, credential match, MFA code correctness/expiry/attempt budget.
 
 ## 2. Test Case Approval Workflow
 

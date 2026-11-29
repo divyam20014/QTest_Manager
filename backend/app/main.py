@@ -45,11 +45,9 @@ from app.api import (
     resource,
     roles,
     saved_views,
-    scim,
     search,
     service_tokens,
     shared_steps,
-    sso,
     tasks,
     teams,
     templates,
@@ -286,10 +284,6 @@ app.include_router(test_assets.router, prefix="/api/v1")
 app.include_router(test_modules.router, prefix="/api/v1")
 app.include_router(search.router, prefix="/api/v1")
 app.include_router(export.router, prefix="/api/v1")
-app.include_router(sso.router, prefix="/api/v1")
-app.include_router(sso.admin_router, prefix="/api/v1")
-app.include_router(scim.router, prefix="/api/v1")
-app.include_router(scim.admin_router, prefix="/api/v1")
 app.include_router(field_customization.router, prefix="/api/v1")
 app.include_router(templates.router, prefix="/api/v1")
 app.include_router(test_data.router, prefix="/api/v1")

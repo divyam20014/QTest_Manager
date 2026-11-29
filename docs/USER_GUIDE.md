@@ -17,11 +17,7 @@ do. Otherwise sign in with the email and password your Admin gave you.
 
 If your organization requires MFA, you are asked for a one-time code after your
 password (delivered by email, or shown on screen in non-production test
-environments). If your organization has single sign-on configured, a **Sign in
-with SSO** button appears once you enter your organization's tenant ID. It
-takes you to your identity provider, and you do not need a QTestHub password or
-MFA code. The first time you sign in this way your account is created
-automatically.
+environments).
 
 Your role (Tester, Manager, Admin, or a custom role) decides what you can see
 and do. It is set by your Admin and is not something you change yourself.
@@ -945,7 +941,6 @@ manage statuses). A release freeze can include task changes: choose the action
   permissions that control defects are Create, Edit, Assign, Change status,
   Close, Delete and Export (under **Access Control**); the built-in Tester role
   cannot assign, close or export.
-- **Security & SSO**: single sign-on and sign-in requirements such as MFA.
 - **Roles.** Admin, Manager, Tester, **QA Lead** (works on every project:
   requirements, tests, approvals and defects, without creating, editing or
   staffing projects), **Developer** (their projects: works on tasks and updates
@@ -964,7 +959,7 @@ manage statuses). A release freeze can include task changes: choose the action
 - **Project domains** (in Settings): the choices for a project's Domain, one per
   line. Until you change it, it is the built-in insurance list. Leave it empty if
   you do not use domains. Projects keep a domain you remove.
-- **Integrations**: SCIM and service tokens for connecting other systems.
+- **Integrations**: service tokens for connecting other systems.
 - **Data**: **Tester visibility** (limit Testers to assigned cases, hide Reports
   from Testers), AI features, your subscription and seat usage, data export and
   scheduled reports. The data export is a zip of your organization's records,
@@ -1004,8 +999,7 @@ own history under Profile.
 
 ### Onboarding a team
 
-1. In **Settings**, set the organization details and, if needed, turn on MFA or
-   SSO under Security & SSO.
+1. In **Settings**, set the organization details and, if needed, turn on MFA.
 2. Under **Fields**, adjust severities, priorities, status labels and custom
    fields to match how your teams work.
 3. Under **Environments**, add the environments your testers run against.

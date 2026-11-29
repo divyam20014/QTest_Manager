@@ -4,9 +4,7 @@ erDiagram
     TENANTS ||--o{ USERS : "has"
     TENANTS ||--o{ PROJECTS : "owns"
     TENANTS ||--o| SUBSCRIPTIONS : "has one"
-    TENANTS ||--o| SSO_CONFIGS : "has one"
     TENANTS ||--o{ SERVICE_TOKENS : "issues"
-    TENANTS ||--o{ SCIM_TOKENS : "issues"
 
     ROLES ||--o{ ROLE_PERMISSIONS : "grants"
     PERMISSIONS ||--o{ ROLE_PERMISSIONS : "granted via"

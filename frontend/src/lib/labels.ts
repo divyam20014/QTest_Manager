@@ -10,8 +10,6 @@ const WORD_OVERRIDES: Record<string, string> = {
   testrun: 'Test Run',
   testrunsettings: 'Test Run Settings',
   mfa: 'MFA',
-  sso: 'SSO',
-  scim: 'SCIM',
   api: 'API',
   ai: 'AI',
   id: 'ID',

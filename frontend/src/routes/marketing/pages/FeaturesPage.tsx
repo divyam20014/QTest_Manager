@@ -140,8 +140,7 @@ export default function FeaturesPage() {
             </h2>
             <p className="mt-3 text-[15px] text-[var(--lp-ink-2)]">
               Invite users, assign system or custom roles with granular permissions, and give people a different role
-              on specific projects when they need it. Single sign-on (OIDC) and SCIM provisioning are available for
-              organizations that manage identities centrally.
+              on specific projects when they need it.
             </p>
           </div>
           <div id="governance" className="lp-card lp-reveal p-7" style={delay(80)}>

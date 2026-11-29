@@ -1,5 +1,5 @@
 %% QTestHub — ERD: Platform, Auth Planes, SaaS/Billing, AI, Background Jobs
-%% Source: backend/app/models/{identity,tenant,sso_config,scim_token,service_token,
+%% Source: backend/app/models/{identity,tenant,service_token,
 %%          subscription,ai_usage,background_job,report_schedule,user_invite,
 %%          field_customization,idempotency}.py
 erDiagram
@@ -70,21 +70,6 @@ erDiagram
         jsonb event_metadata
         string prev_hash
         string record_hash
-    }
-    SSO_CONFIGS {
-        uuid id PK
-        uuid tenant_id FK, UK
-        bool enabled
-        string issuer
-        string client_id
-        string client_secret_encrypted
-        string default_role_code
-    }
-    SCIM_TOKENS {
-        uuid id PK
-        uuid tenant_id FK
-        string token_hash
-        datetime revoked_at
     }
     SERVICE_TOKENS {
         uuid id PK

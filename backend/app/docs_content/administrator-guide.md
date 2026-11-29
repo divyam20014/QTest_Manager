@@ -155,13 +155,13 @@ region.
 ### 1.6 Rotating the encryption key (operators)
 
 `AI_CREDENTIAL_ENCRYPTION_KEY` protects Platform Admin MFA secrets, tenant AI
-provider keys and SSO client secrets (ADR-084). It takes a comma-separated list: the
+provider keys (ADR-084). It takes a comma-separated list: the
 first key encrypts, all keys decrypt. Rotate with: generate a new key, deploy
 `NEW,OLD`, run `python -m scripts.rotate_encryption_key` (dry run) then `--apply`,
 run `--verify`, deploy `NEW` only, and keep the old key in your secrets manager for
 as long as older database backups are retained. If every key is lost, Platform Admin
 MFA must be reset with `python -m scripts.reset_platform_admin_mfa --email <email>`
-and tenants must re-enter AI provider keys and SSO client secrets. Rotate at least
+and tenants must re-enter AI provider keys. Rotate at least
 annually and after any suspected exposure. Full runbook: Production Deployment Guide,
 section 5a.
 
@@ -219,17 +219,6 @@ allowlist afterward.
 A **Branding** card lets you set a display name, a primary color (applied to
 the sidebar accent), and upload a logo (PNG/JPEG/SVG/WebP, 2MB max) — shown
 to every user in your organization in the app's left sidebar.
-
-An **SSO** card configures OIDC single sign-on (issuer URL, client ID/secret
-from your identity provider, and the default role newly-provisioned SSO
-users get). SAML is not supported. Once enabled, users see a "Sign in with
-SSO" option on the login screen for your tenant — **an SSO login does not
-require this app's own MFA code**, since the identity provider is trusted to
-enforce its own. Password-based login keeps working unaffected alongside
-SSO. An **SCIM Provisioning** card lets you generate/revoke bearer tokens for
-your identity provider's SCIM client to create/update/deactivate users
-automatically — point your IdP at `/api/v1/scim/v2/{your_tenant_id}/Users`
-with one of these tokens.
 
 ### 2.2a Severities, priorities, status labels, and custom fields
 
@@ -335,7 +324,7 @@ it and counts.
 What is kept: the comments, defects, test cases, test runs and results they
 created stay, attributed to "Erased user" (the same internal id). The text of
 those records is not edited. The audit log is never changed, and older entries
-(for example "user created", invites, SSO/SCIM provisioning, name edits) may
+(for example "user created", invites, name edits) may
 still contain the email or name that was typed at the time, because rewriting
 them would break the tamper-evident chain. Backups and exports made earlier
 still contain the data until they expire under your retention policy.

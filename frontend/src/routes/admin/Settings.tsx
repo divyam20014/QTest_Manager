@@ -23,7 +23,6 @@ import {
   updateReportSchedule,
   type ReportCadence,
 } from '@/api/reportSchedules'
-import { createScimToken, listScimTokens, revokeScimToken } from '@/api/scim'
 import { createServiceToken, listServiceTokens, revokeServiceToken } from '@/api/serviceTokens'
 import { ApiError } from '@/api/client'
 import {
@@ -41,7 +40,6 @@ import {
   type TenantBranding,
   type TenantSettings,
 } from '@/api/settings'
-import { getSsoConfig, updateSsoConfig } from '@/api/sso'
 import { Badge } from '@/components/ui/badge'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -125,16 +123,10 @@ export function Settings() {
             ),
           },
           {
-            key: 'security',
-            label: 'Security & SSO',
-            content: <SsoCard />,
-          },
-          {
             key: 'integrations',
             label: 'Integrations',
             content: (
               <div className="flex flex-col gap-4">
-                <ScimTokensCard />
                 <ServiceTokensCard />
               </div>
             ),
@@ -1189,217 +1181,10 @@ function BrandingForm({ initial }: { initial: TenantBranding }) {
   )
 }
 
-// Tier 4 / ADR-054: tenant SSO (OIDC) configuration (PV-11.1). SAML is
-// deliberately out of scope -- see ADR-054.
-function SsoCard() {
-  const ssoQuery = useQuery({ queryKey: ['sso-config'], queryFn: getSsoConfig })
-  const forbidden = ssoQuery.error instanceof ApiError && ssoQuery.error.code === 'forbidden'
-  if (forbidden) return null
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Single Sign-On (OIDC)</CardTitle>
-      </CardHeader>
-      <CardContent>
-        {ssoQuery.isLoading || !ssoQuery.data ? (
-          <div role="status" className="flex flex-col gap-2"><span className="sr-only">Loading</span><Skeleton className="h-4 w-48" /><Skeleton className="h-4 w-32" /></div>
-        ) : (
-          <SsoForm initial={ssoQuery.data} />
-        )}
-      </CardContent>
-    </Card>
-  )
-}
-
-function SsoForm({
-  initial,
-}: {
-  initial: { enabled: boolean; issuer: string | null; client_id: string | null; default_role_code: string }
-}) {
-  const queryClient = useQueryClient()
-  const [enabled, setEnabled] = useState(initial.enabled)
-  const [issuer, setIssuer] = useState(initial.issuer ?? '')
-  const [clientId, setClientId] = useState(initial.client_id ?? '')
-  const [clientSecret, setClientSecret] = useState('')
-  const [defaultRole, setDefaultRole] = useState(initial.default_role_code)
-  const { show: showToast } = useToast()
-
-  const saveMutation = useMutation({
-    mutationFn: () =>
-      updateSsoConfig({
-        enabled,
-        issuer,
-        client_id: clientId,
-        client_secret: clientSecret || undefined,
-        default_role_code: defaultRole,
-      }),
-    onSuccess: (data) => {
-      queryClient.setQueryData(['sso-config'], data)
-      setClientSecret('')
-      showToast('success', 'SSO settings saved')
-    },
-    // No onError toast -- `serverError` below already renders this inline.
-  })
-
-  const serverError = saveMutation.error instanceof ApiError ? saveMutation.error.message : null
-
-  return (
-    <form
-      className="flex max-w-sm flex-col gap-3 text-sm"
-      onSubmit={(e) => {
-        e.preventDefault()
-        saveMutation.mutate()
-      }}
-    >
-      <p className="text-xs text-[var(--muted-foreground)]">
-        OIDC only (SAML is not yet supported). A successful SSO login does not require this app's
-        own MFA code — the identity provider is treated as the trust anchor.
-      </p>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="sso-issuer">Issuer URL</Label>
-        <Input
-          id="sso-issuer"
-          value={issuer}
-          placeholder="https://idp.example.com"
-          onChange={(e) => setIssuer(e.target.value)}
-        />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="sso-client-id">Client ID</Label>
-        <Input id="sso-client-id" value={clientId} onChange={(e) => setClientId(e.target.value)} />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="sso-client-secret">Client Secret</Label>
-        <Input
-          id="sso-client-secret"
-          type="password"
-          placeholder={initial.client_id ? 'Configured — enter a new value to replace' : 'Not configured'}
-          value={clientSecret}
-          onChange={(e) => setClientSecret(e.target.value)}
-        />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="sso-default-role">Default Role for New SSO Users</Label>
-        <Input id="sso-default-role" value={defaultRole} onChange={(e) => setDefaultRole(e.target.value)} />
-      </div>
-      <FormError>{serverError}</FormError>
-      <div className="flex items-center gap-3">
-        <Button
-          type="button"
-          size="sm"
-          variant={enabled ? 'outline' : 'default'}
-          onClick={() => setEnabled((v) => !v)}
-        >
-          {enabled ? 'Enabled — click to disable' : 'Disabled — click to enable'}
-        </Button>
-      </div>
-      <div className="flex items-center gap-3">
-        <Button type="submit" size="sm" disabled={saveMutation.isPending}>
-          {saveMutation.isPending ? 'Saving…' : 'Save SSO Settings'}
-        </Button>
-      </div>
-    </form>
-  )
-}
-
-// Tier 4 / ADR-054: SCIM 2.0 provisioning (PV-11.2) -- Users only, token
-// management. **Validated against the SCIM spec's own shapes in tests,
-// not a real IdP's SCIM client** -- see ADR-054.
-function ScimTokensCard() {
-  const queryClient = useQueryClient()
-  const tokensQuery = useQuery({ queryKey: ['scim-tokens'], queryFn: listScimTokens })
-  const forbidden = tokensQuery.error instanceof ApiError && tokensQuery.error.code === 'forbidden'
-  const [justCreated, setJustCreated] = useState<string | null>(null)
-  const { show: showToast } = useToast()
-  const { ask, dialog: confirmDialog } = useConfirm()
-
-  const createMutation = useMutation({
-    mutationFn: createScimToken,
-    onSuccess: (data) => {
-      setJustCreated(data.token)
-      queryClient.invalidateQueries({ queryKey: ['scim-tokens'] })
-      showToast('success', 'SCIM token created')
-    },
-    onError: () => showToast('error', 'Could not create a SCIM token'),
-  })
-
-  const revokeMutation = useMutation({
-    mutationFn: revokeScimToken,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['scim-tokens'] })
-      showToast('success', 'SCIM token revoked')
-    },
-    onError: () => showToast('error', 'Could not revoke that SCIM token'),
-  })
-
-  if (forbidden) return null
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>SCIM Provisioning</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="flex max-w-md flex-col gap-3 text-sm">
-          {confirmDialog}
-          <p className="text-xs text-[var(--muted-foreground)]">
-            Lets an identity provider create, update, and deactivate users automatically. Point
-            your IdP's SCIM client at this tenant's SCIM base URL with one of the bearer tokens
-            below.
-          </p>
-          {justCreated && (
-            <div className="rounded-lg border border-[var(--border)] bg-[var(--muted)] p-2">
-              <p className="text-xs text-[var(--muted-foreground)]">
-                Copy this token now — it will not be shown again:
-              </p>
-              <p className="break-all font-mono text-xs">{justCreated}</p>
-            </div>
-          )}
-          <Button type="button" size="sm" disabled={createMutation.isPending} onClick={() => createMutation.mutate()}>
-            {createMutation.isPending ? 'Creating…' : 'Create New Token'}
-          </Button>
-          <ul className="flex flex-col gap-2">
-            {tokensQuery.data?.map((token) => (
-              <li
-                key={token.id}
-                className="flex items-center justify-between rounded-lg border border-[var(--border)] px-2 py-1"
-              >
-                <span className="text-xs text-[var(--muted-foreground)]">
-                  Created {new Date(token.created_at).toLocaleDateString()}
-                  {token.revoked_at && ' — revoked'}
-                </span>
-                {!token.revoked_at && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={revokeMutation.isPending}
-                    onClick={() =>
-                      ask({
-                        title: 'Revoke this SCIM token?',
-                        description: `The token created ${new Date(token.created_at).toLocaleDateString()} stops working immediately. Your identity provider will be unable to provision users until you give it a new token. This cannot be undone.`,
-                        confirmLabel: 'Revoke token',
-                        run: () => revokeMutation.mutateAsync(token.id),
-                      })
-                    }
-                  >
-                    Revoke
-                  </Button>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </CardContent>
-    </Card>
-  )
-}
-
 // Post-gap-closure pass / ADR-059: machine-to-machine auth plane for
 // CI/CD result ingestion (PV-5, GAP-73) -- a third, deliberately narrow
 // auth plane alongside the session cookie and platform-admin Basic auth.
-// Mirrors ScimTokensCard above exactly, plus a name field and visible
+// A name field and visible
 // scope (only "ci_results" exists today).
 function ServiceTokensCard() {
   const queryClient = useQueryClient()

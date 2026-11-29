@@ -18,12 +18,6 @@ screen in non-production test environments). Your role (Tester, Manager, or
 Admin) determines what you can see and do — set by your Admin, not something
 you change yourself.
 
-If your organization has single sign-on configured, a "Sign in with SSO"
-button appears once you enter your organization's tenant ID — this redirects
-you to your organization's identity provider, and you won't need a
-QTestHub-specific password or MFA code (your identity provider handles that).
-The first time you sign in this way, your account is created automatically.
-
 ## Dashboard
 
 Your landing page: portfolio-wide rollups (project status, domain

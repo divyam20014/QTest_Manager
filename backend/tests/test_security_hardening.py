@@ -205,16 +205,9 @@ _PUBLIC_OR_SEPARATE_AUTH_PREFIXES = (
     "/api/v1/platform",
     "/api/v1/health",
     "/api/v1/ready",
-    # Tier 4 / ADR-054: SSO login/callback/status are deliberately public
-    # (the OIDC flow itself IS the auth mechanism); SCIM uses its own
-    # per-tenant bearer token, a wholly separate scheme from the session
-    # cookie this sweep is built to check.
-    "/api/v1/auth/sso",
-    "/api/v1/scim/v2",
     # Post-gap-closure pass / ADR-059: CI webhooks use their own per-tenant
-    # service-token bearer auth, the same wholly-separate-scheme reasoning
-    # as SCIM above -- this sweep is built to check the session-cookie
-    # plane, not this one.
+    # service-token bearer auth, a wholly separate scheme from the session
+    # cookie this sweep is built to check.
     "/api/v1/ci/",
 )
 _PRE_SESSION_ROUTES = {

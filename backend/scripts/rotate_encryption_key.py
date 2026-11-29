@@ -6,7 +6,6 @@ every key decrypts. To rotate, deploy ``NEW,OLD``, run this script, then deploy
 
   * platform_admins.mfa_secret_encrypted   (Platform Admin TOTP secrets)
   * tenants.ai_api_key_encrypted           (tenant AI provider API keys)
-  * sso_configs.client_secret_encrypted    (tenant OIDC client secrets; RLS)
 
 Modes (mutually exclusive):
   (default)  dry run: counts per column - total, already on the primary key,
@@ -17,7 +16,7 @@ Modes (mutually exclusive):
   --verify   checks every value decrypts with the PRIMARY key alone (run this
              before dropping the old key). Exit 1 if any does not.
 
-Tenant-scoped tables (sso_configs) are read and written per tenant under the
+Tenant-scoped tables (none at present) are read and written per tenant under the
 normal ``app.current_tenant`` RLS variable, exactly like the application does;
 RLS is never disabled or bypassed. Connects with MIGRATION_DATABASE_URL (falls
 back to DATABASE_URL). Never prints a key, a secret or a ciphertext - counts only.
@@ -45,7 +44,6 @@ from app.core.crypto import CredentialEncryptionError, parse_keys
 TARGETS: tuple[tuple[str, str, bool], ...] = (
     ("platform_admins", "mfa_secret_encrypted", False),
     ("tenants", "ai_api_key_encrypted", False),
-    ("sso_configs", "client_secret_encrypted", True),
 )
 
 

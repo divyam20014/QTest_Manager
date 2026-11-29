@@ -28,8 +28,6 @@ DELETE /api/v1/requirements/{requirement_id}  ->  require_permission(requirement
 DELETE /api/v1/requirements/{requirement_id}/test-cases/{test_case_id}  ->  require_permission(requirement.manage)
 DELETE /api/v1/roles/{role_id}  ->  require_permission(user.manage)
 DELETE /api/v1/saved-views/{view_id}  ->  signed-in
-DELETE /api/v1/scim-tokens/{token_id}  ->  require_permission(sso.manage)
-DELETE /api/v1/scim/v2/{tenant_id}/Users/{user_id}  ->  require_scim_token
 DELETE /api/v1/service-tokens/{token_id}  ->  require_permission(integration.manage)
 DELETE /api/v1/shared-steps/{shared_step_id}  ->  require_permission(testcase.edit)
 DELETE /api/v1/sprints/{sprint_id}  ->  require_permission(planning.manage)
@@ -57,9 +55,6 @@ GET /api/v1/audit-logs/export  ->  require_permission(audit.view)
 GET /api/v1/audit-logs/verify-chain  ->  require_permission(audit.view)
 GET /api/v1/auth/me  ->  signed-in
 GET /api/v1/auth/sessions  ->  signed-in
-GET /api/v1/auth/sso/{tenant_id}/callback  ->  none
-GET /api/v1/auth/sso/{tenant_id}/login  ->  none
-GET /api/v1/auth/sso/{tenant_id}/status  ->  none
 GET /api/v1/calendar  ->  signed-in
 GET /api/v1/custom-fields/definitions  ->  signed-in
 GET /api/v1/custom-fields/values/{owner_type}/{owner_id}  ->  signed-in
@@ -188,9 +183,6 @@ GET /api/v1/roles  ->  require_permission(user.manage)
 GET /api/v1/roles/assignable  ->  require_any_permission(project.members.manage|user.manage)
 GET /api/v1/roles/permissions  ->  require_permission(user.manage)
 GET /api/v1/saved-views  ->  signed-in
-GET /api/v1/scim-tokens  ->  require_permission(sso.manage)
-GET /api/v1/scim/v2/{tenant_id}/Users  ->  require_scim_token
-GET /api/v1/scim/v2/{tenant_id}/Users/{user_id}  ->  require_scim_token
 GET /api/v1/search  ->  signed-in
 GET /api/v1/service-tokens  ->  require_permission(integration.manage)
 GET /api/v1/settings  ->  require_permission(tenant.settings.manage)
@@ -203,7 +195,6 @@ GET /api/v1/settings/subscription/usage  ->  require_permission(tenant.settings.
 GET /api/v1/settings/workspace  ->  signed-in
 GET /api/v1/sprints/{sprint_id}  ->  signed-in
 GET /api/v1/sprints/{sprint_id}/report  ->  require_reports_not_hidden
-GET /api/v1/sso/config  ->  require_permission(sso.manage)
 GET /api/v1/status-labels  ->  signed-in
 GET /api/v1/task-statuses  ->  signed-in
 GET /api/v1/tasks/{task_id}  ->  signed-in
@@ -273,7 +264,6 @@ PATCH /api/v1/report-schedules/{schedule_id}  ->  require_permission(report.sche
 PATCH /api/v1/requirements/{requirement_id}  ->  require_permission(requirement.manage)
 PATCH /api/v1/roles/{role_id}  ->  require_permission(user.manage)
 PATCH /api/v1/saved-views/{view_id}  ->  signed-in
-PATCH /api/v1/scim/v2/{tenant_id}/Users/{user_id}  ->  require_scim_token
 PATCH /api/v1/settings  ->  require_permission(tenant.settings.manage)
 PATCH /api/v1/shared-steps/{shared_step_id}  ->  require_permission(testcase.edit)
 PATCH /api/v1/sprints/{sprint_id}  ->  require_permission(planning.manage)
@@ -374,8 +364,6 @@ POST /api/v1/requirements/{requirement_id}/test-cases  ->  require_permission(re
 POST /api/v1/requirements/{requirement_id}/test-cases/{test_case_id}/confirm  ->  require_permission(requirement.manage)
 POST /api/v1/roles  ->  require_permission(user.manage)
 POST /api/v1/saved-views  ->  signed-in
-POST /api/v1/scim-tokens  ->  require_permission(sso.manage)
-POST /api/v1/scim/v2/{tenant_id}/Users  ->  require_scim_token
 POST /api/v1/service-tokens  ->  require_permission(integration.manage)
 POST /api/v1/settings/branding/logo  ->  require_permission(tenant.settings.manage)
 POST /api/v1/settings/subscription/switch-plan  ->  require_permission(tenant.settings.manage)
@@ -433,10 +421,8 @@ PUT /api/v1/dashboards/{dashboard_id}/widgets  ->  signed-in
 PUT /api/v1/platform/tenants/{tenant_id}/subscription  ->  require_platform_admin
 PUT /api/v1/projects/{project_id}/dashboard  ->  signed-in
 PUT /api/v1/projects/{project_id}/dashboard/default  ->  require_project_permission(project.edit)
-PUT /api/v1/scim/v2/{tenant_id}/Users/{user_id}  ->  require_scim_token
 PUT /api/v1/settings/branding  ->  require_permission(tenant.settings.manage)
 PUT /api/v1/settings/workspace  ->  require_permission(tenant.settings.manage)
-PUT /api/v1/sso/config  ->  require_permission(sso.manage)
 PUT /api/v1/status-labels  ->  require_permission(field_customization.manage)
 PUT /api/v1/tasks/{task_id}/sprint  ->  require_resource_permission(planning.manage, task)
 PUT /api/v1/test-plans/{plan_id}/runs  ->  require_permission(testrun.create)

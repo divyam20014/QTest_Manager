@@ -42,7 +42,7 @@ service instead — see `.env.example` and ADR-053.
      ```
      Back this up somewhere durable outside the `.env` file itself (e.g. your
      secrets manager) — losing it makes any tenant's saved AI provider
-     credentials, SSO client secrets and Platform Admin MFA secrets permanently
+     credentials and Platform Admin MFA secrets permanently
      undecryptable. It may be a comma-separated list for rotation: see section 5a.
    - `AUDIT_CHECKPOINT_HMAC_KEY` (ADR-085) — signs the audit-chain checkpoints.
      Generate with:
@@ -145,10 +145,9 @@ files (not database rows, which reference them by path).
 
 ## 5a. Rotating `AI_CREDENTIAL_ENCRYPTION_KEY` (ADR-084)
 
-The Fernet key encrypts three things at rest: Platform Admin TOTP secrets
+The Fernet key encrypts two things at rest: Platform Admin TOTP secrets
 (`platform_admins.mfa_secret_encrypted`), tenant AI provider API keys
-(`tenants.ai_api_key_encrypted`) and tenant SSO client secrets
-(`sso_configs.client_secret_encrypted`). `AI_CREDENTIAL_ENCRYPTION_KEY` accepts a
+(`tenants.ai_api_key_encrypted`). `AI_CREDENTIAL_ENCRYPTION_KEY` accepts a
 **comma-separated list**: the first key encrypts, every key decrypts. Rotation is
 therefore zero-downtime: add the new key in front, re-encrypt, drop the old key.
 Production startup rejects a malformed or empty entry (the error names the
@@ -177,7 +176,7 @@ position, never a key value).
 **If the key is lost** (every key that encrypted the data): Platform Admin MFA
 secrets become unreadable, so those admins cannot pass MFA; recover them with
 `docker compose exec api python -m scripts.reset_platform_admin_mfa --email <email>`
-(or Reset MFA from another admin). Tenant AI provider keys and SSO client secrets
+(or Reset MFA from another admin). Tenant AI provider keys
 cannot be recovered and must be re-entered by the tenant administrator. Nothing else
 is affected.
 

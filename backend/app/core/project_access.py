@@ -30,7 +30,6 @@ ORGANIZATION_PERMISSIONS = frozenset(
         "integration.manage",
         "project.create",
         "report.schedule_manage",
-        "sso.manage",
         "task_status.manage",
         "tenant.settings.manage",
         "user.erase",

@@ -12,7 +12,6 @@ flowchart LR
     TenantUser(["Tenant User\n(Admin/Manager/Tester/Custom Role)"])
     PlatformAdmin(["Platform Administrator"])
     CISystemEnt(["CI/CD Pipeline"])
-    IdPEnt(["Tenant Identity Provider"])
     EmailRecipients(["Report Email Recipients"])
     GeminiEnt(["Gemini AI Provider"])
 
@@ -27,8 +26,6 @@ flowchart LR
     CISystemEnt -- "Automated test result webhooks\n(bearer service token)" --> QTestHub
     QTestHub -- "Accept/reject outcomes" --> CISystemEnt
 
-    IdPEnt -- "OIDC identity assertion" --> QTestHub
-    QTestHub -- "Authorization redirect" --> IdPEnt
 
     QTestHub -- "Scheduled compliance report (PDF)" --> EmailRecipients
 
@@ -36,7 +33,7 @@ flowchart LR
     GeminiEnt -- "Generated content" --> QTestHub
 ```
 
-**External entities**: Tenant User, Platform Administrator, CI/CD Pipeline, Tenant Identity Provider, Report Email Recipients, Gemini AI Provider. **Observation**: QTestHub has exactly one inbound unauthenticated-but-stateful entry point (SSO callback) and one fully machine-to-machine entry point (CI webhook) — both are deliberately separate from the human session-cookie plane.
+**External entities**: Tenant User, Platform Administrator, CI/CD Pipeline, Report Email Recipients, Gemini AI Provider. **Observation**: QTestHub has one fully machine-to-machine entry point (the CI webhook), deliberately separate from the human session-cookie plane.
 
 ## Level 1 — Application Data Flow
 
@@ -47,9 +44,8 @@ flowchart TB
     TenantUser(["Tenant User"])
     PlatformAdmin(["Platform Admin"])
     CISystemEnt(["CI/CD System"])
-    IdPEnt(["Identity Provider"])
 
-    P1["1.0 Authentication &\nSession Management\napp/api/auth.py, sso.py"]
+    P1["1.0 Authentication &\nSession Management\napp/api/auth.py"]
     P2["2.0 RBAC & Permission\nEnforcement\napp/core/auth.py, roles.py"]
     P3["3.0 Project & Portfolio\nManagement\napp/api/projects.py"]
     P4["4.0 Test Case Authoring &\nVersioning\napp/api/test_cases.py"]
@@ -71,7 +67,6 @@ flowchart TB
     DS8[("D8 attachments\n(disk/S3)")]
 
     TenantUser --> P1
-    IdPEnt --> P1
     P1 --> DS1
     P1 --> P2
     P2 --> DS1

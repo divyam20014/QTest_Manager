@@ -195,12 +195,6 @@ class Settings(BaseSettings):
     # default (dev/test, no proxy): the raw connection IP is used instead.
     trust_proxy_headers: bool = False
 
-    # Tier 4 / ADR-054: tenant SSO (OIDC) config. No new env var is needed
-    # for the common case -- per-tenant issuer/client_id/secret live in the
-    # sso_configs table, not here. This only bounds the HTTP calls this
-    # app itself makes to an IdP's discovery/token endpoints.
-    sso_http_timeout_seconds: float = 10.0
-
     @property
     def sentry_enabled(self) -> bool:
         return bool(self.sentry_dsn)

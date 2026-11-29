@@ -265,3 +265,7 @@ Central handlers for application, validation, data, rate-limit and unexpected er
 - **7B:** sprint progress with velocity, next release, workload this week project widgets, backed by `/projects/{id}/reports/*` and `/sprints/{id}/report`.
 - **7C:** fix and retest widget (time to verify, reopen rate, retest queue); report builder sources requirements, sprints, releases, work logs (private) and target release / fixed-in build on defects.
 - No migration. Tests: `backend/tests/test_delivery_reports.py`, `frontend/src/lib/deliveryReports.test.ts`.
+
+## SSO and SCIM removed (ADR-160)
+
+Single sign-on and SCIM provisioning were removed at the owner's request (migration `b8d0f2a4c6e1` drops `sso_configs` and `scim_tokens` and the `sso.manage` permission). Sections above that describe them are historical.

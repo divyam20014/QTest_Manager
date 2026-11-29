@@ -18,7 +18,6 @@ OLD = Fernet.generate_key().decode()
 NEW = Fernet.generate_key().decode()
 TOTP = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"
 AI_KEY = "sk-test-ai-key"
-SSO_SECRET = "oidc-client-secret"
 
 
 @pytest.fixture
@@ -116,13 +115,6 @@ def _seed(owner_engine, set_keys) -> uuid.UUID:
             text("INSERT INTO tenants (id, name, ai_api_key_encrypted) VALUES (:id, 'Rot Co', :k)"),
             {"id": tenant_id, "k": encrypt_secret(AI_KEY)},
         )
-        conn.execute(
-            text(
-                "INSERT INTO sso_configs (id, tenant_id, issuer, client_id, "
-                "client_secret_encrypted) VALUES (:id, :t, 'https://idp.example', 'cid', :s)"
-            ),
-            {"id": uuid.uuid4(), "t": tenant_id, "s": encrypt_secret(SSO_SECRET)},
-        )
     return tenant_id
 
 
@@ -133,9 +125,6 @@ def _stored(owner_engine) -> dict[str, str]:
                 text("SELECT mfa_secret_encrypted FROM platform_admins")
             ).scalar_one(),
             "ai": conn.execute(text("SELECT ai_api_key_encrypted FROM tenants")).scalar_one(),
-            "sso": conn.execute(
-                text("SELECT client_secret_encrypted FROM sso_configs")
-            ).scalar_one(),
         }
 
 
@@ -145,9 +134,9 @@ def test_dry_run_changes_nothing_and_reports_counts(owner_engine, set_keys, caps
     set_keys(f"{NEW},{OLD}")
     assert rotate.main([]) == 0
     out = capsys.readouterr().out
-    assert "Dry run" in out and "3 value(s) would be re-encrypted" in out
+    assert "Dry run" in out and "2 value(s) would be re-encrypted" in out
     assert _stored(owner_engine) == before
-    for secret in (OLD, NEW, TOTP, AI_KEY, SSO_SECRET, *before.values()):
+    for secret in (OLD, NEW, TOTP, AI_KEY, *before.values()):
         assert secret not in out
 
 
@@ -166,7 +155,6 @@ def test_apply_reencrypts_under_primary_and_old_key_alone_fails(
     set_keys(NEW)
     assert decrypt_secret(after["mfa"]) == TOTP
     assert decrypt_secret(after["ai"]) == AI_KEY
-    assert decrypt_secret(after["sso"]) == SSO_SECRET
     assert rotate.main(["--verify"]) == 0
     out = capsys.readouterr().out
     assert "VERIFY OK" in out
@@ -213,10 +201,10 @@ def test_apply_rolls_back_everything_on_midway_failure(owner_engine, set_keys, m
         # Passes the scan and the first self-check, fails the second self-check.
         result = real(token, primary, every)
         calls["n"] += 1
-        return "bad" if calls["n"] == 8 else result
+        return "bad" if calls["n"] == 6 else result
 
     monkeypatch.setattr(rotate, "_classify", flaky)
-    # scan #1 (dry pass) = 3 calls, scan #2 = 3 classify + 2 self-checks pass, 3rd fails
+    # scan #1 (dry pass) = 2 calls, scan #2 = 2 classify, then the self-checks: the 2nd fails
     with pytest.raises(RuntimeError, match="self-check"):
         rotate.main(["--apply"])
     assert _stored(owner_engine) == before

@@ -10,8 +10,7 @@ from app.schemas.service_token import ServiceTokenCreateRequest, ServiceTokenOut
 from app.services import service_token_service
 
 # Tenant-admin token management (ADR-059) -- session-cookie authenticated,
-# same admin-only bar as sso.manage/scim-tokens, mirroring
-# app/api/scim.py's admin_router exactly.
+# admin-only (integration.manage).
 router = APIRouter(prefix="/service-tokens", tags=["service-tokens"])
 
 

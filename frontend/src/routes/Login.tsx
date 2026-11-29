@@ -6,8 +6,7 @@ import { useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 
 import { identify, login, verifyMfa } from '@/api/auth'
-import { API_BASE_URL, ApiError } from '@/api/client'
-import { getSsoStatus } from '@/api/sso'
+import { ApiError } from '@/api/client'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { PasswordInput } from '@/components/ui/password-input'
@@ -115,18 +114,6 @@ export function Login() {
     onError: () => {
       // Network/server error -- same generic copy, never a distinct message.
       setIdentifyError(GENERIC_IDENTIFY_ERROR)
-    },
-  })
-
-  const ssoStatusMutation = useMutation({
-    mutationFn: (tenantId: string) => getSsoStatus(tenantId),
-    onSuccess: (status, tenantId) => {
-      if (status.enabled) {
-        // Tier 4 / ADR-054: a real browser redirect, not an API fetch -- the
-        // OIDC authorization-code flow needs the user's own browser to visit
-        // the identity provider.
-        window.location.href = `${API_BASE_URL}/auth/sso/${tenantId}/login`
-      }
     },
   })
 
@@ -292,19 +279,6 @@ export function Login() {
               <Button type="submit" loading={loginMutation.isPending}>
                 {loginMutation.isPending ? 'Signing in…' : 'Sign in'}
               </Button>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={ssoStatusMutation.isPending}
-                onClick={() => ssoStatusMutation.mutate(resolvedTenant.tenantId)}
-              >
-                Sign in with SSO
-              </Button>
-              {ssoStatusMutation.isSuccess && !ssoStatusMutation.data.enabled && (
-                <p className="text-xs text-[var(--muted-foreground)]">
-                  SSO is not configured for this organization.
-                </p>
-              )}
               <Button type="button" variant="ghost" onClick={backToEmail}>
                 Back
               </Button>

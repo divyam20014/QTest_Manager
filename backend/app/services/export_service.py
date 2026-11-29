@@ -67,7 +67,6 @@ from app.models.resource import ResourceAllocation, WorkLog
 from app.models.saved_report import SavedReport
 from app.models.saved_view import SavedView
 from app.models.shared_step import SharedStep
-from app.models.sso_config import SsoConfig
 from app.models.subscription import Subscription
 from app.models.task import Task, TaskStatus, TaskTestCaseLink
 from app.models.team import Team, TeamMember
@@ -98,7 +97,6 @@ EXCLUDED_TABLES: dict[str, str] = {
     "sessions": "sign-in sessions (credentials)",
     "mfa_challenges": "one-time sign-in codes (credentials)",
     "user_invites": "invitation tokens (credentials)",
-    "scim_tokens": "provisioning tokens (credentials)",
     "service_tokens": "integration tokens (credentials)",
     "background_jobs": "internal job queue, with internal file references",
     "idempotency_keys": "short-lived request de-duplication",
@@ -163,7 +161,6 @@ _EXPORT_MODELS: list[tuple[str, type[DeclarativeBase]]] = [
     ("dashboard_widgets", DashboardWidget),
     ("notifications", Notification),
     ("access_rules", AccessRule),
-    ("sso_configs", SsoConfig),
     ("subscriptions", Subscription),
     ("ai_usage_logs", AIUsageLog),
     ("audit_logs", AuditLog),

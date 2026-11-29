@@ -331,16 +331,6 @@ export const SECURITY: IconItem[] = [
     title: 'Session Management',
     body: 'Review and revoke active sessions; suspending an organization ends its sessions immediately.',
   },
-  {
-    icon: UserCog,
-    title: 'Single Sign-On (OIDC)',
-    body: 'Organizations can configure OpenID Connect single sign-on.',
-  },
-  {
-    icon: Users,
-    title: 'SCIM User Provisioning',
-    body: 'Provision and update users from an identity provider through a SCIM 2.0 endpoint.',
-  },
 ]
 
 export const ENTERPRISE_POINTS = [

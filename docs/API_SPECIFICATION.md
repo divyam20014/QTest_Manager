@@ -276,15 +276,6 @@ Status workflow (ADR-118). Allowed next statuses: New: Assigned, In Progress, Re
 | POST | /export | enqueue a tenant-wide data export job (zip of the raw rows of every table except those in `EXCLUDED_TABLES`, plus a manifest; attachment file contents are not included, ADR-138), via the Tier 1 background job queue (Tier 4, ADR-054, PV-11.5) | admin (`tenant.settings.manage`) |
 | GET | /export/jobs/{id} | poll export job status/result | admin (`tenant.settings.manage`) |
 | GET | /export/jobs/{id}/download | download the finished export archive | admin (`tenant.settings.manage`) |
-| GET | /auth/sso/{tenant_id}/status | public: whether this tenant has SSO enabled (no issuer/client details exposed) (Tier 4, ADR-054, PV-11.1) | public |
-| GET | /auth/sso/{tenant_id}/login | redirect to the tenant's configured OIDC authorization endpoint | public |
-| GET | /auth/sso/{tenant_id}/callback | OIDC authorization-code callback; provisions/logs in the user, bypasses this app's own MFA (ADR-054) | public |
-| GET | /sso/config | tenant SSO configuration (issuer/client_id, never the secret) | admin (`sso.manage`) |
-| PUT | /sso/config | create/update SSO configuration (OIDC only — no SAML, ADR-054) | admin (`sso.manage`) |
-| POST | /scim-tokens | create a new per-tenant SCIM bearer token (shown once) (Tier 4, ADR-054, PV-11.2) | admin (`sso.manage`) |
-| GET | /scim-tokens | list this tenant's SCIM tokens (metadata only) | admin (`sso.manage`) |
-| DELETE | /scim-tokens/{id} | revoke a SCIM token | admin (`sso.manage`) |
-| GET/POST/PUT/PATCH/DELETE | /scim/v2/{tenant_id}/Users[/{id}] | minimal SCIM 2.0 server, Users only, bearer-token authenticated (not session-cookie); DELETE deactivates, never hard-deletes (ADR-054) | SCIM bearer token |
 | PATCH | /platform/tenants/{id}/data-region | set a tenant's data-residency metadata (`us`/`eu`/`apac`/...); readiness only, no per-region deployment exists (Tier 4, ADR-054, PV-11.6, see `docs/DATA_RESIDENCY.md`) | platform admin |
 
 ## Access rules: release freezes and environment restrictions (ADR-092)

@@ -19,8 +19,7 @@ SKIP_PREFIXES = ("/api/v1/platform",)  # platform session auth, covered separate
 # Routes that cannot be driven with a plain JSON call as an Admin session.
 # Each entry is justified; keep this list short.
 ALLOWLIST = {
-    # SCIM uses bearer-token auth, not a user session: a session gets 401/403,
-    # which is still a 4xx, so no entry is needed. (Kept empty on purpose.)
+    # (Kept empty on purpose.)
 }
 
 

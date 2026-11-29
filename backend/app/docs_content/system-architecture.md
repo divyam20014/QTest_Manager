@@ -12,8 +12,6 @@ flowchart TB
         Browser["Tenant User Browser\n(React SPA)"]
         PlatAdminBrowser["Platform Admin Browser\n(/platform-admin, HTTP Basic)"]
         CISystem["External CI/CD System\n(service-token bearer auth)"]
-        IdP["Tenant Identity Provider\n(OIDC, per-tenant)"]
-        SCIMClient["IdP SCIM Client\n(user provisioning)"]
     end
 
     subgraph Edge["Edge / Reverse Proxy (prod only)"]
@@ -56,8 +54,6 @@ flowchart TB
     SPA -- "fetch, same-origin /api/v1" --> FastAPI
 
     CISystem -- "POST /api/v1/ci/{tenant_id}/webhooks/test-results\nBearer service-token" --> FastAPI
-    IdP -- "OIDC discovery/token/callback" --> FastAPI
-    SCIMClient -- "/api/v1/scim/v2/{tenant_id}/*\nBearer SCIM token" --> FastAPI
 
     FastAPI --> AuthCore
     FastAPI --> RateLimit
@@ -76,7 +72,7 @@ flowchart TB
     Worker -. "report_schedule_service\nreportlab PDF + SMTP" .-> SMTP
 
     classDef external fill:#eee,stroke:#999,stroke-dasharray: 3 3;
-    class Gemini,SMTP,S3,Sentry,IdP,SCIMClient,CISystem external;
+    class Gemini,SMTP,S3,Sentry,CISystem external;
 ```
 
 ## Component descriptions
@@ -95,7 +91,7 @@ flowchart TB
 
 ## Routers registered (`backend/app/main.py`, all under `/api/v1`)
 
-`platform`, `auth`, `users`, `projects`, `test_cases`, `csv_import`, `execution`, `defects`, `reporting`, `audit`, `attachments`, `comments`, `notifications`, `settings`, `requirements`, `ai`, `test_assets`, `test_modules`, `search`, `export`, `sso` (+ `sso.admin_router`), `scim` (+ `scim.admin_router`), `field_customization`, `templates`, `test_data`, `service_tokens`, `roles`, `ci`, `report_schedule`, `shared_steps`, `test_data_sets`, `test_suites`, `test_plans`.
+`platform`, `auth`, `users`, `projects`, `test_cases`, `csv_import`, `execution`, `defects`, `reporting`, `audit`, `attachments`, `comments`, `notifications`, `settings`, `requirements`, `ai`, `test_assets`, `test_modules`, `search`, `export`, `field_customization`, `templates`, `test_data`, `service_tokens`, `roles`, `ci`, `report_schedule`, `shared_steps`, `test_data_sets`, `test_suites`, `test_plans`.
 
 ## Deployment topology — dev vs. prod
 
@@ -108,4 +104,3 @@ flowchart TB
 
 - **Optional vs. load-bearing externals**: Gemini (AI features), SMTP (only required when either MFA or notification delivery mode is `real`), S3 (only when `STORAGE_BACKEND=s3`), and Sentry (purely additive error monitoring) are all designed to degrade gracefully when unconfigured — each follows the same "empty config value means feature is off, not broken" convention (`ai_credential_encryption_key`, `smtp_host`, `sentry_dsn` all default to `""`).
 - **No cache/broker layer exists in this stack** (no Redis, no Celery) — this is a deliberate, documented constraint (see `app/core/rate_limit.py`'s own comment) that shaped both the background-job design (DB-backed queue, not a message broker) and the rate limiter (in-process `slowapi`, which means rate limits are per-process and would need a Redis-backed limiter to hold correctly across a horizontally-scaled multi-process deployment — **Requires Clarification** if horizontal scaling of the `api` service is ever planned).
-- **SCIM** is registered and reachable (`scim.router`, `scim.admin_router`) but was not independently re-verified as part of this documentation pass; it is included here because it is real, routed code, not a planned/future item.
