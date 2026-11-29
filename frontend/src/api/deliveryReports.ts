@@ -82,4 +82,6 @@ export const fetchSprintVelocity = (projectId: string, count = 6): Promise<Sprin
 export const fetchReleaseFocus = (projectId: string): Promise<ReleaseFocus> =>
   apiFetch<ReleaseFocus>(`/projects/${projectId}/reports/release-focus`)
 
+export const fetchSprintReport = (sprintId: string): Promise<SprintReport> => apiFetch<SprintReport>(`/sprints/${sprintId}/report`)
+
 export const fetchFixLoop = (projectId: string): Promise<FixLoop> => apiFetch<FixLoop>(`/projects/${projectId}/reports/fix-loop`)

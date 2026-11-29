@@ -27,6 +27,8 @@ import { Select } from '@/components/ui/select'
 import { DetailSkeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { useConfirm } from '@/components/ui/useConfirm'
+import { fetchSprintReport } from '@/api/deliveryReports'
+import { scopeChange } from '@/lib/deliveryReports'
 import { formatHours, SPRINT_STATE_LABEL, sprintFlags } from '@/lib/planning'
 import { useToast } from '@/lib/toast'
 
@@ -111,6 +113,47 @@ function useRefresh(projectId: string) {
     void queryClient.invalidateQueries({ queryKey: ['sprint'] })
     void queryClient.invalidateQueries({ queryKey: ['tasks'] })
   }
+}
+
+/** ADR-159: planned, added, removed and done, with hours done per day. Hidden when Reports are hidden from the person. */
+function SprintReportCard({ sprintId }: { sprintId: string }) {
+  const q = useQuery({ queryKey: ['sprint-report', sprintId], queryFn: () => fetchSprintReport(sprintId), retry: false })
+  if (!q.data) return null
+  const r = q.data
+  const change = scopeChange(r)
+  const cell = (label: string, a: { count: number; hours: string }) => (
+    <div className="rounded-lg bg-[var(--muted)] px-3 py-2">
+      <p className="text-xs text-[var(--muted-foreground)]">{label}</p>
+      <p className="text-sm font-semibold tabular-nums">
+        {a.count} · {formatHours(a.hours)}
+      </p>
+    </div>
+  )
+  return (
+    <section aria-label="Sprint report" className="flex flex-col gap-2 rounded-lg border border-[var(--border)] p-3">
+      <h3 className="text-sm font-semibold">Sprint report</h3>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        {cell('Planned at start', r.planned)}
+        {cell('Added later', r.added)}
+        {cell('Removed', r.removed)}
+        {cell('Done', r.done)}
+        {cell('Not done', r.not_done)}
+      </div>
+      {change && <p className="text-xs text-[var(--muted-foreground)]">{change}.</p>}
+      {r.done_by_day.length > 0 && (
+        <div>
+          <p className="text-xs text-[var(--muted-foreground)]">Hours done per day (approximate: by each task&apos;s completion date)</p>
+          <ul aria-label="Hours done per day" className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            {r.done_by_day.map((d) => (
+              <li key={d.date} className="tabular-nums">
+                {d.date}: {formatHours(d.hours)} ({d.count})
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  )
 }
 
 function SprintPanel({ projectId, sprint, sprints, canPlan }: { projectId: string; sprint: Sprint; sprints: Sprint[]; canPlan: boolean }) {
@@ -202,6 +245,7 @@ function SprintPanel({ projectId, sprint, sprints, canPlan }: { projectId: strin
       ) : detail.data ? (
         <>
           <Totals sprint={detail.data} />
+          {sprint.state !== 'planned' && <SprintReportCard sprintId={sprint.id} />}
           {detail.data.tasks.length === 0 ? (
             <EmptyState
               title="No tasks in this sprint"

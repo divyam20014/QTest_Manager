@@ -283,3 +283,66 @@ def test_work_logs_in_the_builder_are_private(client, world) -> None:
     assert hours(manager) == [2.0, 3.0]  # a Manager assigned to it too
     assert hours(tester) == [3.0]  # a Tester only their own
     assert hours(developer) == []  # someone who logged nothing sees nothing
+
+
+# --- every figure reconciles with the list behind it (ADR-159) ------------------
+
+
+def test_sprint_figures_match_the_tasks_listed_in_the_sprint(client, world) -> None:
+    project = world["project"]
+    today = datetime.now(UTC).date()
+    sprint = _sprint(
+        client,
+        project,
+        start=(today - timedelta(days=3)).isoformat(),
+        end=(today + timedelta(days=3)).isoformat(),
+    )
+    tasks = [_task(client, project, f"Task {n}", estimate_hours=n + 1) for n in range(4)]
+    for task in tasks[:3]:
+        _ok(client.put(f"{API}/tasks/{task['id']}/sprint", json={"sprint_id": sprint["id"]}))
+    _ok(client.post(f"{API}/sprints/{sprint['id']}/start"))
+    _ok(client.put(f"{API}/tasks/{tasks[3]['id']}/sprint", json={"sprint_id": sprint["id"]}))
+    _ok(client.put(f"{API}/tasks/{tasks[1]['id']}/sprint", json={"sprint_id": None}))
+    _done(client, tasks[0])
+
+    report = _ok(client.get(f"{API}/sprints/{sprint['id']}/report"))
+    listed = _ok(client.get(f"{API}/sprints/{sprint['id']}"))["tasks"]
+
+    def hours(rows) -> str:
+        return f"{sum(float(r['estimate_hours'] or 0) for r in rows):.2f}"
+
+    groups = {
+        "planned": [r for r in listed if not r["added_after_start"]],
+        "added": [r for r in listed if r["added_after_start"]],
+        "removed": [r for r in listed if r["removed_at"]],
+        "done": [r for r in listed if r["done"] and not r["removed_at"]],
+    }
+    for key, rows in groups.items():
+        assert report[key] == {"count": len(rows), "hours": hours(rows)}, key
+
+
+def test_release_and_fix_loop_figures_match_their_lists(
+    client, platform_admin, owner_engine
+) -> None:
+    env = setup_env(client, platform_admin)
+    project = env["project_id"]
+    release = _ok(client.post(f"{API}/projects/{project}/releases", json={"name": "R1"}))
+    for n in range(3):
+        _task(client, project, f"In release {n}", release_id=release["id"])
+    _task(client, project, "Elsewhere")
+    focus = _report(client, project, "release-focus")["release"]
+    in_release = _ok(
+        client.get(f"{API}/projects/{project}/tasks", params={"release_id": release["id"]})
+    )
+    items = in_release["items"] if isinstance(in_release, dict) else in_release
+    assert focus["readiness"]["figures"]["scope"]["tasks"] == len(items) == 3
+
+    waiting = make_defect(client, env, title="Waiting")
+    set_status(owner_engine, waiting["id"], "In Progress")
+    assert change_status(client, waiting["id"], "Fixed", resolution="Fixed").status_code == 200
+    assert change_status(client, waiting["id"], "Retest").status_code == 200
+    queue = _report(client, project, "fix-loop")
+    listed = _ok(client.get(f"{API}/defects", params={"project_id": project, "status": "Retest"}))
+    rows = listed["items"] if isinstance(listed, dict) else listed
+    assert queue["queue_total"] == len(rows) == 1
+    assert [q["id"] for q in queue["queue"]] == [r["id"] for r in rows]
