@@ -11,11 +11,15 @@ import {
   previewRepoImport,
   repoImportReportPath,
   repoPreviewIssuesPath,
+  repoTemplatePath,
   type RepoCommitSummary,
   type RepoImportPreview,
 } from '@/api/repositoryIo'
+import { AlertCircle, CheckCircle2, Download } from 'lucide-react'
+
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { CsvDropZone } from '@/components/ui/csv-drop-zone'
 import { Dialog, DialogFooter } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
@@ -145,11 +149,15 @@ export function RepositoryImportWizard({ open, onClose }: { open: boolean; onClo
     if (!f) return
     const name = f.name.toLowerCase()
     if (!name.endsWith('.csv') && !name.endsWith('.xlsx')) {
-      setFileProblem('Choose an Excel (.xlsx) or CSV (.csv) file.')
+      setFileProblem(`"${f.name}" is not supported. Choose an Excel (.xlsx) or CSV (.csv) file.`)
+      return
+    }
+    if (f.size === 0) {
+      setFileProblem('The file is empty. Choose a file that has a header row and at least one test case.')
       return
     }
     if (f.size > MAX_MB * 1024 * 1024) {
-      setFileProblem(`The file is larger than ${MAX_MB} MB.`)
+      setFileProblem(`The file is too large (${(f.size / 1024 / 1024).toFixed(1)} MB). The limit is ${MAX_MB} MB.`)
       return
     }
     setFile(f)
@@ -184,26 +192,94 @@ export function RepositoryImportWizard({ open, onClose }: { open: boolean; onClo
         </h3>
 
         {step === 'file' && (
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-4">
             <p className="text-[var(--muted-foreground)]">
-              Use the template (or a test case file exported from a project or from the repository).
-              Only Title, Priority and Steps are required; missing details are listed so you can finish
-              them later.
+              Upload the template, or a test case file exported from a project or from the repository.
+              Nothing is imported yet: the next step shows what each row would do.
             </p>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--muted)]/40 px-3 py-2.5">
+              <div className="flex items-center gap-2">
+                <Download className="size-4 text-[var(--muted-foreground)]" aria-hidden="true" />
+                <span>Don&apos;t have a file yet?</span>
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="max-md:min-h-11"
+                  disabled={busy !== null}
+                  onClick={() => download(repoTemplatePath('xlsx'), 'repository-import-template.xlsx')}
+                >
+                  Excel template
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="max-md:min-h-11"
+                  disabled={busy !== null}
+                  onClick={() => download(repoTemplatePath('csv'), 'repository-import-template.csv')}
+                >
+                  CSV template
+                </Button>
+              </div>
+            </div>
+
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="repo-import-file">Excel or CSV file</Label>
-              <input
-                id="repo-import-file"
-                type="file"
-                accept={ACCEPT}
-                className="min-h-11 text-sm"
-                onChange={(e) => pick(e.target.files?.[0] ?? null)}
-              />
+              <Label>
+                Test case file <span className="text-[var(--destructive)]" aria-hidden="true">*</span>
+              </Label>
+              <div
+                className={
+                  fileProblem || error ? 'rounded-lg ring-2 ring-[var(--destructive)] ring-offset-2 ring-offset-[var(--background)]' : undefined
+                }
+              >
+                <CsvDropZone
+                  file={file}
+                  onSelect={pick}
+                  disabled={previewMutation.isPending}
+                  accept={ACCEPT}
+                  fileLabel="an Excel or CSV file"
+                  inputLabel="Test case file (Excel or CSV)"
+                  helpText={`.xlsx or .csv, up to ${MAX_MB} MB`}
+                />
+              </div>
               {fileProblem && (
-                <p role="alert" className="text-xs text-[var(--destructive)]">
+                <p role="alert" className="flex items-start gap-1.5 text-xs text-[var(--destructive)]">
+                  <AlertCircle className="mt-px size-3.5 shrink-0" aria-hidden="true" />
                   {fileProblem}
                 </p>
               )}
+              {!fileProblem && !file && (
+                <p className="text-xs text-[var(--muted-foreground)]">Choose a file to continue.</p>
+              )}
+              {file && !fileProblem && !error && (
+                <p className="flex items-center gap-1.5 text-xs text-[var(--status-positive,var(--brand))]">
+                  <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
+                  File is ready. Select &quot;Check the file&quot; to continue.
+                </p>
+              )}
+              {error && (
+                <p role="alert" className="flex items-start gap-1.5 text-xs text-[var(--destructive)]">
+                  <AlertCircle className="mt-px size-3.5 shrink-0" aria-hidden="true" />
+                  {error.message}
+                </p>
+              )}
+            </div>
+
+            <div className="rounded-lg border border-[var(--border)] p-3 text-xs">
+              <p className="mb-1 font-semibold">What the file needs</p>
+              <ul className="list-disc space-y-0.5 pl-5 text-[var(--muted-foreground)]">
+                <li>
+                  A header row with <strong className="text-[var(--foreground)]">Title</strong>,{' '}
+                  <strong className="text-[var(--foreground)]">Priority</strong> and{' '}
+                  <strong className="text-[var(--foreground)]">Steps</strong>. Other columns are optional.
+                </li>
+                <li>Missing details are listed in the check so you can finish them later.</li>
+                <li>Columns with other names can be matched by hand in the next step.</li>
+              </ul>
             </div>
           </div>
         )}
@@ -475,7 +551,7 @@ export function RepositoryImportWizard({ open, onClose }: { open: boolean; onClo
           </div>
         )}
 
-        {error && (
+        {error && step !== 'file' && (
           <p role="alert" className="text-xs text-[var(--destructive)]">
             {error.message}
           </p>

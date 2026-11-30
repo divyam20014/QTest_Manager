@@ -1,4 +1,4 @@
-// ADR-166: the repository import wizard, import and export history, and exporting.
+﻿// ADR-166: the repository import wizard, import and export history, and exporting.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -128,7 +128,7 @@ function renderUi(ui: React.ReactElement) {
 const csvFile = () => new File(['Title,Priority,Steps\n'], 'cases.csv', { type: 'text/csv' })
 
 async function toPreview(user: ReturnType<typeof userEvent.setup>) {
-  await user.upload(screen.getByLabelText('Excel or CSV file'), csvFile())
+  await user.upload(screen.getByLabelText('Test case file (Excel or CSV)'), csvFile())
   await user.click(screen.getByRole('button', { name: 'Check the file' }))
   await screen.findByText('2. Check the file')
 }
@@ -172,7 +172,7 @@ describe('RepositoryImportWizard', () => {
   it('refuses a file that is not csv or xlsx before sending anything', async () => {
     const user = userEvent.setup({ applyAccept: false })
     renderUi(<RepositoryImportWizard open onClose={() => {}} />)
-    await user.upload(screen.getByLabelText('Excel or CSV file'), new File(['x'], 'cases.pdf'))
+    await user.upload(screen.getByLabelText('Test case file (Excel or CSV)'), new File(['x'], 'cases.pdf'))
     expect(screen.getByRole('alert')).toHaveTextContent('Excel (.xlsx) or CSV')
     expect(screen.getByRole('button', { name: 'Check the file' })).toBeDisabled()
     expect(api.previewRepoImport).not.toHaveBeenCalled()
@@ -281,7 +281,7 @@ describe('RepositoryImportWizard', () => {
       new ApiError('The file is missing mandatory column(s): Title', 'validation_error', 422),
     )
     renderUi(<RepositoryImportWizard open onClose={() => {}} />)
-    await user.upload(screen.getByLabelText('Excel or CSV file'), csvFile())
+    await user.upload(screen.getByLabelText('Test case file (Excel or CSV)'), csvFile())
     await user.click(screen.getByRole('button', { name: 'Check the file' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('missing mandatory column')
   })

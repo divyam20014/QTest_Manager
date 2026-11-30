@@ -9,6 +9,11 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
+function fileExtension(name: string): string {
+  const dot = name.lastIndexOf('.')
+  return dot > 0 && dot < name.length - 1 ? name.slice(dot).toLowerCase() : 'file'
+}
+
 /** Shared drag-and-drop CSV upload area -- used by both the Test Case and
  * Defect import flows so the upload experience (and any future polish)
  * stays in one place instead of drifting between two near-identical
@@ -51,7 +56,7 @@ export function CsvDropZone({
           <div className="min-w-0">
             <p className="truncate text-sm font-medium">{file.name}</p>
             <p className="text-xs text-[var(--muted-foreground)]">
-              {file.type || 'file'} · {formatBytes(file.size)}
+              {fileExtension(file.name)} · {formatBytes(file.size)}
             </p>
           </div>
         </div>
