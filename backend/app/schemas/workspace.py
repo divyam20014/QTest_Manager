@@ -17,6 +17,7 @@ NAV_ENTRY_KEYS = (
     "my-work",
     "projects",
     "test-cases",
+    "repository",
     "test-runs",
     "defects",
     "reports",

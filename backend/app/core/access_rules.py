@@ -114,6 +114,7 @@ def _resolve_project(db: Session, tenant_id: UUID, path_params: dict[str, Any]) 
             continue
         if key == "project_id":
             return rid
+        stmt: Any
         if key == "test_case_id":
             stmt = select(TestCase.project_id).where(
                 TestCase.tenant_id == tenant_id, TestCase.id == rid

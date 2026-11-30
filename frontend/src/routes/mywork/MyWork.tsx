@@ -64,6 +64,7 @@ function RunCaseRow({ item }: { item: MyRunCase }) {
           </span>
           <span className="truncate text-xs text-[var(--muted-foreground)]">
             {item.project_name} · {item.run_name}
+            {item.allocation_name && ` · Allocation: ${item.allocation_name}`}
             {item.run_paused && ' · run paused'}
             {item.status === 'blocked' && item.blocked_reason && ` · ${item.blocked_reason}`}
             {item.due_date && !item.overdue && ` · ${dueRelative(item.due_date)}`}

@@ -2,7 +2,8 @@ import os
 import re
 from pathlib import Path
 
-TEST_DB_NAME = "qtesthub_test"
+# QTEST_TEST_DB lets several pytest processes run side by side, each on its own database.
+TEST_DB_NAME = os.environ.get("QTEST_TEST_DB", "qtesthub_test")
 
 # Must happen before any `app.*` module is imported (conftest.py is loaded by
 # pytest before test modules), since app.core.config caches settings from
@@ -29,7 +30,9 @@ os.environ["AI_CREDENTIAL_ENCRYPTION_KEY"] = "kEdknj1w6XzjMsv2T86nToujCkYjMqSYnr
 os.environ["ENVIRONMENT"] = "development"
 # The default /data/attachments only exists inside the Docker container;
 # local/CI test runs write to a throwaway temp dir instead.
-os.environ["ATTACHMENTS_DIR"] = str(Path(__file__).resolve().parent / "_tmp_attachments")
+os.environ["ATTACHMENTS_DIR"] = str(
+    Path(__file__).resolve().parent / ("_tmp_attachments" + ("" if TEST_DB_NAME == "qtesthub_test" else "_" + TEST_DB_NAME))
+)
 
 import psycopg  # noqa: E402
 import pytest  # noqa: E402

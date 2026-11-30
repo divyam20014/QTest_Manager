@@ -7,6 +7,12 @@ deleted rows without touching each of the ~80 query sites. Opt out per
 statement with ``.execution_options(include_deleted=True)`` (used by the
 tenant data export and by the delete/restore paths).
 
+ADR-162 adds a second, independent filter: repository test cases (scope='repository',
+no project) are hidden from every ORM SELECT on ``TestCase`` unless the statement opts in
+with ``.execution_options(include_repository=True)``. Only the repository code and the
+tenant data export opt in, so every existing project query, count, report, search and
+access check keeps seeing project cases only.
+
 Raw SQL (``text()``) is not covered; none of the code touches these two
 tables that way (verified by grep when this was added).
 """
@@ -23,7 +29,13 @@ from app.models.test_case import TestCase
 
 @event.listens_for(Session, "do_orm_execute")
 def _exclude_soft_deleted(state) -> None:  # type: ignore[no-untyped-def]
-    if not state.is_select or state.execution_options.get("include_deleted", False):
+    if not state.is_select:
+        return
+    if not state.execution_options.get("include_repository", False):
+        state.statement = state.statement.options(
+            with_loader_criteria(TestCase, TestCase.scope == "project", include_aliases=True)
+        )
+    if state.execution_options.get("include_deleted", False):
         return
     state.statement = state.statement.options(
         with_loader_criteria(Defect, Defect.deleted_at.is_(None), include_aliases=True),

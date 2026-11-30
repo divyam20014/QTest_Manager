@@ -509,3 +509,98 @@ All other tenant-owned tables carry `TenantScopedMixin` and are RLS-protected.
 
 - A dedicated "billing transactions / invoices" table does not exist — confirmed scope decision: `PLANS`/`SUBSCRIPTIONS` are schema-and-UI only, no real payment processor integration.
 - No dedicated GDPR "erasure request" or "retention policy" table exists yet — only `users.pseudonymized_at` (see `PROCESS_FLOW_DIAGRAMS.md` §6).
+
+## Diagram 4 — Test case repository, approvals, import/export, suites, allocation and the platform global library (ADR-162 to ADR-168)
+
+**Diagram source**: [`diagrams/erd-repository.mmd`](diagrams/erd-repository.mmd)
+
+```mermaid
+erDiagram
+    TENANTS ||--o{ REPO_DOMAINS : "owns"
+    REPO_DOMAINS ||--o{ REPO_PRODUCTS : "contains"
+    REPO_PRODUCTS ||--o{ REPO_PRODUCTS : "parent_id (sub-product)"
+    REPO_PRODUCTS ||--o{ REPO_MODULES : "contains"
+    REPO_MODULES ||--o{ REPO_MODULES : "parent_id (submodule)"
+
+    TEST_CASES }o--o| REPO_DOMAINS : "repo_domain_id (scope=repository)"
+    TEST_CASES }o--o| REPO_PRODUCTS : "repo_product_id"
+    TEST_CASES }o--o| REPO_MODULES : "repo_module_id"
+    TEST_CASES }o--o| PROJECTS : "project_id (NULL when scope=repository)"
+    TEST_CASES ||--o{ TEST_CASE_VERSIONS : "versions (shared with project cases)"
+    TEST_CASES }o--o| GLOBAL_TEST_CASES : "source_global_case_id (copy lineage)"
+
+    TENANTS ||--o| APPROVAL_WORKFLOWS : "mode none | single | multi"
+    TENANTS ||--o{ APPROVAL_WORKFLOW_STEPS : "ordered steps"
+    ROLES ||--o{ APPROVAL_WORKFLOW_STEPS : "decides the step"
+    TEST_CASES ||--o{ TEST_CASE_APPROVALS : "one review per submission"
+    TEST_CASE_VERSIONS ||--o{ TEST_CASE_APPROVALS : "the version submitted"
+    TEST_CASE_APPROVALS ||--o{ TEST_CASE_APPROVAL_DECISIONS : "append-only decisions"
+    USERS ||--o{ TEST_CASE_APPROVAL_DECISIONS : "decided_by"
+
+    USERS ||--o{ REPOSITORY_IMPORT_JOBS : "runs imports"
+    USERS ||--o{ REPOSITORY_EXPORT_JOBS : "runs exports"
+    IMPORT_SESSIONS }o--o| PROJECTS : "project_id (NULL for repository_case)"
+
+    USERS ||--o{ REPO_SUITES : "creates"
+    REPO_SUITES ||--o{ REPO_SUITE_VERSIONS : "immutable versions"
+    REPO_SUITE_VERSIONS ||--o{ REPO_SUITE_VERSION_CASES : "ordered members"
+    TEST_CASES ||--o{ REPO_SUITE_VERSION_CASES : "repository case"
+
+    PROJECTS ||--o{ TEST_ALLOCATIONS : "receives"
+    TEST_RUNS ||--|| TEST_ALLOCATIONS : "owns one run"
+    TEST_ALLOCATIONS ||--o{ TEST_ALLOCATION_ITEMS : "one per repository case"
+    TEST_CASES ||--o{ TEST_ALLOCATION_ITEMS : "repo_case_id (master)"
+    TEST_CASES ||--o{ TEST_ALLOCATION_ITEMS : "project_case_id (the project's copy)"
+    REPO_SUITES ||--o{ TEST_ALLOCATION_ITEMS : "source suite and version"
+    TEST_RUN_CASES ||--|| TEST_ALLOCATION_ITEMS : "execution record"
+    TEST_ALLOCATION_ITEMS ||--o{ TEST_ALLOCATION_ASSIGNMENTS : "assignment history"
+    USERS ||--o{ TEST_ALLOCATION_ASSIGNMENTS : "tester"
+    TEST_CASES }o--o| TEST_CASES : "source_repo_case_id (project copy of a repository case)"
+
+    PLATFORM_ADMINS ||--o{ GLOBAL_TEST_CASES : "authors"
+    GLOBAL_TEST_CASES ||--o{ GLOBAL_TEST_CASE_VERSIONS : "draft or published"
+    GLOBAL_TEST_CASES }o--o| GLOBAL_TEST_CASE_VERSIONS : "current_version_id (published)"
+    GLOBAL_TEST_CASE_VERSIONS ||--o{ GLOBAL_TEST_CASE_VERSION_STEPS : "steps (immutable once published)"
+    PLANS ||--o{ SUBSCRIPTIONS : "global_library_enabled gates tenant reads"
+
+    TEST_CASES {
+        text scope "project | repository"
+        uuid project_id "nullable"
+        int source_global_version "nullable"
+        timestamptz archived_at "nullable"
+    }
+    GLOBAL_TEST_CASES {
+        text display_id "GTC_000001"
+        text domain "text position"
+        text status "draft | published | retired"
+    }
+    TEST_CASE_APPROVALS {
+        text status "pending | approved | rejected | withdrawn"
+        jsonb steps "snapshot of the steps at submission"
+    }
+    REPOSITORY_IMPORT_JOBS {
+        text status "queued | running | succeeded | failed"
+        jsonb errors "capped list behind the error report"
+    }
+    REPOSITORY_EXPORT_JOBS {
+        text format "xlsx | csv"
+        text storage_ref "kept 7 days"
+    }
+    TEST_ALLOCATIONS {
+        text status "active | cancelled"
+        text priority "Low | Medium | High | Critical"
+        date due_date "nullable"
+    }
+    TEST_ALLOCATION_ASSIGNMENTS {
+        timestamptz ended_at "null while current"
+        text end_reason "reassigned | unassigned | cancelled"
+    }
+```
+
+**Notes**:
+- A repository case is a `test_cases` row with `scope='repository'` and no project (`ck_test_cases_scope`); the ORM hides such rows from every query that does not ask for them, so project code never sees them.
+- The `global_*` tables have no `tenant_id`. Row-level security keys on `app.platform_admin`: tenants read published rows only and write nothing; a trigger makes published versions and their steps immutable.
+- `plans.global_library_enabled` is the entitlement; a tenant on a plan without it gets 403 on every library route.
+- An approval is tied to the exact `test_case_version_id` submitted and keeps a snapshot of the steps; decisions are append-only; approved versions of repository cases are frozen by triggers.
+- Repository imports use `import_sessions` without a project; every executed import and every export is a history row (`repository_import_jobs`, `repository_export_jobs`).
+- An allocation hands repository cases to a project: the project gets its own copy of each case (`source_repo_case_id`), the allocation owns one test run, and every assignment is kept in `test_allocation_assignments`. Execution stays in the existing run tables.

@@ -600,6 +600,17 @@ export function ExecutionConsole() {
                   </dd>
                 </div>
                 <InfoRow label="Version" value={`v${context.version_number}`} />
+                {context.allocation_name && <InfoRow label="Allocation" value={context.allocation_name} />}
+                {context.source_repo_version != null && (
+                  <InfoRow
+                    label="Repository version"
+                    value={`v${context.source_repo_version}${
+                      context.repo_current_version != null && context.repo_current_version > context.source_repo_version
+                        ? ` (v${context.repo_current_version} available)`
+                        : ''
+                    }`}
+                  />
+                )}
                 <InfoRow label="Assignee" value={context.assignee_name ?? 'Unassigned'} />
                 {context.due_date && (
                   <InfoRow

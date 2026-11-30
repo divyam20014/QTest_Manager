@@ -309,6 +309,8 @@ export interface Plan {
   storage_limit_mb: number | null
   ai_monthly_request_limit: number | null
   is_active: boolean
+  // ADR-163: whether tenants on this plan may browse and copy the global test library.
+  global_library_enabled: boolean
 }
 
 export interface Subscription {
@@ -322,6 +324,16 @@ export interface Subscription {
 
 export function listPlans(): Promise<Plan[]> {
   return platformFetch<Plan[]>('/platform/plans')
+}
+
+export function updatePlan(
+  code: string,
+  req: { global_library_enabled?: boolean },
+): Promise<Plan> {
+  return platformFetch<Plan>(`/platform/plans/${encodeURIComponent(code)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(req),
+  })
 }
 
 export function getTenantSubscription(tenantId: string): Promise<Subscription> {
@@ -505,4 +517,156 @@ export function listPlatformDocs(): Promise<DocList> {
 
 export function getPlatformDoc(slug: string): Promise<DocContent> {
   return platformFetch(`/platform/docs/${encodeURIComponent(slug)}`)
+}
+
+// ADR-163: the platform-owned global test case library (Platform Admin authoring).
+
+export type GlobalCaseStatus = 'draft' | 'published' | 'retired'
+export type GlobalPriority = 'Low' | 'Medium' | 'High' | 'Critical'
+export type GlobalAutomation = 'Manual' | 'Automated' | 'Candidate for Automation'
+
+export interface GlobalStep {
+  action: string
+  expected: string
+  test_data?: string | null
+}
+
+export interface GlobalVersion {
+  id: string
+  version_number: number
+  status: 'draft' | 'published'
+  title: string
+  description: string
+  priority: GlobalPriority
+  test_type: string | null
+  severity: string | null
+  automation_status: GlobalAutomation | null
+  environment: string | null
+  requirement_ref: string | null
+  scenario_id: string | null
+  scenario_description: string | null
+  prerequisite: string | null
+  test_data: string | null
+  postconditions: string | null
+  expected_result: string | null
+  steps: (GlobalStep & { step_number: number })[]
+  created_at: string
+  published_at: string | null
+}
+
+export interface GlobalCaseSummary {
+  id: string
+  display_id: string
+  status: GlobalCaseStatus
+  domain: string
+  product: string | null
+  sub_product: string | null
+  module: string | null
+  submodule: string | null
+  title: string
+  priority: GlobalPriority
+  test_type: string | null
+  severity: string | null
+  automation_status: string | null
+  version_number: number | null
+  step_count: number
+  updated_at: string
+}
+
+export interface GlobalCaseDetail {
+  id: string
+  display_id: string
+  status: GlobalCaseStatus
+  domain: string
+  product: string | null
+  sub_product: string | null
+  module: string | null
+  submodule: string | null
+  current_version: GlobalVersion | null
+  draft_version: GlobalVersion | null
+  versions: GlobalVersion[]
+  created_at: string
+  updated_at: string
+}
+
+export interface GlobalCaseList {
+  items: GlobalCaseSummary[]
+  total: number
+  page: number
+  page_size: number
+}
+
+export interface GlobalCaseInput {
+  domain: string
+  product: string | null
+  sub_product: string | null
+  module: string | null
+  submodule: string | null
+  title: string
+  description: string
+  priority: GlobalPriority
+  test_type: string | null
+  severity: string | null
+  automation_status: GlobalAutomation | null
+  environment: string | null
+  requirement_ref: string | null
+  scenario_id: string | null
+  scenario_description: string | null
+  prerequisite: string | null
+  test_data: string | null
+  postconditions: string | null
+  expected_result: string | null
+  steps: GlobalStep[]
+}
+
+export interface GlobalCaseListParams {
+  search?: string
+  status?: GlobalCaseStatus | ''
+  domain?: string
+  page?: number
+  page_size?: number
+}
+
+const GLOBAL_LIBRARY = '/platform/global-library/test-cases'
+
+export function listGlobalCases(params: GlobalCaseListParams = {}): Promise<GlobalCaseList> {
+  const query = new URLSearchParams()
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== '') query.set(key, String(value))
+  }
+  const qs = query.toString()
+  return platformFetch<GlobalCaseList>(`${GLOBAL_LIBRARY}${qs ? `?${qs}` : ''}`)
+}
+
+export function getGlobalCase(id: string): Promise<GlobalCaseDetail> {
+  return platformFetch<GlobalCaseDetail>(`${GLOBAL_LIBRARY}/${id}`)
+}
+
+export function createGlobalCase(req: GlobalCaseInput): Promise<GlobalCaseDetail> {
+  return platformFetch<GlobalCaseDetail>(GLOBAL_LIBRARY, {
+    method: 'POST',
+    body: JSON.stringify(req),
+  })
+}
+
+export function updateGlobalCase(
+  id: string,
+  req: Partial<GlobalCaseInput>,
+): Promise<GlobalCaseDetail> {
+  return platformFetch<GlobalCaseDetail>(`${GLOBAL_LIBRARY}/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(req),
+  })
+}
+
+export function publishGlobalCase(id: string): Promise<GlobalCaseDetail> {
+  return platformFetch<GlobalCaseDetail>(`${GLOBAL_LIBRARY}/${id}/publish`, { method: 'POST' })
+}
+
+export function retireGlobalCase(id: string): Promise<GlobalCaseDetail> {
+  return platformFetch<GlobalCaseDetail>(`${GLOBAL_LIBRARY}/${id}/retire`, { method: 'POST' })
+}
+
+export function restoreGlobalCase(id: string): Promise<GlobalCaseDetail> {
+  return platformFetch<GlobalCaseDetail>(`${GLOBAL_LIBRARY}/${id}/restore`, { method: 'POST' })
 }

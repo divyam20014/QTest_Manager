@@ -25,6 +25,9 @@ class MyRunCaseOut(BaseModel):
     # ADR-123: assignment due date; `overdue` = past due and not yet executed.
     due_date: date | None = None
     overdue: bool = False
+    # ADR-169: set when the case came from a repository allocation.
+    allocation_id: UUID | None = None
+    allocation_name: str | None = None
 
 
 class MyRunCaseListResponse(BaseModel):

@@ -200,7 +200,7 @@ def assign_test_case(
     ).scalar_one_or_none()
     if case is None:
         raise NotFoundError("Test case not found")
-    project = _get_project_or_404(db, tenant_id, case.project_id)
+    project = _get_project_or_404(db, tenant_id, case.own_project_id)
     _require_project_access(db, project, role_code, actor_user_id)
 
     if module_id is not None:
@@ -252,8 +252,8 @@ def bulk_assign_test_cases(
         ).scalar_one_or_none()
         if case is None:
             raise NotFoundError(f"Test case not found: {test_case_id}")
-        project = _get_project_or_404(db, tenant_id, case.project_id)
-        item_role, permissions = access(case.project_id)
+        project = _get_project_or_404(db, tenant_id, case.own_project_id)
+        item_role, permissions = access(case.own_project_id)
         if "testcase.edit" not in permissions:
             raise ForbiddenError("Missing permission: testcase.edit")
         _require_project_access(db, project, item_role, actor_user_id)

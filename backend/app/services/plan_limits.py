@@ -23,7 +23,7 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core.errors import ConflictError
+from app.core.errors import ConflictError, ForbiddenError
 from app.models.ai_usage import AIUsageLog
 from app.models.identity import User
 from app.models.subscription import Plan, Subscription
@@ -37,6 +37,18 @@ def _get_plan(db: Session, tenant_id: UUID) -> Plan | None:
     if subscription is None:
         return None
     return db.execute(select(Plan).where(Plan.id == subscription.plan_id)).scalar_one_or_none()
+
+
+def global_library_enabled(db: Session, tenant_id: UUID) -> bool:
+    """ADR-163: whether the tenant's plan includes the global test case library. Unlike
+    the numeric limits, no plan (or no subscription) means NOT included."""
+    plan = _get_plan(db, tenant_id)
+    return bool(plan is not None and plan.is_active and plan.global_library_enabled)
+
+
+def require_global_library(db: Session, tenant_id: UUID) -> None:
+    if not global_library_enabled(db, tenant_id):
+        raise ForbiddenError("Your organization's plan does not include the global test library.")
 
 
 def enforce_seat_limit(db: Session, tenant_id: UUID) -> None:

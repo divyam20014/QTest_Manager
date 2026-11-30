@@ -76,6 +76,7 @@ import { checkpointStatusText, createdCheckpointText } from '@/lib/auditCheckpoi
 import { copyText } from '@/lib/clipboard'
 import { useToast } from '@/lib/toast'
 import { FormError } from '@/components/ui/form-field'
+import { GlobalLibraryPanel } from './platformAdmin/GlobalLibraryPanel'
 import { PlatformSignIn } from './platformAdmin/PlatformSignIn'
 
 // Platform Administration manages tenant lifecycle (create/approve/suspend/
@@ -257,6 +258,7 @@ function AdminConsole({ email, onSignOut }: { email: string; onSignOut: () => vo
             label: 'Platform Admins',
             content: <PlatformAdminsPanel adminEmail={email} />,
           },
+          { key: 'library', label: 'Global library', content: <GlobalLibraryPanel /> },
           { key: 'leads', label: 'Leads', content: <LeadsPanel /> },
           { key: 'audit', label: 'Audit', content: <AuditPanel /> },
         ]}

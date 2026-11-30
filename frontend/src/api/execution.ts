@@ -93,6 +93,11 @@ export interface RunCaseContext {
   data_row_id: string | null
   data_row_name: string | null
   data_row_values: Record<string, unknown> | null
+  /** ADR-169: the repository allocation this case came from, and its repository versions. */
+  allocation_id?: string | null
+  allocation_name?: string | null
+  source_repo_version?: number | null
+  repo_current_version?: number | null
 }
 
 export interface TestRunCreateRequest {

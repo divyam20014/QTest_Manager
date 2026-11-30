@@ -42,6 +42,7 @@ def create_plan(db: Session, req: PlanCreateRequest) -> PlanOut:
         storage_limit_mb=req.storage_limit_mb,
         ai_monthly_request_limit=req.ai_monthly_request_limit,
         is_active=req.is_active,
+        global_library_enabled=req.global_library_enabled,
     )
     db.add(plan)
     db.commit()

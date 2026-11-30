@@ -93,7 +93,7 @@ from app.services.project_service import is_assigned
 
 settings = get_settings()
 
-KINDS = ("test_case", "defect", "requirement")
+KINDS = ("test_case", "defect", "requirement", "repository_case")
 MODES = ("all_or_nothing", "skip_invalid")
 PREVIEW_ROWS = 200
 MAX_LISTED_ISSUES = 5000
@@ -247,11 +247,13 @@ class MappedFile:
     unknown_columns: list[str]
     ignored_columns: list[str]
     present_columns: list[str]
+    # (header as written in the file, the field it was matched to or None), file order
+    mapping: list[tuple[str, str | None]] = field(default_factory=list)
 
 
 def _columns(kind: str) -> dict[str, ImportColumn]:
     cols = {c.key: c for c in COLUMNS_BY_KIND[kind]}
-    if kind == "test_case":
+    if kind in ("test_case", "repository_case"):
         for c in TC_IMPORT_ONLY:
             cols[c.key] = c
     return cols
@@ -259,16 +261,29 @@ def _columns(kind: str) -> dict[str, ImportColumn]:
 
 _EXAMPLE_TITLES = {
     "test_case": TC_EXAMPLE_TITLE,
+    "repository_case": TC_EXAMPLE_TITLE,
     "defect": DEFECT_EXAMPLE_TITLE,
     "requirement": REQUIREMENT_EXAMPLE_TITLE,
 }
 
 
-def map_file(kind: str, filename: str | None, raw: bytes) -> MappedFile:
+def map_file(
+    kind: str,
+    filename: str | None,
+    raw: bytes,
+    overrides: dict[str, str] | None = None,
+) -> MappedFile:
     parsed = read_upload(filename, raw)
     index = build_header_index(kind)
     columns = _columns(kind)
+    # Manual column mapping: a header of the file -> a field key, chosen by the user for a
+    # header the automatic match did not recognise (or recognised wrongly).
+    chosen = {re.sub(r"[^a-z0-9]", "", h.lower()): k for h, k in (overrides or {}).items()}
+    for target in (overrides or {}).values():
+        if target not in columns:
+            raise ValidationAppError(f"'{target}' is not a column of this import")
     key_by_position: list[str | None] = []
+    mapping: list[tuple[str, str | None]] = []
     seen: dict[str, str] = {}
     unknown: list[str] = []
     ignored: list[str] = []
@@ -278,15 +293,19 @@ def map_file(kind: str, filename: str | None, raw: bytes) -> MappedFile:
         if not label:
             key_by_position.append(None)
             continue
-        key = index.get(re.sub(r"[^a-z0-9]", "", label.lower()))
+        norm = re.sub(r"[^a-z0-9]", "", label.lower())
+        key = chosen.get(norm) or index.get(norm)
         if key is None:
             unknown.append(label)
+            mapping.append((label, None))
             key_by_position.append(None)
             continue
         if key in seen:
             warnings.append(f"Column '{label}' repeats '{seen[key]}'; only the first one is used.")
+            mapping.append((label, None))
             key_by_position.append(None)
             continue
+        mapping.append((label, key))
         seen[key] = label
         if columns[key].readonly:
             ignored.append(label)
@@ -325,6 +344,7 @@ def map_file(kind: str, filename: str | None, raw: bytes) -> MappedFile:
         unknown_columns=unknown,
         ignored_columns=ignored,
         present_columns=present,
+        mapping=mapping,
     )
 
 
@@ -1653,6 +1673,7 @@ def _insert_requirements(
 def _run_commit(db: Session, actor: Actor, session: ImportSession, mode: str) -> dict[str, Any]:
     """Validate again and insert in the caller's transaction (no commit here)."""
     kind = session.kind
+    assert session.project_id is not None  # only repository imports have none
     actor = actor_on_project(db, actor, session.project_id, kind)
     project = load_project(db, actor, session.project_id)
     data = _unpack(session.payload)

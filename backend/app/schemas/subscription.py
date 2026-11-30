@@ -15,6 +15,7 @@ class PlanOut(BaseModel):
     storage_limit_mb: int | None
     ai_monthly_request_limit: int | None
     is_active: bool
+    global_library_enabled: bool = False
 
     model_config = {"from_attributes": True}
 
@@ -39,6 +40,7 @@ class PlanCreateRequest(BaseModel):
     storage_limit_mb: int | None = Field(default=None, ge=1)
     ai_monthly_request_limit: int | None = Field(default=None, ge=1)
     is_active: bool = True
+    global_library_enabled: bool = False
 
 
 class PlanUpdateRequest(BaseModel):
@@ -47,6 +49,7 @@ class PlanUpdateRequest(BaseModel):
     storage_limit_mb: int | None = Field(default=None, ge=1)
     ai_monthly_request_limit: int | None = Field(default=None, ge=1)
     is_active: bool | None = None
+    global_library_enabled: bool | None = None
 
 
 class SubscriptionAssignRequest(BaseModel):

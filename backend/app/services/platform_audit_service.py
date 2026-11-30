@@ -36,7 +36,9 @@ client_ip_var: ContextVar[str | None] = ContextVar("platform_audit_client_ip", d
 
 # Whitelist: anything else a caller passes is dropped, so a mistake can never
 # put a secret into the trail.
-ALLOWED_DETAIL_KEYS = frozenset({"reason", "method", "source", "target_email", "status"})
+ALLOWED_DETAIL_KEYS = frozenset(
+    {"reason", "method", "source", "target_email", "status", "target", "version"}
+)
 _MAX_VALUE_LEN = 120
 _MAX_EMAIL_LEN = 254
 

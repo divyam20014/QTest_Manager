@@ -321,8 +321,75 @@ REQUIREMENT_COLUMNS: Final[tuple[ImportColumn, ...]] = (
     ),
 )
 
+# --- Repository test case (ADR-166) ----------------------------------------------------
+# The same 22-field template as a project test case, so a file exported from a project (or
+# from the repository) imports here. Differences: only title, priority and steps are
+# mandatory (a draft may be incomplete; the other fields are needed to submit for review),
+# there is no project, assignee or task, and the position is Domain / Product / Sub-product
+# plus the Module and Sub Module columns.
+
+_REPO_ONLY_DROPPED: Final[frozenset[str]] = frozenset({"project", "task", "assignee"})
+_REPO_MANDATORY: Final[frozenset[str]] = frozenset({"title", "priority", "steps"})
+_REPO_NOTES: Final[dict[str, str]] = {
+    "display_id": "Optional. The id of an existing repository test case updates it when "
+    "'Update existing' is chosen; a new case keeps the id when it looks like TC_000123 and is "
+    "free, otherwise the next id is assigned.",
+    "module": "Optional. A module of the product, or 'Module/Submodule'. Missing nodes are "
+    "created.",
+    "title": "5 to 255 characters.",
+    "status": "Imported cases start as Draft; approval follows the review workflow. "
+    "Exported for information; ignored on import.",
+}
+_REPO_POSITION: Final[tuple[ImportColumn, ...]] = (
+    ImportColumn(
+        "domain",
+        "Domain",
+        extra=True,
+        note="Optional. Created when it does not exist yet.",
+        example="Insurance",
+    ),
+    ImportColumn(
+        "product",
+        "Product",
+        extra=True,
+        note="Optional; needs a Domain. Created when it does not exist yet.",
+        example="Motor",
+    ),
+    ImportColumn(
+        "sub_product",
+        "Sub-product",
+        aliases=("Sub Product",),
+        extra=True,
+        note="Optional; needs a Product.",
+    ),
+)
+
+
+def _repository_columns() -> tuple[ImportColumn, ...]:
+    from dataclasses import replace
+
+    out: list[ImportColumn] = []
+    for col in TEST_CASE_COLUMNS:
+        if col.key in _REPO_ONLY_DROPPED:
+            continue
+        col = replace(
+            col,
+            mandatory=col.key in _REPO_MANDATORY,
+            readonly=col.readonly or col.key == "status",
+            note=_REPO_NOTES.get(col.key, col.note),
+            example="Claims" if col.key == "module" else col.example,
+        )
+        out.append(col)
+        if col.key == "display_id":
+            out.extend(_REPO_POSITION)
+    return tuple(out)
+
+
+REPOSITORY_CASE_COLUMNS: Final[tuple[ImportColumn, ...]] = _repository_columns()
+
 COLUMNS_BY_KIND: Final[dict[str, tuple[ImportColumn, ...]]] = {
     "test_case": TEST_CASE_COLUMNS,
+    "repository_case": REPOSITORY_CASE_COLUMNS,
     "defect": DEFECT_COLUMNS,
     "requirement": REQUIREMENT_COLUMNS,
 }
@@ -332,7 +399,7 @@ def build_header_index(kind: str) -> dict[str, str]:
     """normalised header -> column key, for every label, key and alias of the module."""
     index: dict[str, str] = {}
     columns = list(COLUMNS_BY_KIND[kind])
-    if kind == "test_case":
+    if kind in ("test_case", "repository_case"):
         columns += list(TC_IMPORT_ONLY)
     for col in columns:
         for name in (col.header, col.key, *col.aliases):

@@ -23,6 +23,9 @@ export interface MyRunCase {
   /** ADR-123: assignment due date (YYYY-MM-DD); `overdue` = past due and not yet executed. */
   due_date: string | null
   overdue: boolean
+  /** ADR-169: set when the case came from a repository allocation. */
+  allocation_id?: string | null
+  allocation_name?: string | null
 }
 
 export interface MyReview {

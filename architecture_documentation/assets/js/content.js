@@ -77,7 +77,7 @@ window.QTH_CONTENT = {
       "Nginx": { source: "deploy/nginx/reverse-proxy.conf (prod only)", notes: "TLS termination, Content-Security-Policy headers, routes /api/v1/* to api, everything else to web." },
       "CISystem": { source: "External CI/CD System", notes: "Authenticates via Bearer service-token; posts to POST /api/v1/ci/{tenant_id}/webhooks/test-results only." },
     },
-    routers: ["platform", "auth", "users", "projects", "test_cases", "csv_import", "execution", "defects", "reporting", "audit", "attachments", "comments", "notifications", "settings", "requirements", "ai", "test_assets", "test_modules", "search", "export", "sso (+ admin_router)", "scim (+ admin_router)", "field_customization", "templates", "test_data", "service_tokens", "roles", "ci", "report_schedule", "shared_steps", "test_data_sets", "test_suites", "test_plans"],
+    routers: ["platform", "auth", "users", "projects", "test_cases", "csv_import", "execution", "defects", "reporting", "audit", "attachments", "comments", "notifications", "settings", "requirements", "ai", "test_assets", "test_modules", "search", "export", "sso (+ admin_router)", "scim (+ admin_router)", "field_customization", "templates", "test_data", "service_tokens", "roles", "ci", "report_schedule", "shared_steps", "test_data_sets", "test_suites", "test_plans", "global_library (platform + tenant routers)", "repository", "repository_io (import / export)", "repository_suites", "repository_allocations"],
     deployment: {
       dev: "docker-compose.yml: db port 5432 exposed to host; no reverse proxy; web served by Vite's dev server on 5173; no TLS. Named volumes: qtesthub_pgdata, qtesthub_attachments.",
       prod: "docker-compose.prod.yml: explicit Compose name: qtesthub-prod (added after a real incident where an unnamed prod teardown wiped the dev stack's volumes). db has no host port mapping. ${VAR:?...} substitutions refuse to start containers with unset required variables. validate_for_production() additionally fails the app at import time if ENVIRONMENT=production and MFA is still simulated, DATABASE_URL is still the dev default, or CORS is unset/wildcarded.",
@@ -147,7 +147,8 @@ window.QTH_CONTENT = {
     diagrams: [
       { id: "erd-core", label: "Core: Identity, Project, Test Authoring, Execution" },
       { id: "erd-defects-reqs", label: "Defects, Requirements & Traceability" },
-      { id: "erd-platform-auth", label: "Platform, Auth-planes, SaaS, AI & Jobs" }
+      { id: "erd-platform-auth", label: "Platform, Auth-planes, SaaS, AI & Jobs" },
+      { id: "erd-repository", label: "Test Case Repository & Global Library" }
     ],
     rlsExempt: ["sessions", "mfa_challenges", "user_invites", "background_jobs"],
     rlsExemptNote: "RLS-exempt by design because they must be resolved before a tenant context can exist — these tables are keyed/queried before set_tenant_context() can run."

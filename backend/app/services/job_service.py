@@ -63,7 +63,13 @@ def run_job(db: Session, job: BackgroundJob) -> None:
     different tenants)."""
     # Imported here, not at module load, to avoid import cycles (the API
     # modules for these import both job_service and their own service).
-    from app.services import csv_import_service, export_service, import_export_service
+    from app.services import (
+        csv_import_service,
+        export_service,
+        import_export_service,
+        repository_export_service,
+        repository_import_service,
+    )
 
     set_tenant_context(db, str(job.tenant_id))
     try:
@@ -79,6 +85,12 @@ def run_job(db: Session, job: BackgroundJob) -> None:
             job.status = "succeeded"
         elif job.job_type == import_export_service.COMMIT_JOB_TYPE:
             job.result = import_export_service.run_commit_job(db, job)
+            job.status = "succeeded"
+        elif job.job_type == repository_import_service.COMMIT_JOB_TYPE:
+            job.result = repository_import_service.run_commit_job(db, job)
+            job.status = "succeeded"
+        elif job.job_type == repository_export_service.JOB_TYPE:
+            job.result = repository_export_service.run_export_job(db, job)
             job.status = "succeeded"
         elif job.job_type == export_service.TENANT_EXPORT_JOB_TYPE:
             job.result = export_service.run_export(db, job.tenant_id)

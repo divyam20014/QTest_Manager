@@ -29,6 +29,7 @@ from app.api import (
     execution,
     export,
     field_customization,
+    global_library,
     import_export,
     marketing,
     my_work,
@@ -41,6 +42,11 @@ from app.api import (
     report_builder,
     report_schedule,
     reporting,
+    repository,
+    repository_allocations,
+    repository_analytics,
+    repository_io,
+    repository_suites,
     requirements,
     resource,
     roles,
@@ -256,6 +262,13 @@ def handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
 
 
 app.include_router(platform.router, prefix="/api/v1")
+app.include_router(global_library.platform_router, prefix="/api/v1")
+app.include_router(global_library.tenant_router, prefix="/api/v1")
+app.include_router(repository_allocations.router, prefix="/api/v1")
+app.include_router(repository_analytics.router, prefix="/api/v1")
+app.include_router(repository_io.router, prefix="/api/v1")
+app.include_router(repository_suites.router, prefix="/api/v1")
+app.include_router(repository.router, prefix="/api/v1")
 app.include_router(platform_auth.router, prefix="/api/v1")
 app.include_router(auth.router, prefix="/api/v1")
 app.include_router(users.router, prefix="/api/v1")

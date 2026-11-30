@@ -1,5 +1,6 @@
 from app.models.access_rule import AccessRule
 from app.models.ai_usage import AIUsageLog
+from app.models.allocation import TestAllocation, TestAllocationAssignment, TestAllocationItem
 from app.models.audit import AuditChainCheckpoint, AuditLog
 from app.models.background_job import BackgroundJob
 from app.models.comment import Comment, CommentMention
@@ -12,6 +13,11 @@ from app.models.field_customization import (
     CustomFieldValue,
     FieldOption,
     StatusLabel,
+)
+from app.models.global_library import (
+    GlobalTestCase,
+    GlobalTestCaseVersion,
+    GlobalTestCaseVersionStep,
 )
 from app.models.idempotency import IdempotencyKey
 from app.models.identity import (
@@ -33,6 +39,15 @@ from app.models.platform_audit import PlatformAuditEvent
 from app.models.project import Project, ProjectMember
 from app.models.release_mgmt import ReleaseApproval, ReleaseChecklistItem
 from app.models.report_schedule import ReportSchedule
+from app.models.repository import RepoDomain, RepoModule, RepoProduct
+from app.models.repository_approval import (
+    ApprovalWorkflow,
+    ApprovalWorkflowStep,
+    TestCaseApproval,
+    TestCaseApprovalDecision,
+)
+from app.models.repository_io import RepositoryExportJob, RepositoryImportJob
+from app.models.repository_suite import RepoSuite, RepoSuiteVersion, RepoSuiteVersionCase
 from app.models.requirement import (
     Requirement,
     RequirementAcceptanceCriterion,
@@ -114,6 +129,24 @@ __all__ = [
     "Build",
     "Release",
     "TestModule",
+    "GlobalTestCase",
+    "GlobalTestCaseVersion",
+    "GlobalTestCaseVersionStep",
+    "TestAllocation",
+    "TestAllocationItem",
+    "TestAllocationAssignment",
+    "RepoSuite",
+    "RepoSuiteVersion",
+    "RepoSuiteVersionCase",
+    "RepositoryImportJob",
+    "RepositoryExportJob",
+    "ApprovalWorkflow",
+    "ApprovalWorkflowStep",
+    "TestCaseApproval",
+    "TestCaseApprovalDecision",
+    "RepoDomain",
+    "RepoProduct",
+    "RepoModule",
     "SharedStep",
     "ServiceToken",
     "AccessRule",

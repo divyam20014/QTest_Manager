@@ -79,7 +79,7 @@ def list_data_sets(
     db: Session, tenant_id: UUID, role_code: str, user_id: UUID, test_case_id: UUID
 ) -> list[TestDataSetOut]:
     case = _get_test_case_or_404(db, tenant_id, test_case_id)
-    _require_project_access(db, tenant_id, case.project_id, role_code, user_id)
+    _require_project_access(db, tenant_id, case.own_project_id, role_code, user_id)
     tester_visibility.assert_case_visible(db, tenant_id, role_code, user_id, case.id)
     rows = db.execute(
         select(TestDataSet)
@@ -98,7 +98,7 @@ def create_data_set(
     req: TestDataSetCreateRequest,
 ) -> TestDataSetOut:
     case = _get_test_case_or_404(db, tenant_id, test_case_id)
-    _require_project_access(db, tenant_id, case.project_id, role_code, actor_user_id)
+    _require_project_access(db, tenant_id, case.own_project_id, role_code, actor_user_id)
 
     ds = TestDataSet(tenant_id=tenant_id, test_case_id=test_case_id, name=req.name)
     db.add(ds)
@@ -122,7 +122,7 @@ def delete_data_set(
 ) -> None:
     ds = _get_data_set_or_404(db, tenant_id, data_set_id)
     case = _get_test_case_or_404(db, tenant_id, ds.test_case_id)
-    _require_project_access(db, tenant_id, case.project_id, role_code, actor_user_id)
+    _require_project_access(db, tenant_id, case.own_project_id, role_code, actor_user_id)
 
     db.query(TestDataSetRow).filter(TestDataSetRow.test_data_set_id == ds.id).delete()
     record_audit_event(
@@ -147,7 +147,7 @@ def add_row(
 ) -> TestDataSetOut:
     ds = _get_data_set_or_404(db, tenant_id, data_set_id)
     case = _get_test_case_or_404(db, tenant_id, ds.test_case_id)
-    _require_project_access(db, tenant_id, case.project_id, role_code, actor_user_id)
+    _require_project_access(db, tenant_id, case.own_project_id, role_code, actor_user_id)
 
     row = TestDataSetRow(
         tenant_id=tenant_id,
@@ -182,7 +182,7 @@ def delete_row(
         raise NotFoundError("Data row not found")
     ds = _get_data_set_or_404(db, tenant_id, row.test_data_set_id)
     case = _get_test_case_or_404(db, tenant_id, ds.test_case_id)
-    _require_project_access(db, tenant_id, case.project_id, role_code, actor_user_id)
+    _require_project_access(db, tenant_id, case.own_project_id, role_code, actor_user_id)
 
     record_audit_event(
         db,

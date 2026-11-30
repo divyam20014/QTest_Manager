@@ -50,6 +50,18 @@ def get_db() -> Generator[Session, None, None]:
         db.close()
 
 
+def set_platform_context(db: Session) -> None:
+    """ADR-163: lets this transaction read and write the platform-owned global library
+    (row-level security on `global_test_cases` and its version tables keys on it).
+
+    Call it only from the Platform Admin services, after `require_platform_admin` has
+    authenticated the caller. It is transaction-local, so it must be called again after a
+    commit. Tenant requests never call it, so for them the library is read-only and shows
+    published content only.
+    """
+    db.execute(text("SELECT set_config('app.platform_admin', 'on', true)"))
+
+
 # ADR-067: a second, deliberately separate engine/session for tenant-less
 # login's identity-resolution lookup (POST /auth/identify). It connects as
 # `qtesthub_identify` (BYPASSRLS, SELECT-only on users/tenants -- see

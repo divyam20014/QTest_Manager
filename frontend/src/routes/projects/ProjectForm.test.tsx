@@ -5,6 +5,9 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { ProjectForm, type ProjectFormValues } from './ProjectForm'
 
+// Typing into the form is slow when the whole suite runs on a busy machine; the 5 s default is too tight.
+vi.setConfig({ testTimeout: 20_000 })
+
 const blank: ProjectFormValues = {
   name: '',
   domain: '',

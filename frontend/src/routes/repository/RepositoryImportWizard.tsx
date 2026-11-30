@@ -1,0 +1,522 @@
+import { useEffect, useRef, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+
+import { hasPermission } from '@/api/auth'
+import { ApiError, downloadFile } from '@/api/client'
+import type { ImportMode } from '@/api/importExport'
+import {
+  commitRepoImport,
+  fetchRepoPreviewRows,
+  getRepoImportJob,
+  previewRepoImport,
+  repoImportReportPath,
+  repoPreviewIssuesPath,
+  type RepoCommitSummary,
+  type RepoImportPreview,
+} from '@/api/repositoryIo'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogFooter } from '@/components/ui/dialog'
+import { Label } from '@/components/ui/label'
+import { Select } from '@/components/ui/select'
+import { useAuth } from '@/lib/auth'
+import { useToast } from '@/lib/toast'
+
+type Step = 'file' | 'preview' | 'result'
+const ACCEPT = '.csv,.xlsx'
+const MAX_MB = 10
+const PAGE = 50
+
+/** Upload, check and import repository test cases. Nothing is written until the last step; the
+ * preview shows what each row would do, lets a header the automatic match missed be mapped by
+ * hand, and says which rows would update an existing test case or look like a duplicate. */
+export function RepositoryImportWizard({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { user } = useAuth()
+  const queryClient = useQueryClient()
+  const { show } = useToast()
+  const canEdit = hasPermission(user, 'repository.edit')
+  const [step, setStep] = useState<Step>('file')
+  const [file, setFile] = useState<File | null>(null)
+  const [fileProblem, setFileProblem] = useState<string | null>(null)
+  const [preview, setPreview] = useState<RepoImportPreview | null>(null)
+  const [columnMap, setColumnMap] = useState<Record<string, string>>({})
+  const [issuesOnly, setIssuesOnly] = useState(true)
+  const [shown, setShown] = useState(PAGE)
+  const [mode, setMode] = useState<ImportMode>('all_or_nothing')
+  const [updateExisting, setUpdateExisting] = useState(false)
+  const [skipDuplicates, setSkipDuplicates] = useState(false)
+  const [jobId, setJobId] = useState<string | null>(null)
+  const [summary, setSummary] = useState<Omit<RepoCommitSummary, 'async'> | null>(null)
+  const [busy, setBusy] = useState<string | null>(null)
+  const headingRef = useRef<HTMLHeadingElement>(null)
+
+  useEffect(() => headingRef.current?.focus(), [step])
+
+  const reset = () => {
+    setStep('file')
+    setFile(null)
+    setFileProblem(null)
+    setPreview(null)
+    setColumnMap({})
+    setIssuesOnly(true)
+    setShown(PAGE)
+    setMode('all_or_nothing')
+    setUpdateExisting(false)
+    setSkipDuplicates(false)
+    setJobId(null)
+    setSummary(null)
+  }
+  const close = () => {
+    reset()
+    onClose()
+  }
+  const refresh = () => {
+    for (const key of ['repo-cases', 'repo-hierarchy', 'repo-import-history']) {
+      void queryClient.invalidateQueries({ queryKey: [key] })
+    }
+  }
+
+  const previewMutation = useMutation({
+    mutationFn: (map: Record<string, string>) =>
+      previewRepoImport(
+        file as File,
+        Object.fromEntries(Object.entries(map).filter(([, field]) => field !== '')),
+      ),
+    onSuccess: (data) => {
+      setPreview(data)
+      setShown(PAGE)
+      setIssuesOnly(true)
+      setMode(data.totals.errors > 0 ? 'skip_invalid' : 'all_or_nothing')
+      setStep('preview')
+    },
+  })
+  const commitMutation = useMutation({
+    mutationFn: () =>
+      commitRepoImport({
+        token: (preview as RepoImportPreview).token,
+        mode,
+        update_existing: updateExisting,
+        skip_duplicates: skipDuplicates,
+      }),
+    onSuccess: (result) => {
+      refresh()
+      if (result.async) {
+        setJobId(result.job_id)
+      } else {
+        setSummary(result)
+      }
+      setStep('result')
+    },
+  })
+
+  // A large import runs in the background; follow it.
+  const job = useQuery({
+    queryKey: ['repo-import-job', jobId],
+    queryFn: () => getRepoImportJob(jobId as string),
+    enabled: jobId !== null && !summary,
+    refetchInterval: (query) => {
+      const status = query.state.data?.status
+      return status === 'succeeded' || status === 'failed' ? false : 2000
+    },
+  })
+  useEffect(() => {
+    if (job.data?.status === 'succeeded' && job.data.result) {
+      setSummary(job.data.result)
+      refresh()
+      show('success', 'The import finished')
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [job.data?.status])
+
+  const rowsQuery = useQuery({
+    queryKey: ['repo-import-rows', preview?.token, issuesOnly, shown],
+    queryFn: () =>
+      fetchRepoPreviewRows((preview as RepoImportPreview).token, {
+        status: issuesOnly ? 'issues' : 'all',
+        offset: 0,
+        limit: shown,
+      }),
+    enabled: step === 'preview' && preview !== null,
+  })
+
+  function pick(f: File | null) {
+    setFileProblem(null)
+    setFile(null)
+    if (!f) return
+    const name = f.name.toLowerCase()
+    if (!name.endsWith('.csv') && !name.endsWith('.xlsx')) {
+      setFileProblem('Choose an Excel (.xlsx) or CSV (.csv) file.')
+      return
+    }
+    if (f.size > MAX_MB * 1024 * 1024) {
+      setFileProblem(`The file is larger than ${MAX_MB} MB.`)
+      return
+    }
+    setFile(f)
+  }
+
+  async function download(path: string, name: string) {
+    setBusy(path)
+    try {
+      await downloadFile(path, name)
+    } catch (err) {
+      show('error', err instanceof ApiError ? err.message : 'Download failed')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const error =
+    previewMutation.error instanceof ApiError
+      ? previewMutation.error
+      : commitMutation.error instanceof ApiError
+        ? commitMutation.error
+        : null
+  const t = preview?.totals
+  const nothingToImport = !!t && t.importable === 0
+  const needsMapping = !!preview && preview.mapping.some((m) => m.field === null)
+
+  return (
+    <Dialog open={open} onClose={close} title="Import repository test cases" className="max-w-4xl">
+      <div className="flex flex-col gap-4 overflow-y-auto text-sm">
+        <h3 ref={headingRef} tabIndex={-1} className="text-base font-semibold outline-none">
+          {step === 'file' ? '1. Choose a file' : step === 'preview' ? '2. Check the file' : '3. Result'}
+        </h3>
+
+        {step === 'file' && (
+          <div className="flex flex-col gap-3">
+            <p className="text-[var(--muted-foreground)]">
+              Use the template (or a test case file exported from a project or from the repository).
+              Only Title, Priority and Steps are required; missing details are listed so you can finish
+              them later.
+            </p>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="repo-import-file">Excel or CSV file</Label>
+              <input
+                id="repo-import-file"
+                type="file"
+                accept={ACCEPT}
+                className="min-h-11 text-sm"
+                onChange={(e) => pick(e.target.files?.[0] ?? null)}
+              />
+              {fileProblem && (
+                <p role="alert" className="text-xs text-[var(--destructive)]">
+                  {fileProblem}
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+
+        {step === 'preview' && preview && t && (
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge>{preview.filename}</Badge>
+              <Badge tone="neutral">{t.rows} rows</Badge>
+              <Badge tone="positive">{t.importable} can be imported</Badge>
+              {t.warnings > 0 && <Badge tone="warning">{t.warnings} with warnings</Badge>}
+              {t.errors > 0 && <Badge tone="critical">{t.errors} with errors</Badge>}
+              {preview.update_candidates > 0 && <Badge tone="info">{preview.update_candidates} already exist</Badge>}
+              {preview.duplicates > 0 && <Badge tone="warning">{preview.duplicates} look like duplicates</Badge>}
+            </div>
+
+            {preview.file_warnings.map((w) => (
+              <p key={w} className="text-xs text-[var(--muted-foreground)]">
+                {w}
+              </p>
+            ))}
+            {preview.positions_to_create.length > 0 && (
+              <details>
+                <summary className="cursor-pointer text-xs font-medium">
+                  {preview.positions_to_create.length} domain, product or module
+                  {preview.positions_to_create.length === 1 ? '' : 's'} will be created
+                </summary>
+                <ul className="mt-1 list-disc pl-5 text-xs text-[var(--muted-foreground)]">
+                  {preview.positions_to_create.map((p) => (
+                    <li key={p}>{p}</li>
+                  ))}
+                </ul>
+              </details>
+            )}
+
+            <details open={needsMapping}>
+              <summary className="cursor-pointer text-xs font-medium">
+                Columns{needsMapping ? ': some were not recognised' : ''}
+              </summary>
+              <div className="mt-2 flex flex-col gap-2">
+                {preview.mapping.map((m) => {
+                  const chosen = columnMap[m.header] ?? m.field ?? ''
+                  return (
+                    <div key={m.header} className="grid items-center gap-2 md:grid-cols-[1fr_1fr]">
+                      <span className="break-words">{m.header}</span>
+                      <Select
+                        aria-label={`Field for column ${m.header}`}
+                        value={chosen}
+                        onChange={(e) => setColumnMap({ ...columnMap, [m.header]: e.target.value })}
+                      >
+                        <option value="">Not used</option>
+                        {preview.available_fields.map((f) => (
+                          <option key={f.key} value={f.key}>
+                            {f.label}
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
+                  )
+                })}
+                {preview.ignored_columns.length > 0 && (
+                  <p className="text-xs text-[var(--muted-foreground)]">
+                    Not read on import (filled in by the application): {preview.ignored_columns.join(', ')}.
+                  </p>
+                )}
+                <div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="max-md:min-h-11"
+                    disabled={previewMutation.isPending || Object.keys(columnMap).length === 0}
+                    onClick={() => previewMutation.mutate(columnMap)}
+                  >
+                    {previewMutation.isPending ? 'Checking…' : 'Apply column mapping'}
+                  </Button>
+                </div>
+              </div>
+            </details>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="flex min-h-11 items-center gap-2 md:min-h-0">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-[var(--brand)]"
+                  checked={issuesOnly}
+                  onChange={(e) => setIssuesOnly(e.target.checked)}
+                />
+                Show only rows with warnings or errors
+              </label>
+              {(t.errors > 0 || t.warnings > 0) && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="max-md:min-h-11"
+                  disabled={busy !== null}
+                  onClick={() => download(repoPreviewIssuesPath(preview.token), 'import-preview-issues.csv')}
+                >
+                  Download issues (CSV)
+                </Button>
+              )}
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs" aria-label="Rows of the file">
+                <thead>
+                  <tr className="border-b border-[var(--border)]">
+                    <th className="px-2 py-1">Row</th>
+                    {preview.preview_columns.map((c) => (
+                      <th key={c.key} className="px-2 py-1">
+                        {c.label}
+                      </th>
+                    ))}
+                    <th className="px-2 py-1">Result</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(rowsQuery.data?.rows ?? preview.rows).map((r) => (
+                    <tr key={r.row_number} className="border-b border-[var(--border)] align-top">
+                      <td className="px-2 py-1">{r.row_number}</td>
+                      {preview.preview_columns.map((c) => (
+                        <td key={c.key} className="px-2 py-1">
+                          {r.data[c.key]}
+                        </td>
+                      ))}
+                      <td className="px-2 py-1">
+                        <Badge tone={r.status === 'error' ? 'critical' : r.status === 'warning' ? 'warning' : 'positive'}>
+                          {r.status}
+                        </Badge>
+                        {[...r.errors, ...r.warnings].map((i, n) => (
+                          <p
+                            key={n}
+                            className={r.errors.includes(i) ? 'text-[var(--status-serious)]' : 'text-[var(--muted-foreground)]'}
+                          >
+                            {i.column ? `${i.column}: ` : ''}
+                            {i.message}
+                          </p>
+                        ))}
+                      </td>
+                    </tr>
+                  ))}
+                  {(rowsQuery.data?.rows.length ?? 1) === 0 && (
+                    <tr>
+                      <td colSpan={preview.preview_columns.length + 2} className="px-2 py-3 text-center text-[var(--muted-foreground)]">
+                        No rows with warnings or errors.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+            {(rowsQuery.data?.total ?? 0) > shown && (
+              <Button variant="outline" size="sm" className="self-start max-md:min-h-11" onClick={() => setShown(shown + PAGE)}>
+                Show more
+              </Button>
+            )}
+
+            <fieldset className="flex flex-col gap-2 rounded-md border border-[var(--border)] p-3">
+              <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+                How to import
+              </legend>
+              <label className="flex min-h-11 items-start gap-2 md:min-h-0">
+                <input
+                  type="radio"
+                  name="repo-import-mode"
+                  className="mt-1 size-4 accent-[var(--brand)]"
+                  checked={mode === 'all_or_nothing'}
+                  disabled={t.errors > 0}
+                  onChange={() => setMode('all_or_nothing')}
+                />
+                <span>
+                  Import everything or nothing
+                  {t.errors > 0 && <span className="block text-xs text-[var(--muted-foreground)]">Not possible: some rows have errors.</span>}
+                </span>
+              </label>
+              <label className="flex min-h-11 items-start gap-2 md:min-h-0">
+                <input
+                  type="radio"
+                  name="repo-import-mode"
+                  className="mt-1 size-4 accent-[var(--brand)]"
+                  checked={mode === 'skip_invalid'}
+                  onChange={() => setMode('skip_invalid')}
+                />
+                <span>
+                  Import the valid rows and report the rest
+                </span>
+              </label>
+              <label className="flex min-h-11 items-start gap-2 md:min-h-0">
+                <input
+                  type="checkbox"
+                  className="mt-1 size-4 accent-[var(--brand)]"
+                  checked={updateExisting}
+                  disabled={preview.update_candidates === 0 || !canEdit}
+                  onChange={(e) => setUpdateExisting(e.target.checked)}
+                />
+                <span>
+                  Update the {preview.update_candidates} test case{preview.update_candidates === 1 ? '' : 's'} that already exist
+                  <span className="block text-xs text-[var(--muted-foreground)]">
+                    Filled cells replace the current values; empty cells change nothing. An approved test case gets a
+                    new version and goes back to draft. Without this they are skipped.
+                    {!canEdit && ' You need permission to edit test cases.'}
+                  </span>
+                </span>
+              </label>
+              <label className="flex min-h-11 items-start gap-2 md:min-h-0">
+                <input
+                  type="checkbox"
+                  className="mt-1 size-4 accent-[var(--brand)]"
+                  checked={skipDuplicates}
+                  disabled={preview.duplicates === 0}
+                  onChange={(e) => setSkipDuplicates(e.target.checked)}
+                />
+                <span>
+                  Skip the {preview.duplicates} row{preview.duplicates === 1 ? '' : 's'} that look like duplicates
+                  <span className="block text-xs text-[var(--muted-foreground)]">
+                    Same title and location as another test case or row. Otherwise they are created too.
+                  </span>
+                </span>
+              </label>
+              {preview.async_commit && (
+                <p className="text-xs text-[var(--muted-foreground)]">
+                  This is a large import. It runs in the background and you can follow it here.
+                </p>
+              )}
+            </fieldset>
+          </div>
+        )}
+
+        {step === 'result' && !summary && (
+          <p aria-live="polite" className="py-4 text-center text-[var(--muted-foreground)]">
+            {job.data?.status === 'failed'
+              ? `The import failed: ${job.data.error ?? 'unknown error'}`
+              : 'Importing in the background…'}
+          </p>
+        )}
+        {step === 'result' && summary && (
+          <div className="flex flex-col gap-3" aria-live="polite">
+            <p className="text-base font-medium">
+              {summary.created} created, {summary.updated} updated
+              {summary.skipped ? `, ${summary.skipped} skipped` : ''}
+              {summary.failed ? `, ${summary.failed} failed` : ''}.
+            </p>
+            {summary.positions_created > 0 && (
+              <p className="text-xs text-[var(--muted-foreground)]">
+                {summary.positions_created} domain, product or module created.
+              </p>
+            )}
+            {summary.errors.length > 0 && (
+              <>
+                <ul className="max-h-48 overflow-y-auto text-xs">
+                  {summary.errors.slice(0, 50).map((e, i) => (
+                    <li key={i}>
+                      Row {e.row_number}: {e.message}
+                    </li>
+                  ))}
+                </ul>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="self-start max-md:min-h-11"
+                  disabled={busy !== null}
+                  onClick={() => download(repoImportReportPath(summary.history_id), 'import-errors.csv')}
+                >
+                  Download the error report (CSV)
+                </Button>
+              </>
+            )}
+          </div>
+        )}
+
+        {error && (
+          <p role="alert" className="text-xs text-[var(--destructive)]">
+            {error.message}
+          </p>
+        )}
+      </div>
+
+      <DialogFooter>
+        {step === 'result' ? (
+          <Button size="sm" onClick={close}>
+            Done
+          </Button>
+        ) : (
+          <>
+            <Button type="button" variant="outline" size="sm" onClick={close}>
+              Cancel
+            </Button>
+            {step === 'preview' && (
+              <Button type="button" variant="outline" size="sm" onClick={() => setStep('file')}>
+                Back
+              </Button>
+            )}
+            {step === 'file' ? (
+              <Button
+                size="sm"
+                disabled={!file || !!fileProblem || previewMutation.isPending}
+                onClick={() => previewMutation.mutate(columnMap)}
+              >
+                {previewMutation.isPending ? 'Checking…' : 'Check the file'}
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                disabled={commitMutation.isPending || nothingToImport || (mode === 'all_or_nothing' && (t?.errors ?? 0) > 0)}
+                onClick={() => commitMutation.mutate()}
+              >
+                {commitMutation.isPending ? 'Importing…' : 'Import'}
+              </Button>
+            )}
+          </>
+        )}
+      </DialogFooter>
+    </Dialog>
+  )
+}

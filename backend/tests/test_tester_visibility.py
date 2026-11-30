@@ -220,6 +220,19 @@ def test_every_test_case_read_route_is_known() -> None:
         "/api/v1/test-cases/import-template.xlsx",
         "/api/v1/test-cases/import/preview/{token}/rows",
         "/api/v1/test-cases/import/status/{job_id}",
+        # ADR-164: the organization-level repository. Its cases belong to no project and
+        # have no assignee, so the assigned-cases-only switch has nothing to narrow by;
+        # they are shared reference material, read with `repository.view`.
+        "/api/v1/repository/test-cases",
+        "/api/v1/repository/test-cases/{repo_case_id}",
+        "/api/v1/repository/test-cases/{repo_case_id}/approvals",
+        "/api/v1/repository/test-cases/{repo_case_id}/versions",
+        "/api/v1/repository/test-cases/{repo_case_id}/versions/compare",
+        "/api/v1/repository/test-cases/{repo_case_id}/history",
+        # ADR-163: the platform's global library (not tenant data): the platform console
+        # reads everything, tenants read published cases of an entitled plan.
+        "/api/v1/repository/global/test-cases/{case_id}",
+        "/api/v1/platform/global-library/test-cases/{case_id}",
     }
     found = {
         r.path

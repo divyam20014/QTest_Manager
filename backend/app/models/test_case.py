@@ -28,6 +28,16 @@ class TestCase(Base, TenantScopedMixin):
     __table_args__ = (
         CheckConstraint("char_length(title) >= 5", name="ck_test_cases_title_len"),
         CheckConstraint(
+            "(scope = 'project' AND project_id IS NOT NULL) "
+            "OR (scope = 'repository' AND project_id IS NULL)",
+            name="ck_test_cases_scope",
+        ),
+        CheckConstraint(
+            "scope = 'repository' OR (repo_domain_id IS NULL AND repo_product_id IS NULL "
+            "AND repo_module_id IS NULL)",
+            name="ck_test_cases_repo_position",
+        ),
+        CheckConstraint(
             "status in ('draft','ready_for_review','approved','deprecated')",
             name="ck_test_cases_status",
         ),
@@ -43,9 +53,39 @@ class TestCase(Base, TenantScopedMixin):
 
     # ADR-136: moves once per saved change; a save from an older copy is refused.
     row_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
-    project_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("projects.id"), nullable=False
+    # ADR-162: 'project' (a project's own case; project_id set) or 'repository' (a tenant
+    # level repository case; project_id NULL). The database CHECK ck_test_cases_scope
+    # ties the two, and models/soft_delete.py hides repository rows from every query
+    # that does not ask for them with execution_options(include_repository=True).
+    scope: Mapped[str] = mapped_column(
+        String, nullable=False, default="project", server_default="project"
     )
+    project_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("projects.id"), nullable=True
+    )
+    # Repository cases only: the position in the repository hierarchy (models/repository.py).
+    # A domain is always set when the case is classified; product and module are optional
+    # and, when set, belong to that domain (checked by the repository service).
+    repo_domain_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("repo_domains.id"), nullable=True
+    )
+    repo_product_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("repo_products.id"), nullable=True
+    )
+    repo_module_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("repo_modules.id"), nullable=True
+    )
+    # ADR-168: a project case that is the project's copy of a repository case, and the
+    # repository version it was copied from.
+    source_repo_case_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("test_cases.id"), nullable=True
+    )
+    source_repo_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Where a repository case was copied from (global library); the copy is independent.
+    source_global_case_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("global_test_cases.id"), nullable=True
+    )
+    source_global_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
     title: Mapped[str] = mapped_column(String, nullable=False)
     priority: Mapped[str] = mapped_column(String, nullable=False)
     status: Mapped[str] = mapped_column(
@@ -95,6 +135,11 @@ class TestCase(Base, TenantScopedMixin):
     # Free-text requirement / user-story id (the requirement link table stays
     # the source of truth for linked requirements).
     requirement_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # ADR-165: archived repository cases are hidden from the default list and can be restored.
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    archived_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id"), nullable=True
+    )
     # ADR-115: soft delete (app/models/soft_delete.py hides rows with deleted_at set).
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     deleted_by: Mapped[uuid.UUID | None] = mapped_column(
@@ -104,6 +149,14 @@ class TestCase(Base, TenantScopedMixin):
         UUID(as_uuid=True), ForeignKey("users.id"), nullable=False
     )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    @property
+    def own_project_id(self) -> uuid.UUID:
+        """The project of a project test case. Project code reaches only project cases
+        (models/soft_delete.py hides repository ones), so a missing project here is a bug."""
+        if self.project_id is None:
+            raise RuntimeError("repository test case has no project")
+        return self.project_id
 
 
 class TestCaseVersion(Base, TenantScopedMixin):

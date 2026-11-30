@@ -18,6 +18,7 @@ from uuid import UUID
 from sqlalchemy import Select, func, or_, select
 from sqlalchemy.orm import Session
 
+from app.models.allocation import TestAllocation, TestAllocationItem
 from app.models.execution import TestRun, TestRunCase
 from app.models.project import Project, ProjectMember
 from app.models.task import Task, TaskStatus
@@ -169,6 +170,18 @@ def list_run_cases(
         )
         for rc, run, project_name, title, display_id in rows
     ]
+    if items:
+        origin = {
+            run_case_id: (alloc_id, alloc_name)
+            for run_case_id, alloc_id, alloc_name in db.execute(
+                select(TestAllocationItem.run_case_id, TestAllocation.id, TestAllocation.name)
+                .join(TestAllocation, TestAllocation.id == TestAllocationItem.allocation_id)
+                .where(TestAllocationItem.run_case_id.in_([i.id for i in items]))
+            ).all()
+        }
+        for item in items:
+            if item.id in origin:
+                item.allocation_id, item.allocation_name = origin[item.id]
     items.sort(key=lambda i: _STATUS_ORDER[i.status])
     return MyRunCaseListResponse(items=items, total=total)
 

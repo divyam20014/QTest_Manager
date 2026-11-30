@@ -202,6 +202,11 @@ class RunCaseContextOut(BaseModel):
     data_row_id: UUID | None = None
     data_row_name: str | None = None
     data_row_values: dict | None = None
+    # ADR-169: where the case came from when it was allocated from the repository.
+    allocation_id: UUID | None = None
+    allocation_name: str | None = None
+    source_repo_version: int | None = None
+    repo_current_version: int | None = None
 
 
 class TestRunSummaryListResponse(BaseModel):

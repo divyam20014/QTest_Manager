@@ -39,6 +39,7 @@ from app.core.errors import ForbiddenError, NotFoundError, ValidationAppError
 from app.core.storage import get_storage_backend
 from app.models.access_rule import AccessRule
 from app.models.ai_usage import AIUsageLog
+from app.models.allocation import TestAllocation, TestAllocationAssignment, TestAllocationItem
 from app.models.audit import AuditLog
 from app.models.background_job import BackgroundJob
 from app.models.comment import Comment, CommentMention
@@ -57,6 +58,15 @@ from app.models.planning import Milestone, Sprint, SprintTaskHistory, TaskDepend
 from app.models.project import Project, ProjectMember
 from app.models.release_mgmt import ReleaseApproval, ReleaseChecklistItem
 from app.models.report_schedule import ReportSchedule
+from app.models.repository import RepoDomain, RepoModule, RepoProduct
+from app.models.repository_approval import (
+    ApprovalWorkflow,
+    ApprovalWorkflowStep,
+    TestCaseApproval,
+    TestCaseApprovalDecision,
+)
+from app.models.repository_io import RepositoryExportJob, RepositoryImportJob
+from app.models.repository_suite import RepoSuite, RepoSuiteVersion, RepoSuiteVersionCase
 from app.models.requirement import (
     Requirement,
     RequirementAcceptanceCriterion,
@@ -104,6 +114,9 @@ EXCLUDED_TABLES: dict[str, str] = {
     "entity_counters": "counters behind display IDs; the IDs are on the records",
     "permissions": "the product's permission list; codes appear in role_permissions",
     "plans": "the product's price plans",
+    "global_test_cases": "the provider's global library (ADR-163); not the tenant's data",
+    "global_test_case_versions": "the provider's global library (ADR-163)",
+    "global_test_case_version_steps": "the provider's global library (ADR-163)",
     "marketing_leads": "the provider's sales enquiries",
     "audit_chain_checkpoints": "seals over the audit chains, kept by the provider",
     "platform_admins": "the provider's administrators",
@@ -119,6 +132,26 @@ _EXPORT_MODELS: list[tuple[str, type[DeclarativeBase]]] = [
     ("users", User),
     ("projects", Project),
     ("test_modules", TestModule),
+    # ADR-162
+    ("repo_domains", RepoDomain),
+    ("repo_products", RepoProduct),
+    ("repo_modules", RepoModule),
+    # ADR-165
+    # ADR-168
+    ("test_allocations", TestAllocation),
+    ("test_allocation_items", TestAllocationItem),
+    ("test_allocation_assignments", TestAllocationAssignment),
+    # ADR-167
+    ("repo_suites", RepoSuite),
+    ("repo_suite_versions", RepoSuiteVersion),
+    ("repo_suite_version_cases", RepoSuiteVersionCase),
+    # ADR-166
+    ("repository_import_jobs", RepositoryImportJob),
+    ("repository_export_jobs", RepositoryExportJob),
+    ("approval_workflows", ApprovalWorkflow),
+    ("approval_workflow_steps", ApprovalWorkflowStep),
+    ("test_case_approvals", TestCaseApproval),
+    ("test_case_approval_decisions", TestCaseApprovalDecision),
     ("test_cases", TestCase),
     ("test_case_versions", TestCaseVersion),
     ("test_case_version_steps", TestCaseVersionStep),
@@ -262,7 +295,7 @@ def run_export(db: Session, tenant_id: UUID) -> dict:
                 db.execute(
                     select(model)
                     .where(model.tenant_id == tenant_id)  # type: ignore[attr-defined]
-                    .execution_options(include_deleted=True)
+                    .execution_options(include_deleted=True, include_repository=True)
                 )
                 .scalars()
                 .all()

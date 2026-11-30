@@ -6,6 +6,7 @@ import {
   ClipboardList,
   FileStack,
   LayoutDashboard,
+  Library,
   ListChecks,
   UserCircle,
   UserCog,
@@ -56,6 +57,7 @@ export const NAV_REGISTRY: NavLeaf[] = [
   { id: 'my-work', to: '/my-work', label: 'My Work', icon: ListChecks, badge: 'myWork' },
   { id: 'projects', to: '/projects', label: 'Projects', icon: Building2 },
   { id: 'test-cases', to: '/test-repository', label: 'Test Cases', icon: FileStack, paths: ['/test-repository', '/test-cases'] },
+  { id: 'repository', to: '/repository', label: 'Repository', icon: Library },
   {
     id: 'test-runs',
     to: '/test-runs',

@@ -195,7 +195,11 @@ The authoring-level document (ADR-001).
 |---|---|---|
 | id | UUID PK | |
 | tenant_id | UUID NOT NULL FK tenants | RLS |
-| project_id | UUID NOT NULL FK projects | |
+| project_id | UUID NULL FK projects | NULL only for a repository case (ADR-162); `ck_test_cases_scope` ties it to `scope` |
+| scope | TEXT NOT NULL DEFAULT 'project' | `project` or `repository` (ADR-162, migration `e5a7c9b1d3f4`). ORM queries see `project` rows only unless they pass `include_repository=True` |
+| repo_domain_id | UUID NULL FK repo_domains | repository cases only (`ck_test_cases_repo_position`) |
+| repo_product_id | UUID NULL FK repo_products | repository cases only |
+| repo_module_id | UUID NULL FK repo_modules | repository cases only |
 | title | TEXT NOT NULL CHECK (char_length(title) >= 5) | |
 | priority | TEXT NOT NULL CHECK IN ('Low','Medium','High','Critical') | |
 | status | TEXT NOT NULL CHECK IN ('draft','ready_for_review','approved','deprecated') | ADR-001 |
@@ -207,6 +211,9 @@ The authoring-level document (ADR-001).
 | quarantined_at | TIMESTAMPTZ NULL | when |
 | created_by | UUID NOT NULL FK users | |
 | created_at | TIMESTAMPTZ NOT NULL DEFAULT now() | |
+
+### `repo_domains`, `repo_products`, `repo_modules` (ADR-162)
+The tenant-level repository hierarchy: Domain > Product (> Sub-product via `parent_id`), Product > Module (> Submodule via `parent_id`). All carry `tenant_id` (RLS), `name`, `description`, `deleted_at` (soft delete), `created_by`, `created_at`. `repo_products.domain_id` and `repo_modules.product_id` are NOT NULL. Live names are unique per parent, case-insensitively (partial unique indexes `uq_repo_domains_name`, `uq_repo_products_name`, `uq_repo_modules_name`); a deleted node frees its name. Project `test_modules` are separate and unchanged.
 
 ### `test_case_versions`
 Immutable snapshots (ADR-003).
@@ -554,6 +561,11 @@ Migration `e8a0c2d4f6b7`: unique `(id, project_id)` on `defects`; `defects.targe
 - `f9b1d3e5a7c8`: `release_checklist_items` and `release_approvals`, both with a composite key `(release_id, project_id)` to `releases`, forced row-level security and archive guard triggers. `release_approvals` is append-only: trigger `release_approvals_append_only` raises SQLSTATE `QT003` on update or delete, and `UPDATE` and `DELETE` are revoked from the application role. Permission `release.signoff`, granted to the Admin and QA Lead system roles.
 - `a0c2e4f6b8d9`: `resource_allocations(project_id, user_id, hours_per_week, start_date, end_date, created_by)` and `work_logs(project_id, task_id, user_id, work_date, hours, note)` (task by composite key; hours 0.25 to 24), both with forced row-level security and archive guards; `tenants.weekly_capacity_hours` (default 40, 1 to 168); permission `worklog.record`, granted to every role holding `task.manage` or `task.transition`.
 
+## Changes for ADR-162 and ADR-163
+
+- `e5a7c9b1d3f4` (ADR-162): `test_cases.scope`, nullable `project_id`, `repo_domain_id`, `repo_product_id`, `repo_module_id`, checks `ck_test_cases_scope` and `ck_test_cases_repo_position`; tables `repo_domains`, `repo_products`, `repo_modules` (forced RLS).
+- `f6b8d0a2c4e5` (ADR-163): tables `global_test_cases`, `global_test_case_versions`, `global_test_case_version_steps` (no `tenant_id`; RLS keyed on `app.platform_admin`; triggers `global_versions_immutable` and `global_steps_immutable` refuse changes to published versions; unique index `uq_global_versions_one_draft`; sequence `global_test_case_seq`); `plans.global_library_enabled BOOLEAN NOT NULL DEFAULT false`; `test_cases.source_global_case_id` (FK `global_test_cases`) and `source_global_version`; the twelve `repository.*` tenant permissions and their role grants. Downgrade removes the library and the permissions.
+
 ## Changes for ADR-159
 
 None. Phase 7 reports read existing tables and the audit log.
@@ -561,3 +573,16 @@ None. Phase 7 reports read existing tables and the audit log.
 ## Changes for ADR-160
 
 `sso_configs` and `scim_tokens` are dropped (migration `b8d0f2a4c6e1`), and the `sso.manage` permission is removed.
+
+## Changes for ADR-165
+
+- `a7c9e1b3d5f6`: `approval_workflows` (one row per tenant, `mode` none/single/multi), `approval_workflow_steps` (`step_order`, `name`, `role_id` FK roles), `test_case_approvals` (`test_case_id`, `test_case_version_id`, `submitted_by`, `status` pending/approved/rejected/withdrawn, `current_step`, `total_steps`, `steps` JSONB snapshot; unique partial index `uq_test_case_approvals_one_pending`), `test_case_approval_decisions` (`approval_id`, `step_order`, `step_name`, `decision`, `decided_by`, `reason`; unique per step, `ck_approval_decisions_reason` requires a reason for a rejection; UPDATE and DELETE revoked from the application role); all four with forced row-level security. `test_cases.archived_at` and `archived_by`. Triggers `repo_versions_immutable` and `repo_version_steps_immutable` freeze approved versions of repository test cases (content columns only).
+
+## Changes for ADR-166
+
+- `c9e1f3a5b7d8`: `import_sessions.project_id` nullable, kind `repository_case`, check `ck_import_sessions_project`; `repository_import_jobs` (user, filename, status, mode, `update_existing`, `skip_duplicates`, counts, `errors` JSONB capped list, `background_job_id`) and `repository_export_jobs` (user, format xlsx or csv, scope filtered or selected, `filters` JSONB, `row_count`, status, `storage_ref`, `size_bytes`, `background_job_id`); both with forced row-level security.
+
+## Changes for ADR-167 and ADR-168
+
+- `d0f2a4c6e8b1` (ADR-167): `repo_suites` (name unique among live suites ignoring case, `collection`, `current_version`, `archived_at`), `repo_suite_versions` (`version_number`, `note`, `case_count`) and `repo_suite_version_cases` (`position`, `test_case_id`); the two version tables have UPDATE and DELETE revoked from the application role; forced row-level security. Permissions `allocation.view`, `allocation.create`, `allocation.assign`, `allocation.reassign`.
+- `e1a3b5c7d9f2` (ADR-168): `test_cases.source_repo_case_id` and `source_repo_version` (project scope only, `ck_test_cases_source_repo_scope`; unique partial index `uq_test_cases_project_copy` on `(project_id, source_repo_case_id)` for live rows); `test_allocations` (project, name, status active or cancelled, priority, `start_date`, `due_date`, unique `test_run_id`, archive guard triggers), `test_allocation_items` (unique per allocation and repository case, unique `run_case_id`, the repository version id and number, `suite_id`, `suite_version`, `project_case_id`) and `test_allocation_assignments` (`assigned_at`, `ended_at`, `end_reason` reassigned, unassigned or cancelled; unique partial index `uq_allocation_assignments_current` for one current assignment per item); forced row-level security on all three.

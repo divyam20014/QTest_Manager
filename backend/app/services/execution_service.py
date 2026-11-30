@@ -11,6 +11,7 @@ from app.core.config import get_settings
 from app.core.db import set_tenant_context
 from app.core.errors import ConflictError, ForbiddenError, NotFoundError, ValidationAppError
 from app.core.text_sanitize import sanitize_markdown
+from app.models.allocation import TestAllocation, TestAllocationItem
 from app.models.execution import ExecutionStep, TestRun, TestRunCase
 from app.models.identity import User
 from app.models.project import Project, ProjectMember
@@ -326,18 +327,52 @@ def create_test_run(
         if not cases:
             raise ValidationAppError("Every selected test case is quarantined")
 
+    run = build_run(
+        db,
+        tenant_id,
+        actor_user_id,
+        project_id,
+        name=req.name,
+        run_type=req.run_type,
+        cases=cases,
+        due_date=req.due_date,
+        run_context_ids=run_context.RunContext(req.environment_id, req.build_id, req.release_id),
+        excluded_quarantined=excluded_quarantined,
+    )
+    db.commit()
+    return run
+
+
+def build_run(
+    db: Session,
+    tenant_id: UUID,
+    actor_user_id: UUID,
+    project_id: UUID,
+    *,
+    name: str,
+    run_type: str,
+    cases: list[TestCase],
+    due_date: date | None,
+    run_context_ids: "run_context.RunContext",
+    excluded_quarantined: int = 0,
+    audit_extra: dict | None = None,
+) -> TestRun:
+    """Creates a run with its pinned run cases and the `testrun.created` event in the caller's
+    transaction (no commit), so a caller can add its own rows atomically. The cases must
+    already be validated (approved, of this project). `create_test_run` and the allocation of
+    repository test cases both use it."""
     context = run_context.resolve(
         db,
         tenant_id,
         project_id,
-        run_context.RunContext(req.environment_id, req.build_id, req.release_id),
+        run_context_ids,
         must_be_complete=run_context.required(db, tenant_id),
     )
     run = TestRun(
         tenant_id=tenant_id,
         project_id=project_id,
-        name=req.name,
-        run_type=req.run_type,
+        name=name,
+        run_type=run_type,
         executed_by=actor_user_id,
         environment_id=context.environment_id,
         build_id=context.build_id,
@@ -347,7 +382,7 @@ def create_test_run(
     db.flush()
 
     for case in cases:
-        _bundle_case_into_run(db, tenant_id, run.id, case, due_date=req.due_date)
+        _bundle_case_into_run(db, tenant_id, run.id, case, due_date=due_date)
 
     record_audit_event(
         db,
@@ -363,10 +398,10 @@ def create_test_run(
             "environment_id": str(context.environment_id) if context.environment_id else None,
             "build_id": str(context.build_id) if context.build_id else None,
             "release_id": str(context.release_id) if context.release_id else None,
-            **({"due_date": req.due_date.isoformat()} if req.due_date else {}),
+            **({"due_date": due_date.isoformat()} if due_date else {}),
+            **(audit_extra or {}),
         },
     )
-    db.commit()
     return run
 
 
@@ -998,6 +1033,22 @@ def get_run_case_context(
             data_row_name = row.name
             data_row_values = row.data
 
+    allocation_id = allocation_name = repo_current = None
+    origin = db.execute(
+        select(TestAllocation.id, TestAllocation.name)
+        .join(TestAllocationItem, TestAllocationItem.allocation_id == TestAllocation.id)
+        .where(TestAllocationItem.run_case_id == run_case.id)
+    ).first()
+    if origin is not None:
+        allocation_id, allocation_name = origin
+    if case.source_repo_case_id is not None:
+        repo_current = db.execute(
+            select(TestCaseVersion.version_number)
+            .join(TestCase, TestCase.current_version_id == TestCaseVersion.id)
+            .where(TestCase.id == case.source_repo_case_id)
+            .execution_options(include_repository=True, include_deleted=True)
+        ).scalar_one_or_none()
+
     return RunCaseContextOut(
         run_id=run.id,
         run_name=run.name,
@@ -1017,6 +1068,10 @@ def get_run_case_context(
         data_row_id=run_case.test_data_row_id,
         data_row_name=data_row_name,
         data_row_values=data_row_values,
+        allocation_id=allocation_id,
+        allocation_name=allocation_name,
+        source_repo_version=case.source_repo_version,
+        repo_current_version=repo_current,
     )
 
 

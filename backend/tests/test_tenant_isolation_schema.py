@@ -30,6 +30,12 @@ TABLES_WITHOUT_TENANT_ID = {
     "platform_admin_recovery_codes": "the provider's credentials",
     "platform_sessions": "the provider's sessions",
     "platform_audit_events": "the provider's audit log",
+    # ADR-163: the provider's global test case library. Not tenant data; row-level security
+    # keyed on app.platform_admin lets tenants read published rows and nobody but the
+    # platform routes write (tests/test_global_library.py).
+    "global_test_cases": "the provider's global library; tenants read published rows only",
+    "global_test_case_versions": "the provider's global library; published rows are immutable",
+    "global_test_case_version_steps": "the provider's global library; limited via versions",
 }
 
 _TABLES = text(
@@ -78,6 +84,21 @@ def test_every_protected_table_has_policies_that_check_the_tenant(owner_engine) 
     assert protected - {p.tablename for p in policies} == set(), "RLS on, but no policy"
     for policy in policies:
         where = f"{policy.tablename}.{policy.policyname}"
+        if policy.tablename.startswith("global_test_case"):
+            # ADR-163: the platform-owned library. Writes need the platform setting; reads
+            # are published-only unless it is set.
+            clauses = [c for c in (policy.qual, policy.with_check) if c]
+            assert clauses, where
+            if policy.cmd == "SELECT":
+                assert (
+                    "app.platform_admin" in policy.qual
+                    and "published" in policy.qual
+                    or (policy.tablename == "global_test_case_version_steps")
+                ), where
+            else:
+                assert policy.cmd in {"INSERT", "UPDATE", "DELETE"}, where
+                assert all("app.platform_admin" in c for c in clauses), where
+            continue
         # FOR ALL with both clauses: reading and writing are both limited. Policies
         # are permissive, so any one of them that skips the tenant would open the table.
         assert policy.cmd == "ALL", where

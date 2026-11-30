@@ -1,0 +1,520 @@
+// ADR-167 / ADR-168: suites, the allocation wizard, allocations and the workload view.
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { ApiError } from '@/api/client'
+import type { AllocationDetail, AllocationSummary, SuiteDetail } from '@/api/repositoryAllocation'
+import { ToastProvider } from '@/lib/toast'
+
+import { AllocationWizard } from './AllocationWizard'
+import { AllocationsTab } from './AllocationsTab'
+import { SuitesTab } from './SuitesTab'
+import { WorkloadTab } from './WorkloadTab'
+
+// These flows type into forms and open several dialogs; under a busy machine the 5 s default is too tight.
+vi.setConfig({ testTimeout: 20_000 })
+
+const api = vi.hoisted(() => ({
+  listSuites: vi.fn(),
+  listCollections: vi.fn(),
+  getSuite: vi.fn(),
+  createSuite: vi.fn(),
+  updateSuite: vi.fn(),
+  setSuiteCases: vi.fn(),
+  listSuiteVersions: vi.fn(),
+  compareSuiteVersions: vi.fn(),
+  restoreSuiteVersion: vi.fn(),
+  archiveSuite: vi.fn(),
+  restoreSuite: vi.fn(),
+  listAllocations: vi.fn(),
+  getAllocation: vi.fn(),
+  previewAllocation: vi.fn(),
+  createAllocation: vi.fn(),
+  updateAllocation: vi.fn(),
+  cancelAllocation: vi.fn(),
+  assignAllocation: vi.fn(),
+  reassignAllocation: vi.fn(),
+  getAllocationHistory: vi.fn(),
+  listEligibleTesters: vi.fn(),
+  getWorkload: vi.fn(),
+  listRepoCases: vi.fn(),
+  listProjects: vi.fn(),
+}))
+
+vi.mock('@/api/repositoryAllocation', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/api/repositoryAllocation')>()
+  const names = Object.keys(api).filter((n) => n !== 'listRepoCases' && n !== 'listProjects')
+  return { ...real, ...Object.fromEntries(names.map((n) => [n, (...a: unknown[]) => api[n as keyof typeof api](...a)])) }
+})
+vi.mock('@/api/repository', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/api/repository')>()),
+  listRepoCases: (...a: unknown[]) => api.listRepoCases(...a),
+}))
+vi.mock('@/api/projects', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/api/projects')>()),
+  listProjects: (...a: unknown[]) => api.listProjects(...a),
+}))
+
+let permissions: string[] = []
+vi.mock('@/lib/auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/auth')>()),
+  useAuth: () => ({ user: { user_id: 'u1', role: 'custom', permissions } }),
+}))
+
+const ALL = [
+  'repository.view',
+  'repository.suite.manage',
+  'allocation.view',
+  'allocation.create',
+  'allocation.assign',
+  'allocation.reassign',
+]
+
+const suiteSummary = {
+  id: 's1',
+  name: 'Smoke pack',
+  description: 'Run before a release',
+  collection: 'Packs',
+  current_version: 2,
+  case_count: 2,
+  allocatable_count: 1,
+  archived_at: null,
+  created_at: '2026-12-01T00:00:00Z',
+  updated_at: '2026-12-01T00:00:00Z',
+}
+const suiteDetail = (over: Partial<SuiteDetail> = {}): SuiteDetail => ({
+  ...suiteSummary,
+  version_number: 2,
+  is_current: true,
+  cases: [
+    { position: 1, test_case_id: 'c1', display_id: 'TC_000001', title: 'Decline an expired card', priority: 'High', status: 'approved', problem: null, allocatable: true },
+    { position: 2, test_case_id: 'c2', display_id: 'TC_000002', title: 'Approve a small loan', priority: 'Low', status: 'draft', problem: 'Not approved yet (draft)', allocatable: false },
+  ],
+  ...over,
+})
+
+const progress = { total: 4, pending: 2, in_progress: 0, passed: 1, failed: 1, blocked: 0, ignored: 0, unassigned: 1, overdue: 1 }
+const allocationSummary = (over: Partial<AllocationSummary> = {}): AllocationSummary => ({
+  id: 'a1',
+  project_id: 'p1',
+  project_name: 'Apex Motor',
+  name: 'Release 4 regression',
+  status: 'active',
+  priority: 'High',
+  start_date: null,
+  due_date: '2026-12-20',
+  test_run_id: 'r1',
+  created_by_name: 'Ana',
+  created_at: '2026-12-01T00:00:00Z',
+  progress,
+  testers: ['Tara', 'Tom'],
+  ...over,
+})
+const item = (over = {}) => ({
+  id: 'i1',
+  repo_case_id: 'c1',
+  repo_display_id: 'TC_000001',
+  title: 'Decline an expired card',
+  repo_case_version: 1,
+  repo_current_version: 1,
+  suite_name: 'Smoke pack',
+  suite_version: 2,
+  project_case_id: 'pc1',
+  run_case_id: 'rc1',
+  status: 'pending',
+  assignee_id: 'u2',
+  assignee_name: 'Tara',
+  due_date: '2026-12-20',
+  overdue: false,
+  assignments: 1,
+  ...over,
+})
+const allocationDetail = (over: Partial<AllocationDetail> = {}): AllocationDetail => ({
+  ...allocationSummary(),
+  note: null,
+  items: [
+    item(),
+    item({ id: 'i2', repo_case_id: 'c2', repo_display_id: 'TC_000002', title: 'Approve a small loan', assignee_id: null, assignee_name: null, repo_current_version: 2 }),
+  ],
+  excluded: [],
+  copies_created: 0,
+  copies_refreshed: 0,
+  warnings: [],
+  ...over,
+})
+
+function renderUi(ui: React.ReactElement) {
+  return render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter>
+        <ToastProvider>{ui}</ToastProvider>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
+async function pick(user: ReturnType<typeof userEvent.setup>, name: string | RegExp, option: string) {
+  await user.click(screen.getByRole('combobox', { name }))
+  await user.click(await screen.findByRole('option', { name: option }))
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  permissions = ALL
+  api.listSuites.mockResolvedValue({ items: [suiteSummary], total: 1, page: 1, page_size: 50 })
+  api.listCollections.mockResolvedValue([{ name: 'Packs', suite_count: 1 }, { name: null, suite_count: 2 }])
+  api.getSuite.mockResolvedValue(suiteDetail())
+  api.listSuiteVersions.mockResolvedValue([
+    { version_number: 2, case_count: 2, note: 'Added loans', created_by_name: 'Ana', created_at: '2026-12-01T00:00:00Z' },
+    { version_number: 1, case_count: 1, note: 'Created', created_by_name: 'Ana', created_at: '2026-11-30T00:00:00Z' },
+  ])
+  api.listRepoCases.mockResolvedValue({
+    items: [
+      { id: 'c1', display_id: 'TC_000001', title: 'Decline an expired card', status: 'approved' },
+      { id: 'c3', display_id: 'TC_000003', title: 'Raise the card limit', status: 'approved' },
+    ],
+    total: 2,
+    page: 1,
+    page_size: 20,
+  })
+  api.listProjects.mockResolvedValue({ items: [{ id: 'p1', name: 'Apex Motor', status: 'active' }], total: 1 })
+  api.listEligibleTesters.mockResolvedValue([
+    { user_id: 'u2', name: 'Tara', email: 't@x.com', open_cases: 3, overdue: 1 },
+    { user_id: 'u3', name: 'Tom', email: 'm@x.com', open_cases: 0, overdue: 0 },
+  ])
+})
+
+describe('SuitesTab', () => {
+  it('lists suites with how many of their cases can be allocated', async () => {
+    renderUi(<SuitesTab />)
+    expect(await screen.findByRole('button', { name: 'Smoke pack' })).toBeInTheDocument()
+    expect(screen.getAllByText('2 (1 can be allocated)').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('v2').length).toBeGreaterThan(0)
+  })
+
+  it('creates a suite from searched test cases and a note', async () => {
+    const user = userEvent.setup()
+    api.createSuite.mockResolvedValue(suiteDetail())
+    renderUi(<SuitesTab />)
+    await user.click(await screen.findByRole('button', { name: /New suite/ }))
+    await user.type(screen.getByLabelText('Name'), 'Regression pack')
+    await user.type(screen.getByLabelText('Collection (optional)'), 'Packs')
+    await user.click(await screen.findByRole('button', { name: 'Add Decline an expired card' }))
+    await user.click(screen.getByRole('button', { name: 'Add Raise the card limit' }))
+    await user.click(screen.getByRole('button', { name: 'Move TC_000003 Raise the card limit up' }))
+    await user.type(screen.getByLabelText(/Note for the version history/), 'First cut')
+    await user.click(screen.getByRole('button', { name: 'Create suite' }))
+    await waitFor(() => expect(api.createSuite).toHaveBeenCalledTimes(1))
+    expect(api.createSuite.mock.calls[0][0]).toEqual({
+      name: 'Regression pack',
+      description: null,
+      collection: 'Packs',
+      test_case_ids: ['c3', 'c1'], // the order chosen on screen
+      note: 'First cut',
+    })
+  })
+
+  it('saves changed test cases as a new version, naming the version it read', async () => {
+    const user = userEvent.setup()
+    api.setSuiteCases.mockResolvedValue(suiteDetail({ current_version: 3 }))
+    renderUi(<SuitesTab />)
+    await user.click(await screen.findByRole('button', { name: 'Smoke pack' }))
+    expect(await screen.findByText('Not approved yet (draft)')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Remove TC_000002 Approve a small loan' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() =>
+      expect(api.setSuiteCases).toHaveBeenCalledWith('s1', { test_case_ids: ['c1'], note: null, expected_version: 2 }),
+    )
+    expect(api.updateSuite).not.toHaveBeenCalled() // the name and description did not change
+  })
+
+  it('shows the version history and compares with the current version', async () => {
+    const user = userEvent.setup()
+    api.compareSuiteVersions.mockResolvedValue({
+      from_version: 1,
+      to_version: 2,
+      added: [{ position: 2, test_case_id: 'c2', display_id: 'TC_000002', title: 'Approve a small loan', priority: null, status: null, problem: null, allocatable: true }],
+      removed: [],
+      reordered: false,
+      unchanged: 1,
+    })
+    api.restoreSuiteVersion.mockResolvedValue(suiteDetail({ current_version: 3 }))
+    renderUi(<SuitesTab />)
+    await user.click(await screen.findByRole('button', { name: 'Smoke pack' }))
+    await user.click(await screen.findByRole('button', { name: /Version history/ }))
+    const diff = await screen.findByLabelText('Suite version comparison')
+    expect(within(diff).getByText(/Added: TC_000002/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Restore version 1' }))
+    await waitFor(() => expect(api.restoreSuiteVersion).toHaveBeenCalledWith('s1', 1))
+  })
+
+  it('offers no change controls without the manage permission', async () => {
+    permissions = ['repository.view']
+    const user = userEvent.setup()
+    renderUi(<SuitesTab />)
+    await user.click(await screen.findByRole('button', { name: 'Smoke pack' }))
+    expect(await screen.findByRole('button', { name: 'Close' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Archive suite/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Add / })).toBeNull()
+  })
+})
+
+describe('AllocationWizard', () => {
+  async function toPlan(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(await screen.findByRole('checkbox', { name: /Smoke pack/ }))
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await pick(user, 'Project', 'Apex Motor')
+    await user.type(screen.getByLabelText(/Allocation name/), 'Release 4 regression')
+  }
+
+  it('allocates a whole suite plus a loose test case, round-robin, after reviewing', async () => {
+    const user = userEvent.setup()
+    api.previewAllocation.mockResolvedValue({
+      case_count: 3,
+      excluded: [],
+      copies_to_create: 3,
+      copies_to_refresh: 0,
+      copies_reused: 0,
+      modules_to_create: 1,
+      testers: [
+        { user_id: 'u2', name: 'Tara', given: 2, open_before: 3, open_after: 5 },
+        { user_id: 'u3', name: 'Tom', given: 1, open_before: 0, open_after: 1 },
+      ],
+      unassigned: 0,
+      warnings: [],
+    })
+    api.createAllocation.mockResolvedValue(allocationDetail())
+    const created = vi.fn()
+    renderUi(<AllocationWizard onClose={() => {}} onCreated={created} />)
+
+    await user.click(await screen.findByRole('button', { name: 'Add Raise the card limit' }))
+    await toPlan(user)
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await user.click(screen.getByRole('radio', { name: /Share equally, in turn/ }))
+    await user.click(await screen.findByRole('checkbox', { name: /Tara/ }))
+    await user.click(screen.getByRole('checkbox', { name: /Tom/ }))
+    await user.click(screen.getByRole('button', { name: 'Review' }))
+
+    const review = await screen.findByLabelText('What will happen')
+    expect(within(review).getByText('3 test cases will be allocated to the project.')).toBeInTheDocument()
+    expect(within(review).getByText(/3 new copies in the project/)).toBeInTheDocument()
+    expect(api.createAllocation).not.toHaveBeenCalled() // nothing saved by the review
+    await user.click(screen.getByRole('button', { name: 'Allocate' }))
+    await waitFor(() => expect(created).toHaveBeenCalled())
+    expect(api.createAllocation.mock.calls[0][0]).toMatchObject({
+      project_id: 'p1',
+      name: 'Release 4 regression',
+      priority: 'Medium',
+      suites: [{ suite_id: 's1' }],
+      test_case_ids: ['c3'],
+      assignment: { strategy: 'round_robin', assignee_ids: ['u2', 'u3'], manual: {} },
+      skip_unavailable: false,
+    })
+  })
+
+  it('allocates only some cases of a suite', async () => {
+    const user = userEvent.setup()
+    api.previewAllocation.mockResolvedValue({
+      case_count: 1, excluded: [], copies_to_create: 1, copies_to_refresh: 0, copies_reused: 0,
+      modules_to_create: 0, testers: [], unassigned: 1, warnings: [],
+    })
+    renderUi(<AllocationWizard onClose={() => {}} onCreated={() => {}} />)
+    await user.click(await screen.findByRole('checkbox', { name: /Smoke pack/ }))
+    await user.click(screen.getByRole('button', { name: /Whole suite/ }))
+    const second = await screen.findByRole('checkbox', { name: /Approve a small loan/ })
+    await user.click(second) // untick one
+    expect(screen.getByRole('button', { name: /1 chosen/ })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await pick(user, 'Project', 'Apex Motor')
+    await user.type(screen.getByLabelText(/Allocation name/), 'Part of the pack')
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await user.click(screen.getByRole('button', { name: 'Review' }))
+    await screen.findByLabelText('What will happen')
+    expect(api.previewAllocation.mock.calls[0][0].suites).toEqual([{ suite_id: 's1', test_case_ids: ['c1'] }])
+  })
+
+  it('shows what was left out and offers to skip unavailable test cases', async () => {
+    const user = userEvent.setup()
+    api.previewAllocation.mockRejectedValueOnce(
+      new ApiError('1 test case(s) cannot be allocated: TC_000002: Not approved yet (draft).', 'conflict', 409),
+    )
+    api.previewAllocation.mockResolvedValueOnce({
+      case_count: 1,
+      excluded: [{ test_case_id: 'c2', display_id: 'TC_000002', message: 'Not approved yet (draft)' }],
+      copies_to_create: 1, copies_to_refresh: 0, copies_reused: 0, modules_to_create: 0,
+      testers: [], unassigned: 1, warnings: ['Tom would have 41 open test cases (more than 40).'],
+    })
+    renderUi(<AllocationWizard onClose={() => {}} onCreated={() => {}} />)
+    await toPlan(user)
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await user.click(screen.getByRole('button', { name: 'Review' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('cannot be allocated')
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+    await user.click(await screen.findByRole('checkbox', { name: /Leave out test cases that cannot be allocated/ }))
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await user.click(screen.getByRole('button', { name: 'Review' }))
+    expect(await screen.findByText(/Left out:/)).toBeInTheDocument()
+    expect(screen.getByText(/TC_000002: Not approved yet \(draft\)/)).toBeInTheDocument()
+    expect(screen.getByText(/Tom would have 41 open/)).toBeInTheDocument()
+    expect(api.previewAllocation.mock.calls[1][0].skip_unavailable).toBe(true)
+  })
+
+  it('cannot go on without a project, a name or any tester for a sharing strategy', async () => {
+    const user = userEvent.setup()
+    renderUi(<AllocationWizard onClose={() => {}} onCreated={() => {}} />)
+    expect(await screen.findByRole('button', { name: 'Next' })).toBeDisabled() // nothing chosen
+    await user.click(await screen.findByRole('checkbox', { name: /Smoke pack/ }))
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled() // no project or name yet
+    await pick(user, 'Project', 'Apex Motor')
+    await user.type(screen.getByLabelText(/Allocation name/), 'Ab')
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled() // too short
+    await user.type(screen.getByLabelText(/Allocation name/), 'c')
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await user.click(screen.getByRole('radio', { name: /Share equally/ }))
+    expect(screen.getByRole('button', { name: 'Review' })).toBeDisabled() // no tester ticked
+  })
+
+  it('does not offer to assign testers without the assign permission', async () => {
+    permissions = ['repository.view', 'allocation.view', 'allocation.create']
+    const user = userEvent.setup()
+    renderUi(<AllocationWizard onClose={() => {}} onCreated={() => {}} />)
+    await user.click(await screen.findByRole('checkbox', { name: /Smoke pack/ }))
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await pick(user, 'Project', 'Apex Motor')
+    await user.type(screen.getByLabelText(/Allocation name/), 'No testers')
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    expect(screen.getByText(/You can allocate but not assign testers/)).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: /Share equally/ })).toBeDisabled()
+  })
+})
+
+describe('AllocationsTab', () => {
+  beforeEach(() => {
+    api.listAllocations.mockResolvedValue({ items: [allocationSummary()], total: 1, page: 1, page_size: 25 })
+    api.getAllocation.mockResolvedValue(allocationDetail())
+    api.getAllocationHistory.mockResolvedValue([])
+  })
+
+  it('lists allocations with progress, testers and the due date', async () => {
+    renderUi(<AllocationsTab />)
+    expect(await screen.findByRole('button', { name: 'Release 4 regression' })).toBeInTheDocument()
+    expect(screen.getAllByText(/2\/4 done · 1 failed · 1 overdue/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Tara, Tom').length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('progressbar', { name: 'Release 4 regression progress' })[0]).toHaveAttribute('aria-valuenow', '50')
+  })
+
+  it('opens an allocation, flags a newer repository version and assigns the unassigned', async () => {
+    const user = userEvent.setup()
+    api.assignAllocation.mockResolvedValue({ changed: 1, skipped: [], allocation: allocationDetail() })
+    renderUi(<AllocationsTab />)
+    await user.click(await screen.findByRole('button', { name: 'Release 4 regression' }))
+    const table = await screen.findByRole('table', { name: 'Allocated test cases' })
+    expect(within(table).getByText('v2 available')).toBeInTheDocument()
+    expect(within(table).getAllByText('Nobody').length).toBe(1)
+    await user.click(screen.getByRole('button', { name: 'Assign 1 unassigned' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Assign test cases' })
+    await user.click(within(dialog).getByRole('checkbox', { name: /Tom/ }))
+    await user.click(within(dialog).getByRole('button', { name: 'Assign' }))
+    await waitFor(() =>
+      expect(api.assignAllocation).toHaveBeenCalledWith('a1', {
+        assignment: { strategy: 'round_robin', assignee_ids: ['u3'], manual: {} },
+      }),
+    )
+  })
+
+  it('reassigns the selected test cases with a reason', async () => {
+    const user = userEvent.setup()
+    api.reassignAllocation.mockResolvedValue({ changed: 1, skipped: [], allocation: allocationDetail() })
+    renderUi(<AllocationsTab />)
+    await user.click(await screen.findByRole('button', { name: 'Release 4 regression' }))
+    await user.click(await screen.findByRole('checkbox', { name: 'Select Decline an expired card' }))
+    await user.click(screen.getByRole('button', { name: 'Reassign 1 selected' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Reassign test cases' })
+    await user.click(within(dialog).getByRole('checkbox', { name: /Tom/ }))
+    await user.type(within(dialog).getByLabelText(/Reason/), 'Tara is on leave')
+    await user.click(within(dialog).getByRole('button', { name: 'Reassign' }))
+    await waitFor(() =>
+      expect(api.reassignAllocation).toHaveBeenCalledWith('a1', {
+        item_ids: ['i1'],
+        assignment: { strategy: 'round_robin', assignee_ids: ['u3'], manual: {} },
+        reason: 'Tara is on leave',
+      }),
+    )
+  })
+
+  it('asks before cancelling, and offers no changes to a cancelled allocation', async () => {
+    const user = userEvent.setup()
+    api.cancelAllocation.mockResolvedValue(allocationDetail({ status: 'cancelled' }))
+    const { unmount } = renderUi(<AllocationsTab />)
+    await user.click(await screen.findByRole('button', { name: 'Release 4 regression' }))
+    await user.click(await screen.findByRole('button', { name: 'Cancel allocation' }))
+    expect(api.cancelAllocation).not.toHaveBeenCalled()
+    await user.click(within(await screen.findByRole('dialog', { name: 'Cancel this allocation?' })).getByRole('button', { name: 'Cancel allocation' }))
+    await waitFor(() => expect(api.cancelAllocation).toHaveBeenCalledWith('a1'))
+    unmount()
+
+    api.getAllocation.mockResolvedValue(allocationDetail({ status: 'cancelled' }))
+    renderUi(<AllocationsTab />)
+    await user.click(await screen.findByRole('button', { name: 'Release 4 regression' }))
+    await screen.findByRole('table', { name: 'Allocated test cases' })
+    expect(screen.queryByRole('button', { name: 'Cancel allocation' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Reassign/ })).toBeNull()
+  })
+
+  it('shows the assignment history', async () => {
+    const user = userEvent.setup()
+    api.getAllocationHistory.mockResolvedValue([
+      { item_id: 'i1', repo_display_id: 'TC_000001', title: 'x', assignee_name: 'Tara', assigned_by_name: 'Ana', assigned_at: '2026-12-01T10:00:00Z', ended_at: '2026-12-02T10:00:00Z', end_reason: 'reassigned', reason: 'On leave' },
+    ])
+    renderUi(<AllocationsTab />)
+    await user.click(await screen.findByRole('button', { name: 'Release 4 regression' }))
+    await user.click(await screen.findByRole('button', { name: 'Assignment history' }))
+    const list = await screen.findByRole('list', { name: 'Assignment history' })
+    expect(list).toHaveTextContent(/TC_000001 to Tara by Ana.*reassigned.*On leave/)
+  })
+
+  it('hides the creation and assignment controls from a viewer', async () => {
+    permissions = ['repository.view', 'allocation.view']
+    const user = userEvent.setup()
+    renderUi(<AllocationsTab />)
+    expect(screen.queryByRole('button', { name: /New allocation/ })).toBeNull()
+    await user.click(await screen.findByRole('button', { name: 'Release 4 regression' }))
+    await screen.findByRole('table', { name: 'Allocated test cases' })
+    expect(screen.queryByRole('button', { name: /^Assign \d/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Reassign/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull()
+  })
+})
+
+describe('WorkloadTab', () => {
+  it('shows the load per tester and marks a heavy one', async () => {
+    api.getWorkload.mockResolvedValue({
+      warn_over: 40,
+      testers: [
+        { user_id: 'u2', name: 'Tara', projects: ['Apex Motor'], open_cases: 45, in_progress: 2, overdue: 3, due_this_week: 5, completed_30d: 12, allocations: 2 },
+        { user_id: 'u3', name: 'Tom', projects: [], open_cases: 0, in_progress: 0, overdue: 0, due_this_week: 0, completed_30d: 0, allocations: 0 },
+      ],
+    })
+    renderUi(<WorkloadTab />)
+    expect((await screen.findAllByText('Tara')).length).toBeGreaterThan(0)
+    expect(screen.getAllByText('45 · heavy').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Tom').length).toBeGreaterThan(0)
+    expect(api.getWorkload).toHaveBeenCalledWith(undefined)
+  })
+
+  it('narrows to one project', async () => {
+    const user = userEvent.setup()
+    api.getWorkload.mockResolvedValue({ warn_over: 40, testers: [] })
+    renderUi(<WorkloadTab />)
+    expect(await screen.findByText('No assigned work')).toBeInTheDocument()
+    await pick(user, 'Project', 'Apex Motor')
+    await waitFor(() => expect(api.getWorkload).toHaveBeenLastCalledWith('p1'))
+  })
+})

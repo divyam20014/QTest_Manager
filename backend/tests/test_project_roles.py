@@ -332,6 +332,21 @@ def test_a_retest_result_needs_permission_to_execute_tests(w: World) -> None:
 QA_LEAD = {
     "planning.manage",  # ADR-145: it can manage tasks
     "release.signoff",  # ADR-157
+    "repository.view",  # ADR-163: the tenant repository permissions, all but settings
+    "repository.create",
+    "repository.edit",
+    "repository.publish",
+    "repository.approve",
+    "repository.import",
+    "repository.export",
+    "repository.global.view",
+    "repository.global.copy",
+    "repository.suite.manage",
+    "repository.audit.view",
+    "allocation.view",  # ADR-168
+    "allocation.create",
+    "allocation.assign",
+    "allocation.reassign",
     "worklog.record",  # ADR-158: it can work tasks
     "project.view.all",
     "task.manage",

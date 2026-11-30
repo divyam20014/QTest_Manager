@@ -56,6 +56,7 @@ const Dashboards = lazyRoute(() => import('@/routes/dashboards/Dashboards'), 'Da
 const DashboardView = lazyRoute(() => import('@/routes/dashboards/DashboardView'), 'DashboardView')
 const Reporting = lazyRoute(() => import('@/routes/reporting/Reporting'), 'Reporting')
 const ReportBuilder = lazyRoute(() => import('@/routes/reporting/ReportBuilder'), 'ReportBuilder')
+const RepositoryPage = lazyRoute(() => import('@/routes/repository/RepositoryPage'), 'RepositoryPage')
 const TestRepository = lazyRoute(() => import('@/routes/testrepository/TestRepository'), 'TestRepository')
 const TestCaseDetail = lazyRoute(() => import('@/routes/testcases/TestCaseDetail'), 'TestCaseDetail')
 const TestCasesList = lazyRoute(() => import('@/routes/testcases/TestCasesList'), 'TestCasesList')
@@ -198,6 +199,7 @@ export function App() {
           <Route path="/test-runs/:runId" element={<LegacyEntityRedirect kind="test-run" />} />
           <Route path="/test-run-cases/:runCaseId" element={<ExecutionConsole />} />
           <Route path="/test-repository" element={<TestRepository />} />
+          <Route path="/repository" element={<RepositoryPage />} />
           <Route path="/test-runs" element={<TestRunsOverview />} />
           <Route path="/execution" element={<ExecutionOverview />} />
           <Route

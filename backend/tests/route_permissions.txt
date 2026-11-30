@@ -24,6 +24,10 @@ DELETE /api/v1/release-checklist/{item_id}  ->  require_permission(planning.mana
 DELETE /api/v1/releases/{release_id}  ->  require_permission(environment.manage)
 DELETE /api/v1/report-builder/reports/{report_id}  ->  require_permission(report.view), require_reports_not_hidden
 DELETE /api/v1/report-schedules/{schedule_id}  ->  require_permission(report.schedule_manage)
+DELETE /api/v1/repository/domains/{repo_domain_id}  ->  require_permission(repository.edit)
+DELETE /api/v1/repository/modules/{repo_module_id}  ->  require_permission(repository.edit)
+DELETE /api/v1/repository/products/{repo_product_id}  ->  require_permission(repository.edit)
+DELETE /api/v1/repository/test-cases/{repo_case_id}  ->  require_permission(repository.edit)
 DELETE /api/v1/requirements/{requirement_id}  ->  require_permission(requirement.manage)
 DELETE /api/v1/requirements/{requirement_id}/test-cases/{test_case_id}  ->  require_permission(requirement.manage)
 DELETE /api/v1/roles/{role_id}  ->  require_permission(user.manage)
@@ -104,6 +108,8 @@ GET /api/v1/platform/auth/me  ->  none
 GET /api/v1/platform/auth/sessions  ->  full_session
 GET /api/v1/platform/docs  ->  require_platform_admin
 GET /api/v1/platform/docs/{slug}  ->  require_platform_admin
+GET /api/v1/platform/global-library/test-cases  ->  require_platform_admin
+GET /api/v1/platform/global-library/test-cases/{case_id}  ->  require_platform_admin
 GET /api/v1/platform/leads  ->  require_platform_admin
 GET /api/v1/platform/plans  ->  require_platform_admin
 GET /api/v1/platform/tenants  ->  require_platform_admin
@@ -171,6 +177,40 @@ GET /api/v1/reports/traceability-matrix/export  ->  require_permission(report.vi
 GET /api/v1/reports/traceability-matrix/export.xlsx  ->  require_permission(report.view), require_reports_not_hidden
 GET /api/v1/reports/upcoming-milestones  ->  require_permission(report.view)
 GET /api/v1/reports/workload  ->  require_permission(report.view), require_reports_not_hidden
+GET /api/v1/repository/allocations  ->  require_permission(allocation.view)
+GET /api/v1/repository/allocations/testers  ->  require_permission(allocation.view)
+GET /api/v1/repository/allocations/{repo_allocation_id}  ->  require_permission(allocation.view)
+GET /api/v1/repository/allocations/{repo_allocation_id}/history  ->  require_permission(allocation.view)
+GET /api/v1/repository/analytics  ->  require_permission(repository.view)
+GET /api/v1/repository/approvals  ->  require_permission(repository.view)
+GET /api/v1/repository/export/history  ->  require_permission(repository.export)
+GET /api/v1/repository/export/{export_id}  ->  require_permission(repository.export)
+GET /api/v1/repository/export/{export_id}/download  ->  require_permission(repository.export)
+GET /api/v1/repository/global/facets  ->  require_permission(repository.global.view)
+GET /api/v1/repository/global/test-cases  ->  require_permission(repository.global.view)
+GET /api/v1/repository/global/test-cases/{case_id}  ->  require_permission(repository.global.view)
+GET /api/v1/repository/hierarchy  ->  require_permission(repository.view)
+GET /api/v1/repository/import-template.csv  ->  require_permission(repository.import)
+GET /api/v1/repository/import-template.xlsx  ->  require_permission(repository.import)
+GET /api/v1/repository/import/history  ->  require_permission(repository.import)
+GET /api/v1/repository/import/history/{history_id}/errors.csv  ->  require_permission(repository.import)
+GET /api/v1/repository/import/preview/{token}/errors.csv  ->  require_permission(repository.import)
+GET /api/v1/repository/import/preview/{token}/rows  ->  require_permission(repository.import)
+GET /api/v1/repository/import/status/{job_id}  ->  require_permission(repository.import)
+GET /api/v1/repository/settings/approval  ->  require_permission(repository.view)
+GET /api/v1/repository/settings/approval/roles  ->  require_permission(repository.settings.manage)
+GET /api/v1/repository/suites  ->  require_permission(repository.view)
+GET /api/v1/repository/suites/collections  ->  require_permission(repository.view)
+GET /api/v1/repository/suites/{repo_suite_id}  ->  require_permission(repository.view)
+GET /api/v1/repository/suites/{repo_suite_id}/versions  ->  require_permission(repository.view)
+GET /api/v1/repository/suites/{repo_suite_id}/versions/compare  ->  require_permission(repository.view)
+GET /api/v1/repository/test-cases  ->  require_permission(repository.view)
+GET /api/v1/repository/test-cases/{repo_case_id}  ->  require_permission(repository.view)
+GET /api/v1/repository/test-cases/{repo_case_id}/approvals  ->  require_permission(repository.view)
+GET /api/v1/repository/test-cases/{repo_case_id}/history  ->  require_permission(repository.audit.view)
+GET /api/v1/repository/test-cases/{repo_case_id}/versions  ->  require_permission(repository.view)
+GET /api/v1/repository/test-cases/{repo_case_id}/versions/compare  ->  require_permission(repository.view)
+GET /api/v1/repository/workload  ->  require_permission(allocation.view)
 GET /api/v1/requirements/import-template.csv  ->  require_any_permission(requirement.manage)
 GET /api/v1/requirements/import-template.xlsx  ->  require_any_permission(requirement.manage)
 GET /api/v1/requirements/import/preview/{token}/rows  ->  require_any_permission(requirement.manage)
@@ -251,6 +291,7 @@ PATCH /api/v1/milestones/{milestone_id}  ->  require_permission(planning.manage)
 PATCH /api/v1/modules/{module_id}  ->  require_permission(testcase.edit)
 PATCH /api/v1/notifications/{notification_id}/read  ->  signed-in
 PATCH /api/v1/platform/admins/{admin_id}  ->  require_platform_admin
+PATCH /api/v1/platform/global-library/test-cases/{case_id}  ->  require_platform_admin
 PATCH /api/v1/platform/leads/{lead_id}  ->  require_platform_admin
 PATCH /api/v1/platform/plans/{plan_code}  ->  require_platform_admin
 PATCH /api/v1/platform/tenants/{tenant_id}/data-region  ->  require_platform_admin
@@ -261,6 +302,12 @@ PATCH /api/v1/release-checklist/{item_id}  ->  require_permission(planning.manag
 PATCH /api/v1/releases/{release_id}  ->  require_permission(environment.manage)
 PATCH /api/v1/report-builder/reports/{report_id}  ->  require_permission(report.view), require_reports_not_hidden
 PATCH /api/v1/report-schedules/{schedule_id}  ->  require_permission(report.schedule_manage)
+PATCH /api/v1/repository/allocations/{repo_allocation_id}  ->  require_permission(allocation.create)
+PATCH /api/v1/repository/domains/{repo_domain_id}  ->  require_permission(repository.edit)
+PATCH /api/v1/repository/modules/{repo_module_id}  ->  require_permission(repository.edit)
+PATCH /api/v1/repository/products/{repo_product_id}  ->  require_permission(repository.edit)
+PATCH /api/v1/repository/suites/{repo_suite_id}  ->  require_permission(repository.suite.manage)
+PATCH /api/v1/repository/test-cases/{repo_case_id}  ->  require_permission(repository.edit)
 PATCH /api/v1/requirements/{requirement_id}  ->  require_permission(requirement.manage)
 PATCH /api/v1/roles/{role_id}  ->  require_permission(user.manage)
 PATCH /api/v1/saved-views/{view_id}  ->  signed-in
@@ -324,6 +371,10 @@ POST /api/v1/platform/auth/mfa/verify  ->  pre_mfa_session
 POST /api/v1/platform/auth/password/change  ->  full_session
 POST /api/v1/platform/auth/password/reset  ->  none
 POST /api/v1/platform/auth/step-up  ->  full_session
+POST /api/v1/platform/global-library/test-cases  ->  require_platform_admin
+POST /api/v1/platform/global-library/test-cases/{case_id}/publish  ->  require_platform_admin
+POST /api/v1/platform/global-library/test-cases/{case_id}/restore  ->  require_platform_admin
+POST /api/v1/platform/global-library/test-cases/{case_id}/retire  ->  require_platform_admin
 POST /api/v1/platform/plans  ->  require_platform_admin
 POST /api/v1/platform/tenants  ->  require_platform_admin
 POST /api/v1/platform/tenants/{tenant_id}/clear-ip-allowlist  ->  require_platform_admin
@@ -355,6 +406,31 @@ POST /api/v1/report-builder/preview  ->  require_permission(report.view), requir
 POST /api/v1/report-builder/reports  ->  require_permission(report.view), require_reports_not_hidden
 POST /api/v1/report-builder/reports/{report_id}/run  ->  require_permission(report.view), require_reports_not_hidden
 POST /api/v1/report-schedules  ->  require_permission(report.schedule_manage)
+POST /api/v1/repository/allocations  ->  require_permission(allocation.create)
+POST /api/v1/repository/allocations/preview  ->  require_permission(allocation.create)
+POST /api/v1/repository/allocations/{repo_allocation_id}/assign  ->  require_permission(allocation.assign)
+POST /api/v1/repository/allocations/{repo_allocation_id}/cancel  ->  require_permission(allocation.create)
+POST /api/v1/repository/allocations/{repo_allocation_id}/reassign  ->  require_permission(allocation.reassign)
+POST /api/v1/repository/copy-from-global  ->  require_permission(repository.global.copy)
+POST /api/v1/repository/domains  ->  require_permission(repository.create)
+POST /api/v1/repository/export  ->  require_permission(repository.export)
+POST /api/v1/repository/import/commit  ->  require_permission(repository.import)
+POST /api/v1/repository/import/preview  ->  require_permission(repository.import)
+POST /api/v1/repository/modules  ->  require_permission(repository.create)
+POST /api/v1/repository/products  ->  require_permission(repository.create)
+POST /api/v1/repository/suites  ->  require_permission(repository.suite.manage)
+POST /api/v1/repository/suites/{repo_suite_id}/archive  ->  require_permission(repository.suite.manage)
+POST /api/v1/repository/suites/{repo_suite_id}/restore  ->  require_permission(repository.suite.manage)
+POST /api/v1/repository/suites/{repo_suite_id}/versions/{version}/restore  ->  require_permission(repository.suite.manage)
+POST /api/v1/repository/test-cases  ->  require_permission(repository.create)
+POST /api/v1/repository/test-cases/bulk  ->  require_permission(repository.edit)
+POST /api/v1/repository/test-cases/{repo_case_id}/approve  ->  require_permission(repository.approve)
+POST /api/v1/repository/test-cases/{repo_case_id}/archive  ->  require_permission(repository.edit)
+POST /api/v1/repository/test-cases/{repo_case_id}/deprecate  ->  require_permission(repository.publish)
+POST /api/v1/repository/test-cases/{repo_case_id}/reject  ->  require_permission(repository.approve)
+POST /api/v1/repository/test-cases/{repo_case_id}/restore  ->  require_permission(repository.edit)
+POST /api/v1/repository/test-cases/{repo_case_id}/submit  ->  require_permission(repository.edit)
+POST /api/v1/repository/test-cases/{repo_case_id}/withdraw  ->  require_permission(repository.edit)
 POST /api/v1/requirements/import/commit  ->  require_any_permission(requirement.manage)
 POST /api/v1/requirements/import/preview  ->  require_any_permission(requirement.manage)
 POST /api/v1/requirements/{requirement_id}/analyze-change  ->  require_permission(record.contribute)
@@ -421,6 +497,8 @@ PUT /api/v1/dashboards/{dashboard_id}/widgets  ->  signed-in
 PUT /api/v1/platform/tenants/{tenant_id}/subscription  ->  require_platform_admin
 PUT /api/v1/projects/{project_id}/dashboard  ->  signed-in
 PUT /api/v1/projects/{project_id}/dashboard/default  ->  require_project_permission(project.edit)
+PUT /api/v1/repository/settings/approval  ->  require_permission(repository.settings.manage)
+PUT /api/v1/repository/suites/{repo_suite_id}/cases  ->  require_permission(repository.suite.manage)
 PUT /api/v1/settings/branding  ->  require_permission(tenant.settings.manage)
 PUT /api/v1/settings/workspace  ->  require_permission(tenant.settings.manage)
 PUT /api/v1/status-labels  ->  require_permission(field_customization.manage)

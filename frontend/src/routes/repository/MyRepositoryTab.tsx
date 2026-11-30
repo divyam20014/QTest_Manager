@@ -1,0 +1,528 @@
+import { useMemo, useState } from 'react'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Download, Plus } from 'lucide-react'
+
+import { hasPermission } from '@/api/auth'
+import { ApiError } from '@/api/client'
+import {
+  bulkRepoCases,
+  getHierarchy,
+  listRepoCases,
+  type RepoCaseSummary,
+  type RepoListParams,
+  type RepoPriority,
+  type RepoStatus,
+} from '@/api/repository'
+import { FilterBar } from '@/components/table/FilterBar'
+import { ResponsiveTable, type ResponsiveColumn } from '@/components/table/ResponsiveTable'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { Dialog, DialogFooter } from '@/components/ui/dialog'
+import { DropdownMenu } from '@/components/ui/dropdown-menu'
+import { EmptyState } from '@/components/ui/empty-state'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Pagination } from '@/components/ui/pagination'
+import { Select } from '@/components/ui/select'
+import { useAuth } from '@/lib/auth'
+import { useDebouncedValue } from '@/lib/useDebouncedValue'
+import { useToast } from '@/lib/toast'
+
+import { HierarchyPanel } from './HierarchyPanel'
+import { PositionPicker } from './PositionPicker'
+import { RepoCaseDialog } from './RepoCaseDialog'
+import { useRepositoryExport } from './useRepositoryExport'
+import { NO_POSITION, type Position, type Scope } from './scope'
+
+const PAGE_SIZE = 25
+const PRIORITIES: RepoPriority[] = ['Low', 'Medium', 'High', 'Critical']
+const STATUSES: { value: RepoStatus; label: string }[] = [
+  { value: 'draft', label: 'Draft' },
+  { value: 'ready_for_review', label: 'Ready for review' },
+  { value: 'approved', label: 'Approved' },
+  { value: 'deprecated', label: 'Deprecated' },
+]
+
+function scopeParams(scope: Scope): RepoListParams {
+  switch (scope.kind) {
+    case 'domain':
+      return { domain_id: scope.id }
+    case 'product':
+      return { product_id: scope.id }
+    case 'module':
+      return { module_id: scope.id }
+    case 'unclassified':
+      return { unclassified: true }
+    default:
+      return {}
+  }
+}
+
+export function MyRepositoryTab() {
+  const { user } = useAuth()
+  const queryClient = useQueryClient()
+  const { show: showToast } = useToast()
+  const canCreate = hasPermission(user, 'repository.create')
+  const canEdit = hasPermission(user, 'repository.edit')
+  const canExport = hasPermission(user, 'repository.export')
+
+  const [scope, setScope] = useState<Scope>({ kind: 'all' })
+  const [search, setSearch] = useState('')
+  const [status, setStatus] = useState<RepoStatus | ''>('')
+  const [priority, setPriority] = useState<RepoPriority | ''>('')
+  const [source, setSource] = useState<'global' | 'own' | ''>('')
+  const [archived, setArchived] = useState(false)
+  const [page, setPage] = useState(1)
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [dialog, setDialog] = useState<{ id: string | null } | null>(null)
+  const [moving, setMoving] = useState(false)
+  const [movePosition, setMovePosition] = useState<Position>(NO_POSITION)
+  const [bulkPriority, setBulkPriority] = useState<RepoPriority | ''>('')
+  const [deleting, setDeleting] = useState(false)
+
+  const exporter = useRepositoryExport()
+  const debouncedSearch = useDebouncedValue(search)
+  const hierarchyQuery = useQuery({ queryKey: ['repo-hierarchy'], queryFn: getHierarchy })
+  const params: RepoListParams = {
+    ...scopeParams(scope),
+    search: debouncedSearch,
+    status,
+    priority,
+    source,
+    archived,
+    sort: 'id',
+    page,
+    page_size: PAGE_SIZE,
+  }
+  const listQuery = useQuery({
+    queryKey: ['repo-cases', params],
+    queryFn: () => listRepoCases(params),
+    placeholderData: keepPreviousData,
+  })
+  const rows = listQuery.data?.items ?? []
+  const total = listQuery.data?.total ?? 0
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+  const hierarchy = hierarchyQuery.data
+  const totalAll = useMemo(
+    () => (hierarchy ? hierarchy.domains.reduce((n, d) => n + d.case_count, 0) + hierarchy.unclassified_count : 0),
+    [hierarchy],
+  )
+
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ['repo-cases'] })
+    queryClient.invalidateQueries({ queryKey: ['repo-hierarchy'] })
+    setSelected(new Set())
+  }
+
+  const bulk = useMutation({
+    mutationFn: (req: Parameters<typeof bulkRepoCases>[0]) => bulkRepoCases(req),
+    onSuccess: (result, req) => {
+      refresh()
+      setMoving(false)
+      setDeleting(false)
+      setBulkPriority('')
+      const verb = req.action === 'delete' ? 'Deleted' : 'Updated'
+      showToast(
+        result.failed ? 'error' : 'success',
+        result.failed
+          ? `${verb} ${result.succeeded}; ${result.failed} could not be changed`
+          : `${verb} ${result.succeeded} test case${result.succeeded === 1 ? '' : 's'}`,
+      )
+    },
+    onError: (err) => showToast('error', err instanceof ApiError ? err.message : 'That failed'),
+  })
+
+  const filterCount = (status ? 1 : 0) + (priority ? 1 : 0) + (source ? 1 : 0) + (archived ? 1 : 0)
+  const filtered = filterCount > 0 || search.trim() !== '' || scope.kind !== 'all'
+  const ids = [...selected]
+
+  const columns: ResponsiveColumn<RepoCaseSummary>[] = [
+    {
+      key: 'id',
+      header: 'Test Case ID',
+      tdClassName: 'whitespace-nowrap font-mono text-xs',
+      card: 'meta',
+      cell: (r) => r.display_id ?? '—',
+    },
+    {
+      key: 'title',
+      header: 'Title',
+      card: 'title',
+      cell: (r) => (
+        <>
+          <button
+            type="button"
+            className="text-left font-medium text-[var(--brand)] hover:underline"
+            onClick={() => setDialog({ id: r.id })}
+          >
+            {r.title}
+          </button>
+          <div className="text-xs text-[var(--muted-foreground)]">
+            {[r.domain?.name, r.product?.name, r.module?.name].filter(Boolean).join(' › ') || 'Unclassified'}
+          </div>
+        </>
+      ),
+      cardCell: (r) => (
+        <>
+          <button
+            type="button"
+            className="min-h-11 text-left text-base font-medium"
+            onClick={() => setDialog({ id: r.id })}
+          >
+            {r.title}
+          </button>
+          <p className="text-sm text-[var(--muted-foreground)]">
+            {[r.domain?.name, r.product?.name, r.module?.name].filter(Boolean).join(' › ') || 'Unclassified'}
+          </p>
+        </>
+      ),
+    },
+    { key: 'priority', header: 'Priority', cell: (r) => r.priority },
+    {
+      key: 'status',
+      header: 'Status',
+      card: 'badge',
+      cell: (r) => <Badge>{r.status.replace(/_/g, ' ')}</Badge>,
+    },
+    {
+      key: 'source',
+      header: 'Source',
+      cell: (r) =>
+        r.source_global_case_id ? <Badge tone="info">Library v{r.source_global_version}</Badge> : 'Own',
+    },
+    { key: 'version', header: 'Version', cell: (r) => `v${r.version_number}` },
+  ]
+
+  if (hierarchyQuery.isError) {
+    return (
+      <p role="alert" className="py-6 text-center text-sm text-[var(--status-serious)]">
+        Could not load the repository.
+      </p>
+    )
+  }
+
+  return (
+    <div className="grid gap-6 md:grid-cols-[17rem_1fr]">
+      <aside>
+        {hierarchy ? (
+          <HierarchyPanel
+            hierarchy={hierarchy}
+            scope={scope}
+            onScope={(next) => {
+              setScope(next)
+              setPage(1)
+              setSelected(new Set())
+            }}
+            canCreate={canCreate}
+            canEdit={canEdit}
+            total={totalAll}
+          />
+        ) : (
+          <p className="text-sm text-[var(--muted-foreground)]">Loading…</p>
+        )}
+      </aside>
+
+      <div className="flex min-w-0 flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-[var(--muted-foreground)]">
+            Test cases kept at organization level, ready to be reused across projects.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {canExport && (
+              <DropdownMenu
+                label="Export test cases"
+                trigger={(props) => (
+                  <Button {...props} variant="outline" size="sm" className="max-md:min-h-11" disabled={exporter.isPending}>
+                    <Download aria-hidden="true" className="size-4" />
+                    {exporter.isPending ? 'Exporting…' : selected.size > 0 ? `Export ${selected.size} selected` : 'Export'}
+                  </Button>
+                )}
+                items={(['xlsx', 'csv'] as const).map((format) => ({
+                  label: format === 'xlsx' ? 'Excel (.xlsx)' : 'CSV (.csv)',
+                  onSelect: () =>
+                    exporter.mutate(
+                      selected.size > 0
+                        ? { format, test_case_ids: ids }
+                        : {
+                            format,
+                            filters: {
+                              ...(scope.kind === 'domain' ? { domain_id: scope.id } : {}),
+                              ...(scope.kind === 'product' ? { product_id: scope.id } : {}),
+                              ...(scope.kind === 'module' ? { module_id: scope.id } : {}),
+                              ...(scope.kind === 'unclassified' ? { unclassified: true } : {}),
+                              ...(debouncedSearch.trim() ? { search: debouncedSearch.trim() } : {}),
+                              ...(status ? { status } : {}),
+                              ...(priority ? { priority } : {}),
+                              ...(source ? { source } : {}),
+                              ...(archived ? { archived: true } : {}),
+                            },
+                          },
+                    ),
+                }))}
+              />
+            )}
+            {canCreate && (
+              <Button size="sm" className="max-md:min-h-11" onClick={() => setDialog({ id: null })}>
+                <Plus aria-hidden="true" className="size-4" /> New test case
+              </Button>
+            )}
+          </div>
+        </div>
+
+        <FilterBar
+          activeCount={filterCount}
+          onClear={() => {
+            setStatus('')
+            setPriority('')
+            setSource('')
+            setArchived(false)
+            setPage(1)
+          }}
+          desktopClear={false}
+          primary={
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="repo-search">Search</Label>
+              <Input
+                id="repo-search"
+                className="w-64 max-md:w-full"
+                placeholder="ID, title or requirement"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value)
+                  setPage(1)
+                }}
+              />
+            </div>
+          }
+        >
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="repo-status">Status</Label>
+            <Select
+              id="repo-status"
+              className="w-44"
+              value={status}
+              onChange={(e) => {
+                setStatus(e.target.value as RepoStatus | '')
+                setPage(1)
+              }}
+            >
+              <option value="">All statuses</option>
+              {STATUSES.map((s) => (
+                <option key={s.value} value={s.value}>
+                  {s.label}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="repo-priority">Priority</Label>
+            <Select
+              id="repo-priority"
+              className="w-36"
+              value={priority}
+              onChange={(e) => {
+                setPriority(e.target.value as RepoPriority | '')
+                setPage(1)
+              }}
+            >
+              <option value="">All priorities</option>
+              {PRIORITIES.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="repo-source">Source</Label>
+            <Select
+              id="repo-source"
+              className="w-40"
+              value={source}
+              onChange={(e) => {
+                setSource(e.target.value as 'global' | 'own' | '')
+                setPage(1)
+              }}
+            >
+              <option value="">All sources</option>
+              <option value="own">Created here</option>
+              <option value="global">Copied from library</option>
+            </Select>
+          </div>
+          <label className="flex min-h-11 items-center gap-2 text-sm md:min-h-9">
+            <input
+              type="checkbox"
+              className="size-4 accent-[var(--brand)]"
+              checked={archived}
+              onChange={(e) => {
+                setArchived(e.target.checked)
+                setPage(1)
+                setSelected(new Set())
+              }}
+            />
+            Show archived only
+          </label>
+        </FilterBar>
+
+        {canEdit && selected.size > 0 && (
+          <div
+            role="region"
+            aria-label="Bulk actions"
+            className="flex flex-wrap items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--muted)] p-2 text-sm"
+          >
+            <span className="font-medium">{selected.size} selected</span>
+            <Select
+              aria-label="Set priority for selected"
+              className="w-40"
+              value={bulkPriority}
+              disabled={bulk.isPending}
+              onChange={(e) => {
+                const value = e.target.value as RepoPriority | ''
+                setBulkPriority(value)
+                if (value) bulk.mutate({ action: 'update', test_case_ids: ids, priority: value })
+              }}
+            >
+              <option value="">Set priority…</option>
+              {PRIORITIES.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </Select>
+            <Button variant="outline" size="sm" className="max-md:min-h-11" onClick={() => setMoving(true)}>
+              Move to…
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="max-md:min-h-11"
+              onClick={() => setDeleting(true)}
+            >
+              Delete
+            </Button>
+            <Button variant="ghost" size="sm" className="max-md:min-h-11" onClick={() => setSelected(new Set())}>
+              Clear
+            </Button>
+          </div>
+        )}
+
+        <ResponsiveTable
+          label="Repository test cases"
+          rows={rows}
+          rowKey={(r) => r.id}
+          columns={columns}
+          stateCellClassName="px-4"
+          selection={
+            canEdit
+              ? {
+                  selected,
+                  onToggle: (id) =>
+                    setSelected((prev) => {
+                      const next = new Set(prev)
+                      if (next.has(id)) next.delete(id)
+                      else next.add(id)
+                      return next
+                    }),
+                  onToggleAll: () =>
+                    setSelected((prev) =>
+                      rows.every((r) => prev.has(r.id)) ? new Set() : new Set(rows.map((r) => r.id)),
+                    ),
+                  label: (r) => `Select ${r.title}`,
+                }
+              : undefined
+          }
+          state={
+            listQuery.isLoading ? (
+              <p className="py-6 text-center text-sm text-[var(--muted-foreground)]">Loading…</p>
+            ) : listQuery.isError ? (
+              <p role="alert" className="py-6 text-center text-sm text-[var(--status-serious)]">
+                Could not load test cases.
+              </p>
+            ) : rows.length === 0 ? (
+              <EmptyState
+                variant={filtered ? 'filtered' : 'empty'}
+                title={filtered ? 'No test cases match' : 'The repository is empty'}
+                description={
+                  filtered
+                    ? 'Try a different filter or structure node.'
+                    : 'Create a test case, or copy some from the Global Library tab.'
+                }
+              />
+            ) : undefined
+          }
+        />
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          total={total}
+          noun="test case"
+          pageSize={PAGE_SIZE}
+          onPageChange={setPage}
+        />
+      </div>
+
+      {dialog && hierarchy && (
+        <RepoCaseDialog
+          id={dialog.id}
+          hierarchy={hierarchy}
+          canEdit={canEdit}
+          defaultPosition={
+            scope.kind === 'domain'
+              ? { domainId: scope.id, productId: '', moduleId: '' }
+              : scope.kind === 'product'
+                ? {
+                    domainId: hierarchy.products.find((p) => p.id === scope.id)?.domain_id ?? '',
+                    productId: scope.id,
+                    moduleId: '',
+                  }
+                : undefined
+          }
+          onClose={() => setDialog(null)}
+        />
+      )}
+
+      {hierarchy && (
+        <Dialog open={moving} onClose={() => setMoving(false)} title={`Move ${selected.size} test case${selected.size === 1 ? '' : 's'}`} className="max-w-2xl">
+          <form
+            className="flex flex-col gap-4 text-sm"
+            onSubmit={(e) => {
+              e.preventDefault()
+              bulk.mutate({
+                action: 'update',
+                test_case_ids: ids,
+                repo_domain_id: movePosition.domainId || null,
+                repo_product_id: movePosition.productId || null,
+                repo_module_id: movePosition.moduleId || null,
+              })
+            }}
+          >
+            <PositionPicker hierarchy={hierarchy} value={movePosition} onChange={setMovePosition} idPrefix="repo-move" />
+            <p className="text-xs text-[var(--muted-foreground)]">
+              Leave everything on Unclassified to take them out of the structure.
+            </p>
+            <DialogFooter>
+              <Button type="button" variant="outline" size="sm" onClick={() => setMoving(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" size="sm" disabled={bulk.isPending}>
+                {bulk.isPending ? 'Moving…' : 'Move'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </Dialog>
+      )}
+
+      <ConfirmDialog
+        open={deleting}
+        title={`Delete ${selected.size} test case${selected.size === 1 ? '' : 's'}?`}
+        description="They disappear from the repository. The deletion stays in the audit log."
+        confirmLabel="Delete"
+        destructive
+        pending={bulk.isPending}
+        onConfirm={() => bulk.mutate({ action: 'delete', test_case_ids: ids })}
+        onClose={() => setDeleting(false)}
+      />
+    </div>
+  )
+}

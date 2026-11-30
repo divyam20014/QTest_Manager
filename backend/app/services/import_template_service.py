@@ -55,7 +55,7 @@ def allowed_values(db: Session, tenant_id: UUID, kind: str) -> dict[str, list[st
             "Priority": opts("requirement_priority"),
             "Status": ["Draft", "Approved", "Retired"],
         }
-    if kind == "test_case":
+    if kind in ("test_case", "repository_case"):
         return {
             "Test Type": opts("test_type") or list(TEST_TYPE_DEFAULTS),
             "Priority": opts("test_case_priority"),
@@ -76,8 +76,18 @@ def _columns(kind: str) -> list[ImportColumn]:
     return list(COLUMNS_BY_KIND[kind])
 
 
-_NOUNS = {"test_case": "test case", "defect": "defect", "requirement": "requirement"}
-_SHEETS = {"test_case": "Test Cases", "defect": "Defects", "requirement": "Requirements"}
+_NOUNS = {
+    "test_case": "test case",
+    "defect": "defect",
+    "requirement": "requirement",
+    "repository_case": "repository test case",
+}
+_SHEETS = {
+    "test_case": "Test Cases",
+    "defect": "Defects",
+    "requirement": "Requirements",
+    "repository_case": "Repository Test Cases",
+}
 
 
 def _sheet_title(kind: str) -> str:
@@ -97,6 +107,8 @@ def _instruction_rows(kind: str, enums: dict[str, list[str]]) -> list[list[str]]
     noun = _NOUNS[kind]
     if kind == "requirement":
         return _requirement_instructions(enums)
+    if kind == "repository_case":
+        return _repository_instructions(enums)
     rows: list[list[str]] = [
         [f"How to import {noun}s"],
         [
@@ -159,6 +171,53 @@ def _instruction_rows(kind: str, enums: dict[str, list[str]]) -> list[list[str]]
             ["Linked Issues / Test Case ID: test case ids of the same project separated by ';'."],
         ]
     return rows + _column_rows(kind, enums)
+
+
+def _repository_instructions(enums: dict[str, list[str]]) -> list[list[str]]:
+    rows: list[list[str]] = [
+        ["How to import repository test cases"],
+        ["1. Fill one row per test case on the first sheet. Keep the header row as it is."],
+        ["2. Delete the example row (or leave it: it is skipped)."],
+        ["3. In the application open Repository > Import / Export and upload the file."],
+        ["4. Review the preview. Fix rows with errors, or import only the valid rows."],
+        [],
+        ["Steps format"],
+        ["Write all steps of a test case in ONE cell, one step per line (Alt+Enter in Excel):"],
+        ["N. action | test data | expected result"],
+        ["Example: 1. Open the claim | Policy: AUTO-100234 | The claim opens"],
+        [],
+        ["Rules"],
+        [
+            "Only Title, Priority and Steps are required, so a test case can be imported as a "
+            "draft and completed later. Module, Preconditions, Test Data and Expected Result "
+            "are needed before a test case can be submitted for review; the preview warns when "
+            "they are empty."
+        ],
+        [
+            "Position: Domain, Product, Sub-product and Module (or 'Module/Submodule', or the "
+            "Sub Module column). Nodes that do not exist are created (the preview lists them)."
+        ],
+        [
+            "Test Case ID: an id of an existing repository test case updates it, only when you "
+            "choose 'Update existing' in the dialog; otherwise that row is skipped. An approved "
+            "test case that changes gets a new version and returns to draft. A test case under "
+            "review or archived cannot be updated."
+        ],
+        [
+            "Duplicates: a title already used in the same place is flagged. Choose whether to "
+            "skip such rows or create them anyway."
+        ],
+        [
+            "Allowed file types: .xlsx and .csv (UTF-8; comma, semicolon or tab). Formulas, macros "
+            f"and external links are not accepted. At most {settings.import_max_rows:,} rows and "
+            f"{settings.import_file_max_bytes // (1024 * 1024)} MB per file."
+        ],
+        [
+            "Columns marked 'ignored' are produced by an export and are not read on import "
+            "(they are derived by the application)."
+        ],
+    ]
+    return rows + _column_rows("repository_case", enums)
 
 
 def _requirement_instructions(enums: dict[str, list[str]]) -> list[list[str]]:

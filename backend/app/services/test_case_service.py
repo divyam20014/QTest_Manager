@@ -163,7 +163,7 @@ def _get_current_version(db: Session, case: TestCase) -> TestCaseVersion:
 def _authorize_case_access(
     db: Session, tenant_id: UUID, role_code: str, user_id: UUID, case: TestCase
 ) -> None:
-    project = _get_project_or_404(db, tenant_id, case.project_id)
+    project = _get_project_or_404(db, tenant_id, case.own_project_id)
     _require_project_access(db, project, role_code, user_id)
     # ADR-093: a scoped Tester gets 404 (no existence leak) for unassigned cases.
     tester_visibility.assert_case_visible(db, tenant_id, role_code, user_id, case.id)
@@ -421,7 +421,7 @@ def to_out_many(db: Session, cases: list[TestCase]) -> list[TestCaseOut]:
         out.append(
             TestCaseOut(
                 id=case.id,
-                project_id=case.project_id,
+                project_id=case.own_project_id,
                 row_version=case.row_version,
                 title=case.title,
                 description=version.description,
@@ -829,6 +829,12 @@ def list_versions(
     case = _get_test_case_or_404(db, tenant_id, test_case_id)
     _authorize_case_access(db, tenant_id, role_code, user_id, case)
     set_tenant_context(db, str(tenant_id))
+    return versions_out(db, test_case_id)
+
+
+def versions_out(db: Session, test_case_id: UUID) -> list[TestCaseVersionOut]:
+    """Every version of a case, oldest first. Shared with the repository (ADR-165); the
+    caller has already authorised access to the case."""
     versions = db.execute(
         select(TestCaseVersion)
         .where(TestCaseVersion.test_case_id == test_case_id)
@@ -880,7 +886,14 @@ def compare_versions(
     case = _get_test_case_or_404(db, tenant_id, test_case_id)
     _authorize_case_access(db, tenant_id, role_code, user_id, case)
     set_tenant_context(db, str(tenant_id))
+    return compare_versions_core(db, test_case_id, from_version, to_version)
 
+
+def compare_versions_core(
+    db: Session, test_case_id: UUID, from_version: int, to_version: int
+) -> VersionCompareOut:
+    """The diff between two versions of one case. Shared with the repository (ADR-165); the
+    caller has already authorised access to the case."""
     old = _get_version_by_number(db, test_case_id, from_version)
     new = _get_version_by_number(db, test_case_id, to_version)
     old_steps = {s.step_number: s for s in _steps_for_version(db, old.id)}
@@ -1328,7 +1341,7 @@ def update_test_case(
         current_severity=case.severity,
     )
     if "module_id" in changes and changes["module_id"] is not None:
-        _validate_module(db, tenant_id, case.project_id, changes["module_id"])
+        _validate_module(db, tenant_id, case.own_project_id, changes["module_id"])
 
     if not content_changed:
         pass  # metadata-only edit: nothing to version (rule A, see above)
@@ -1448,7 +1461,7 @@ def bulk_update_metadata(
         set_tenant_context(db, str(tenant_id))
         try:
             case = _get_test_case_or_404(db, tenant_id, test_case_id)
-            item_role, permissions = access(case.project_id)
+            item_role, permissions = access(case.own_project_id)
             if "testcase.edit" not in permissions:
                 raise ForbiddenError("Missing permission: testcase.edit")
             update_test_case(

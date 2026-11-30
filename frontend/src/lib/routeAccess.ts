@@ -34,6 +34,8 @@ export const ROUTE_ACCESS: ReadonlyArray<{ path: string } & AccessRule> = [
   { path: '/admin/access-rules', permission: 'access_rule.manage' },
   // ADR-127: tenant task statuses; the API gates the changes by `task_status.manage` (reading stays open).
   { path: '/admin/task-statuses', permission: 'task_status.manage' },
+  // ADR-164: the repository page; the API gates every call by its own `repository.*` permission.
+  { path: '/repository', permission: 'repository.view' },
   { path: '/settings', level: 'admin' },
   // ADR-125: workspace defaults; the API gates them by `tenant.settings.manage` (reading stays open).
   { path: '/admin/workspace', permission: 'tenant.settings.manage' },

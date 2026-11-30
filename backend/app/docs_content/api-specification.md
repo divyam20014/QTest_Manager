@@ -542,3 +542,129 @@ Additions in ADR-097: the test case list endpoints take `quarantined=any|only|ex
 `GET`/`PATCH /settings` carry `weekly_capacity_hours`.
 
 **Metrics, presets and delivery reports (ADR-159).** `GET /metrics`, `GET /dashboard-presets`, `GET /projects/{id}/reports/sprints?count=`, `GET /sprints/{id}/report`, `GET /projects/{id}/reports/release-focus`, `GET /projects/{id}/reports/fix-loop`. The last four follow project access and the hidden-reports switch. The report builder sources requirements, sprints, releases and work_logs are listed by `GET /report-builder/sources`.
+
+## Global test case library (ADR-163)
+
+Platform Admin (platform session; routes under `/platform`):
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | /platform/global-library/test-cases | `search`, `domain`, `product`, `module`, `priority`, `test_type`, `status` (draft, published, retired), `sort` (updated, id, domain), `page`, `page_size` (max 100); shows the newest version of every case |
+| POST | /platform/global-library/test-cases | domain, optional product, sub_product, module, submodule, the test case fields and at least one step; creates a draft (version 1); 422 for a title under 5 characters, a blank domain, no steps or an unknown priority |
+| GET | /platform/global-library/test-cases/{id} | `current_version`, `draft_version`, `versions` (published, newest first); 404 |
+| PATCH | /platform/global-library/test-cases/{id} | only the fields sent change; edits the draft, or opens version n+1 as a draft on a published case; an explicit null clears an optional position field; 409 on a retired case, 422 when nothing is sent |
+| POST | /platform/global-library/test-cases/{id}/publish | the draft becomes the current published version; 409 when there is no draft |
+| POST | /platform/global-library/test-cases/{id}/retire | 409 unless published; hidden from tenants, copies kept |
+| POST | /platform/global-library/test-cases/{id}/restore | 409 unless retired |
+| PATCH | /platform/plans/{code} | now also `global_library_enabled` |
+
+Tenant (read-only): `GET /repository/global/test-cases` (same filters except status; published cases only), `GET /repository/global/test-cases/{id}` (the published version only; 404 for a draft, retired or unknown id) and `GET /repository/global/facets` (counts by domain, product, module, priority and test type). All need `repository.global.view`; answer 403 `forbidden` when the organization's plan does not include the library. Row-level security shows tenants published content only whatever the query says.
+
+## Test case repository (ADR-164)
+
+All under `/repository`; no project. `Who` is the permission.
+
+| Method | Path | Notes | Who |
+|---|---|---|---|
+| GET | /hierarchy | `domains`, `products` (with `parent_id` for sub-products), `modules` (with `parent_id` for submodules), each with a rolled-up `case_count`; `unclassified_count` | `repository.view` |
+| POST | /domains, /products, /modules | `{name, description?}`; products also `domain_id`, `parent_id?`; modules `product_id`, `parent_id?`; 409 for a duplicate name at that level (case-insensitive), 422 when a sub-product or submodule crosses its parent's domain or product | `repository.create` |
+| PATCH | /domains/{id}, /products/{id}, /modules/{id} | rename or describe; 409 on a clash | `repository.edit` |
+| DELETE | /domains/{id}, /products/{id}, /modules/{id} | `{deleted: true}`; 409 while it has children or test cases | `repository.edit` |
+| GET | /test-cases | `search` (id, title, requirement), `domain_id`, `product_id` (includes sub-products), `module_id` (includes submodules), `unclassified`, `status`, `priority`, `test_type`, `automation_status`, `source` (`global` or `own`), `sort` (created, id, title, priority), `page`, `page_size` (max 100) | `repository.view` |
+| POST | /test-cases | the project test case template (title, priority, steps, description, preconditions, test data, expected result, postconditions, scenario, test type, severity, automation status, environment, requirement ref) plus `repo_domain_id`, `repo_product_id`, `repo_module_id`; created as a draft; only title, priority and a step are required | `repository.create` |
+| GET | /test-cases/{id} | with steps; 404 for a project case or another organization's | `repository.view` |
+| PATCH | /test-cases/{id} | fields sent change; the position is replaced as a set; `expected_version` gives 409 `stale_write`; a content change on an approved case forks a version and returns it to draft; 409 when deprecated | `repository.edit` |
+| DELETE | /test-cases/{id} | soft delete, `{deleted: true}` | `repository.edit` |
+| POST | /test-cases/bulk | `{action: update or delete, test_case_ids (1-200), priority?, repo_*_id?}`; per-case result | `repository.edit` |
+| POST | /copy-from-global | `{global_case_ids (1-100), copy_again?}`; result per case `copied`, `already_copied` or `unavailable`; 403 when the plan has no library | `repository.global.copy` |
+
+The project routes (`/test-cases/{id}` and the rest) never see a repository case and answer 404 for one.
+
+## Repository review, versions and approval (ADR-165)
+
+Under `/repository`. `Who` is the permission.
+
+| Method | Path | Notes | Who |
+|---|---|---|---|
+| POST | /test-cases/{id}/submit | draft to ready_for_review, or published at once when the mode is `none`; 422 naming each missing mandatory field; 409 unless a draft | `repository.edit` (and `repository.publish` in mode `none`) |
+| POST | /test-cases/{id}/approve | `{comment?, expected_version?}`; decides the current step; 403 for the submitter, for someone who already decided an earlier step, or for the wrong role; 409 when nothing is pending | `repository.approve` |
+| POST | /test-cases/{id}/reject | `{reason}` (3 to 2000 characters); back to draft | `repository.approve` |
+| POST | /test-cases/{id}/withdraw | the submitter or an Admin | `repository.edit` |
+| POST | /test-cases/{id}/deprecate | approved only | `repository.publish` |
+| POST | /test-cases/{id}/archive, /restore | 409 while under review, or when already so | `repository.edit` |
+| GET | /test-cases/{id}/approvals | every review with its decisions and reasons, newest first; `can_decide` for the caller | `repository.view` |
+| GET | /test-cases/{id}/versions | every version with its steps and approval time | `repository.view` |
+| GET | /test-cases/{id}/versions/compare | `from_version`, `to_version`; title, description, steps and `field_changes` | `repository.view` |
+| GET | /test-cases/{id}/history | the audit events of the case | `repository.audit.view` |
+| GET | /approvals | pending reviews; `mine=true` keeps those the caller may decide now | `repository.view` |
+| GET | /settings/approval | `{mode, steps: [{order, name, role_id, role_name}]}`; `single` when never configured | `repository.view` |
+| PUT | /settings/approval | `{mode, steps}`; none takes no steps, single at most one, multi 2 to 5; every role must hold `repository.approve`; 422 otherwise | `repository.settings.manage` |
+| GET | /settings/approval/roles | the roles a step may name | `repository.settings.manage` |
+
+`GET /test-cases` also takes `archived=true`. `GET /test-cases/{id}` and every action above return the case with `current_approval` (the review in progress, or the latest finished one so a rejection reason stays visible). A content change to a case under review answers 409; to an approved case it creates the next version.
+
+## Repository import and export (ADR-166)
+
+Under `/repository`; no project.
+
+| Method | Path | Notes | Who |
+|---|---|---|---|
+| GET | /import-template.xlsx, /import-template.csv | the 22-field template plus Domain, Product, Sub-product; instructions and allowed values in the workbook | `repository.import` |
+| POST | /import/preview | multipart `file` (.csv or .xlsx, 10 MB, 20,000 rows) and optional `column_map` (JSON, header to field key); nothing is written; returns the token (30 minutes), `totals`, `update_candidates`, `duplicates`, `mapping`, `unknown_columns`, `positions_to_create` and the first rows; 422 for a missing mandatory column (Title, Priority, Steps), a bad mapping or an unreadable file | `repository.import` |
+| GET | /import/preview/{token}/rows | `status` (all, valid, warning, error, issues), `offset`, `limit` | `repository.import` |
+| GET | /import/preview/{token}/errors.csv | the preview's errors and warnings as CSV | `repository.import` |
+| POST | /import/commit | `{token, mode (all_or_nothing or skip_invalid), update_existing, skip_duplicates}`; `created`, `updated`, `skipped`, `failed` and the list of rows not imported (`kind` error or skipped); above the threshold `{async: true, job_id, history_id}`; 422 when errors block `all_or_nothing`, or `update_existing` without `repository.edit` is 403; a token is single use (409) and belongs to the person who previewed | `repository.import` |
+| GET | /import/status/{job_id} | a background import; only its creator | `repository.import` |
+| GET | /import/history | executed imports, newest first (`page`, `page_size`) | `repository.import` |
+| GET | /import/history/{id}/errors.csv | rows that were not imported, with the reason | `repository.import` |
+| POST | /export | `{format (xlsx or csv), filters (the list's filters), test_case_ids (up to 5000)}`; answers the history row: `succeeded` (download now) or `queued` with `async: true`; 422 when nothing matches | `repository.export` |
+| GET | /export/{id} | status; `downloadable` while the file is kept | `repository.export` |
+| GET | /export/{id}/download | the file; the person who made it or an Admin, otherwise 404; 403 while not ready | `repository.export` |
+| GET | /export/history | all exports of the organization | `repository.export` |
+
+`POST /import/preview` and `/import/commit` and `/export` are limited to 10 a minute.
+
+## Repository suites (ADR-167)
+
+Under `/repository/suites`.
+
+| Method | Path | Notes | Who |
+|---|---|---|---|
+| GET | / | `search`, `collection`, `archived`, `page`, `page_size`; each suite with `case_count` and `allocatable_count` | `repository.view` |
+| GET | /collections | collection names with the number of live suites (null = none) | `repository.view` |
+| POST | / | `{name (3-120), description?, collection?, test_case_ids, note?}`; 409 for a name in use, 422 for duplicates, unknown, archived, deleted or project cases | `repository.suite.manage` |
+| GET | /{id} | `version` for an older version; each case with `problem` and `allocatable` | `repository.view` |
+| PATCH | /{id} | name, description, collection (no new version); 409 when archived | `repository.suite.manage` |
+| PUT | /{id}/cases | `{test_case_ids (ordered), note?, expected_version?}`; a different list is a new version; 409 `stale_write` | `repository.suite.manage` |
+| GET | /{id}/versions | newest first, with note, author and size | `repository.view` |
+| GET | /{id}/versions/compare | `from_version`, `to_version`: `added`, `removed`, `reordered`, `unchanged` | `repository.view` |
+| POST | /{id}/versions/{n}/restore | a new version from version n | `repository.suite.manage` |
+| POST | /{id}/archive, /{id}/restore | 409 when already so, or when a restore clashes with a live name | `repository.suite.manage` |
+
+## Allocation and workload (ADR-168)
+
+Under `/repository`.
+
+| Method | Path | Notes | Who |
+|---|---|---|---|
+| POST | /allocations | `{project_id, name, priority, start_date?, due_date?, note?, suites: [{suite_id, test_case_ids?}], test_case_ids, assignment: {strategy none, round_robin, least_loaded or manual, assignee_ids, manual}, skip_unavailable?, run_type?, environment_id?, build_id?, release_id?}`; creates the project copies, the run, the items and the assignments in one transaction; the answer lists `excluded`, `copies_created`, `copies_refreshed`, `warnings`; 409 for unapproved, archived or deleted cases (unless skipped) or an archived project; 403 for a project the caller is not assigned to; 422 for testers who are not active members able to execute, a past due date or a bad plan | `allocation.create` (and `allocation.assign` when assigning) |
+| POST | /allocations/preview | the same request; returns what would happen and saves nothing | `allocation.create` |
+| GET | /allocations | `project_id`, `status`, `assignee_id`, `search`, `page`; only projects the caller can see; progress per allocation | `allocation.view` |
+| GET | /allocations/{id} | items with repository version and `repo_current_version`, suite and version, tester, status, due date and `overdue` | `allocation.view` |
+| PATCH | /allocations/{id} | name, priority, dates, note; 409 when cancelled | `allocation.create` |
+| POST | /allocations/{id}/cancel | ignores the cases nobody started | `allocation.create` |
+| POST | /allocations/{id}/assign | `{item_ids?, assignment}`; unassigned items only; skipped ones are listed | `allocation.assign` |
+| POST | /allocations/{id}/reassign | `{item_ids? or from_user_id, assignment, reason?}`; strategy `none` takes them back; executed cases are skipped | `allocation.reassign` |
+| GET | /allocations/{id}/history | every assignment, current and ended | `allocation.view` |
+| GET | /allocations/testers | `project_id`: members who may execute there, with open and overdue counts | `allocation.view` |
+| GET | /workload | optional `project_id`; open, in progress, overdue, due in 7 days, completed in 30 days and active allocations per tester; `warn_over` | `allocation.view` |
+
+## Execution of allocated work (ADR-169)
+
+No new routes. `GET /my-work/run-cases` items gain `allocation_id` and `allocation_name` (null unless allocated). `GET /test-run-cases/{id}/context` gains `allocation_id`, `allocation_name`, `source_repo_version` (null for cases not copied from the repository) and `repo_current_version`.
+
+## Repository analytics (ADR-170)
+
+| Method | Path | Notes | Who |
+|---|---|---|---|
+| GET | /repository/analytics | `{repository: {total, archived, by_status, pending_approvals, domains, health, reuse}, allocation: {...} or null}`; `allocation` is null without `allocation.view` and covers the caller's visible projects only | `repository.view` |

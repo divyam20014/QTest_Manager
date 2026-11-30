@@ -17,7 +17,11 @@ class ImportSession(Base, TenantScopedMixin):
     __tablename__ = "import_sessions"
     __table_args__ = (
         CheckConstraint(
-            "kind in ('test_case','defect','requirement')", name="ck_import_sessions_kind"
+            "kind in ('test_case','defect','requirement','repository_case')",
+            name="ck_import_sessions_kind",
+        ),
+        CheckConstraint(
+            "(kind = 'repository_case') = (project_id IS NULL)", name="ck_import_sessions_project"
         ),
         CheckConstraint(
             "status in ('pending','queued','committed')", name="ck_import_sessions_status"
@@ -28,8 +32,9 @@ class ImportSession(Base, TenantScopedMixin):
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
     kind: Mapped[str] = mapped_column(String, nullable=False)
-    project_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("projects.id", ondelete="CASCADE"), nullable=False
+    # NULL only for kind 'repository_case' (ADR-166): the repository has no project.
+    project_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("projects.id", ondelete="CASCADE"), nullable=True
     )
     filename: Mapped[str | None] = mapped_column(String, nullable=True)
     status: Mapped[str] = mapped_column(

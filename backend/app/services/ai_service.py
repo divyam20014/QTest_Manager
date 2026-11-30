@@ -520,7 +520,7 @@ def _build_assistant_context(
         cases = db.execute(case_query).scalars()
         for c in cases:
             lines.append(
-                f"Test case '{c.title}' (project '{project_names.get(c.project_id, '?')}'): "
+                f"Test case '{c.title}' (project '{project_names.get(c.own_project_id, '?')}'): "
                 f"status={c.status}, priority={c.priority}"
             )
 

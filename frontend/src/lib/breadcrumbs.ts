@@ -11,6 +11,7 @@ export const SEGMENT_LABELS: Record<string, string> = {
   'task-statuses': 'Task Statuses',
   'test-cases': 'Test Cases',
   'test-repository': 'Test Cases',
+  repository: 'Repository',
   'test-runs': 'Test Runs',
   'test-run-cases': 'Execution Console',
   execution: 'Execution Console',
