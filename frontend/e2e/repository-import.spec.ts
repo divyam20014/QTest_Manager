@@ -47,7 +47,7 @@ test('a repository import needs the mandatory columns and reads a many-sheet wor
     buffer: Buffer.from(lacking),
   })
   await dialog.getByRole('button', { name: 'Check the file' }).click()
-  await expect(dialog.getByText('Check the file', { exact: true })).toBeVisible()
+  await expect(dialog.getByRole('heading', { name: '2. Check the file' })).toBeVisible()
   const alert = dialog.getByRole('alert')
   await expect(alert).toContainText('The file lacks the required columns')
   for (const name of ['Test Case ID', 'Domain', 'Product', 'Module', 'Scenario Description', 'Expected Result']) {

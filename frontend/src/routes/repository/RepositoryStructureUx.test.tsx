@@ -127,8 +127,8 @@ describe('New repository test case dialog', () => {
     await user.click(within(nav).getByRole('button', { name: 'Steps' }))
     expect(scrolled).toHaveBeenCalled()
     expect(within(nav).getAllByRole('button').map((b) => b.textContent)).toEqual([
-      'Location',
       'Details',
+      'Location',
       'Content',
       'Steps',
     ])

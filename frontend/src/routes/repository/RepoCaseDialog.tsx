@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react'
+import { Check, ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react'
 
 import { ApiError } from '@/api/client'
 import {
@@ -21,6 +21,7 @@ import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { useToast } from '@/lib/toast'
+import { cn } from '@/lib/utils'
 
 import { CaseActions } from './CaseActions'
 import { CaseHistoryDialog } from './CaseHistoryDialog'
@@ -96,12 +97,25 @@ function fromCase(c: RepoCase): FormState {
 const orNull = (v: string): string | null => v.trim() || null
 const TITLE_MAX = 255
 
-const SECTIONS = [
-  { id: 'rc-sec-location', label: 'Location' },
-  { id: 'rc-sec-details', label: 'Details' },
-  { id: 'rc-sec-content', label: 'Content' },
-  { id: 'rc-sec-steps', label: 'Steps' },
+type SectionKey = 'details' | 'location' | 'content' | 'steps'
+
+// Details come first: the title is what a draft needs most. `need` says what the section is
+// required for, shown as a hint under its name in the side rail.
+const SECTIONS: { key: SectionKey; id: string; label: string; need: string }[] = [
+  { key: 'details', id: 'rc-sec-details', label: 'Details', need: 'Required' },
+  { key: 'location', id: 'rc-sec-location', label: 'Location', need: 'For review' },
+  { key: 'content', id: 'rc-sec-content', label: 'Content', need: 'For review' },
+  { key: 'steps', id: 'rc-sec-steps', label: 'Steps', need: 'Required' },
 ]
+
+function sectionDone(f: FormState): Record<SectionKey, boolean> {
+  return {
+    details: f.title.trim().length >= 5,
+    location: f.position.domainId !== '',
+    content: [f.preconditions, f.test_data, f.expected_result].every((v) => v.trim() !== ''),
+    steps: f.steps.length > 0 && f.steps.every((s) => s.action.trim() !== '' && s.expected.trim() !== ''),
+  }
+}
 
 /** A red star after the label of a field that must be filled, drawn by CSS so the label's
  * accessible name stays its plain text (the input itself is `required`). */
@@ -218,8 +232,33 @@ function CaseForm({
     existing !== null &&
     (existing.archived_at !== null || ['ready_for_review', 'deprecated'].includes(existing.status))
   const readOnly = existing !== null && (!canEdit || frozen)
-  const goTo = (id: string) =>
+  const [active, setActive] = useState<SectionKey>('details')
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const done = sectionDone(form)
+  const goTo = (key: SectionKey, id: string) => {
+    setActive(key)
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+  // Highlight the section being read: the last one whose top has scrolled past the top edge
+  // of the dialog body. Bottom of the scroll pins the last section.
+  useEffect(() => {
+    const scroller = bodyRef.current?.parentElement?.closest<HTMLElement>('.overflow-y-auto')
+    if (!scroller) return
+    const onScroll = () => {
+      const top = scroller.getBoundingClientRect().top + 96
+      let current: SectionKey = SECTIONS[0].key
+      for (const s of SECTIONS) {
+        const el = document.getElementById(s.id)
+        if (el && el.getBoundingClientRect().top <= top) current = s.key
+      }
+      if (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4 && scroller.scrollTop > 0) {
+        current = SECTIONS[SECTIONS.length - 1].key
+      }
+      setActive(current)
+    }
+    scroller.addEventListener('scroll', onScroll, { passive: true })
+    return () => scroller.removeEventListener('scroll', onScroll)
+  }, [])
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((f) => ({ ...f, [key]: value }))
   const setStep = (i: number, key: 'action' | 'expected' | 'test_data', value: string) =>
@@ -273,9 +312,9 @@ function CaseForm({
   )
 
   return (
-    <Dialog open onClose={onClose} title={title} className="max-w-3xl">
+    <Dialog open onClose={onClose} title={title} className="max-w-4xl">
       <form
-        className="flex flex-col gap-5 overflow-y-auto text-sm"
+        className="flex flex-col gap-5 text-sm"
         onSubmit={(e) => {
           e.preventDefault()
           if (!readOnly) save.mutate()
@@ -289,21 +328,43 @@ function CaseForm({
             submitted for review.
           </p>
         )}
+        <div ref={bodyRef} className="grid gap-5 md:grid-cols-[10.5rem_minmax(0,1fr)] md:gap-6">
         <nav
           aria-label="Sections of the form"
-          className="sticky -top-5 z-10 -mx-6 flex gap-1 overflow-x-auto border-b border-[var(--border)] bg-[var(--tactile-surface-raised)] px-6 py-2 max-md:-mx-4 max-md:px-4"
+          className="sticky -top-5 z-10 -mx-6 flex gap-1.5 overflow-x-auto border-b border-[var(--border)] bg-[var(--tactile-surface-raised)] px-6 py-2 max-md:-mx-4 max-md:px-4 md:top-0 md:mx-0 md:flex-col md:gap-1 md:self-start md:overflow-visible md:border-b-0 md:p-0"
         >
-          {SECTIONS.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              className="shrink-0 rounded-full border border-[var(--border)] px-3 py-1 text-xs text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)] max-md:min-h-11"
-              onClick={() => goTo(s.id)}
-            >
-              {s.label}
-            </button>
-          ))}
+          {SECTIONS.map((s) => {
+            const isActive = active === s.key
+            return (
+              <button
+                key={s.id}
+                type="button"
+                aria-current={isActive ? 'true' : undefined}
+                className={cn(
+                  'flex shrink-0 items-center gap-2 rounded-full border px-3 py-1 text-xs transition-colors max-md:min-h-11 md:min-h-11 md:w-full md:rounded-md md:border-transparent md:px-2.5 md:text-sm',
+                  isActive
+                    ? 'border-[var(--primary)] bg-[var(--muted)] font-medium text-[var(--foreground)]'
+                    : 'border-[var(--border)] text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)]',
+                )}
+                onClick={() => goTo(s.key, s.id)}
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'flex size-4 shrink-0 items-center justify-center rounded-full border',
+                    done[s.key]
+                      ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]'
+                      : 'border-[var(--border)]',
+                  )}
+                >
+                  {done[s.key] && <Check className="size-3" />}
+                </span>
+                {s.label}
+              </button>
+            )
+          })}
         </nav>
+        <div className="flex min-w-0 flex-col gap-5">
         {existing && (
           <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--muted-foreground)]">
             <span className="font-mono">{existing.display_id}</span>
@@ -319,21 +380,7 @@ function CaseForm({
           </div>
         )}
 
-        <fieldset id="rc-sec-location" className="flex min-w-0 scroll-mt-14 flex-col gap-3">
-          <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
-            Location
-          </legend>
-          <fieldset disabled={readOnly} className="contents">
-            <PositionPicker
-              hierarchy={hierarchy}
-              value={form.position}
-              onChange={(p) => set('position', p)}
-              idPrefix="rc-pos"
-            />
-          </fieldset>
-        </fieldset>
-
-        <fieldset id="rc-sec-details" className="flex min-w-0 scroll-mt-14 flex-col gap-3 border-t border-[var(--border)] pt-4">
+        <fieldset id="rc-sec-details" className="flex min-w-0 scroll-mt-16 md:scroll-mt-4 flex-col gap-3">
           <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
             Details
           </legend>
@@ -401,7 +448,21 @@ function CaseForm({
           </div>
         </fieldset>
 
-        <fieldset id="rc-sec-content" className="flex min-w-0 scroll-mt-14 flex-col gap-3 border-t border-[var(--border)] pt-4">
+        <fieldset id="rc-sec-location" className="flex min-w-0 scroll-mt-16 md:scroll-mt-4 flex-col gap-3 border-t border-[var(--border)] pt-4">
+          <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+            Location
+          </legend>
+          <fieldset disabled={readOnly} className="contents">
+            <PositionPicker
+              hierarchy={hierarchy}
+              value={form.position}
+              onChange={(p) => set('position', p)}
+              idPrefix="rc-pos"
+            />
+          </fieldset>
+        </fieldset>
+
+        <fieldset id="rc-sec-content" className="flex min-w-0 scroll-mt-16 md:scroll-mt-4 flex-col gap-3 border-t border-[var(--border)] pt-4">
           <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
             Content
           </legend>
@@ -412,7 +473,7 @@ function CaseForm({
           {area('Postconditions', 'postconditions')}
         </fieldset>
 
-        <fieldset id="rc-sec-steps" className="flex min-w-0 scroll-mt-14 flex-col gap-3 border-t border-[var(--border)] pt-4">
+        <fieldset id="rc-sec-steps" className="flex min-w-0 scroll-mt-16 md:scroll-mt-4 flex-col gap-3 border-t border-[var(--border)] pt-4">
           <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
             Steps ({form.steps.length})
           </legend>
@@ -501,6 +562,8 @@ function CaseForm({
             </Button>
           )}
         </fieldset>
+        </div>
+        </div>
 
         {error && (
           <p role="alert" className="text-xs text-[var(--destructive)]">
