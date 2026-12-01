@@ -12,6 +12,9 @@ import {
   repoImportReportPath,
   repoPreviewIssuesPath,
   repoTemplatePath,
+  MAP_EXTRA,
+  MAP_SKIP,
+  type MappingEntry,
   type RepoCommitSummary,
   type RepoImportPreview,
 } from '@/api/repositoryIo'
@@ -31,9 +34,17 @@ const ACCEPT = '.csv,.xlsx'
 const MAX_MB = 10
 const PAGE = 50
 
-/** Upload, check and import repository test cases. Nothing is written until the last step; the
- * preview shows what each row would do, lets a header the automatic match missed be mapped by
- * hand, and says which rows would update an existing test case or look like a duplicate. */
+/** What the select of a column shows: the user's choice, else what the server decided. */
+function columnChoice(m: MappingEntry, chosen: string | undefined): string {
+  if (chosen !== undefined) return chosen
+  if (m.field) return m.field
+  return m.treatment === 'skipped' ? MAP_SKIP : MAP_EXTRA
+}
+
+/** Upload, check and import repository test cases. Any file is accepted: no column is required,
+ * every sheet of a workbook is read, and columns are matched by name. Nothing is written until
+ * the last step; the preview shows what each row would do, lets a column be matched by hand, and
+ * says which rows would update an existing test case or look like a duplicate. */
 export function RepositoryImportWizard({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { user } = useAuth()
   const queryClient = useQueryClient()
@@ -182,7 +193,13 @@ export function RepositoryImportWizard({ open, onClose }: { open: boolean; onClo
         : null
   const t = preview?.totals
   const nothingToImport = !!t && t.importable === 0
-  const needsMapping = !!preview && preview.mapping.some((m) => m.field === null)
+  const missingColumns = preview?.missing_columns ?? []
+  const addedToDescription = preview ? preview.mapping.filter((m) => m.treatment === 'extra').length : 0
+  const needsMapping =
+    missingColumns.length > 0 ||
+    (!!preview && preview.mapping.some((m) => m.field === null && m.treatment !== 'skipped'))
+  const sheets = preview?.sheets ?? []
+  const multiSheet = sheets.filter((s) => s.status === 'used').length > 1
 
   return (
     <Dialog open={open} onClose={close} title="Import repository test cases" className="max-w-4xl">
@@ -194,8 +211,9 @@ export function RepositoryImportWizard({ open, onClose }: { open: boolean; onClo
         {step === 'file' && (
           <div className="flex flex-col gap-4">
             <p className="text-[var(--muted-foreground)]">
-              Upload the template, or a test case file exported from a project or from the repository.
-              Nothing is imported yet: the next step shows what each row would do.
+              Upload the template, a test case file exported from a project or from the repository, or
+              any spreadsheet you already have. Nothing is imported yet: the next step shows what each
+              row would do.
             </p>
 
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--muted)]/40 px-3 py-2.5">
@@ -270,15 +288,26 @@ export function RepositoryImportWizard({ open, onClose }: { open: boolean; onClo
             </div>
 
             <div className="rounded-lg border border-[var(--border)] p-3 text-xs">
-              <p className="mb-1 font-semibold">What the file needs</p>
+              <p className="mb-1 font-semibold">How the file is read</p>
               <ul className="list-disc space-y-0.5 pl-5 text-[var(--muted-foreground)]">
                 <li>
-                  A header row with <strong className="text-[var(--foreground)]">Title</strong>,{' '}
-                  <strong className="text-[var(--foreground)]">Priority</strong> and{' '}
-                  <strong className="text-[var(--foreground)]">Steps</strong>. Other columns are optional.
+                  <strong className="text-[var(--foreground)]">Eight columns are required:</strong> Test Case ID, Domain,
+                  Product, Module, Scenario Description, Description, Test Steps and Expected Result. All other columns
+                  are optional. Columns can be in any order, and the header does not have to be on the first row.
                 </li>
-                <li>Missing details are listed in the check so you can finish them later.</li>
-                <li>Columns with other names can be matched by hand in the next step.</li>
+                <li>
+                  Columns are matched by name, including usual alternatives and small typos. A column that matches
+                  no field is added to the description, so nothing is lost.
+                </li>
+                <li>
+                  An Excel workbook may have several sheets: each sheet with the required columns is read. A sheet
+                  without a Module column puts its test cases under a module named after the sheet. Merged cells are
+                  filled down, and a test case may run over several rows (one step per row) under the same Test Case ID.
+                </li>
+                <li>
+                  Missing optional details get a default (priority Medium, a title taken from the description) and
+                  are listed in the check so you can finish them later.
+                </li>
               </ul>
             </div>
           </div>
@@ -295,6 +324,18 @@ export function RepositoryImportWizard({ open, onClose }: { open: boolean; onClo
               {preview.update_candidates > 0 && <Badge tone="info">{preview.update_candidates} already exist</Badge>}
               {preview.duplicates > 0 && <Badge tone="warning">{preview.duplicates} look like duplicates</Badge>}
             </div>
+
+            {missingColumns.length > 0 && (
+              <p role="alert" className="flex items-start gap-1.5 text-xs text-[var(--destructive)]">
+                <AlertCircle className="mt-px size-3.5 shrink-0" aria-hidden="true" />
+                <span>
+                  The file lacks the required column{missingColumns.length === 1 ? '' : 's'}:{' '}
+                  <strong>{missingColumns.join(', ')}</strong>. Add {missingColumns.length === 1 ? 'it' : 'them'} to the
+                  file, or match a column of the file to {missingColumns.length === 1 ? 'it' : 'each'} below, then
+                  choose Apply column mapping. It cannot be imported until then.
+                </span>
+              </p>
+            )}
 
             {preview.file_warnings.map((w) => (
               <p key={w} className="text-xs text-[var(--muted-foreground)]">
@@ -315,22 +356,59 @@ export function RepositoryImportWizard({ open, onClose }: { open: boolean; onClo
               </details>
             )}
 
+            {sheets.length > 1 && (
+              <details>
+                <summary className="cursor-pointer text-xs font-medium">
+                  Sheets: {sheets.filter((s) => s.status === 'used').length} read
+                  {sheets.some((s) => s.status === 'skipped')
+                    ? `, ${sheets.filter((s) => s.status === 'skipped').length} not read`
+                    : ''}
+                </summary>
+                <ul className="mt-1 list-disc pl-5 text-xs text-[var(--muted-foreground)]">
+                  {sheets.map((s) => (
+                    <li key={s.name}>
+                      <span className="font-medium text-[var(--foreground)]">{s.name}</span>:{' '}
+                      {s.status === 'used'
+                        ? `${s.rows} test case row${s.rows === 1 ? '' : 's'} (header on row ${s.header_row})`
+                        : `not read, ${s.reason}`}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+
             <details open={needsMapping}>
               <summary className="cursor-pointer text-xs font-medium">
-                Columns{needsMapping ? ': some were not recognised' : ''}
+                Columns
+                {addedToDescription > 0
+                  ? `: ${addedToDescription} matched no field and ${addedToDescription === 1 ? 'is' : 'are'} added to the description`
+                  : ''}
               </summary>
               <div className="mt-2 flex flex-col gap-2">
                 {preview.mapping.map((m) => {
-                  const chosen = columnMap[m.header] ?? m.field ?? ''
+                  const chosen = columnChoice(m, columnMap[m.header])
                   return (
                     <div key={m.header} className="grid items-center gap-2 md:grid-cols-[1fr_1fr]">
-                      <span className="break-words">{m.header}</span>
+                      <span className="break-words">
+                        {m.header}
+                        {m.match === 'similar' && columnMap[m.header] === undefined && (
+                          <Badge tone="warning" className="ml-2">
+                            similar name
+                          </Badge>
+                        )}
+                        {multiSheet && m.sheets && m.sheets.length > 0 && (
+                          <span className="block text-[11px] text-[var(--muted-foreground)]">
+                            in {m.sheets.join(', ')}
+                          </span>
+                        )}
+                      </span>
                       <Select
                         aria-label={`Field for column ${m.header}`}
                         value={chosen}
                         onChange={(e) => setColumnMap({ ...columnMap, [m.header]: e.target.value })}
                       >
-                        <option value="">Not used</option>
+                        <option value={MAP_EXTRA}>Add to the description</option>
+                        <option value={MAP_SKIP}>Do not import</option>
                         {preview.available_fields.map((f) => (
                           <option key={f.key} value={f.key}>
                             {f.label}
@@ -398,8 +476,11 @@ export function RepositoryImportWizard({ open, onClose }: { open: boolean; onClo
                 </thead>
                 <tbody>
                   {(rowsQuery.data?.rows ?? preview.rows).map((r) => (
-                    <tr key={r.row_number} className="border-b border-[var(--border)] align-top">
-                      <td className="px-2 py-1">{r.row_number}</td>
+                    <tr key={`${r.sheet ?? ''}-${r.row_number}`} className="border-b border-[var(--border)] align-top">
+                      <td className="px-2 py-1">
+                        {r.row_number}
+                        {r.sheet && <span className="block text-[11px] text-[var(--muted-foreground)]">{r.sheet}</span>}
+                      </td>
                       {preview.preview_columns.map((c) => (
                         <td key={c.key} className="px-2 py-1">
                           {r.data[c.key]}
@@ -532,7 +613,8 @@ export function RepositoryImportWizard({ open, onClose }: { open: boolean; onClo
                 <ul className="max-h-48 overflow-y-auto text-xs">
                   {summary.errors.slice(0, 50).map((e, i) => (
                     <li key={i}>
-                      Row {e.row_number}: {e.message}
+                      Row {e.row_number}
+                      {e.sheet ? ` (${e.sheet})` : ''}: {e.message}
                     </li>
                   ))}
                 </ul>
@@ -584,7 +666,12 @@ export function RepositoryImportWizard({ open, onClose }: { open: boolean; onClo
             ) : (
               <Button
                 size="sm"
-                disabled={commitMutation.isPending || nothingToImport || (mode === 'all_or_nothing' && (t?.errors ?? 0) > 0)}
+                disabled={
+                  commitMutation.isPending ||
+                  nothingToImport ||
+                  missingColumns.length > 0 ||
+                  (mode === 'all_or_nothing' && (t?.errors ?? 0) > 0)
+                }
                 onClick={() => commitMutation.mutate()}
               >
                 {commitMutation.isPending ? 'Importing…' : 'Import'}

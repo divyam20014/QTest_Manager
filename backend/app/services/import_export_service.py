@@ -199,6 +199,8 @@ class RowOutcome:
     warnings: list[Issue] = field(default_factory=list)
     data: dict[str, str] = field(default_factory=dict)
     plan: dict[str, Any] = field(default_factory=dict)
+    # The sheet of a workbook with several data sheets (repository import); None otherwise.
+    sheet: str | None = None
 
     @property
     def status(self) -> str:
@@ -207,13 +209,16 @@ class RowOutcome:
         return "warning" if self.warnings else "valid"
 
     def as_dict(self) -> dict[str, Any]:
-        return {
+        out: dict[str, Any] = {
             "row_number": self.row_number,
             "status": self.status,
             "errors": [i.as_dict() for i in self.errors],
             "warnings": [i.as_dict() for i in self.warnings],
             "data": self.data,
         }
+        if self.sheet:
+            out["sheet"] = self.sheet
+        return out
 
 
 @dataclass
@@ -249,6 +254,13 @@ class MappedFile:
     present_columns: list[str]
     # (header as written in the file, the field it was matched to or None), file order
     mapping: list[tuple[str, str | None]] = field(default_factory=list)
+    # Repository import (ADR-171): one entry per distinct header (how it was matched and what
+    # happens to it) and one per sheet read or skipped.
+    mapping_details: list[dict[str, Any]] = field(default_factory=list)
+    # Mandatory columns the file lacks (repository import): the import is refused until
+    # they are present or matched by hand.
+    missing_columns: list[str] = field(default_factory=list)
+    sheets: list[dict[str, Any]] = field(default_factory=list)
 
 
 def _columns(kind: str) -> dict[str, ImportColumn]:
@@ -1267,14 +1279,15 @@ def _issues(outcome: Outcome) -> tuple[list[dict[str, Any]], bool]:
             for item in items:
                 if len(issues) >= MAX_LISTED_ISSUES:
                     return issues, True
-                issues.append(
-                    {
-                        "row_number": row.row_number,
-                        "severity": severity,
-                        "column": item.column,
-                        "message": item.message,
-                    }
-                )
+                entry = {
+                    "row_number": row.row_number,
+                    "severity": severity,
+                    "column": item.column,
+                    "message": item.message,
+                }
+                if row.sheet:
+                    entry["sheet"] = row.sheet
+                issues.append(entry)
     return issues, False
 
 

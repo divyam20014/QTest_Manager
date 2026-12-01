@@ -5,10 +5,16 @@ cell validators, session storage and job queue, with the repository's own rules:
 
 * **Template compatibility.** The columns are the project test case template's 22 fields (so a
   file exported from a project, or from the repository, imports here) plus Domain, Product and
-  Sub-product. Only Title, Priority and Steps are mandatory: a draft may be incomplete. The
-  preview says which rows still lack what a review needs.
-* **Column mapping.** Headers are matched automatically (labels, keys and aliases); a header
-  the match missed can be mapped by hand with `column_map` and the preview run again.
+  Sub-product. **No column is mandatory (ADR-171)**: any file with any columns is read; a
+  missing title is made from the first step, a missing priority is 'Medium', a value that is
+  not allowed is left empty, and every such choice is a warning. The preview says which rows
+  still lack what a review needs.
+* **Any sheet, any column.** Every data sheet of a workbook is read (`repository_file_mapper`),
+  the header row is found by content, headers are matched by label, alias or a close spelling,
+  unmatched columns are kept in the Description and a sheet without a Module column puts its
+  cases under a module named after the sheet.
+* **Column mapping.** A header can be mapped by hand with `column_map` (a field, `__extra__`
+  or `__skip__`) and the preview run again.
 * **Duplicates.** A row whose id is an existing repository test case is an *update candidate*;
   a title already used in the same place (in the repository or earlier in the file) is a
   *duplicate*. Neither is an error. At commit `update_existing` decides about the first and
@@ -28,11 +34,12 @@ from __future__ import annotations
 import csv
 import io
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
+from pydantic import Field
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
@@ -49,9 +56,14 @@ from app.core.field_standards import (
     AUTOMATION_STATUSES,
     CONTENT_TEXT_MAX,
     DEFAULT_AUTOMATION_STATUS,
+    MAX_STEPS,
     SHORT_TEXT_MAX,
     TEST_DATA_MAX,
+    TITLE_MAX,
+    TITLE_MIN,
 )
+from app.core.import_steps import ParsedStep, parse_steps
+from app.core.text_sanitize import clean_plain
 from app.core.xlsx_report import safe_cell
 from app.models.background_job import BackgroundJob
 from app.models.import_session import ImportSession
@@ -61,11 +73,44 @@ from app.schemas.repository import RepoCaseCreate
 from app.schemas.test_case import StepIn
 from app.services import import_export_service as ies
 from app.services import job_service
+from app.services import repository_file_mapper as mapper
 from app.services import repository_service as repo
 
 settings = get_settings()
 
 KIND = "repository_case"
+SHEET_KEY = mapper.SHEET_KEY
+DEFAULT_PRIORITY = "Medium"
+NO_EXPECTED = "Not specified"
+GENERATED_TITLE_MAX = 100
+_PRIORITY_ALIASES = {
+    "p0": "Critical",
+    "blocker": "Critical",
+    "urgent": "Critical",
+    "highest": "Critical",
+    "p1": "High",
+    "major": "High",
+    "important": "High",
+    "p2": "Medium",
+    "normal": "Medium",
+    "med": "Medium",
+    "moderate": "Medium",
+    "p3": "Low",
+    "minor": "Low",
+    "lowest": "Low",
+    "trivial": "Low",
+}
+# The mandatory columns whose cell must also be filled for a new test case (the id may be
+# empty: a new one is assigned).
+REQUIRED_CELLS = (
+    "domain",
+    "product",
+    "module",
+    "scenario_description",
+    "description",
+    "steps",
+    "expected_result",
+)
 COMMIT_JOB_TYPE = "repository_import_commit"
 MODES = ies.MODES
 ERRORS_CAP = 1000
@@ -89,6 +134,13 @@ PREVIEW_COLUMNS = [
 
 
 Issue = ies.Issue
+
+
+class ImportedCase(RepoCaseCreate):
+    """A repository case from a file: like the API's, but a draft may have no steps yet (they
+    are needed to submit it for review)."""
+
+    steps: list[StepIn] = Field(default_factory=list, max_length=MAX_STEPS)
 
 
 @dataclass(frozen=True)
@@ -165,8 +217,90 @@ def _split(value: str) -> list[str]:
     return [p.strip() for p in value.replace("\\", "/").split("/") if p.strip()]
 
 
+def _where(number: int, sheet: str | None) -> str:
+    return f"row {number} of sheet '{sheet}'" if sheet else f"row {number}"
+
+
+def _title(out: ies.RowOutcome, header: str, raw: str) -> str | None:
+    """The cleaned title; None when there is none (a new case then gets a generated one). A
+    title too short for the database is completed, one that is too long is an error."""
+    title = clean_plain(raw)
+    if not title:
+        return None
+    if len(title) > TITLE_MAX:
+        out.errors.append(Issue(header, f"Title must be at most {TITLE_MAX} characters."))
+        return None
+    if len(title) < TITLE_MIN:
+        completed = f"Test case {title}"
+        out.warnings.append(
+            Issue(header, f"'{title}' is too short for a title: '{completed}' was used.")
+        )
+        return completed
+    return title
+
+
+def _soft_enum(
+    out: ies.RowOutcome,
+    header: str,
+    raw: str,
+    values: ies._EnumSet,
+    *,
+    then: str = "It was left empty.",
+) -> str | None:
+    """A value from a list of allowed values; an unknown one is left empty with a warning."""
+    probe = ies.RowOutcome(out.row_number)
+    code = ies._enum(probe, header, raw, values, required=False)
+    for issue in probe.errors:
+        out.warnings.append(Issue(issue.column, f"{issue.message} {then}"))
+    return code
+
+
+def _priority_alias(raw: str, priorities: ies._EnumSet) -> str:
+    """P1, Urgent, Normal ...: the usual words of other tools for the tenant's priorities."""
+    target = _PRIORITY_ALIASES.get(raw.strip().lower())
+    return target if target and target in priorities.canonical else raw
+
+
+def _generated_title(
+    steps: list[ParsedStep], cells: dict[str, str], number: int, sheet: str | None
+) -> str:
+    """A title for a case the file gave none: the first line of its description (the
+    mandatory column), else of its scenario, else its first step, else the row it came from."""
+    candidates = [
+        clean_plain(ies._cell(cells, "description")),
+        clean_plain(ies._cell(cells, "scenario_description")),
+    ]
+    if steps:
+        candidates.append(steps[0].action)
+    candidates.append(clean_plain(ies._cell(cells, "expected_result")))
+    for candidate in candidates:
+        line = next((ln.strip() for ln in candidate.splitlines() if ln.strip()), "")
+        if line:
+            line = (
+                line if len(line) <= GENERATED_TITLE_MAX else line[: GENERATED_TITLE_MAX - 1] + "…"
+            )
+            return line if len(line) >= TITLE_MIN else f"Test case {line}"
+    return f"Untitled test case ({_where(number, sheet)})"
+
+
+def _steps(out: ies.RowOutcome, header: str, raw: str) -> list[ParsedStep]:
+    """Steps need no expected result per step (the database wants some text: 'Not specified')
+    and none at all is fine: the case is a draft."""
+    steps, problems = parse_steps(raw, require_expected=False)
+    for problem in problems:
+        out.errors.append(Issue(header, problem))
+    blank = [i for i, s in enumerate(steps, start=1) if not s.expected]
+    if blank:
+        steps = [s if s.expected else replace(s, expected=NO_EXPECTED) for s in steps]
+        which = ", ".join(str(i) for i in blank[:5]) + ("…" if len(blank) > 5 else "")
+        out.warnings.append(
+            Issue(header, f"Step {which} has no expected result: '{NO_EXPECTED}' was used.")
+        )
+    return steps
+
+
 def _position(
-    out: ies.RowOutcome, header: dict[str, str], cells: dict[str, str]
+    out: ies.RowOutcome, header: dict[str, str], cells: dict[str, str], present: set[str]
 ) -> dict[str, list[str] | str]:
     """Domain, product path and module path of a row (errors on the row when inconsistent)."""
     domain = ies._cell(cells, "domain")
@@ -176,14 +310,23 @@ def _position(
     sub_module = ies._cell(cells, "sub_module")
     modules = _split(module_cell) + _split(sub_module)
     products = ([product] if product else []) + _split(sub_product)
-    if (products or modules) and not domain:
-        # A file from a project has a Module but no Domain: keep it usable.
+    if (products or modules) and not domain and "domain" not in present:
+        # A file from a project has a Module but no Domain column: keep it usable (a Domain
+        # column with an empty cell is an error: the column is mandatory).
         domain = "General"
         out.warnings.append(
             Issue(header["domain"], "No Domain given: the test case goes under 'General'.")
         )
     if sub_product and not product:
-        out.errors.append(Issue(header["product"], "A Sub-product needs a Product."))
+        parts = _split(sub_product)
+        product, sub_product = parts[0], "/".join(parts[1:])
+        products = [product] + _split(sub_product)
+        out.warnings.append(
+            Issue(
+                header["sub_product"],
+                f"A Sub-product needs a Product: '{product}' is used as the Product.",
+            )
+        )
     if modules and not products and domain:
         out.warnings.append(
             Issue(header["module"], "No Product given: the module goes under 'General'.")
@@ -233,36 +376,39 @@ def validate_rows(
     titles_in_repo = _existing_titles(db, tenant_id, wanted_titles)
     position_cache: dict[tuple, tuple[tuple[UUID | None, ...], list[str]]] = {}
 
-    seen_ids: dict[str, int] = {}
-    seen_titles: dict[tuple, int] = {}
+    seen_ids: dict[str, str] = {}
+    seen_titles: dict[tuple, str] = {}
     results: list[ies.RowOutcome] = []
     to_create: list[str] = []
 
     for number, cells in rows:
-        out = ies.RowOutcome(number)
+        out = ies.RowOutcome(number, sheet=cells.get(SHEET_KEY) or None)
         plan = out.plan
         plan["display_seq"] = None
         plan["update_id"] = None
         plan["update_block"] = None
         plan["duplicate_of"] = None
+        here = _where(number, out.sheet)
 
-        title = ies._title(out, header["title"], ies._cell(cells, "title"))
-        plan["title"] = title
-        plan["priority"] = ies._enum(
-            out, header["priority"], ies._cell(cells, "priority"), priorities, required=True
-        )
-        plan["test_type"] = ies._enum(
-            out, header["test_type"], ies._cell(cells, "test_type"), test_types, required=False
-        )
-        plan["severity"] = ies._enum(
-            out, header["severity"], ies._cell(cells, "severity"), severities, required=False
-        )
-        auto = ies._enum(
+        # Nothing is mandatory (ADR-171): a missing or unusable value is defaulted or left
+        # empty and reported, never a reason to refuse the row.
+        title = _title(out, header["title"], ies._cell(cells, "title"))
+        raw_priority = ies._cell(cells, "priority")
+        plan["priority"] = _soft_enum(
             out,
-            header["automation_status"],
-            ies._cell(cells, "automation_status"),
-            automation,
-            required=False,
+            header["priority"],
+            _priority_alias(raw_priority, priorities),
+            priorities,
+            then=f"A new test case gets '{DEFAULT_PRIORITY}'.",
+        )
+        plan["test_type"] = _soft_enum(
+            out, header["test_type"], ies._cell(cells, "test_type"), test_types
+        )
+        plan["severity"] = _soft_enum(
+            out, header["severity"], ies._cell(cells, "severity"), severities
+        )
+        auto = _soft_enum(
+            out, header["automation_status"], ies._cell(cells, "automation_status"), automation
         )
         plan["automation_status"] = auto
         plan["description"] = ies._text_field(
@@ -311,10 +457,10 @@ def validate_rows(
             ies._cell(cells, "scenario_description"),
             CONTENT_TEXT_MAX,
         )
-        steps = ies._steps(out, header["steps"], ies._cell(cells, "steps"), require_expected=True)
+        steps = _steps(out, header["steps"], ies._cell(cells, "steps"))
         plan["steps"] = steps
 
-        pos = _position(out, header, cells)
+        pos = _position(out, header, cells, present or set())
         plan["position"] = pos
         domain = str(pos["domain"])
         products, modules = list(pos["products"]), list(pos["modules"])
@@ -335,11 +481,11 @@ def validate_rows(
                 out.errors.append(
                     Issue(
                         header["display_id"],
-                        f"Duplicate id '{requested}' (also on row {seen_ids[requested]}).",
+                        f"Duplicate id '{requested}' (also on {seen_ids[requested]}).",
                     )
                 )
             else:
-                seen_ids[requested] = number
+                seen_ids[requested] = here
                 found = existing.get(requested)
                 if found is None:
                     plan["display_seq"] = int(match.group(1))
@@ -383,8 +529,33 @@ def validate_rows(
                     )
         out.plan["is_update"] = plan["update_id"] is not None
 
+        # --- what a new test case gets when the file leaves it out -----------------------------
+        generated = False
+        if not plan["update_id"]:
+            for key in REQUIRED_CELLS:
+                empty = not (ies._cell(cells, key) or (key == "module" and modules))
+                if key in (present or set()) and empty:
+                    out.errors.append(Issue(header[key], f"{header[key]} is required."))
+            if not title and not any(e.column == header["title"] for e in out.errors):
+                title = _generated_title(steps, cells, number, out.sheet)
+                generated = True
+                out.warnings.append(
+                    Issue(header["title"], f"No title: '{title}' was used. Rename it later.")
+                )
+            if not plan["priority"]:
+                plan["priority"] = DEFAULT_PRIORITY
+                if not raw_priority and "priority" in (present or set()):
+                    out.warnings.append(
+                        Issue(
+                            header["priority"],
+                            f"Priority is empty: '{DEFAULT_PRIORITY}' was used.",
+                        )
+                    )
+        plan["title"] = title
+        plan["title_generated"] = generated
+
         # --- duplicates by title and place ------------------------------------------------------
-        if title:
+        if title and not generated:
             key = (
                 title.lower(),
                 domain.lower(),
@@ -392,15 +563,15 @@ def validate_rows(
                 tuple(m.lower() for m in modules),
             )
             if key in seen_titles:
-                plan["duplicate_of"] = f"row {seen_titles[key]}"
+                plan["duplicate_of"] = seen_titles[key]
                 out.warnings.append(
                     Issue(
                         header["title"],
-                        f"Same title and location as row {seen_titles[key]} of this file.",
+                        f"Same title and location as {seen_titles[key]} of this file.",
                     )
                 )
             else:
-                seen_titles[key] = number
+                seen_titles[key] = here
         # the repository side needs the ids of the place, if it exists yet
         pos_key = (domain, tuple(products), tuple(modules))
         if pos_key not in position_cache and not out.errors:
@@ -415,7 +586,7 @@ def validate_rows(
             position_cache[pos_key] = (ids, missing)
             to_create.extend(m for m in missing if m not in to_create)
         cached = position_cache.get(pos_key)
-        if title and cached and plan["duplicate_of"] is None:
+        if title and not generated and cached and plan["duplicate_of"] is None:
             found_ids = cached[0]
             hit = titles_in_repo.get((title.lower(), found_ids[0], found_ids[1], found_ids[2]))
             if hit and hit != plan.get("display_id"):
@@ -434,6 +605,8 @@ def validate_rows(
             if not (cells.get(key, "").strip() or (key == "module" and modules))
             and not (plan["update_id"] and key not in (present or set()))
         ]
+        if not steps and not plan["update_id"]:
+            missing_for_review.insert(0, "steps")
         if missing_for_review and not out.errors:
             out.warnings.append(
                 Issue(
@@ -481,12 +654,19 @@ def _parse_column_map(raw: str | None) -> dict[str, str]:
 
 
 def _mapping_table(mapped: ies.MappedFile) -> list[dict[str, Any]]:
-    columns = ies._columns(KIND)
-    out = [
-        {"header": h, "field": k, "field_label": columns[k].header if k in columns else None}
-        for h, k in mapped.mapping
+    """Every distinct header of the file: the field it was matched to (and how: exactly, by a
+    similar name or by the user's choice) or what happens to it, and the sheets it is in."""
+    return [
+        {
+            "header": d["header"],
+            "field": d["field"],
+            "field_label": d["field_label"],
+            "match": d["match"],
+            "treatment": d["treatment"],
+            "sheets": d["sheets"],
+        }
+        for d in mapped.mapping_details
     ]
-    return out
 
 
 def available_fields() -> list[dict[str, str]]:
@@ -505,7 +685,12 @@ def create_preview(
     column_map: str | None = None,
 ) -> dict[str, Any]:
     _actor(actor, "repository.import")
-    mapped = ies.map_file(KIND, filename, raw, _parse_column_map(column_map))
+    mapped = mapper.map_file(filename, raw, _parse_column_map(column_map))
+    if "priority" not in mapped.present_columns:
+        mapped.file_warnings.append(
+            "The file has no Priority column: new test cases get the priority "
+            f"'{DEFAULT_PRIORITY}'."
+        )
     outcome = validate_rows(db, actor, mapped.rows, present=set(mapped.present_columns))
     meta = {
         "file_type": mapped.file_type,
@@ -514,6 +699,8 @@ def create_preview(
         "ignored_columns": mapped.ignored_columns,
         "present_columns": mapped.present_columns,
         "mapping": _mapping_table(mapped),
+        "sheets": mapped.sheets,
+        "missing_columns": mapped.missing_columns,
     }
     counts = outcome.counts()
     payload = ies._pack(
@@ -559,6 +746,8 @@ def create_preview(
         "unknown_columns": mapped.unknown_columns,
         "ignored_columns": mapped.ignored_columns,
         "mapping": meta["mapping"],
+        "sheets": mapped.sheets,
+        "missing_columns": mapped.missing_columns,
         "available_fields": available_fields(),
         "positions_to_create": outcome.modules_to_create,
         "preview_columns": [{"key": k, "label": label} for k, label in PREVIEW_COLUMNS],
@@ -629,10 +818,18 @@ def _run_commit(
             "again, or import the valid rows only.",
             fields={"mode": "all_or_nothing"},
         )
+    sheet_order: dict[str | None, int] = {}
+    for r in outcome.rows:
+        sheet_order.setdefault(r.sheet, len(sheet_order))
+
+    def entry(r: ies.RowOutcome, column: str | None, message: str, kind: str) -> dict[str, Any]:
+        out = {"row_number": r.row_number, "column": column, "message": message, "kind": kind}
+        if r.sheet:
+            out["sheet"] = r.sheet
+        return out
+
     problems: list[dict[str, Any]] = [
-        {"row_number": r.row_number, "column": i.column, "message": i.message, "kind": "error"}
-        for r in bad
-        for i in r.errors
+        entry(r, i.column, i.message, "error") for r in bad for i in r.errors
     ]
     todo_create: list[ies.RowOutcome] = []
     todo_update: list[ies.RowOutcome] = []
@@ -645,22 +842,17 @@ def _run_commit(
                 todo_update.append(r)
             else:
                 problems.append(
-                    {
-                        "row_number": r.row_number,
-                        "column": None,
-                        "message": f"Skipped: {plan['display_id']} already exists and "
+                    entry(
+                        r,
+                        None,
+                        f"Skipped: {plan['display_id']} already exists and "
                         "'Update existing' was not chosen.",
-                        "kind": "skipped",
-                    }
+                        "skipped",
+                    )
                 )
         elif plan["duplicate_of"] and options.skip_duplicates:
             problems.append(
-                {
-                    "row_number": r.row_number,
-                    "column": None,
-                    "message": f"Skipped as a duplicate ({plan['duplicate_of']}).",
-                    "kind": "skipped",
-                }
+                entry(r, None, f"Skipped as a duplicate ({plan['duplicate_of']}).", "skipped")
             )
         else:
             todo_create.append(r)
@@ -705,7 +897,7 @@ def _run_commit(
         plan = r.plan
         try:
             with db.begin_nested():
-                req = RepoCaseCreate(
+                req = ImportedCase(
                     title=plan["title"],
                     priority=plan["priority"],
                     description=plan["description"] or "",
@@ -734,14 +926,7 @@ def _run_commit(
                 )
             created += 1
         except AppError as exc:
-            failures.append(
-                {
-                    "row_number": r.row_number,
-                    "column": None,
-                    "message": exc.message,
-                    "kind": "error",
-                }
-            )
+            failures.append(entry(r, None, exc.message, "error"))
     for r in todo_update:
         plan = r.plan
         try:
@@ -763,24 +948,17 @@ def _run_commit(
                 else:
                     unchanged += 1
                     failures.append(
-                        {
-                            "row_number": r.row_number,
-                            "column": None,
-                            "message": f"Skipped: {plan['display_id']} already has these values.",
-                            "kind": "skipped",
-                        }
+                        entry(
+                            r,
+                            None,
+                            f"Skipped: {plan['display_id']} already has these values.",
+                            "skipped",
+                        )
                     )
         except AppError as exc:
-            failures.append(
-                {
-                    "row_number": r.row_number,
-                    "column": None,
-                    "message": exc.message,
-                    "kind": "error",
-                }
-            )
+            failures.append(entry(r, None, exc.message, "error"))
     problems += failures
-    problems.sort(key=lambda p: p["row_number"])
+    problems.sort(key=lambda p: (sheet_order.get(p.get("sheet"), 0), p["row_number"]))
     failed = sum(1 for f in failures if f["kind"] == "error")
     skipped = sum(1 for p in problems if p["kind"] == "skipped")
     errors = sum(1 for p in problems if p["kind"] == "error")
@@ -877,6 +1055,13 @@ def commit(
     if options.update_existing:
         _actor(actor, "repository.edit")
     session = ies._load_session(db, actor, KIND, token, lock=True)
+    missing = ies._unpack(session.payload)["meta"].get("missing_columns") or []
+    if missing:
+        raise ValidationAppError(
+            "The file lacks the mandatory column(s): " + ", ".join(missing) + ". Add them to the "
+            "file, or match them to a column of the file, and check it again.",
+            fields={name: "Column is missing" for name in missing},
+        )
     if options.mode == "all_or_nothing" and session.error_count:
         raise ValidationAppError(
             f"{session.error_count} row(s) have errors; nothing was imported. Fix the file and "
@@ -1072,11 +1257,13 @@ def list_history(db: Session, actor: ies.Actor, *, page: int, page_size: int) ->
 def _report_csv(entries: list[dict[str, Any]]) -> str:
     buffer = io.StringIO()
     writer = csv.writer(buffer)
-    writer.writerow(["Row", "Result", "Column", "Message"])
+    with_sheet = any(e.get("sheet") for e in entries)
+    writer.writerow(["Row", *(["Sheet"] if with_sheet else []), "Result", "Column", "Message"])
     for e in entries:
         writer.writerow(
             [
                 e["row_number"],
+                *([safe_cell(e.get("sheet") or "")] if with_sheet else []),
                 safe_cell(e.get("kind") or e.get("severity") or "error"),
                 safe_cell(e.get("column") or ""),
                 safe_cell(e["message"]),
@@ -1108,6 +1295,7 @@ def preview_error_report(db: Session, actor: ies.Actor, token: str) -> str:
     entries = [
         {
             "row_number": r["row_number"],
+            "sheet": r.get("sheet"),
             "kind": severity,
             "column": i["column"],
             "message": i["message"],

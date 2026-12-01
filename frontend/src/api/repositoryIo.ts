@@ -3,11 +3,32 @@ import type { ImportMode, PreviewIssue, PreviewRow, PreviewRowsPage, PreviewTota
 
 // ADR-166: import and export of repository test cases.
 
+/** How a header was recognised: its name or alias, a close spelling, or the user's choice. */
+export type MappingMatch = 'exact' | 'similar' | 'manual' | null
+
+/** What happens to a column: read into a field, added to the description, left out. */
+export type MappingTreatment = 'field' | 'extra' | 'skipped' | 'ignored'
+
 export interface MappingEntry {
   header: string
   field: string | null
   field_label: string | null
+  match?: MappingMatch
+  treatment?: MappingTreatment
+  sheets?: string[]
 }
+
+export interface SheetInfo {
+  name: string
+  status: 'used' | 'skipped'
+  reason: string | null
+  rows: number
+  header_row: number
+}
+
+/** The column-mapping choices that are not a field: keep the value in the description, or drop it. */
+export const MAP_EXTRA = '__extra__'
+export const MAP_SKIP = '__skip__'
 
 export interface RepoImportPreview {
   token: string
@@ -22,6 +43,9 @@ export interface RepoImportPreview {
   unknown_columns: string[]
   ignored_columns: string[]
   mapping: MappingEntry[]
+  sheets: SheetInfo[]
+  /** Mandatory columns the file lacks: it can be checked but not imported until they are matched. */
+  missing_columns?: string[]
   available_fields: { key: string; label: string }[]
   positions_to_create: string[]
   preview_columns: { key: string; label: string }[]
@@ -40,7 +64,7 @@ export interface RepoCommitSummary {
   total_rows: number
   positions_created: number
   mode: ImportMode
-  errors: { row_number: number; column: string | null; message: string; kind: 'error' | 'skipped' }[]
+  errors: { row_number: number; sheet?: string; column: string | null; message: string; kind: 'error' | 'skipped' }[]
   history_id: string
 }
 

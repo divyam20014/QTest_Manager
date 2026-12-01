@@ -17,6 +17,8 @@ export interface PreviewRow {
   errors: ImportIssue[]
   warnings: ImportIssue[]
   data: Record<string, string>
+  /** The sheet of a workbook with several data sheets (repository import). */
+  sheet?: string
 }
 
 export interface PreviewIssue {

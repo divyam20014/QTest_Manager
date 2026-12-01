@@ -11,6 +11,7 @@ from __future__ import annotations
 import csv
 import io
 import zipfile
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Any
@@ -68,9 +69,9 @@ def _trim(cells: list[str]) -> list[str]:
     return cells[:end]
 
 
-def read_upload(filename: str | None, raw: bytes) -> ParsedFile:
-    name = (filename or "").strip()
-    lower = name.lower()
+def _file_kind(filename: str | None, raw: bytes) -> str:
+    """'xlsx' or 'csv' once the name and size are acceptable."""
+    lower = (filename or "").strip().lower()
     if not raw:
         raise ValidationAppError("The file is empty")
     if len(raw) > settings.import_file_max_bytes:
@@ -83,10 +84,197 @@ def read_upload(filename: str | None, raw: bytes) -> ParsedFile:
     if lower.endswith(".xls"):
         raise ValidationAppError("Old .xls workbooks are not supported. Save as .xlsx or .csv.")
     if lower.endswith(".xlsx"):
-        return _read_xlsx(raw)
+        return "xlsx"
     if lower.endswith(".csv"):
-        return _read_csv(raw)
+        return "csv"
     raise ValidationAppError("The file must be a .xlsx or .csv file")
+
+
+def read_upload(filename: str | None, raw: bytes) -> ParsedFile:
+    if _file_kind(filename, raw) == "xlsx":
+        return _read_xlsx(raw)
+    return _read_csv(raw)
+
+
+# --- any file, any sheet (repository import, ADR-171) -------------------------------------
+
+
+@dataclass
+class SheetData:
+    """One data sheet of a workbook (or the whole CSV), its header row found by content."""
+
+    name: str | None
+    headers: list[str]
+    rows: list[tuple[int, list[str]]]
+    header_row: int
+    # Rows with content above the header row (a title, a note): skipped.
+    skipped_above: int = 0
+
+
+@dataclass
+class ParsedWorkbook:
+    file_type: str
+    sheets: list[SheetData]
+    # (sheet name, why it was not read): hidden, instructions, empty
+    skipped: list[tuple[str, str]] = field(default_factory=list)
+
+
+HEADER_SEARCH_ROWS = 20
+
+
+def _pick_header(
+    rows: list[tuple[int, list[str]]], score: Callable[[list[str]], int] | None
+) -> SheetData | None:
+    """The header row is the one of the first rows whose cells name the most known fields (a
+    title or note above it is skipped); with no known name at all, the first row."""
+    if not rows:
+        return None
+    best = 0
+    if score is not None:
+        # A row below the first is a header only when it names at least two known fields: one
+        # data value that happens to look like a column name must not move the header.
+        top = max(score(rows[0][1]), 1)
+        for index, (_, cells) in enumerate(rows[:HEADER_SEARCH_ROWS]):
+            value = score(cells)
+            if value > top and value >= 2:
+                top, best = value, index
+    number, headers = rows[best]
+    return SheetData(None, headers, rows[best + 1 :], number, skipped_above=best)
+
+
+def _csv_all_rows(raw: bytes) -> list[tuple[int, list[str]]]:
+    if b"\x00" in raw[:8192]:
+        raise ValidationAppError("The file is not a text CSV file")
+    try:
+        text = raw.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise ValidationAppError("The CSV file must be UTF-8 encoded") from exc
+    reader = csv.reader(io.StringIO(text), delimiter=_sniff_delimiter(text))
+    out: list[tuple[int, list[str]]] = []
+    try:
+        for number, record in enumerate(reader, start=1):
+            cells = _trim([unguard(c) for c in record])
+            if not cells:
+                continue
+            if len(cells) > settings.import_max_columns:
+                raise ValidationAppError(
+                    f"Row {number} has more than {settings.import_max_columns} columns"
+                )
+            out.append((number, cells))
+            if len(out) > settings.import_max_rows + 1:
+                raise ValidationAppError(
+                    f"The file has more than {settings.import_max_rows:,} rows; "
+                    "split it into smaller files"
+                )
+    except csv.Error as exc:
+        raise ValidationAppError(f"The CSV file could not be read: {exc}") from exc
+    return out
+
+
+def read_workbook(
+    filename: str | None, raw: bytes, score: Callable[[list[str]], int] | None = None
+) -> ParsedWorkbook:
+    """Every visible data sheet of a workbook (instruction sheets and hidden sheets are
+    skipped and reported), or the one sheet of a CSV. `score(cells)` says how many known
+    fields a row names; it finds the header row of each sheet."""
+    kind = _file_kind(filename, raw)
+    if kind == "csv":
+        sheet = _pick_header(_csv_all_rows(raw), score)
+        if sheet is None:
+            raise ValidationAppError("The file has no header row")
+        return ParsedWorkbook("csv", [sheet])
+    return _read_xlsx_sheets(raw, score)
+
+
+def _merged_fill(sheet: Any, row_limit: int) -> dict[tuple[int, int], str]:
+    """Cells covered by a merged range that spans rows -> the value of its top-left cell, so
+    a Module or Test Case ID merged over several rows is the value of each of them. Ranges
+    that only span columns (a banner) are left alone."""
+    out: dict[tuple[int, int], str] = {}
+    for merged in sheet.merged_cells.ranges:
+        if merged.max_row <= merged.min_row or merged.min_row > row_limit:
+            continue
+        origin = sheet.cell(merged.min_row, merged.min_col)
+        if getattr(origin, "data_type", None) == "f":
+            continue
+        value = _text(origin.value)
+        if not value:
+            continue
+        for row in range(merged.min_row, min(merged.max_row, row_limit) + 1):
+            for column in range(merged.min_col, merged.max_col + 1):
+                out[(row, column)] = value
+    return out
+
+
+def _read_xlsx_sheets(raw: bytes, score: Callable[[list[str]], int] | None) -> ParsedWorkbook:
+    from openpyxl import load_workbook
+
+    _check_zip(raw)
+    try:
+        # Not read-only: the merged ranges are needed to fill a merged value down its rows.
+        workbook = load_workbook(io.BytesIO(raw), data_only=False, keep_links=False)
+    except Exception as exc:  # noqa: BLE001 -- any parser failure is "not a readable workbook"
+        raise ValidationAppError("The workbook could not be read") from exc
+    try:
+        sheets: list[SheetData] = []
+        skipped: list[tuple[str, str]] = []
+        formulas: list[str] = []
+        total_rows = 0
+        max_rows = settings.import_max_rows
+        for candidate in workbook.worksheets:
+            title = candidate.title.strip()
+            if getattr(candidate, "sheet_state", "visible") != "visible":
+                skipped.append((title, "hidden"))
+                continue
+            if title.lower() in _INSTRUCTION_SHEETS:
+                skipped.append((title, "instructions"))
+                continue
+            rows: list[tuple[int, list[str]]] = []
+            if (candidate.max_row or 0) > max_rows * 3 + 100:
+                raise ValidationAppError(f"The sheet '{title}' is too large")
+            filled = _merged_fill(candidate, max_rows * 3 + 100)
+            max_col = settings.import_max_columns + 1
+            for number, row in enumerate(candidate.iter_rows(max_col=max_col), start=1):
+                cells: list[str] = []
+                for column, cell in enumerate(row, start=1):
+                    if getattr(cell, "data_type", None) == "f":
+                        formulas.append(f"{title}!{getattr(cell, 'coordinate', '?')}")
+                        cells.append("")
+                    elif (number, column) in filled:
+                        cells.append(filled[(number, column)])
+                    else:
+                        cells.append(_text(getattr(cell, "value", None)))
+                cells = _trim(cells)
+                if len(cells) > settings.import_max_columns:
+                    raise ValidationAppError(
+                        f"The sheet '{title}' has more than {settings.import_max_columns} columns"
+                    )
+                if not cells:
+                    continue
+                rows.append((number, cells))
+                total_rows += 1
+                if total_rows > max_rows + len(workbook.worksheets):
+                    raise ValidationAppError(
+                        f"The workbook has more than {max_rows:,} rows in all; "
+                        "split it into smaller files"
+                    )
+            sheet = _pick_header(rows, score)
+            if sheet is None:
+                skipped.append((title, "empty"))
+                continue
+            sheet.name = title
+            sheets.append(sheet)
+        if formulas:
+            shown = ", ".join(formulas[:5])
+            raise ValidationAppError(
+                f"The workbook contains formulas ({shown}); formulas are not accepted. "
+                "Paste the values instead."
+            )
+        if not sheets:
+            raise ValidationAppError("The workbook has no data sheet")
+        return ParsedWorkbook("xlsx", sheets, skipped)
+    finally:
+        workbook.close()
 
 
 # --- CSV ---------------------------------------------------------------------------------

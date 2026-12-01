@@ -323,18 +323,83 @@ REQUIREMENT_COLUMNS: Final[tuple[ImportColumn, ...]] = (
 
 # --- Repository test case (ADR-166) ----------------------------------------------------
 # The same 22-field template as a project test case, so a file exported from a project (or
-# from the repository) imports here. Differences: only title, priority and steps are
-# mandatory (a draft may be incomplete; the other fields are needed to submit for review),
-# there is no project, assignee or task, and the position is Domain / Product / Sub-product
-# plus the Module and Sub Module columns.
+# from the repository) imports here. Differences: eight columns must be in the file (ADR-172:
+# Test Case ID, Domain, Product, Module, Scenario Description, Description, Test Steps and
+# Expected Result; every other column is optional, in any order), there is no project,
+# assignee or task, and the position is Domain / Product / Sub-product plus the Module and
+# Sub Module columns.
 
 _REPO_ONLY_DROPPED: Final[frozenset[str]] = frozenset({"project", "task", "assignee"})
-_REPO_MANDATORY: Final[frozenset[str]] = frozenset({"title", "priority", "steps"})
+_REPO_MANDATORY: Final[frozenset[str]] = frozenset(
+    {
+        "display_id",
+        "domain",
+        "product",
+        "module",
+        "scenario_description",
+        "description",
+        "steps",
+        "expected_result",
+    }
+)
+# Extra header spellings (other tools, hand-made sheets) accepted for repository files only.
+_REPO_ALIASES: Final[dict[str, tuple[str, ...]]] = {
+    "display_id": ("TC No", "TC Number", "Test Case No", "Test Case Number", "Test ID"),
+    "requirement_ref": ("Req ID", "Requirement No", "Story ID", "Jira ID", "BRD Reference"),
+    "module": ("Feature", "Functionality", "Functional Area", "Area", "Component", "Screen"),
+    "title": (
+        "Test Case Name",
+        "Test Name",
+        "Test Case Summary",
+        "Summary",
+        "Test Scenario Name",
+        "Test Case Objective",
+        "Objective",
+    ),
+    "description": ("Test Case Description", "Details", "Purpose", "Scenario Details"),
+    "test_type": ("Type", "Testing Type", "Test Category", "Category"),
+    "priority": ("Test Priority", "Prio", "Importance", "Criticality"),
+    "severity": ("Sev", "Impact"),
+    "automation_status": ("Automation", "Automated", "Automation State", "Execution Type"),
+    "environment": ("Env", "Test Environment", "Platform", "Browser"),
+    "preconditions": ("Pre-requisite", "Pre Condition", "Pre-conditions", "Pre Requisites"),
+    "test_data": ("Input Data", "Input", "Data"),
+    "steps": (
+        "Test Steps",
+        "Steps to Execute",
+        "Steps to Reproduce",
+        "Test Procedure",
+        "Procedure",
+        "Execution Steps",
+        "Action",
+        "Actions",
+    ),
+    "expected_result": (
+        "Expected",
+        "Expected Results",
+        "Expected Outcome",
+        "Expected Behaviour",
+        "Expected Behavior",
+        "Expected Output",
+    ),
+    "postconditions": ("Post Condition", "Post-conditions", "Post Requisites"),
+    "scenario_description": ("Test Scenario", "Scenario"),
+    "domain": ("Business Domain", "Vertical", "Industry"),
+    "product": ("Product Name", "Application", "Application Name", "Application Under Test"),
+    "sub_product": ("Sub Product", "Subproduct", "Sub-Product"),
+}
 _REPO_NOTES: Final[dict[str, str]] = {
-    "display_id": "Optional. The id of an existing repository test case updates it when "
-    "'Update existing' is chosen; a new case keeps the id when it looks like TC_000123 and is "
-    "free, otherwise the next id is assigned.",
-    "module": "Optional. A module of the product, or 'Module/Submodule'. Missing nodes are "
+    "description": "Required. What the test case checks. Markdown.",
+    "scenario_description": "Required. The scenario the test case belongs to.",
+    "steps": "Required. One step per line: 'N. action | test data | expected result'. A test "
+    "case may also span several rows, one step per row, repeating (or merging) its id.",
+    "expected_result": "Required. The overall expected result.",
+    "domain": "Required. Created when it does not exist yet.",
+    "product": "Required. Created when it does not exist yet.",
+    "display_id": "Required column. The id of an existing repository test case updates it "
+    "when 'Update existing' is chosen; a new case keeps the id when it looks like TC_000123 and "
+    "is free, otherwise the next id is assigned. May be empty for a new case.",
+    "module": "Required. A module of the product, or 'Module/Submodule'. Missing nodes are "
     "created.",
     "title": "5 to 255 characters.",
     "status": "Imported cases start as Draft; approval follows the review workflow. "
@@ -378,10 +443,19 @@ def _repository_columns() -> tuple[ImportColumn, ...]:
             readonly=col.readonly or col.key == "status",
             note=_REPO_NOTES.get(col.key, col.note),
             example="Claims" if col.key == "module" else col.example,
+            aliases=col.aliases + _REPO_ALIASES.get(col.key, ()),
         )
         out.append(col)
         if col.key == "display_id":
-            out.extend(_REPO_POSITION)
+            out.extend(
+                replace(
+                    p,
+                    aliases=p.aliases + _REPO_ALIASES.get(p.key, ()),
+                    mandatory=p.key in _REPO_MANDATORY,
+                    note=_REPO_NOTES.get(p.key, p.note),
+                )
+                for p in _REPO_POSITION
+            )
     return tuple(out)
 
 
@@ -405,3 +479,42 @@ def build_header_index(kind: str) -> dict[str, str]:
         for name in (col.header, col.key, *col.aliases):
             index.setdefault(normalise_header(name), col.key)
     return index
+
+
+_DECORATION = re.compile(r"\([^)]*\)|\[[^\]]*\]|\*")
+FUZZY_CUTOFF: Final[float] = 86.0
+FUZZY_MIN_LENGTH: Final[int] = 5
+
+
+def clean_header(value: str) -> str:
+    """'Priority *' and 'Title (mandatory)' are the header 'Priority' / 'Title'."""
+    return _DECORATION.sub(" ", value).strip() or value.strip()
+
+
+def match_header(label: str, index: dict[str, str]) -> tuple[str | None, str | None]:
+    """The field a header of a file stands for, and how it was recognised: ``exact`` (a label,
+    key or alias, ignoring case and punctuation, and a trailing '*' or '(...)'), ``similar``
+    (a close spelling such as 'Expcted Result') or ``None``. A similar match needs a clear
+    winner, so two fields never compete for the same header."""
+    for candidate in (label, clean_header(label)):
+        found = index.get(normalise_header(candidate))
+        if found is not None:
+            return found, "exact"
+    norm = normalise_header(clean_header(label))
+    if len(norm) < FUZZY_MIN_LENGTH:
+        return None, None
+    from rapidfuzz import fuzz
+
+    best: dict[str, float] = {}
+    for name, key in index.items():
+        if len(name) < FUZZY_MIN_LENGTH:
+            continue
+        score = fuzz.ratio(norm, name)
+        if score >= FUZZY_CUTOFF and score > best.get(key, 0.0):
+            best[key] = score
+    if not best:
+        return None, None
+    ranked = sorted(best.items(), key=lambda item: item[1], reverse=True)
+    if len(ranked) > 1 and ranked[0][1] - ranked[1][1] < 4:
+        return None, None
+    return ranked[0][0], "similar"

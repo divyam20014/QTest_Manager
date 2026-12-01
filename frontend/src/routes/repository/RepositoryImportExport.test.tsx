@@ -71,10 +71,12 @@ const preview = (over: Partial<RepoImportPreview> = {}): RepoImportPreview => ({
   unknown_columns: [],
   ignored_columns: [],
   mapping: [
-    { header: 'Title', field: 'title', field_label: 'Title' },
-    { header: 'Priority', field: 'priority', field_label: 'Priority' },
-    { header: 'Steps', field: 'steps', field_label: 'Test Steps' },
+    { header: 'Title', field: 'title', field_label: 'Title', match: 'exact', treatment: 'field' },
+    { header: 'Priority', field: 'priority', field_label: 'Priority', match: 'exact', treatment: 'field' },
+    { header: 'Steps', field: 'steps', field_label: 'Test Steps', match: 'exact', treatment: 'field' },
   ],
+  sheets: [],
+  missing_columns: [],
   available_fields: [
     { key: 'title', label: 'Title' },
     { key: 'priority', label: 'Priority' },
@@ -183,11 +185,11 @@ describe('RepositoryImportWizard', () => {
     api.previewRepoImport.mockResolvedValueOnce(
       preview({
         mapping: [
-          { header: 'Test name', field: null, field_label: null },
-          { header: 'Priority', field: 'priority', field_label: 'Priority' },
+          { header: 'Test name', field: null, field_label: null, match: null, treatment: 'extra' },
+          { header: 'Priority', field: 'priority', field_label: 'Priority', match: 'exact', treatment: 'field' },
         ],
         unknown_columns: ['Test name'],
-        totals: { rows: 1, valid: 0, warnings: 0, errors: 1, importable: 0 },
+        totals: { rows: 1, valid: 0, warnings: 1, errors: 0, importable: 1 },
       }),
     )
     api.previewRepoImport.mockResolvedValueOnce(preview())
@@ -201,6 +203,88 @@ describe('RepositoryImportWizard', () => {
     await user.click(apply)
     await waitFor(() => expect(api.previewRepoImport).toHaveBeenCalledTimes(2))
     expect(api.previewRepoImport.mock.calls[1][1]).toEqual({ 'Test name': 'title' })
+  })
+
+  it('says an unmatched column is added to the description and lets it be left out', async () => {
+    const user = userEvent.setup()
+    api.previewRepoImport.mockResolvedValueOnce(
+      preview({
+        mapping: [
+          { header: 'Title', field: 'title', field_label: 'Title', match: 'exact', treatment: 'field' },
+          { header: 'Colour', field: null, field_label: null, match: null, treatment: 'extra' },
+        ],
+        unknown_columns: ['Colour'],
+      }),
+    )
+    api.previewRepoImport.mockResolvedValueOnce(preview())
+    renderUi(<RepositoryImportWizard open onClose={() => {}} />)
+    await toPreview(user)
+    expect(screen.getByText(/1 matched no field and is added to the description/)).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Field for column Colour' })).toHaveTextContent('Add to the description')
+
+    await user.click(screen.getByRole('combobox', { name: 'Field for column Colour' }))
+    await user.click(await screen.findByRole('option', { name: 'Do not import' }))
+    await user.click(screen.getByRole('button', { name: 'Apply column mapping' }))
+    await waitFor(() => expect(api.previewRepoImport).toHaveBeenCalledTimes(2))
+    expect(api.previewRepoImport.mock.calls[1][1]).toEqual({ Colour: '__skip__' })
+  })
+
+  it('says which required columns are missing and does not allow the import', async () => {
+    const user = userEvent.setup()
+    api.previewRepoImport.mockResolvedValueOnce(
+      preview({ missing_columns: ['Domain', 'Scenario Description'] }),
+    )
+    renderUi(<RepositoryImportWizard open onClose={() => {}} />)
+    await toPreview(user)
+    expect(screen.getByRole('alert')).toHaveTextContent('The file lacks the required columns: Domain, Scenario Description')
+    expect(screen.getByRole('button', { name: 'Import' })).toBeDisabled()
+  })
+
+  it('marks a column matched by a similar name', async () => {
+    const user = userEvent.setup()
+    api.previewRepoImport.mockResolvedValueOnce(
+      preview({
+        mapping: [
+          { header: 'Expcted Result', field: 'expected_result', field_label: 'Expected Result', match: 'similar', treatment: 'field' },
+        ],
+      }),
+    )
+    renderUi(<RepositoryImportWizard open onClose={() => {}} />)
+    await toPreview(user)
+    expect(screen.getByText('similar name')).toBeInTheDocument()
+  })
+
+  it('lists the sheets of a workbook, the sheet of each row and the sheets that were not read', async () => {
+    const user = userEvent.setup()
+    const sheetRow = {
+      row_number: 4,
+      sheet: 'Login',
+      status: 'warning' as const,
+      errors: [],
+      warnings: [{ column: null, message: 'Draft only for now: still needed before review: module.' }],
+      data: { action: 'Create', title: 'Login with a valid user' },
+    }
+    api.fetchRepoPreviewRows.mockResolvedValue({ total: 1, offset: 0, rows: [sheetRow] })
+    api.previewRepoImport.mockResolvedValueOnce(
+      preview({
+        file_type: 'xlsx',
+        filename: 'plan.xlsx',
+        sheets: [
+          { name: 'Login', status: 'used', reason: null, rows: 2, header_row: 3 },
+          { name: 'Payments', status: 'used', reason: null, rows: 5, header_row: 1 },
+          { name: 'Summary', status: 'skipped', reason: 'no test case columns were recognised', rows: 1, header_row: 1 },
+        ],
+        rows: [sheetRow],
+      }),
+    )
+    renderUi(<RepositoryImportWizard open onClose={() => {}} />)
+    await toPreview(user)
+    expect(screen.getByText('Sheets: 2 read, 1 not read')).toBeInTheDocument()
+    expect(screen.getByText(/5 test case rows \(header on row 1\)/)).toBeInTheDocument()
+    expect(screen.getByText(/not read, no test case columns were recognised/)).toBeInTheDocument()
+    const row = screen.getByRole('row', { name: /Login with a valid user/ })
+    expect(row).toHaveTextContent('Login')
+    expect(row).toHaveTextContent('4')
   })
 
   it('cannot import everything-or-nothing when rows have errors, and offers to skip them', async () => {
@@ -278,12 +362,12 @@ describe('RepositoryImportWizard', () => {
   it('shows the server message when the file cannot be read', async () => {
     const user = userEvent.setup()
     api.previewRepoImport.mockRejectedValue(
-      new ApiError('The file is missing mandatory column(s): Title', 'validation_error', 422),
+      new ApiError('The file has no data rows', 'validation_error', 422),
     )
     renderUi(<RepositoryImportWizard open onClose={() => {}} />)
     await user.upload(screen.getByLabelText('Test case file (Excel or CSV)'), csvFile())
     await user.click(screen.getByRole('button', { name: 'Check the file' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('missing mandatory column')
+    expect(await screen.findByRole('alert')).toHaveTextContent('The file has no data rows')
   })
 })
 

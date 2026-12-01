@@ -188,9 +188,17 @@ def _repository_instructions(enums: dict[str, list[str]]) -> list[list[str]]:
         [],
         ["Rules"],
         [
-            "Only Title, Priority and Steps are required, so a test case can be imported as a "
-            "draft and completed later. Module, Preconditions, Test Data and Expected Result "
-            "are needed before a test case can be submitted for review; the preview warns when "
+            "Eight columns must be in the file (marked Required): Test Case ID, Domain, "
+            "Product, Module, Scenario Description, Description, Test Steps and Expected "
+            "Result. Every other column is optional. Columns may be in any order and may be "
+            "named differently (they are matched by name); any other column is added to the "
+            "Description. Merged cells are filled down, and a test case may span several rows "
+            "(one step per row) by repeating or merging its Test Case ID. A workbook may have "
+            "several sheets: each sheet with these columns is imported, and a sheet may take "
+            "the place of the Module column (its test cases go under a module named after the "
+            "sheet). Missing optional details are filled with defaults (Priority Medium, a "
+            "title taken from the description) and reported. Preconditions and Test Data are "
+            "needed before a test case can be submitted for review; the preview warns when "
             "they are empty."
         ],
         [

@@ -24,6 +24,7 @@ HEADERS = [
     "Product",
     "Sub-product",
     "Module",
+    "Scenario Description",
     "Title",
     "Description",
     "Test Type",
@@ -44,6 +45,8 @@ KEYS = {
     "product": "Product",
     "sub_product": "Sub-product",
     "module": "Module",
+    "scenario": "Scenario Description",
+    "desc": "Description",
     "title": "Title",
     "priority": "Priority",
     "steps": "Steps",
@@ -62,6 +65,9 @@ def _ok(response, status: int = 200):
 
 def row(i: int = 1, **over) -> dict:
     base = {
+        "id": "",
+        "scenario": f"Scenario {i:03d}",
+        "desc": f"What imported case {i:03d} checks",
         "title": f"Imported repository case {i:03d}",
         "domain": "Insurance",
         "product": "Motor",
@@ -173,13 +179,24 @@ def test_templates_follow_the_standard_columns_plus_the_position(
     heads = [c.value for c in sheet[1]]
     assert "Domain" in heads and "Sub-product" in heads
     notes = " ".join(str(c.value) for r in book["Instructions"].iter_rows() for c in r if c.value)
-    assert "Only Title, Priority and Steps are required" in notes
+    assert "Eight columns must be in the file" in notes
     required = [
         r[0].value
         for r in book["Instructions"].iter_rows()
         if len(r) > 1 and r[1].value == "Required" and r[0].value != "Column"
     ]
-    assert sorted(required) == ["Priority", "Test Steps", "Title"]
+    assert sorted(required) == sorted(
+        [
+            "Test Case ID",
+            "Domain",
+            "Product",
+            "Module",
+            "Scenario Description",
+            "Description",
+            "Test Steps",
+            "Expected Result",
+        ]
+    )
 
 
 def test_the_example_row_of_the_template_is_skipped(
@@ -213,7 +230,11 @@ def test_import_creates_drafts_nodes_history_and_audit(
     client: TestClient, platform_admin: dict, owner_engine
 ) -> None:
     Org(client, platform_admin, "Rio Three", "riothree")
-    rows = [row(1), row(2, module="Payments"), row(3, domain="Banking", product="Cards", module="")]
+    rows = [
+        row(1),
+        row(2, module="Payments"),
+        row(3, domain="Banking", product="Cards", module="Limits"),
+    ]
     data = _ok(preview(client, csv_file(rows)))
     assert data["totals"] == {
         "rows": 3,
@@ -223,7 +244,7 @@ def test_import_creates_drafts_nodes_history_and_audit(
         "importable": 3,
     } or (data["totals"]["errors"] == 0 and data["totals"]["importable"] == 3)
     assert "Insurance > Motor > Claims" in data["positions_to_create"]
-    assert "Banking > Cards" in data["positions_to_create"]
+    assert "Banking > Cards > Limits" in data["positions_to_create"]
     assert data["async_commit"] is False
     assert [c["key"] for c in data["preview_columns"]][:3] == ["action", "display_id", "title"]
     assert {r["data"]["action"] for r in data["rows"]} == {"Create"}
@@ -240,7 +261,7 @@ def test_import_creates_drafts_nodes_history_and_audit(
     cases = ids_of(client, sort="id")
     assert [c["status"] for c in cases] == ["draft"] * 3
     assert cases[0]["domain"]["name"] == "Insurance" and cases[0]["module"]["name"] == "Claims"
-    assert cases[2]["module"] is None and cases[2]["product"]["name"] == "Cards"
+    assert cases[2]["module"]["name"] == "Limits" and cases[2]["product"]["name"] == "Cards"
     detail = _ok(client.get(f"{R}/test-cases/{cases[0]['id']}"))
     assert detail["preconditions"] == "A policy exists" and len(detail["steps"]) == 2
     assert detail["steps"][0]["test_data"] == "P-1"
@@ -265,7 +286,7 @@ def test_import_creates_drafts_nodes_history_and_audit(
     assert commit(client, data["token"]).status_code == 409
 
 
-def test_a_project_style_file_without_a_domain_is_still_importable(
+def test_a_file_without_the_mandatory_columns_is_checked_but_not_imported(
     client: TestClient, platform_admin: dict
 ) -> None:
     Org(client, platform_admin, "Rio Four", "riofour")
@@ -286,12 +307,17 @@ def test_a_project_style_file_without_a_domain_is_still_importable(
         ]
     )
     data = _ok(preview(client, buffer.getvalue().encode()))
-    assert data["totals"]["errors"] == 0
-    assert any("under 'General'" in i["message"] for i in data["issues"])
-    _ok(commit(client, data["token"]))
-    case = ids_of(client)[0]
-    assert case["domain"]["name"] == "General" and case["module"]["name"] == "Total Loss"
-    assert case["product"]["name"] == "General"
+    # The file is read so its columns can be matched, but it cannot be imported.
+    assert data["missing_columns"] == [
+        "Test Case ID",
+        "Domain",
+        "Product",
+        "Description",
+        "Scenario Description",
+    ]
+    refused = commit(client, data["token"])
+    assert refused.status_code == 422 and "mandatory column" in refused.text
+    assert "Domain" in refused.text and ids_of(client) == []
 
 
 def test_deep_positions_round_trip_through_an_export(
@@ -320,55 +346,120 @@ def test_deep_positions_round_trip_through_an_export(
 # --- validation ----------------------------------------------------------------------------------------
 
 
-def test_only_title_priority_and_steps_are_mandatory_but_the_preview_warns(
+def test_the_mandatory_columns_must_be_in_the_file_the_others_may_be_left_out(
     client: TestClient, platform_admin: dict
 ) -> None:
     Org(client, platform_admin, "Rio Six", "riosix")
-    minimal = [{"title": "Minimal draft case", "priority": "Low", "steps": "1. a | | b"}]
-    data = _ok(preview(client, csv_file(minimal)))
-    assert data["totals"]["errors"] == 0 and data["totals"]["warnings"] == 1
-    message = data["rows"][0]["warnings"][0]["message"]
-    assert "Draft only" in message and "preconditions" in message and "module" in message
+    every = ["id", "domain", "product", "module", "scenario", "desc", "steps", "expected"]
+    data = _ok(preview(client, csv_file([row(1)], every)))
+    assert data["missing_columns"] == [] and data["totals"]["errors"] == 0
+    assert any("no Priority column" in w for w in data["file_warnings"])
+    messages = [w["message"] for w in data["rows"][0]["warnings"]]
+    # no Title column: the title is taken from the description
+    assert any("No title: 'What imported case 001 checks'" in m for m in messages)
+    assert any("Draft only" in m and "preconditions" in m for m in messages)
 
-    # A file without a mandatory column is refused with the names.
-    no_priority = csv_file(minimal, ["title", "steps"])
-    bad = preview(client, no_priority)
-    assert bad.status_code == 422 and "Priority" in bad.text
-    no_title = csv_file(minimal, ["priority", "steps"])
-    assert "Title" in preview(client, no_title).text
+    # Each mandatory column, when it is missing, is named; the file cannot be imported.
+    for gone, label in (
+        ("id", "Test Case ID"),
+        ("domain", "Domain"),
+        ("product", "Product"),
+        ("module", "Module"),
+        ("scenario", "Scenario Description"),
+        ("desc", "Description"),
+        ("steps", "Test Steps"),
+        ("expected", "Expected Result"),
+    ):
+        cols = [c for c in every if c != gone]
+        out = _ok(preview(client, csv_file([row(1)], cols)))
+        assert out["missing_columns"] == [label], gone
+        assert commit(client, out["token"]).status_code == 422
+
+    # An empty cell in a mandatory column is a row error; the id may be empty.
+    rows = [
+        row(1),
+        row(2, domain=""),
+        row(3, product=""),
+        row(4, module=""),
+        row(5, scenario=""),
+        row(6, desc=""),
+        row(7, steps=""),
+        row(8, expected=""),
+    ]
+    bad = _ok(preview(client, csv_file(rows, every)))
+    by_row = {r["row_number"]: r for r in bad["rows"]}
+    assert by_row[2]["status"] != "error"
+    for number, label in zip(
+        range(3, 10),
+        (
+            "Domain",
+            "Product",
+            "Module",
+            "Scenario Description",
+            "Description",
+            "Test Steps",
+            "Expected Result",
+        ),
+        strict=True,
+    ):
+        assert any(f"{label} is required" in e["message"] for e in by_row[number]["errors"]), label
+    assert bad["totals"]["errors"] == 7
 
 
-def test_row_errors_are_reported_per_cell(client: TestClient, platform_admin: dict) -> None:
+def test_a_file_with_only_the_mandatory_columns_imports_as_drafts(
+    client: TestClient, platform_admin: dict
+) -> None:
+    Org(client, platform_admin, "Rio Six B", "riosixb")
+    every = ["id", "domain", "product", "module", "scenario", "desc", "steps", "expected"]
+    data = _ok(preview(client, csv_file([row(1), row(2)], every)))
+    assert data["totals"]["errors"] == 0
+    result = _ok(commit(client, data["token"]))
+    assert result["created"] == 2
+    cases = ids_of(client)
+    assert {c["title"] for c in cases} == {
+        "What imported case 001 checks",
+        "What imported case 002 checks",
+    }
+    assert {c["priority"] for c in cases} == {"Medium"}
+    detail = _ok(client.get(f"{R}/test-cases/{cases[0]['id']}"))
+    assert len(detail["steps"]) == 2
+
+
+def test_row_problems_are_defaulted_or_reported_per_cell(
+    client: TestClient, platform_admin: dict
+) -> None:
     Org(client, platform_admin, "Rio Seven", "rioseven")
     rows = [
         row(1, title="abc"),
         row(2, priority="Hgih"),
-        row(3, steps=""),
-        row(4, steps="1. only an action"),
-        row(5, type="Not a type"),
-        row(6, domain="", product="Cards", module=""),
-        row(7, domain="D" * 130),
-        row(8),
+        row(3, steps="1. only an action"),
+        row(4, type="Not a type"),
+        row(5, domain="", product="Cards"),
+        row(6, domain="D" * 130),
+        row(7, title="T" * 300),
+        row(8, priority="P1", title=""),
     ]
     data = _ok(preview(client, csv_file(rows)))
     by_row = {r["row_number"]: r for r in data["rows"]}
+    warnings = {n: [w["message"] for w in r["warnings"]] for n, r in by_row.items()}
     errors = {n: [e["message"] for e in r["errors"]] for n, r in by_row.items()}
-    assert any("at least 5" in m for m in errors[2])
-    assert any("Did you mean 'High'" in m for m in errors[3])
-    assert any("step" in m.lower() for m in errors[4])
-    assert errors[5]  # an action without an expected result
-    assert any("Test Type" in m for m in errors[6])
-    assert by_row[7]["status"] != "error"  # no domain: 'General' with a warning
-    assert any("longer than 120" in m for m in errors[8])
-    assert by_row[9]["status"] in ("valid", "warning")
-    assert data["totals"]["errors"] == 6
+    assert any("too short" in m and "Test case abc" in m for m in warnings[2])
+    assert any("Did you mean 'High'" in m and "'Medium'" in m for m in warnings[3])
+    assert any("no expected result" in m for m in warnings[4])
+    assert any("Test Type" in m and "left empty" in m for m in warnings[5])
+    assert any("Domain is required" in m for m in errors[6])
+    assert any("longer than 120" in m for m in errors[7])
+    assert any("at most 255" in m for m in errors[8])
+    assert by_row[9]["status"] == "warning"  # no title: made from the description
+    assert any("No title: 'What imported case 008 checks'" in m for m in warnings[9])
+    assert data["totals"]["errors"] == 3
 
 
 def test_modes_all_or_nothing_and_skip_invalid_with_an_error_report(
     client: TestClient, platform_admin: dict
 ) -> None:
     Org(client, platform_admin, "Rio Eight", "rioeight")
-    rows = [row(1), row(2, priority="Nope"), row(3, title="=HYPERLINK(1) is a bad title")]
+    rows = [row(1), row(2, title="T" * 300), row(3, title="=HYPERLINK(1) is a bad title")]
     data = _ok(preview(client, csv_file(rows)))
     assert data["totals"]["errors"] == 1
     refused = commit(client, data["token"])
@@ -388,10 +479,10 @@ def test_modes_all_or_nothing_and_skip_invalid_with_an_error_report(
     report = client.get(f"{R}/import/history/{history['id']}/errors.csv")
     assert report.status_code == 200 and report.text.splitlines()[0] == "Row,Result,Column,Message"
     lines = list(csv.reader(io.StringIO(report.text)))
-    assert lines[1][0] == "3" and lines[1][1] == "error" and "Priority" in lines[1][2]
+    assert lines[1][0] == "3" and lines[1][1] == "error" and "Title" in lines[1][2]
     # The preview can give the same report before committing.
     pre = client.get(f"{R}/import/preview/{data['token']}/errors.csv")
-    assert pre.status_code == 200 and "Nope" in pre.text
+    assert pre.status_code == 200 and "at most 255" in pre.text
     clean = _ok(preview(client, csv_file([row(9)])))
     clean_report = client.get(f"{R}/import/preview/{clean['token']}/errors.csv")
     assert clean_report.status_code in (200, 404)
@@ -546,36 +637,71 @@ def test_updating_needs_the_edit_permission(client: TestClient, platform_admin: 
 # --- column mapping ----------------------------------------------------------------------------------------
 
 
-def test_unknown_headers_can_be_mapped_by_hand(client: TestClient, platform_admin: dict) -> None:
+FULL = (
+    "Test Case ID,Domain,Product,Module,Scenario Description,Description,Test Steps,"
+    "Expected Result"
+)
+FULL_ROW = "TC_000700,Insurance,Motor,Claims,A scenario,Some description here,1. a | | b,Done"
+
+
+def test_unknown_headers_are_kept_and_can_be_mapped_by_hand(
+    client: TestClient, platform_admin: dict
+) -> None:
     Org(client, platform_admin, "Rio Fourteen", "riofourteen")
     content = (
-        "Test name,Importance,How to,Prepare\n"
-        "Check the claim page,High,1. Open | | Opens,A policy\n"
+        "Ref,Realm,Line,Part,Story,What,How to,Outcome,Rank\n"
+        "TC_000701,Insurance,Motor,Claims,A scenario,Check the claim page,"
+        "1. Open | | Opens,It works,High\n"
     ).encode()
-    first = _ok(preview(client, content)) if False else preview(client, content)
-    assert first.status_code == 422  # no Title / Priority / Steps found
+    # Nothing is recognised: the file is read, every column is kept, and it cannot be imported.
+    first = _ok(preview(client, content))
+    assert first["unknown_columns"] == [
+        "Ref",
+        "Realm",
+        "Line",
+        "Part",
+        "Story",
+        "What",
+        "How to",
+        "Outcome",
+        "Rank",
+    ]
+    assert len(first["missing_columns"]) == 8
+    assert {m["treatment"] for m in first["mapping"]} == {"extra"}
 
     mapping = {
-        "Test name": "title",
-        "Importance": "priority",
+        "Ref": "display_id",
+        "Realm": "domain",
+        "Line": "product",
+        "Part": "module",
+        "Story": "scenario_description",
+        "What": "description",
         "How to": "steps",
-        "Prepare": "preconditions",
+        "Outcome": "expected_result",
+        "Rank": "priority",
     }
     data = _ok(preview(client, content, column_map=mapping))
     assert data["totals"]["errors"] == 0 and data["unknown_columns"] == []
-    shown = {m["header"]: m["field"] for m in data["mapping"]}
-    assert shown == mapping
+    assert data["missing_columns"] == []
+    assert {m["header"]: m["field"] for m in data["mapping"]} == mapping
+    assert {m["match"] for m in data["mapping"]} == {"manual"}
     assert {f["key"] for f in data["available_fields"]} >= {"title", "priority", "steps", "domain"}
     _ok(commit(client, data["token"]))
     assert titles_of(client) == ["Check the claim page"]
 
-    # A partly known file lists what it did not recognise.
-    partly = _ok(preview(client, csv_file([row(1)]) + b""))
-    assert partly["unknown_columns"] == []
-    odd = "Title,Priority,Steps,Colour\nSome title here,Low,1. a | | b,Red\n".encode()
+    # An unmatched column's value is added to the Description, unless it is skipped.
+    odd = f"{FULL},Colour\n{FULL_ROW},Red\n".encode()
     seen = _ok(preview(client, odd))
-    assert seen["unknown_columns"] == ["Colour"]
+    assert seen["unknown_columns"] == ["Colour"] and seen["missing_columns"] == []
     assert [m["field"] for m in seen["mapping"] if m["header"] == "Colour"] == [None]
+    assert any("added to the Description: Colour" in w for w in seen["file_warnings"])
+    _ok(commit(client, seen["token"]))
+    case = next(c for c in ids_of(client) if c["display_id"] == "TC_000700")
+    assert "**Colour:** Red" in _ok(client.get(f"{R}/test-cases/{case['id']}"))["description"]
+    skipped = _ok(preview(client, odd, column_map={"Colour": "__skip__"}))
+    assert skipped["unknown_columns"] == [] and not any(
+        "Description" in w for w in skipped["file_warnings"]
+    )
     # Bad mappings are refused.
     assert preview(client, odd, column_map={"Colour": "no_such_field"}).status_code == 422
     assert (
@@ -590,6 +716,48 @@ def test_unknown_headers_can_be_mapped_by_hand(client: TestClient, platform_admi
         ).status_code
         == 422
     )
+
+
+def test_headers_are_matched_by_name_alias_or_a_close_spelling_in_any_order(
+    client: TestClient, platform_admin: dict
+) -> None:
+    Org(client, platform_admin, "Rio Fourteen B", "riofourteenb")
+    # shuffled, differently named, one misspelled, one decorated
+    content = (
+        "Steps to Execute,Importance *,Feature,Expcted Result (mandatory),TC No,Product,"
+        "Test Case Name,Pre-requisite,Domain,Test Scenario,Details\n"
+        "1. Open it | | Opens,P1,Claims,The form opens,TC_000900,Motor,Verify the claim form,"
+        "A policy,Insurance,Claim scenario,Checks the form\n"
+    ).encode()
+    data = _ok(preview(client, content))
+    how = {m["header"]: (m["field"], m["match"]) for m in data["mapping"]}
+    assert how["TC No"] == ("display_id", "exact")
+    assert how["Test Case Name"] == ("title", "exact")
+    assert how["Importance *"] == ("priority", "exact")
+    assert how["Expcted Result (mandatory)"] == ("expected_result", "similar")
+    assert how["Pre-requisite"] == ("preconditions", "exact")
+    assert how["Steps to Execute"] == ("steps", "exact")
+    assert how["Feature"] == ("module", "exact")
+    assert how["Test Scenario"] == ("scenario_description", "exact")
+    assert how["Details"] == ("description", "exact")
+    assert any("similar name" in w and "Expcted Result" in w for w in data["file_warnings"])
+    assert data["unknown_columns"] == [] and data["missing_columns"] == []
+    _ok(commit(client, data["token"]))
+    case = ids_of(client)[0]
+    assert (case["display_id"], case["title"], case["priority"]) == (
+        "TC_000900",
+        "Verify the claim form",
+        "High",
+    )
+    assert (case["domain"]["name"], case["product"]["name"], case["module"]["name"]) == (
+        "Insurance",
+        "Motor",
+        "Claims",
+    )
+    detail = _ok(client.get(f"{R}/test-cases/{case['id']}"))
+    assert detail["preconditions"] == "A policy" and detail["description"] == "Checks the form"
+    assert detail["expected_result"] == "The form opens"
+    assert [s["action"] for s in detail["steps"]] == ["Open it"]
 
 
 # --- file handling and security -----------------------------------------------------------------------------
@@ -646,6 +814,247 @@ def test_xlsx_import_and_export_round_trip(client: TestClient, platform_admin: d
     back = _ok(preview(client, file.content, name="again.xlsx"))
     values = {r["data"]["title"] for r in back["rows"]}
     assert any(v.startswith("=cmd") for v in values)
+
+
+def _workbook(sheets: dict[str, list[list[str]]], hidden: tuple[str, ...] = ()) -> bytes:
+    book = Workbook()
+    book.remove(book.active)
+    for name, rows in sheets.items():
+        sheet = book.create_sheet(name)
+        for r in rows:
+            sheet.append(r)
+        if name in hidden:
+            sheet.sheet_state = "hidden"
+    stream = io.BytesIO()
+    book.save(stream)
+    return stream.getvalue()
+
+
+def test_a_workbook_with_many_sheets_is_read_sheet_by_sheet(
+    client: TestClient, platform_admin: dict
+) -> None:
+    Org(client, platform_admin, "Rio Sixteen B", "riosixteenb")
+    steps = "1. Open the page | | It opens"
+    content = _workbook(
+        {
+            "Instructions": [["How to use this file"], ["Fill the sheets"]],
+            # a title above the header: the header row is found by its content; no Module
+            # column, so the sheet's name is the module
+            "Login": [
+                ["Login test cases for release 4"],
+                [],
+                [
+                    "Test Case ID",
+                    "Domain",
+                    "Product",
+                    "Scenario Description",
+                    "Description",
+                    "Test Steps",
+                    "Expected Result",
+                    "Title",
+                    "Priority",
+                    "Owner",
+                ],
+                [
+                    "",
+                    "Bank",
+                    "App",
+                    "Sign in",
+                    "Login with a valid user",
+                    steps,
+                    "In",
+                    "Valid",
+                    "High",
+                    "Asha",
+                ],
+                [
+                    "",
+                    "Bank",
+                    "App",
+                    "Sign in",
+                    "Login with a locked user",
+                    steps,
+                    "Out",
+                    "",
+                    "Low",
+                    "Ravi",
+                ],
+            ],
+            # shuffled, no Priority, no Title, no Module
+            "Payments": [
+                ["Expected Result", "Severity", "Description", "Test Steps"]
+                + ["Scenario Description", "Product", "Domain", "Test Case ID"],
+                ["Paid", "Major", "Pay with a card", steps, "Pay", "App", "Bank", ""],
+                ["Paid", "Minor", "Pay with a wallet", steps, "Pay", "App", "", ""],
+            ],
+            "Summary": [["Total", "Passed"], ["4", "3"]],
+            "Broken": [["Title", "Priority"], ["Only a title here", "High"]],
+            "Old notes": [["Title", "Steps"], ["A hidden sheet title", steps]],
+        },
+        hidden=("Old notes",),
+    )
+    data = _ok(preview(client, content, name="plan.xlsx"))
+    sheets = {s["name"]: s for s in data["sheets"]}
+    assert sheets["Login"]["status"] == "used" and sheets["Login"]["header_row"] == 3
+    assert sheets["Login"]["rows"] == 2 and sheets["Payments"]["rows"] == 2
+    for gone in ("Summary", "Instructions", "Broken"):
+        assert sheets[gone]["status"] == "skipped", gone
+    assert "hidden" in sheets["Old notes"]["reason"]
+    warnings = " ".join(data["file_warnings"])
+    assert "header row is row 3" in warnings
+    assert "Sheet 'Login' has no Module column" in warnings
+    assert "Sheet 'Broken' was not read: it lacks the mandatory column(s)" in warnings
+    assert "Owner" in data["unknown_columns"]
+    assert data["missing_columns"] == []
+    assert data["totals"]["rows"] == 4 and data["totals"]["errors"] == 1
+    bad = next(r for r in data["rows"] if r["errors"])
+    assert bad["sheet"] == "Payments" and bad["row_number"] == 3
+    report = client.get(f"{R}/import/preview/{data['token']}/errors.csv").text
+    assert report.splitlines()[0] == "Row,Sheet,Result,Column,Message"
+
+    result = _ok(commit(client, data["token"], mode="skip_invalid"))
+    assert result["created"] == 3 and result["failed"] == 0
+    assert [(e["sheet"], e["row_number"]) for e in result["errors"]] == [("Payments", 3)]
+    cases = ids_of(client)
+    by_title = {c["title"]: c for c in cases}
+    assert set(by_title) == {"Valid", "Login with a locked user", "Pay with a card"}
+    assert by_title["Valid"]["module"]["name"] == "Login"
+    assert by_title["Pay with a card"]["module"]["name"] == "Payments"
+    assert by_title["Pay with a card"]["severity"] == "Major"
+    assert by_title["Pay with a card"]["priority"] == "Medium"  # the sheet has no Priority
+    assert by_title["Login with a locked user"]["priority"] == "Low"
+    detail = _ok(client.get(f"{R}/test-cases/{by_title['Valid']['id']}"))
+    assert "**Owner:** Asha" in detail["description"]
+
+
+def test_a_sheet_without_a_module_column_or_a_telling_name_is_left_out(
+    client: TestClient, platform_admin: dict
+) -> None:
+    Org(client, platform_admin, "Rio Sixteen C", "riosixteenc")
+    head = [
+        "Test Case ID",
+        "Domain",
+        "Product",
+        "Module",
+        "Scenario Description",
+        "Description",
+        "Test Steps",
+        "Expected Result",
+    ]
+    body = ["", "D", "P", "Claims", "S", "First claim case", "1. Do it | | Done", "Done"]
+    no_module = [c for c in head if c != "Module"]
+    other = ["", "D", "P", "S", "Second claim case", "1. Do it | | Done", "Done"]
+    content = _workbook({"Sheet1": [head, body], "Sheet2": [no_module, other]})
+    data = _ok(preview(client, content, name="two.xlsx"))
+    assert data["totals"]["errors"] == 0 and data["totals"]["rows"] == 1
+    # 'Sheet2' says nothing about a module, so it cannot stand for the Module column.
+    assert any("Sheet 'Sheet2' was not read" in w for w in data["file_warnings"])
+    _ok(commit(client, data["token"]))
+    assert [c["module"]["name"] for c in ids_of(client)] == ["Claims"]
+
+
+def test_a_workbook_with_no_recognisable_sheet_is_still_read(
+    client: TestClient, platform_admin: dict
+) -> None:
+    Org(client, platform_admin, "Rio Sixteen D", "riosixteend")
+    content = _workbook(
+        {"Alpha": [["Zed", "Quux"], ["one", "two"]], "Beta": [["Foo", "Bar"], ["x", "y"]]}
+    )
+    data = _ok(preview(client, content, name="odd.xlsx"))
+    assert any("No sheet has recognisable" in w for w in data["file_warnings"])
+    assert len(data["missing_columns"]) == 8
+    assert [s["status"] for s in data["sheets"]].count("used") == 1
+    assert commit(client, data["token"]).status_code == 422
+
+
+def test_merged_cells_are_filled_down_and_a_case_may_span_rows(
+    client: TestClient, platform_admin: dict
+) -> None:
+    Org(client, platform_admin, "Rio Sixteen E", "riosixteene")
+    head = [
+        "Test Case ID",
+        "Domain",
+        "Product",
+        "Module",
+        "Scenario Description",
+        "Description",
+        "Test Steps",
+        "Expected Result",
+        "Test Data",
+    ]
+    book = Workbook()
+    sheet = book.active
+    sheet.append(head)
+    # case 1 over rows 2-4: id, position, scenario and description merged, a step per row
+    sheet.append(
+        ["TC_000800", "Bank", "Cards", "Limits", "Card limits", "Raise a limit"]
+        + ["Open the card", "The card opens", "Card 1"]
+    )
+    sheet.append([None, None, None, None, None, None, "Choose raise", "A form shows", "Card 1"])
+    sheet.append([None, None, None, None, None, None, "Save", "The limit is saved", "Card 2"])
+    # case 2 over rows 5-6: only the id and the position are merged
+    sheet.append(
+        ["TC_000801", "Bank", "Cards", "Limits", "Card limits", "Lower a limit"]
+        + ["Open the card", "The card opens", ""]
+    )
+    sheet.append([None, None, None, None, "Card limits", "Lower a limit", "Save", "Saved", ""])
+    for column in "ABCDEF":
+        sheet.merge_cells(f"{column}2:{column}4")
+    for column in "ABCD":
+        sheet.merge_cells(f"{column}5:{column}6")
+    stream = io.BytesIO()
+    book.save(stream)
+    data = _ok(preview(client, stream.getvalue(), name="merged.xlsx"))
+    assert data["totals"]["rows"] == 2 and data["totals"]["errors"] == 0
+    assert any("5 rows were combined into 2 test cases" in w for w in data["file_warnings"])
+    _ok(commit(client, data["token"]))
+    cases = {c["display_id"]: c for c in ids_of(client)}
+    assert set(cases) == {"TC_000800", "TC_000801"}
+    assert cases["TC_000800"]["module"]["name"] == "Limits"
+    one = _ok(client.get(f"{R}/test-cases/{cases['TC_000800']['id']}"))
+    assert [s["action"] for s in one["steps"]] == ["Open the card", "Choose raise", "Save"]
+    assert [s["expected"] for s in one["steps"]] == [
+        "The card opens",
+        "A form shows",
+        "The limit is saved",
+    ]
+    assert [s["test_data"] for s in one["steps"]] == ["Card 1", "Card 1", "Card 2"]
+    assert one["description"] == "Raise a limit"
+    assert "3. The limit is saved" in one["expected_result"]
+    two = _ok(client.get(f"{R}/test-cases/{cases['TC_000801']['id']}"))
+    assert [s["action"] for s in two["steps"]] == ["Open the card", "Save"]
+
+
+def test_rows_without_an_id_continue_the_case_above_and_columns_may_be_shuffled(
+    client: TestClient, platform_admin: dict
+) -> None:
+    Org(client, platform_admin, "Rio Sixteen F", "riosixteenf")
+    content = (
+        "Expected Result,Test Steps,Description,Scenario Description,Module,Product,Domain,"
+        "Test Case ID,Severity\n"
+        "Opens,Open the app,Start the app,Startup,Boot,Core,Platform,TC_000810,Major\n"
+        "Shows home,Wait,,,,,,,\n"
+        "Closes,Quit,,,,,,,\n"
+        "Done,Do it,Another case,Startup,Boot,Core,Platform,TC_000811,Minor\n"
+    ).encode()
+    data = _ok(preview(client, content))
+    assert data["totals"]["rows"] == 2 and data["totals"]["errors"] == 0
+    assert data["missing_columns"] == []
+    _ok(commit(client, data["token"]))
+    cases = {c["display_id"]: c for c in ids_of(client)}
+    first = _ok(client.get(f"{R}/test-cases/{cases['TC_000810']['id']}"))
+    assert [(s["action"], s["expected"]) for s in first["steps"]] == [
+        ("Open the app", "Opens"),
+        ("Wait", "Shows home"),
+        ("Quit", "Closes"),
+    ]
+    assert cases["TC_000810"]["severity"] == "Major"
+    assert cases["TC_000811"]["severity"] == "Minor"
+    assert (cases["TC_000811"]["domain"]["name"], cases["TC_000811"]["module"]["name"]) == (
+        "Platform",
+        "Boot",
+    )
+    assert first["description"] == "Start the app"
 
 
 def _cell(r: dict, header: str) -> str:
