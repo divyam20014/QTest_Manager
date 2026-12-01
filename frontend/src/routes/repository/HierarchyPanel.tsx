@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { ChevronDown, ChevronRight, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 
 import { ApiError } from '@/api/client'
 import {
@@ -33,8 +33,20 @@ type Action =
   | { type: 'delete'; kind: NodeKind; id: string; name: string }
 
 const KIND_LABEL: Record<NodeKind, string> = { domain: 'domain', product: 'product', module: 'module' }
+const NAME_MAX = 120
+// A name this long is shortened where it is only a label; the full name is always in the tooltip.
+const SHORT = 60
+// Deeper levels share the same indent so a deep path never squeezes the name out of the row.
+const MAX_INDENT_LEVELS = 5
+// The filter is only worth its space once the structure has some size.
+const FILTER_FROM = 8
 
-/** Domain > Product > Sub-product, with Module > Submodule under a product. */
+const shorten = (name: string) => (name.length > SHORT ? `${name.slice(0, SHORT - 1)}…` : name)
+
+/** Domain > Product > Sub-product, with Module > Submodule under a product. A long name wraps
+ * onto a second line (then ends in an ellipsis) inside its own row and never runs under the
+ * counts or the row's buttons; the full name is the tooltip. Levels fold, and a filter finds a
+ * name in a large structure. */
 export function HierarchyPanel({
   hierarchy,
   scope,
@@ -54,6 +66,8 @@ export function HierarchyPanel({
   const { show: showToast } = useToast()
   const [action, setAction] = useState<Action | null>(null)
   const [name, setName] = useState('')
+  const [folded, setFolded] = useState<Set<string>>(new Set())
+  const [query, setQuery] = useState('')
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['repo-hierarchy'] })
   const close = () => {
@@ -112,33 +126,115 @@ export function HierarchyPanel({
     },
   })
 
+  const q = query.trim().toLowerCase()
+  const nodeCount = hierarchy.domains.length + hierarchy.products.length + hierarchy.modules.length
+
+  // With a filter, a node is shown when its own name or the name of something under it matches,
+  // so the path to a match is always visible; the folds are ignored meanwhile.
+  const shown = useMemo(() => {
+    if (!q) return null
+    const keep = new Set<string>()
+    const hit = (n: string) => n.toLowerCase().includes(q)
+    const moduleHit = (id: string): boolean => {
+      const m = hierarchy.modules.find((x) => x.id === id)
+      if (!m) return false
+      const below = hierarchy.modules.filter((x) => x.parent_id === id).map((x) => moduleHit(x.id))
+      const mine = hit(m.name) || below.some(Boolean)
+      if (mine) keep.add(id)
+      return mine
+    }
+    const productHit = (id: string): boolean => {
+      const p = hierarchy.products.find((x) => x.id === id)
+      if (!p) return false
+      const mods = hierarchy.modules
+        .filter((x) => x.product_id === id && x.parent_id === null)
+        .map((x) => moduleHit(x.id))
+      const subs = hierarchy.products.filter((x) => x.parent_id === id).map((x) => productHit(x.id))
+      const mine = hit(p.name) || mods.some(Boolean) || subs.some(Boolean)
+      if (mine) keep.add(id)
+      return mine
+    }
+    for (const d of hierarchy.domains) {
+      const products = hierarchy.products.filter((p) => p.domain_id === d.id && p.parent_id === null)
+      const below = products.map((p) => productHit(p.id))
+      if (hit(d.name) || below.some(Boolean)) keep.add(d.id)
+    }
+    return keep
+  }, [q, hierarchy])
+  const visible = (id: string) => shown === null || shown.has(id)
+  const open = (id: string) => shown !== null || !folded.has(id)
+  const toggle = (id: string) =>
+    setFolded((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  const allIds = [...hierarchy.domains, ...hierarchy.products, ...hierarchy.modules].map((n) => n.id)
+  const anyOpen = allIds.some((id) => !folded.has(id))
+
   const row = (
     label: string,
     count: number,
     target: Scope,
     depth: number,
     controls: React.ReactNode,
+    foldable?: { id: string; hasChildren: boolean },
   ) => {
     const active = sameScope(scope, target)
+    const isOpen = foldable ? open(foldable.id) : true
     return (
       <li key={'id' in target ? target.id : target.kind}>
         <div
           className={cn(
-            'group flex min-h-9 items-center gap-1 rounded-md pr-1 text-sm',
+            'group relative flex min-h-9 items-center gap-0.5 rounded-md pr-1 text-sm max-md:flex-wrap',
             active ? 'bg-[var(--muted)] font-medium' : 'hover:bg-[var(--muted)]/60',
           )}
-          style={{ paddingLeft: `${depth * 14 + 4}px` }}
+          style={{ paddingLeft: `${Math.min(depth, MAX_INDENT_LEVELS) * 12 + 2}px` }}
         >
+          {foldable?.hasChildren ? (
+            <button
+              type="button"
+              aria-label={`${isOpen ? 'Collapse' : 'Expand'} ${label}`}
+              aria-expanded={isOpen}
+              disabled={shown !== null}
+              className="inline-flex size-6 shrink-0 items-center justify-center rounded text-[var(--muted-foreground)] hover:bg-[var(--muted)] disabled:opacity-40 max-md:size-9"
+              onClick={() => toggle(foldable.id)}
+            >
+              {isOpen ? (
+                <ChevronDown className="size-3.5" aria-hidden="true" />
+              ) : (
+                <ChevronRight className="size-3.5" aria-hidden="true" />
+              )}
+            </button>
+          ) : (
+            <span className="size-6 shrink-0 max-md:size-9" aria-hidden="true" />
+          )}
           <button
             type="button"
-            className="flex min-h-9 flex-1 items-center justify-between gap-2 text-left max-md:min-h-11"
+            title={label}
+            className="flex min-h-9 min-w-0 flex-1 items-center gap-2 py-1 text-left max-md:min-h-11"
             aria-current={active ? 'true' : undefined}
             onClick={() => onScope(target)}
           >
-            <span className="truncate">{label}</span>
-            <span className="text-xs tabular-nums text-[var(--muted-foreground)]">{count}</span>
+            <span className="line-clamp-2 min-w-0 flex-1 break-words [overflow-wrap:anywhere]">{label}</span>
+            <span className="shrink-0 text-xs tabular-nums text-[var(--muted-foreground)]">{count}</span>
           </button>
-          {controls}
+          {controls && (
+            // Desktop: the buttons appear over the end of the row on hover or focus, so an idle
+            // row gives its whole width to the name. Phone: they sit on their own line.
+            <div
+              className={cn(
+                'flex shrink-0 items-center gap-0.5',
+                'max-md:w-full max-md:justify-end',
+                'md:absolute md:right-1 md:top-1/2 md:-translate-y-1/2 md:rounded-md md:bg-[var(--muted)] md:shadow-sm',
+                active ? 'md:opacity-100' : 'md:opacity-0',
+                'md:group-focus-within:opacity-100 md:group-hover:opacity-100',
+              )}
+            >
+              {controls}
+            </div>
+          )}
         </div>
       </li>
     )
@@ -149,7 +245,7 @@ export function HierarchyPanel({
       type="button"
       aria-label={label}
       title={label}
-      className="inline-flex size-7 items-center justify-center rounded-md text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)] max-md:size-11"
+      className="inline-flex size-7 items-center justify-center rounded-md text-[var(--muted-foreground)] hover:bg-[var(--background)] hover:text-[var(--foreground)] max-md:size-11"
       onClick={onClick}
     >
       {icon}
@@ -158,124 +254,172 @@ export function HierarchyPanel({
 
   const moduleRows = (productId: string, parentId: string | null, depth: number): React.ReactNode[] =>
     hierarchy.modules
-      .filter((m) => m.product_id === productId && m.parent_id === parentId)
-      .flatMap((m) => [
-        row(
-          m.name,
-          m.case_count,
-          { kind: 'module', id: m.id },
-          depth,
-          <>
-            {canCreate &&
-              iconButton(`Add submodule to ${m.name}`, <Plus className="size-3.5" aria-hidden="true" />, () =>
-                setAction({ type: 'create', kind: 'module', parentLabel: m.name, productId, parentId: m.id }),
-              )}
-            {canEdit && (
-              <>
-                {iconButton(`Rename ${m.name}`, <Pencil className="size-3.5" aria-hidden="true" />, () => {
-                  setName(m.name)
-                  setAction({ type: 'rename', kind: 'module', id: m.id, current: m.name })
-                })}
-                {iconButton(`Delete ${m.name}`, <Trash2 className="size-3.5" aria-hidden="true" />, () =>
-                  setAction({ type: 'delete', kind: 'module', id: m.id, name: m.name }),
-                )}
-              </>
-            )}
-          </>,
-        ),
-        ...moduleRows(productId, m.id, depth + 1),
-      ])
-
-  const productRows = (domainId: string, parentId: string | null, depth: number): React.ReactNode[] =>
-    hierarchy.products
-      .filter((p) => p.domain_id === domainId && p.parent_id === parentId)
-      .flatMap((p) => [
-        row(
-          p.name,
-          p.case_count,
-          { kind: 'product', id: p.id },
-          depth,
-          <>
-            {canCreate && (
-              <>
-                {iconButton(`Add sub-product to ${p.name}`, <Plus className="size-3.5" aria-hidden="true" />, () =>
-                  setAction({ type: 'create', kind: 'product', parentLabel: p.name, domainId, parentId: p.id }),
-                )}
-                {iconButton(`Add module to ${p.name}`, <span className="text-xs font-semibold">M+</span>, () =>
-                  setAction({ type: 'create', kind: 'module', parentLabel: p.name, productId: p.id }),
-                )}
-              </>
-            )}
-            {canEdit && (
-              <>
-                {iconButton(`Rename ${p.name}`, <Pencil className="size-3.5" aria-hidden="true" />, () => {
-                  setName(p.name)
-                  setAction({ type: 'rename', kind: 'product', id: p.id, current: p.name })
-                })}
-                {iconButton(`Delete ${p.name}`, <Trash2 className="size-3.5" aria-hidden="true" />, () =>
-                  setAction({ type: 'delete', kind: 'product', id: p.id, name: p.name }),
-                )}
-              </>
-            )}
-          </>,
-        ),
-        ...moduleRows(p.id, null, depth + 1),
-        ...productRows(domainId, p.id, depth + 1),
-      ])
-
-  const title =
-    action?.type === 'create'
-      ? `Add ${KIND_LABEL[action.kind]} to ${action.parentLabel || 'the repository'}`
-      : action?.type === 'rename'
-        ? `Rename ${KIND_LABEL[action.kind]}`
-        : ''
-
-  return (
-    <nav aria-label="Repository structure" className="flex flex-col gap-2">
-      <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold">Structure</h2>
-        {canCreate && (
-          <Button
-            variant="outline"
-            size="sm"
-            className="max-md:min-h-11"
-            onClick={() => setAction({ type: 'create', kind: 'domain', parentLabel: '' })}
-          >
-            <Plus aria-hidden="true" className="size-4" /> Domain
-          </Button>
-        )}
-      </div>
-      <ul className="flex flex-col gap-0.5">
-        {row('All test cases', total, { kind: 'all' }, 0, null)}
-        {hierarchy.domains.flatMap((d) => [
+      .filter((m) => m.product_id === productId && m.parent_id === parentId && visible(m.id))
+      .flatMap((m) => {
+        const hasChildren = hierarchy.modules.some((x) => x.parent_id === m.id)
+        return [
           row(
-            d.name,
-            d.case_count,
-            { kind: 'domain', id: d.id },
-            0,
+            m.name,
+            m.case_count,
+            { kind: 'module', id: m.id },
+            depth,
             <>
               {canCreate &&
-                iconButton(`Add product to ${d.name}`, <Plus className="size-3.5" aria-hidden="true" />, () =>
-                  setAction({ type: 'create', kind: 'product', parentLabel: d.name, domainId: d.id }),
+                iconButton(`Add submodule to ${shorten(m.name)}`, <Plus className="size-3.5" aria-hidden="true" />, () =>
+                  setAction({ type: 'create', kind: 'module', parentLabel: m.name, productId, parentId: m.id }),
                 )}
               {canEdit && (
                 <>
-                  {iconButton(`Rename ${d.name}`, <Pencil className="size-3.5" aria-hidden="true" />, () => {
-                    setName(d.name)
-                    setAction({ type: 'rename', kind: 'domain', id: d.id, current: d.name })
+                  {iconButton(`Rename ${shorten(m.name)}`, <Pencil className="size-3.5" aria-hidden="true" />, () => {
+                    setName(m.name)
+                    setAction({ type: 'rename', kind: 'module', id: m.id, current: m.name })
                   })}
-                  {iconButton(`Delete ${d.name}`, <Trash2 className="size-3.5" aria-hidden="true" />, () =>
-                    setAction({ type: 'delete', kind: 'domain', id: d.id, name: d.name }),
+                  {iconButton(`Delete ${shorten(m.name)}`, <Trash2 className="size-3.5" aria-hidden="true" />, () =>
+                    setAction({ type: 'delete', kind: 'module', id: m.id, name: m.name }),
                   )}
                 </>
               )}
             </>,
+            { id: m.id, hasChildren },
           ),
-          ...productRows(d.id, null, 1),
-        ])}
+          ...(open(m.id) ? moduleRows(productId, m.id, depth + 1) : []),
+        ]
+      })
+
+  const productRows = (domainId: string, parentId: string | null, depth: number): React.ReactNode[] =>
+    hierarchy.products
+      .filter((p) => p.domain_id === domainId && p.parent_id === parentId && visible(p.id))
+      .flatMap((p) => {
+        const hasChildren =
+          hierarchy.products.some((x) => x.parent_id === p.id) || hierarchy.modules.some((x) => x.product_id === p.id)
+        return [
+          row(
+            p.name,
+            p.case_count,
+            { kind: 'product', id: p.id },
+            depth,
+            <>
+              {canCreate && (
+                <>
+                  {iconButton(`Add sub-product to ${shorten(p.name)}`, <Plus className="size-3.5" aria-hidden="true" />, () =>
+                    setAction({ type: 'create', kind: 'product', parentLabel: p.name, domainId, parentId: p.id }),
+                  )}
+                  {iconButton(`Add module to ${shorten(p.name)}`, <span className="text-xs font-semibold">M+</span>, () =>
+                    setAction({ type: 'create', kind: 'module', parentLabel: p.name, productId: p.id }),
+                  )}
+                </>
+              )}
+              {canEdit && (
+                <>
+                  {iconButton(`Rename ${shorten(p.name)}`, <Pencil className="size-3.5" aria-hidden="true" />, () => {
+                    setName(p.name)
+                    setAction({ type: 'rename', kind: 'product', id: p.id, current: p.name })
+                  })}
+                  {iconButton(`Delete ${shorten(p.name)}`, <Trash2 className="size-3.5" aria-hidden="true" />, () =>
+                    setAction({ type: 'delete', kind: 'product', id: p.id, name: p.name }),
+                  )}
+                </>
+              )}
+            </>,
+            { id: p.id, hasChildren },
+          ),
+          ...(open(p.id) ? [...moduleRows(p.id, null, depth + 1), ...productRows(domainId, p.id, depth + 1)] : []),
+        ]
+      })
+
+  const title =
+    action?.type === 'create'
+      ? `Add ${KIND_LABEL[action.kind]} to ${shorten(action.parentLabel) || 'the repository'}`
+      : action?.type === 'rename'
+        ? `Rename ${KIND_LABEL[action.kind]}`
+        : ''
+  const current = action?.type === 'rename' ? action.current : null
+
+  return (
+    <nav aria-label="Repository structure" className="flex min-w-0 flex-col gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold">Structure</h2>
+        <div className="flex items-center gap-1">
+          {nodeCount > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="max-md:min-h-11"
+              onClick={() => setFolded(anyOpen ? new Set(allIds) : new Set())}
+              disabled={shown !== null}
+            >
+              {anyOpen ? 'Collapse all' : 'Expand all'}
+            </Button>
+          )}
+          {canCreate && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="max-md:min-h-11"
+              onClick={() => setAction({ type: 'create', kind: 'domain', parentLabel: '' })}
+            >
+              <Plus aria-hidden="true" className="size-4" /> Domain
+            </Button>
+          )}
+        </div>
+      </div>
+      {nodeCount >= FILTER_FROM && (
+        <div className="relative">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[var(--muted-foreground)]"
+          />
+          <Input
+            type="search"
+            aria-label="Find in the structure"
+            placeholder="Find a domain, product or module"
+            className="pl-8"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
+      )}
+      <ul className="flex flex-col gap-0.5">
+        {row('All test cases', total, { kind: 'all' }, 0, null)}
+        {hierarchy.domains
+          .filter((d) => visible(d.id))
+          .flatMap((d) => {
+            const hasChildren = hierarchy.products.some((p) => p.domain_id === d.id)
+            return [
+              row(
+                d.name,
+                d.case_count,
+                { kind: 'domain', id: d.id },
+                0,
+                <>
+                  {canCreate &&
+                    iconButton(`Add product to ${shorten(d.name)}`, <Plus className="size-3.5" aria-hidden="true" />, () =>
+                      setAction({ type: 'create', kind: 'product', parentLabel: d.name, domainId: d.id }),
+                    )}
+                  {canEdit && (
+                    <>
+                      {iconButton(`Rename ${shorten(d.name)}`, <Pencil className="size-3.5" aria-hidden="true" />, () => {
+                        setName(d.name)
+                        setAction({ type: 'rename', kind: 'domain', id: d.id, current: d.name })
+                      })}
+                      {iconButton(`Delete ${shorten(d.name)}`, <Trash2 className="size-3.5" aria-hidden="true" />, () =>
+                        setAction({ type: 'delete', kind: 'domain', id: d.id, name: d.name }),
+                      )}
+                    </>
+                  )}
+                </>,
+                { id: d.id, hasChildren },
+              ),
+              ...(open(d.id) ? productRows(d.id, null, 1) : []),
+            ]
+          })}
         {hierarchy.unclassified_count > 0 &&
+          !q &&
           row('Unclassified', hierarchy.unclassified_count, { kind: 'unclassified' }, 0, null)}
       </ul>
+      {q && shown !== null && shown.size === 0 && (
+        <p className="text-xs text-[var(--muted-foreground)]">Nothing in the structure matches &quot;{query.trim()}&quot;.</p>
+      )}
       {hierarchy.domains.length === 0 && (
         <p className="text-xs text-[var(--muted-foreground)]">
           No structure yet. Add a domain to organise test cases by domain, product and module.
@@ -290,16 +434,31 @@ export function HierarchyPanel({
             save.mutate()
           }}
         >
+          {current && (
+            <p className="min-w-0 break-words text-xs text-[var(--muted-foreground)] [overflow-wrap:anywhere]">
+              Current name: <span className="text-[var(--foreground)]">{current}</span>
+            </p>
+          )}
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="repo-node-name">Name</Label>
             <Input
               id="repo-node-name"
               autoFocus
               required
-              maxLength={120}
+              maxLength={NAME_MAX}
+              aria-describedby="repo-node-name-count"
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
+            <p
+              id="repo-node-name-count"
+              className={cn(
+                'text-right text-xs tabular-nums text-[var(--muted-foreground)]',
+                name.length >= NAME_MAX && 'text-[var(--destructive)]',
+              )}
+            >
+              {name.length}/{NAME_MAX}
+            </p>
           </div>
           {saveError && (
             <p role="alert" className="text-xs text-[var(--destructive)]">
@@ -319,8 +478,12 @@ export function HierarchyPanel({
 
       <ConfirmDialog
         open={action?.type === 'delete'}
-        title={action?.type === 'delete' ? `Delete ${KIND_LABEL[action.kind]} "${action.name}"?` : ''}
-        description="Only an empty one can be deleted. Move its test cases and anything under it first."
+        title={action?.type === 'delete' ? `Delete ${KIND_LABEL[action.kind]} "${shorten(action.name)}"?` : ''}
+        description={
+          action?.type === 'delete' && action.name.length > SHORT
+            ? `${action.name} — only an empty one can be deleted. Move its test cases and anything under it first.`
+            : 'Only an empty one can be deleted. Move its test cases and anything under it first.'
+        }
         confirmLabel="Delete"
         destructive
         pending={remove.isPending}

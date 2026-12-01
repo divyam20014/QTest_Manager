@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Plus, Trash2 } from 'lucide-react'
+import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react'
 
 import { ApiError } from '@/api/client'
 import {
@@ -15,6 +15,7 @@ import {
 } from '@/api/repository'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogFooter } from '@/components/ui/dialog'
+import { useReportDirty } from '@/components/ui/dirtyForm'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
@@ -93,6 +94,18 @@ function fromCase(c: RepoCase): FormState {
 }
 
 const orNull = (v: string): string | null => v.trim() || null
+const TITLE_MAX = 255
+
+const SECTIONS = [
+  { id: 'rc-sec-location', label: 'Location' },
+  { id: 'rc-sec-details', label: 'Details' },
+  { id: 'rc-sec-content', label: 'Content' },
+  { id: 'rc-sec-steps', label: 'Steps' },
+]
+
+/** A red star after the label of a field that must be filled, drawn by CSS so the label's
+ * accessible name stays its plain text (the input itself is `required`). */
+const REQUIRED_LABEL = "after:ml-0.5 after:text-[var(--destructive)] after:content-['*']"
 
 function toInput(f: FormState): RepoCaseInput {
   return {
@@ -196,16 +209,29 @@ function CaseForm({
     existing ? fromCase(existing) : { ...EMPTY, position: defaultPosition ?? NO_POSITION },
   )
   const [showHistory, setShowHistory] = useState(false)
+  const [initial] = useState(form)
+  // Closing with the X, Escape or the backdrop asks first when something was typed.
+  useReportDirty(JSON.stringify(form) !== JSON.stringify(initial))
   // A case under review, archived or deprecated cannot have its content edited here; the
   // server refuses it too, this just does not offer it.
   const frozen =
     existing !== null &&
     (existing.archived_at !== null || ['ready_for_review', 'deprecated'].includes(existing.status))
   const readOnly = existing !== null && (!canEdit || frozen)
+  const goTo = (id: string) =>
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((f) => ({ ...f, [key]: value }))
   const setStep = (i: number, key: 'action' | 'expected' | 'test_data', value: string) =>
     setForm((f) => ({ ...f, steps: f.steps.map((s, n) => (n === i ? { ...s, [key]: value } : s)) }))
+
+  const moveStep = (i: number, by: -1 | 1) =>
+    setForm((f) => {
+      const steps = [...f.steps]
+      const [moved] = steps.splice(i, 1)
+      steps.splice(i + by, 0, moved)
+      return { ...f, steps }
+    })
 
   const save = useMutation({
     mutationFn: () =>
@@ -256,6 +282,28 @@ function CaseForm({
         }}
       >
         {existing && <CaseActions c={existing} onChanged={onClose} />}
+        {!existing && (
+          <p className="rounded-md border border-[var(--border)] bg-[var(--muted)]/40 px-3 py-2 text-xs text-[var(--muted-foreground)]">
+            Fields marked <span className="text-[var(--destructive)]">*</span> are needed to save a draft. The location,
+            preconditions, test data and expected result can be added later, but are needed before the test case can be
+            submitted for review.
+          </p>
+        )}
+        <nav
+          aria-label="Sections of the form"
+          className="sticky -top-5 z-10 -mx-6 flex gap-1 overflow-x-auto border-b border-[var(--border)] bg-[var(--tactile-surface-raised)] px-6 py-2 max-md:-mx-4 max-md:px-4"
+        >
+          {SECTIONS.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              className="shrink-0 rounded-full border border-[var(--border)] px-3 py-1 text-xs text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)] max-md:min-h-11"
+              onClick={() => goTo(s.id)}
+            >
+              {s.label}
+            </button>
+          ))}
+        </nav>
         {existing && (
           <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--muted-foreground)]">
             <span className="font-mono">{existing.display_id}</span>
@@ -271,7 +319,7 @@ function CaseForm({
           </div>
         )}
 
-        <fieldset className="flex flex-col gap-3">
+        <fieldset id="rc-sec-location" className="flex min-w-0 scroll-mt-14 flex-col gap-3">
           <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
             Location
           </legend>
@@ -285,21 +333,33 @@ function CaseForm({
           </fieldset>
         </fieldset>
 
-        <fieldset className="flex flex-col gap-3 border-t border-[var(--border)] pt-4">
+        <fieldset id="rc-sec-details" className="flex min-w-0 scroll-mt-14 flex-col gap-3 border-t border-[var(--border)] pt-4">
           <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
-            Test case
+            Details
           </legend>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="rc-title">Title</Label>
+            <Label htmlFor="rc-title" className={REQUIRED_LABEL}>
+              Title
+            </Label>
             <Input
               id="rc-title"
               required
+              autoFocus={!existing}
               minLength={5}
-              maxLength={255}
+              maxLength={TITLE_MAX}
+              aria-describedby="rc-title-hint"
               readOnly={readOnly}
               value={form.title}
               onChange={(e) => set('title', e.target.value)}
             />
+            {!readOnly && (
+              <p id="rc-title-hint" className="flex justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+                <span>At least 5 characters.</span>
+                <span className={form.title.length >= TITLE_MAX ? 'text-[var(--destructive)]' : undefined}>
+                  {form.title.length}/{TITLE_MAX}
+                </span>
+              </p>
+            )}
           </div>
           {area('Description', 'description')}
           <div className="grid gap-3 md:grid-cols-2">
@@ -339,6 +399,12 @@ function CaseForm({
             {text('Requirement / user story ID', 'requirement_ref')}
             {text('Scenario ID', 'scenario_id')}
           </div>
+        </fieldset>
+
+        <fieldset id="rc-sec-content" className="flex min-w-0 scroll-mt-14 flex-col gap-3 border-t border-[var(--border)] pt-4">
+          <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+            Content
+          </legend>
           {area('Scenario description', 'scenario_description')}
           {area('Preconditions', 'preconditions')}
           {area('Test data', 'test_data')}
@@ -346,29 +412,55 @@ function CaseForm({
           {area('Postconditions', 'postconditions')}
         </fieldset>
 
-        <fieldset className="flex flex-col gap-3 border-t border-[var(--border)] pt-4">
+        <fieldset id="rc-sec-steps" className="flex min-w-0 scroll-mt-14 flex-col gap-3 border-t border-[var(--border)] pt-4">
           <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
-            Steps
+            Steps ({form.steps.length})
           </legend>
           {form.steps.map((step, i) => (
             <div key={i} className="flex flex-col gap-2 rounded-md border border-[var(--border)] p-3">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium">Step {i + 1}</span>
                 {!readOnly && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="max-md:min-h-11"
-                    aria-label={`Remove step ${i + 1}`}
-                    disabled={form.steps.length === 1}
-                    onClick={() => setForm((f) => ({ ...f, steps: f.steps.filter((_, n) => n !== i) }))}
-                  >
-                    <Trash2 aria-hidden="true" className="size-4" />
-                  </Button>
+                  <div className="flex items-center">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="max-md:min-h-11"
+                      aria-label={`Move step ${i + 1} up`}
+                      disabled={i === 0}
+                      onClick={() => moveStep(i, -1)}
+                    >
+                      <ChevronUp aria-hidden="true" className="size-4" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="max-md:min-h-11"
+                      aria-label={`Move step ${i + 1} down`}
+                      disabled={i === form.steps.length - 1}
+                      onClick={() => moveStep(i, 1)}
+                    >
+                      <ChevronDown aria-hidden="true" className="size-4" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="max-md:min-h-11"
+                      aria-label={`Remove step ${i + 1}`}
+                      disabled={form.steps.length === 1}
+                      onClick={() => setForm((f) => ({ ...f, steps: f.steps.filter((_, n) => n !== i) }))}
+                    >
+                      <Trash2 aria-hidden="true" className="size-4" />
+                    </Button>
+                  </div>
                 )}
               </div>
-              <Label htmlFor={`rc-step-action-${i}`}>Action</Label>
+              <Label htmlFor={`rc-step-action-${i}`} className={REQUIRED_LABEL}>
+                Action
+              </Label>
               <Textarea
                 id={`rc-step-action-${i}`}
                 required
@@ -376,7 +468,9 @@ function CaseForm({
                 value={step.action}
                 onChange={(e) => setStep(i, 'action', e.target.value)}
               />
-              <Label htmlFor={`rc-step-expected-${i}`}>Expected result</Label>
+              <Label htmlFor={`rc-step-expected-${i}`} className={REQUIRED_LABEL}>
+                Expected result
+              </Label>
               <Textarea
                 id={`rc-step-expected-${i}`}
                 required

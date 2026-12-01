@@ -203,8 +203,8 @@ export function MyRepositoryTab() {
   }
 
   return (
-    <div className="grid gap-6 md:grid-cols-[17rem_1fr]">
-      <aside>
+    <div className="grid gap-6 md:grid-cols-[17rem_minmax(0,1fr)]">
+      <aside className="min-w-0">
         {hierarchy ? (
           <HierarchyPanel
             hierarchy={hierarchy}

@@ -268,7 +268,10 @@ export function Combobox({
             hasClear && 'pr-14',
           )}
         >
-          <span className={cn('truncate', !selected && 'text-[var(--muted-foreground)]')}>
+          <span
+            title={selected && value !== '' ? selected.label : undefined}
+            className={cn('truncate', !selected && 'text-[var(--muted-foreground)]')}
+          >
             {selected && value !== '' ? selected.label : placeholder}
           </span>
           <ChevronDown
@@ -349,7 +352,9 @@ export function Combobox({
                   o.disabled && 'cursor-not-allowed opacity-50',
                 )}
               >
-                <span className="truncate">{o.label}</span>
+                <span title={o.label} className="line-clamp-2 min-w-0 break-words [overflow-wrap:anywhere]">
+                  {o.label}
+                </span>
                 {o.value === value && <Check aria-hidden="true" className="size-4 shrink-0 text-[var(--primary)]" />}
               </li>
             ))}
