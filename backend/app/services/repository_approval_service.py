@@ -550,7 +550,7 @@ def approve(
     _decide(db, tenant_id, user_id, role_code, case_id, "approved", comment, expected_version)
 
 
-MAX_SCOPE_CASES = 2000
+MAX_SCOPE_CASES = 500  # cases handled per call; the caller repeats for the rest
 
 
 def _scope_cases(
@@ -603,16 +603,14 @@ def bulk_review(
     if action == "approve" and APPROVE_PERMISSION not in permissions:
         raise ForbiddenError(f"Missing permission: {APPROVE_PERMISSION}")
     status_of: dict[UUID, str] = {}
+    remaining = 0
     if req.scope is not None:
         wanted = ("draft",) if action == "submit" else ("ready_for_review",)
         if req.include_drafts:
             wanted = ("draft", "ready_for_review")
-        found = _scope_cases(db, tenant_id, req.scope, wanted)
-        if len(found) > MAX_SCOPE_CASES:
-            raise ValidationAppError(
-                f"{len(found)} test cases match; choose a smaller domain, product or module "
-                f"(at most {MAX_SCOPE_CASES} at a time)"
-            )
+        found = _scope_cases(db, tenant_id, req.scope, wanted)[req.skip :]
+        remaining = max(0, len(found) - MAX_SCOPE_CASES)
+        found = found[:MAX_SCOPE_CASES]
         status_of = dict(found)
         case_ids = [c for c, _ in found]
     else:
@@ -637,7 +635,7 @@ def bulk_review(
             db.rollback()
             items.append(RepoBulkItem(test_case_id=case_id, ok=False, error=exc.message))
     ok = sum(1 for i in items if i.ok)
-    return RepoBulkResult(succeeded=ok, failed=len(items) - ok, items=items)
+    return RepoBulkResult(succeeded=ok, failed=len(items) - ok, items=items, remaining=remaining)
 
 
 def _status_of(db: Session, case_id: UUID) -> str | None:

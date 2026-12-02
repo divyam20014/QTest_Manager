@@ -129,6 +129,8 @@ export interface BulkResult {
   succeeded: number
   failed: number
   items: { test_case_id: string; ok: boolean; error: string | null }[]
+  /** Review by scope: matching test cases this call left for the next one. */
+  remaining?: number
 }
 
 export interface CopyResult {
@@ -201,7 +203,7 @@ export type ReviewScope = { level: 'all' } | { level: 'domain' | 'product' | 'mo
 export const bulkReviewRepoCases = (
   req:
     | { action: 'submit' | 'approve'; test_case_ids: string[] }
-    | { action: 'submit' | 'approve'; scope: ReviewScope; include_drafts?: boolean },
+    | { action: 'submit' | 'approve'; scope: ReviewScope; include_drafts?: boolean; skip?: number },
 ) =>
   apiFetch<BulkResult>('/repository/test-cases/bulk-review', json('POST', req))
 

@@ -7,6 +7,7 @@ import { ApiError } from '@/api/client'
 import {
   bulkRepoCases,
   bulkReviewRepoCases,
+  type BulkResult,
   type ReviewScope,
   getHierarchy,
   listRepoCases,
@@ -154,10 +155,24 @@ export function MyRepositoryTab() {
   })()
 
   const review = useMutation({
-    mutationFn: (req: { action: 'submit' | 'approve'; scope?: ReviewScope; includeDrafts?: boolean }) =>
-      req.scope
-        ? bulkReviewRepoCases({ action: req.action, scope: req.scope, include_drafts: req.includeDrafts })
-        : bulkReviewRepoCases({ action: req.action, test_case_ids: ids }),
+    mutationFn: async (req: { action: 'submit' | 'approve'; scope?: ReviewScope; includeDrafts?: boolean }) => {
+      if (!req.scope) return bulkReviewRepoCases({ action: req.action, test_case_ids: ids })
+      // A large scope is handled in batches: ask again until nothing is left. Test cases a batch
+      // could not move still match, so they are passed over with `skip`.
+      const total: BulkResult = { succeeded: 0, failed: 0, items: [] }
+      for (;;) {
+        const batch = await bulkReviewRepoCases({
+          action: req.action,
+          scope: req.scope,
+          include_drafts: req.includeDrafts,
+          skip: total.failed,
+        })
+        total.succeeded += batch.succeeded
+        total.failed += batch.failed
+        total.items.push(...batch.items.filter((i) => !i.ok))
+        if (!batch.remaining || batch.succeeded + batch.failed === 0) return total
+      }
+    },
     onSuccess: (result, { action }) => {
       refresh()
       setApprovingAll(null)

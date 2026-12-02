@@ -712,3 +712,30 @@ def test_bulk_review_by_scope_covers_products_and_modules_under_it(
     assert _ok(author.get(f"{R}/test-cases/{outside}"))["status"] == "draft"
     assert qa.post(bulk, json={"action": "approve", "scope": {"level": "domain"}}).status_code == 422
     assert qa.post(bulk, json={"action": "approve", "test_case_ids": inside, "scope": scope}).status_code == 422
+
+
+def test_a_large_scope_is_worked_through_in_batches(
+    client: TestClient, platform_admin: dict, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.services import repository_approval_service as svc
+
+    monkeypatch.setattr(svc, "MAX_SCOPE_CASES", 2)
+    org = Org(client, platform_admin, "Appr Batch", "apprbatch")
+    author = org.user("tauthor", "manager")
+    qa = org.user("tqa", "qa_lead")
+    ids = [org.case(author, f"Batch {n}")["id"] for n in range(5)]
+    bulk = f"{R}/test-cases/bulk-review"
+    _ok(author.post(bulk, json={"action": "submit", "scope": {"level": "all"}}))  # batch of 2
+    _ok(author.post(bulk, json={"action": "submit", "scope": {"level": "all"}}))
+    _ok(author.post(bulk, json={"action": "submit", "scope": {"level": "all"}}))
+
+    body = {"action": "approve", "scope": {"level": "domain", "id": org.domain}}
+    first = _ok(qa.post(bulk, json=body))
+    assert (first["succeeded"], first["remaining"]) == (2, 3)
+    second = _ok(qa.post(bulk, json=body))  # the approved ones no longer match
+    assert (second["succeeded"], second["remaining"]) == (2, 1)
+    third = _ok(qa.post(bulk, json=body))
+    assert (third["succeeded"], third["remaining"]) == (1, 0)
+    assert all(_ok(author.get(f"{R}/test-cases/{i}"))["status"] == "approved" for i in ids)
+    # `skip` passes over the first matching cases (those an earlier batch could not move).
+    assert _ok(qa.post(bulk, json={**body, "skip": 5}))["items"] == []

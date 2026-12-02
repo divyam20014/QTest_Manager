@@ -204,6 +204,8 @@ class RepoBulkResult(BaseModel):
     succeeded: int
     failed: int
     items: list[RepoBulkItem]
+    # A scope is worked through in batches: how many matching cases this call left for the next.
+    remaining: int = 0
 
 
 class RepoReviewScope(BaseModel):
@@ -230,6 +232,9 @@ class RepoBulkReviewRequest(BaseModel):
     test_case_ids: list[UUID] | None = Field(default=None, min_length=1, max_length=200)
     scope: RepoReviewScope | None = None
     include_drafts: bool = False
+    # Scope only: how many of the matching cases to pass over (those an earlier batch could not
+    # move, which still match), so repeating the call works through a large scope.
+    skip: int = Field(default=0, ge=0)
 
     @model_validator(mode="after")
     def _ids_or_scope(self) -> "RepoBulkReviewRequest":
