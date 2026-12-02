@@ -28,6 +28,10 @@ class MyRunCaseOut(BaseModel):
     # ADR-169: set when the case came from a repository allocation.
     allocation_id: UUID | None = None
     allocation_name: str | None = None
+    # ADR-176: an allocated case the tester may still accept or decline (not started, not yet
+    # accepted).
+    can_decline: bool = False
+    accepted: bool = False
 
 
 class MyRunCaseListResponse(BaseModel):

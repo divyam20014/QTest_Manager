@@ -26,6 +26,9 @@ export interface MyRunCase {
   /** ADR-169: set when the case came from a repository allocation. */
   allocation_id?: string | null
   allocation_name?: string | null
+  /** ADR-176: an allocated case not yet started, which the tester may decline; `accepted` once confirmed. */
+  can_decline?: boolean
+  accepted?: boolean
 }
 
 export interface MyReview {

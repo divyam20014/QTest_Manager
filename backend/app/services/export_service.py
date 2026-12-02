@@ -39,7 +39,14 @@ from app.core.errors import ForbiddenError, NotFoundError, ValidationAppError
 from app.core.storage import get_storage_backend
 from app.models.access_rule import AccessRule
 from app.models.ai_usage import AIUsageLog
-from app.models.allocation import TestAllocation, TestAllocationAssignment, TestAllocationItem
+from app.models.allocation import (
+    AllocationTemplate,
+    TestAllocation,
+    TestAllocationAssignment,
+    TestAllocationGroup,
+    TestAllocationItem,
+    TestAllocationReminder,
+)
 from app.models.audit import AuditLog
 from app.models.background_job import BackgroundJob
 from app.models.comment import Comment, CommentMention
@@ -137,10 +144,15 @@ _EXPORT_MODELS: list[tuple[str, type[DeclarativeBase]]] = [
     ("repo_products", RepoProduct),
     ("repo_modules", RepoModule),
     # ADR-165
-    # ADR-168
+    # ADR-168, ADR-173
+    ("test_allocation_groups", TestAllocationGroup),
     ("test_allocations", TestAllocation),
     ("test_allocation_items", TestAllocationItem),
     ("test_allocation_assignments", TestAllocationAssignment),
+    # ADR-175
+    ("test_allocation_reminders", TestAllocationReminder),
+    # ADR-176
+    ("allocation_templates", AllocationTemplate),
     # ADR-167
     ("repo_suites", RepoSuite),
     ("repo_suite_versions", RepoSuiteVersion),

@@ -9,7 +9,9 @@ import { listProjects } from '@/api/projects'
 import {
   assignAllocation,
   cancelAllocation,
+  cancelAllocationGroup,
   getAllocation,
+  getAllocationGroup,
   getAllocationHistory,
   listAllocations,
   listEligibleTesters,
@@ -38,6 +40,7 @@ import { useDebouncedValue } from '@/lib/useDebouncedValue'
 import { useToast } from '@/lib/toast'
 
 import { AllocationWizard } from './AllocationWizard'
+import { TemplatesDialog } from './TemplatesDialog'
 
 const STATUS_TONE: Record<string, BadgeTone> = {
   passed: 'positive',
@@ -79,7 +82,9 @@ export function AllocationsTab() {
   const { user } = useAuth()
   const canCreate = hasPermission(user, 'allocation.create')
   const [wizard, setWizard] = useState(false)
+  const [templates, setTemplates] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
+  const [openGroupId, setOpenGroupId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('')
   const [projectId, setProjectId] = useState('')
@@ -103,6 +108,14 @@ export function AllocationsTab() {
           </button>
           <div className="text-xs text-[var(--muted-foreground)]">
             {r.project_name} · {r.priority} priority
+            {r.group_id && (
+              <>
+                {' · '}
+                <button type="button" className="text-[var(--brand)] hover:underline" onClick={() => setOpenGroupId(r.group_id)}>
+                  Part of a group
+                </button>
+              </>
+            )}
           </div>
         </>
       ),
@@ -125,11 +138,16 @@ export function AllocationsTab() {
           Hand repository test cases and suites to a project and its testers. The work is executed in the project&apos;s
           test run, with the usual results, evidence and defects.
         </p>
-        {canCreate && (
-          <Button size="sm" className="max-md:min-h-11" onClick={() => setWizard(true)}>
-            <Plus aria-hidden="true" className="size-4" /> New allocation
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" className="max-md:min-h-11" onClick={() => setTemplates(true)}>
+            Templates
           </Button>
-        )}
+          {canCreate && (
+            <Button size="sm" className="max-md:min-h-11" onClick={() => setWizard(true)}>
+              <Plus aria-hidden="true" className="size-4" /> New allocation
+            </Button>
+          )}
+        </div>
       </div>
       <FilterBar
         activeCount={(status ? 1 : 0) + (projectId ? 1 : 0)}
@@ -161,6 +179,7 @@ export function AllocationsTab() {
           <Select id="alloc-f-status" className="w-40" value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="">All statuses</option>
             <option value="active">Active</option>
+            <option value="completed">Completed</option>
             <option value="cancelled">Cancelled</option>
           </Select>
         </div>
@@ -192,12 +211,132 @@ export function AllocationsTab() {
           onClose={() => setWizard(false)}
           onCreated={(a) => {
             setWizard(false)
-            setOpenId(a.id)
+            if (a.group_id && a.group_size > 1) setOpenGroupId(a.group_id)
+            else setOpenId(a.id)
           }}
         />
       )}
       {openId && <AllocationDialog id={openId} onClose={() => setOpenId(null)} />}
+      {templates && (
+        <TemplatesDialog
+          canEdit={canCreate}
+          onClose={() => setTemplates(false)}
+          onCreated={(a) => {
+            setTemplates(false)
+            if (a.group_id && a.group_size > 1) setOpenGroupId(a.group_id)
+            else setOpenId(a.id)
+          }}
+        />
+      )}
+      {openGroupId && (
+        <GroupDialog
+          id={openGroupId}
+          onClose={() => setOpenGroupId(null)}
+          onOpenMember={(memberId) => {
+            setOpenGroupId(null)
+            setOpenId(memberId)
+          }}
+        />
+      )}
     </div>
+  )
+}
+
+/** One set given in full to several testers: every tester's own allocation with its progress. */
+function GroupDialog({ id, onClose, onOpenMember }: { id: string; onClose: () => void; onOpenMember: (id: string) => void }) {
+  const { user } = useAuth()
+  const queryClient = useQueryClient()
+  const { show } = useToast()
+  const canEdit = hasPermission(user, 'allocation.create')
+  const [cancelling, setCancelling] = useState(false)
+  const group = useQuery({ queryKey: ['repo-allocation-group', id], queryFn: () => getAllocationGroup(id) })
+  const cancel = useMutation({
+    mutationFn: () => cancelAllocationGroup(id),
+    onSuccess: () => {
+      for (const key of ['repo-allocation-group', 'repo-allocation', 'repo-allocations', 'repo-workload', 'alloc-testers']) {
+        void queryClient.invalidateQueries({ queryKey: [key] })
+      }
+      setCancelling(false)
+      show('success', 'Every allocation in the group was cancelled')
+    },
+    onError: (err) => {
+      setCancelling(false)
+      show('error', err instanceof ApiError ? err.message : 'Could not cancel the group')
+    },
+  })
+  const g = group.data
+  if (!g) {
+    return (
+      <Dialog open onClose={onClose} title="Allocation group">
+        {group.isError ? (
+          <p role="alert" className="py-6 text-center text-sm text-[var(--status-serious)]">
+            Could not load this group.
+          </p>
+        ) : (
+          <p className="py-6 text-center text-sm text-[var(--muted-foreground)]">Loading…</p>
+        )}
+      </Dialog>
+    )
+  }
+  const finished = g.progress.passed + g.progress.failed + g.progress.ignored
+  return (
+    <Dialog open onClose={onClose} title={g.name} className="max-w-3xl">
+      <div className="flex flex-col gap-4 overflow-y-auto text-sm">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge tone={g.status === 'active' ? 'info' : 'neutral'}>{g.status}</Badge>
+          <span>{g.project_name}</span>
+          <span className="text-[var(--muted-foreground)]">
+            {g.case_count} test case{g.case_count === 1 ? '' : 's'} given in full to {g.members.length} testers · {finished}/
+            {g.progress.total} done in all
+          </span>
+        </div>
+        <table className="w-full text-left text-xs" aria-label="Testers in this group">
+          <thead>
+            <tr className="border-b border-[var(--border)]">
+              <th className="px-2 py-1">Tester</th>
+              <th className="px-2 py-1">Progress</th>
+              <th className="px-2 py-1">Status</th>
+              <th className="px-2 py-1" />
+            </tr>
+          </thead>
+          <tbody>
+            {g.members.map((m) => (
+              <tr key={m.id} className="border-b border-[var(--border)]">
+                <td className="px-2 py-1">{m.testers.join(', ') || 'Nobody'}</td>
+                <td className="px-2 py-1">
+                  <ProgressBar a={m} />
+                </td>
+                <td className="px-2 py-1">
+                  <Badge tone={m.status === 'active' ? 'info' : 'neutral'}>{m.status}</Badge>
+                </td>
+                <td className="px-2 py-1">
+                  <Button variant="ghost" size="sm" aria-label={`Open ${m.name}`} onClick={() => onOpenMember(m.id)}>
+                    Open
+                  </Button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {canEdit && g.status === 'active' && (
+          <div>
+            <Button variant="outline" size="sm" className="max-md:min-h-11" onClick={() => setCancelling(true)}>
+              Cancel the whole group
+            </Button>
+          </div>
+        )}
+      </div>
+      <ConfirmDialog
+        open={cancelling}
+        title="Cancel every allocation in this group?"
+        description="Test cases nobody has started are ignored in their runs. Work already started or finished stays as it is."
+        confirmLabel="Cancel the group"
+        destructive
+        pending={cancel.isPending}
+        onConfirm={() => cancel.mutate()}
+        onClose={() => setCancelling(false)}
+      />
+    </Dialog>
   )
 }
 
@@ -269,6 +408,9 @@ function AllocationDialog({ id, onClose }: { id: string; onClose: () => void }) 
       <div className="flex flex-col gap-4 overflow-y-auto text-sm">
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={active ? 'info' : 'neutral'}>{a.status}</Badge>
+          {a.allow_claim && (
+            <Badge tone="info">Testers can claim{a.claim_cap ? ` (up to ${a.claim_cap} each)` : ''}</Badge>
+          )}
           <span>{a.project_name}</span>
           <span className="text-[var(--muted-foreground)]">
             {a.priority} priority · {date(a.start_date)} to {date(a.due_date)}
@@ -550,8 +692,18 @@ function EditDialog({ a, onClose, onDone }: { a: AllocationDetail; onClose: () =
   const [priority, setPriority] = useState<RepoPriority>(a.priority)
   const [start, setStart] = useState(a.start_date ?? '')
   const [due, setDue] = useState(a.due_date ?? '')
+  const [allowClaim, setAllowClaim] = useState(a.allow_claim)
+  const [claimCap, setClaimCap] = useState(a.claim_cap ? String(a.claim_cap) : '')
   const save = useMutation({
-    mutationFn: () => updateAllocation(a.id, { name, priority, start_date: start || null, due_date: due || null }),
+    mutationFn: () =>
+      updateAllocation(a.id, {
+        name,
+        priority,
+        start_date: start || null,
+        due_date: due || null,
+        allow_claim: allowClaim,
+        claim_cap: allowClaim && claimCap !== '' ? Number(claimCap) : null,
+      }),
     onSuccess: () => {
       show('success', 'Saved')
       onDone()
@@ -592,6 +744,16 @@ function EditDialog({ a, onClose, onDone }: { a: AllocationDetail; onClose: () =
           </div>
         </div>
         <p className="text-xs text-[var(--muted-foreground)]">A new due date applies to the test cases not yet executed.</p>
+        <label className="flex min-h-11 items-center gap-2 md:min-h-0">
+          <input type="checkbox" className="size-4 accent-[var(--brand)]" checked={allowClaim} onChange={(e) => setAllowClaim(e.target.checked)} />
+          Let testers claim unassigned test cases
+        </label>
+        {allowClaim && (
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="ed-claim-cap">Most open test cases one tester may hold (optional)</Label>
+            <Input id="ed-claim-cap" type="number" min={1} max={1000} className="w-32" value={claimCap} onChange={(e) => setClaimCap(e.target.value)} />
+          </div>
+        )}
         {error && (
           <p role="alert" className="text-xs text-[var(--destructive)]">
             {error}

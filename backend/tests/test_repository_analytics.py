@@ -39,7 +39,7 @@ def test_analytics_summarise_the_repository_and_the_allocated_work(
 
     data = _ok(w.admin.get(URL))
     alloc = data["allocation"]
-    assert alloc["allocations"] == {"active": 1, "cancelled": 0}
+    assert alloc["allocations"] == {"active": 1, "completed": 0, "cancelled": 0}
     assert alloc["cases"] == 3 and alloc["progress"]["passed"] == 1
     assert alloc["executed"] == 1 and alloc["execution_percent"] == 33
     assert alloc["pass_rate"] == 100 and alloc["unassigned"] == 0

@@ -619,6 +619,16 @@ def remove_member(
             ProjectMember.project_id == project_id, ProjectMember.user_id == member_user_id
         )
     )
+    from app.services import allocation_service  # ADR-175: their open allocated work is released
+
+    allocation_service.release_work(
+        db,
+        tenant_id,
+        actor_user_id,
+        member_user_id,
+        project_id=project_id,
+        why="removed from the project",
+    )
     record_audit_event(
         db,
         tenant_id=tenant_id,

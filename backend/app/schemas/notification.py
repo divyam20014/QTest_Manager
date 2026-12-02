@@ -16,6 +16,8 @@ NotificationType = Literal[
     "defect_assigned",
     "defect_reopened",
     "defect_retest",
+    "allocation_reminder",
+    "allocation_released",
 ]
 NotificationEntityType = Literal["test_case", "defect", "execution_step", "test_run"]
 

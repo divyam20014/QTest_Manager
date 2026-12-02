@@ -263,6 +263,7 @@ def test_preview_shows_what_would_happen_and_saves_nothing(
         "name": "Dry run",
         "test_case_ids": [c["id"] for c in cases],
         "assignment": rr("t1", "t2", world=w),
+        "duplicates": "allow",  # the same cases are allocated again on purpose below
     }
     shown = _ok(w.manager.post(f"{A}/preview", json=body))
     assert shown["dry_run"] is True and shown["case_count"] == 3
@@ -310,6 +311,7 @@ def test_assignment_strategies(client: TestClient, platform_admin: dict) -> None
     even = w.allocate(
         name="Even out",
         test_case_ids=ids[:2],
+        duplicates="allow",
         assignment={
             "strategy": "least_loaded",
             "assignee_ids": [w.uid("t1"), w.uid("t2"), w.uid("t3")],
@@ -319,6 +321,7 @@ def test_assignment_strategies(client: TestClient, platform_admin: dict) -> None
     manual = w.allocate(
         name="By hand",
         test_case_ids=ids[:3],
+        duplicates="allow",
         assignment={"strategy": "manual", "manual": {ids[0]: w.uid("t3"), ids[1]: w.uid("t3")}},
     )
     by_case = {i["repo_case_id"]: i["assignee_name"] for i in manual["items"]}
@@ -1045,6 +1048,7 @@ def test_a_heavy_workload_warns(client: TestClient, platform_admin: dict, monkey
                 "project_id": w.project,
                 "name": "Preview warn",
                 "test_case_ids": [c[0]["id"]],
+                "duplicates": "allow",
                 "assignment": rr("t1", world=w),
             },
         )

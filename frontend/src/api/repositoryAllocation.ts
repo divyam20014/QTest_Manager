@@ -107,7 +107,8 @@ export const restoreSuite = (id: string) =>
 
 // --- allocations ---
 
-export type Strategy = 'none' | 'round_robin' | 'least_loaded' | 'manual'
+/** `each` (create only): every chosen tester gets the whole set, in their own allocation. */
+export type Strategy = 'none' | 'round_robin' | 'least_loaded' | 'manual' | 'each'
 
 export interface AssignmentPlan {
   strategy: Strategy
@@ -126,6 +127,11 @@ export interface AllocationCreate {
   test_case_ids: string[]
   assignment: AssignmentPlan
   skip_unavailable: boolean
+  /** A tester who already holds a test case open in the project: refuse (default), leave it out, or give it anyway. */
+  duplicates?: 'block' | 'skip' | 'allow'
+  /** ADR-176: testers of the project may claim unassigned test cases, at most `claim_cap` open ones each. */
+  allow_claim?: boolean
+  claim_cap?: number | null
   run_type?: 'Regression' | 'Sanity' | 'Smoke' | 'Retest'
 }
 
@@ -153,6 +159,8 @@ export interface AllocationPreview {
   testers: TesterLoad[]
   unassigned: number
   warnings: string[]
+  /** Allocations (test runs) that would be made: one per tester for `each`, else 1. */
+  allocations: number
 }
 
 export interface Progress {
@@ -172,7 +180,7 @@ export interface AllocationSummary {
   project_id: string
   project_name: string | null
   name: string
-  status: 'active' | 'cancelled'
+  status: 'active' | 'completed' | 'cancelled'
   priority: RepoPriority
   start_date: string | null
   due_date: string | null
@@ -181,6 +189,12 @@ export interface AllocationSummary {
   created_at: string
   progress: Progress
   testers: string[]
+  /** Set when this is one tester's share of an "everyone does all" group. */
+  group_id: string | null
+  allow_claim: boolean
+  claim_cap: number | null
+  /** Set when the allocation's test run finished (status `completed`). */
+  completed_at: string | null
 }
 
 export interface AllocationItem {
@@ -209,6 +223,8 @@ export interface AllocationDetail extends AllocationSummary {
   copies_created: number
   copies_refreshed: number
   warnings: string[]
+  /** Allocations made by one create: more than 1 means a group (strategy `each`). */
+  group_size: number
 }
 
 export interface AllocationList {
@@ -256,8 +272,86 @@ export interface WorkloadRow {
   allocations: number
 }
 
+export interface AllocationGroup {
+  id: string
+  name: string
+  project_id: string
+  project_name: string | null
+  created_by_name: string | null
+  created_at: string
+  status: 'active' | 'completed' | 'cancelled'
+  case_count: number
+  progress: Progress
+  members: AllocationSummary[]
+}
+
+// --- ADR-176: accept, decline and claim; templates ---
+
+export interface ItemChange {
+  run_case_id: string
+  allocation_id: string
+  allocation_name: string
+  assigned_to: string | null
+  accepted_at: string | null
+}
+
+export interface ClaimableItem {
+  run_case_id: string
+  allocation_id: string
+  allocation_name: string
+  project_id: string
+  project_name: string | null
+  priority: RepoPriority
+  due_date: string | null
+  repo_display_id: string | null
+  title: string | null
+  held: number
+  claim_cap: number | null
+}
+
+export type TemplateBody = Omit<AllocationCreate, 'name' | 'start_date' | 'due_date' | 'project_id'> & {
+  project_id?: string | null
+}
+
+export interface AllocationTemplate {
+  id: string
+  name: string
+  description: string | null
+  body: TemplateBody
+  created_by: string
+  created_by_name: string | null
+  created_at: string
+}
+
+export const acceptAllocatedItem = (runCaseId: string) =>
+  apiFetch<ItemChange>(`/repository/allocation-items/${runCaseId}/accept`, json('POST'))
+export const declineAllocatedItem = (runCaseId: string, reason: string) =>
+  apiFetch<ItemChange>(`/repository/allocation-items/${runCaseId}/decline`, json('POST', { reason }))
+export const claimAllocatedItem = (runCaseId: string) =>
+  apiFetch<ItemChange>(`/repository/allocation-items/${runCaseId}/claim`, json('POST'))
+export const listClaimable = () => apiFetch<ClaimableItem[]>('/repository/claimable')
+export const listAllocationTemplates = () => apiFetch<AllocationTemplate[]>('/repository/allocation-templates')
+export const createAllocationTemplate = (req: { name: string; description?: string | null; body: TemplateBody }) =>
+  apiFetch<AllocationTemplate>('/repository/allocation-templates', json('POST', req))
+export const deleteAllocationTemplate = (id: string) =>
+  apiFetch<{ deleted: boolean }>(`/repository/allocation-templates/${id}`, json('DELETE'))
+export const runAllocationTemplate = (
+  id: string,
+  req: {
+    name: string
+    project_id?: string | null
+    start_date?: string | null
+    due_date?: string | null
+    assignment?: AssignmentPlan
+    duplicates?: 'block' | 'skip' | 'allow'
+  },
+) => apiFetch<AllocationDetail>(`/repository/allocation-templates/${id}/use`, json('POST', req))
+
+export const getAllocationGroup = (id: string) => apiFetch<AllocationGroup>(`/repository/allocations/groups/${id}`)
+export const cancelAllocationGroup = (id: string) =>
+  apiFetch<AllocationGroup>(`/repository/allocations/groups/${id}/cancel`, json('POST'))
 export const listAllocations = (
-  params: { project_id?: string; status?: string; search?: string; assignee_id?: string; page?: number } = {},
+  params: { project_id?: string; status?: string; search?: string; assignee_id?: string; group_id?: string; page?: number } = {},
 ) => apiFetch<AllocationList>(`/repository/allocations${qs({ page_size: 25, ...params })}`)
 export const getAllocation = (id: string) => apiFetch<AllocationDetail>(`/repository/allocations/${id}`)
 export const previewAllocation = (req: AllocationCreate) =>
@@ -266,7 +360,15 @@ export const createAllocation = (req: AllocationCreate) =>
   apiFetch<AllocationDetail>('/repository/allocations', json('POST', req))
 export const updateAllocation = (
   id: string,
-  req: { name?: string; priority?: RepoPriority; start_date?: string | null; due_date?: string | null; note?: string | null },
+  req: {
+    name?: string
+    priority?: RepoPriority
+    start_date?: string | null
+    due_date?: string | null
+    note?: string | null
+    allow_claim?: boolean
+    claim_cap?: number | null
+  },
 ) => apiFetch<AllocationDetail>(`/repository/allocations/${id}`, json('PATCH', req))
 export const cancelAllocation = (id: string) =>
   apiFetch<AllocationDetail>(`/repository/allocations/${id}/cancel`, json('POST'))
@@ -310,7 +412,7 @@ export interface RepositoryAnalytics {
   }
   /** Null when the caller lacks `allocation.view`. */
   allocation: {
-    allocations: { active: number; cancelled: number }
+    allocations: { active: number; completed: number; cancelled: number }
     cases: number
     progress: Record<'pending' | 'in_progress' | 'passed' | 'failed' | 'blocked' | 'ignored', number>
     executed: number

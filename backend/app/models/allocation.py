@@ -10,6 +10,7 @@ import uuid
 from datetime import date, datetime
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Date,
     DateTime,
@@ -19,19 +20,40 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
 from app.models.mixins import TenantScopedMixin
 
 
+class TestAllocationGroup(Base, TenantScopedMixin):
+    """The same set of test cases given in full to several testers. Each tester has their own
+    allocation (and test run) in the group, so results never mix."""
+
+    __tablename__ = "test_allocation_groups"
+
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("projects.id"), nullable=False
+    )
+    name: Mapped[str] = mapped_column(String, nullable=False)
+    created_by: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id"), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class TestAllocation(Base, TenantScopedMixin):
     __tablename__ = "test_allocations"
     __table_args__ = (
-        CheckConstraint("status in ('active','cancelled')", name="ck_test_allocations_status"),
+        CheckConstraint(
+            "status in ('active','completed','cancelled')", name="ck_test_allocations_status"
+        ),
         CheckConstraint(
             "priority in ('Low','Medium','High','Critical')", name="ck_test_allocations_priority"
+        ),
+        CheckConstraint(
+            "claim_cap IS NULL OR claim_cap >= 1", name="ck_test_allocations_claim_cap"
         ),
     )
 
@@ -54,7 +76,16 @@ class TestAllocation(Base, TenantScopedMixin):
     created_by: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id"), nullable=False
     )
+    # Testers may claim the unassigned test cases, at most `claim_cap` open ones each.
+    allow_claim: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
+    claim_cap: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    group_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("test_allocation_groups.id"), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     cancelled_by: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id"), nullable=True
@@ -90,6 +121,38 @@ class TestAllocationItem(Base, TenantScopedMixin):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class AllocationTemplate(Base, TenantScopedMixin):
+    """A saved allocation setup: what to allocate and how to give it out, to run again with a
+    new name and dates. `body` is the allocation request without its name and dates."""
+
+    __tablename__ = "allocation_templates"
+
+    name: Mapped[str] = mapped_column(String, nullable=False)
+    description: Mapped[str | None] = mapped_column(String, nullable=True)
+    body: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    created_by: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id"), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class TestAllocationReminder(Base, TenantScopedMixin):
+    """A tester was reminded about an allocated run case (`due_soon` or `overdue`); the sweep
+    never reminds twice for the same case and kind."""
+
+    __tablename__ = "test_allocation_reminders"
+    __table_args__ = (
+        UniqueConstraint("run_case_id", "kind", name="uq_allocation_reminders_case_kind"),
+        CheckConstraint("kind in ('due_soon','overdue')", name="ck_allocation_reminders_kind"),
+    )
+
+    run_case_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("test_run_cases.id"), nullable=False
+    )
+    kind: Mapped[str] = mapped_column(String, nullable=False)
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class TestAllocationAssignment(Base, TenantScopedMixin):
     """Who was given an item. The run case holds the current tester; these rows are the
     history, so a reassignment never loses who had it before."""
@@ -108,7 +171,8 @@ class TestAllocationAssignment(Base, TenantScopedMixin):
     assigned_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    # reassigned | cancelled | unassigned
+    # reassigned | cancelled | unassigned | declined
     end_reason: Mapped[str | None] = mapped_column(String, nullable=True)
     reason: Mapped[str | None] = mapped_column(String, nullable=True)

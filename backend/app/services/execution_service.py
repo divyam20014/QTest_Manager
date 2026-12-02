@@ -154,6 +154,9 @@ def _finish_run(
         entity_id=run.id,
         metadata={"auto": True} if auto else None,
     )
+    from app.services import allocation_service  # an allocation's run finishing completes it
+
+    allocation_service.run_finished(db, tenant_id, run.id, actor_user_id)
 
     owner = db.execute(select(User).where(User.id == run.executed_by)).scalar_one_or_none()
     if owner is not None:
@@ -1389,6 +1392,9 @@ def reopen_test_run(db: Session, tenant_id: UUID, actor_user_id: UUID, run_id: U
         entity_id=run.id,
         metadata={"previous_finished_at": previous_finished_at.isoformat()},
     )
+    from app.services import allocation_service
+
+    allocation_service.run_reopened(db, tenant_id, run.id, actor_user_id)
     db.commit()
     return run
 

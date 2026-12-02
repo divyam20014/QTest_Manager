@@ -1,6 +1,13 @@
 from app.models.access_rule import AccessRule
 from app.models.ai_usage import AIUsageLog
-from app.models.allocation import TestAllocation, TestAllocationAssignment, TestAllocationItem
+from app.models.allocation import (
+    AllocationTemplate,
+    TestAllocation,
+    TestAllocationAssignment,
+    TestAllocationGroup,
+    TestAllocationItem,
+    TestAllocationReminder,
+)
 from app.models.audit import AuditChainCheckpoint, AuditLog
 from app.models.background_job import BackgroundJob
 from app.models.comment import Comment, CommentMention
@@ -135,6 +142,9 @@ __all__ = [
     "TestAllocation",
     "TestAllocationItem",
     "TestAllocationAssignment",
+    "TestAllocationGroup",
+    "TestAllocationReminder",
+    "AllocationTemplate",
     "RepoSuite",
     "RepoSuiteVersion",
     "RepoSuiteVersionCase",

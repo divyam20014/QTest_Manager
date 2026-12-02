@@ -35,6 +35,8 @@ const api = vi.hoisted(() => ({
   createAllocation: vi.fn(),
   updateAllocation: vi.fn(),
   cancelAllocation: vi.fn(),
+  getAllocationGroup: vi.fn(),
+  cancelAllocationGroup: vi.fn(),
   assignAllocation: vi.fn(),
   reassignAllocation: vi.fn(),
   getAllocationHistory: vi.fn(),
@@ -111,6 +113,10 @@ const allocationSummary = (over: Partial<AllocationSummary> = {}): AllocationSum
   created_at: '2026-12-01T00:00:00Z',
   progress,
   testers: ['Tara', 'Tom'],
+  group_id: null,
+  allow_claim: false,
+  claim_cap: null,
+  completed_at: null,
   ...over,
 })
 const item = (over = {}) => ({
@@ -143,6 +149,7 @@ const allocationDetail = (over: Partial<AllocationDetail> = {}): AllocationDetai
   copies_created: 0,
   copies_refreshed: 0,
   warnings: [],
+  group_size: 1,
   ...over,
 })
 
@@ -286,6 +293,7 @@ describe('AllocationWizard', () => {
       ],
       unassigned: 0,
       warnings: [],
+      allocations: 1,
     })
     api.createAllocation.mockResolvedValue(allocationDetail())
     const created = vi.fn()
@@ -313,6 +321,44 @@ describe('AllocationWizard', () => {
       test_case_ids: ['c3'],
       assignment: { strategy: 'round_robin', assignee_ids: ['u2', 'u3'], manual: {} },
       skip_unavailable: false,
+    })
+  })
+
+  it('gives the whole set to each chosen tester and says so in the review', async () => {
+    const user = userEvent.setup()
+    api.previewAllocation.mockResolvedValue({
+      case_count: 2,
+      excluded: [],
+      copies_to_create: 1,
+      copies_to_refresh: 0,
+      copies_reused: 0,
+      modules_to_create: 0,
+      testers: [
+        { user_id: 'u2', name: 'Tara', given: 1, open_before: 3, open_after: 4 },
+        { user_id: 'u3', name: 'Tom', given: 1, open_before: 0, open_after: 1 },
+      ],
+      unassigned: 0,
+      warnings: [],
+      allocations: 2,
+    })
+    api.createAllocation.mockResolvedValue(allocationDetail({ group_id: 'g1', group_size: 2 }))
+    const created = vi.fn()
+    renderUi(<AllocationWizard onClose={() => {}} onCreated={created} />)
+    await toPlan(user)
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await user.click(screen.getByRole('radio', { name: /Everyone does all of them/ }))
+    expect(screen.getByRole('button', { name: 'Review' })).toBeDisabled() // needs testers
+    await user.click(await screen.findByRole('checkbox', { name: /Tara/ }))
+    await user.click(screen.getByRole('checkbox', { name: /Tom/ }))
+    await user.click(screen.getByRole('button', { name: 'Review' }))
+
+    const review = await screen.findByLabelText('What will happen')
+    expect(within(review).getByText(/given in full to each of 2 testers/)).toBeInTheDocument()
+    expect(within(review).getByText(/2 test runs are created, one per tester/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Allocate' }))
+    await waitFor(() => expect(created).toHaveBeenCalled())
+    expect(api.createAllocation.mock.calls[0][0]).toMatchObject({
+      assignment: { strategy: 'each', assignee_ids: ['u2', 'u3'], manual: {} },
     })
   })
 
@@ -363,6 +409,27 @@ describe('AllocationWizard', () => {
     expect(screen.getByText(/TC_000002: Not approved yet \(draft\)/)).toBeInTheDocument()
     expect(screen.getByText(/Tom would have 41 open/)).toBeInTheDocument()
     expect(api.previewAllocation.mock.calls[1][0].skip_unavailable).toBe(true)
+  })
+
+  it('offers to leave out what a tester already has open, and asks again', async () => {
+    const user = userEvent.setup()
+    api.previewAllocation.mockRejectedValueOnce(
+      new ApiError("1 assignment(s) would duplicate open work: Tara already has TC_000001 open in 'Sprint one'. Leave those out, or allow the duplicates.", 'conflict', 409),
+    )
+    api.previewAllocation.mockResolvedValueOnce({
+      case_count: 1, excluded: [], copies_to_create: 0, copies_to_refresh: 0, copies_reused: 1, modules_to_create: 0,
+      testers: [], unassigned: 1, warnings: ['1 assignment(s) were left out because the tester already has that test case open.'], allocations: 1,
+    })
+    renderUi(<AllocationWizard onClose={() => {}} onCreated={() => {}} />)
+    await toPlan(user)
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await user.click(screen.getByRole('button', { name: 'Review' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('would duplicate open work')
+    expect(api.previewAllocation.mock.calls[0][0].duplicates).toBe('block')
+    await user.click(screen.getByRole('checkbox', { name: /Leave out what a tester already has open/ }))
+    await user.click(screen.getByRole('button', { name: 'Review' }))
+    expect(await screen.findByText(/were left out because the tester already has that test case open/)).toBeInTheDocument()
+    expect(api.previewAllocation.mock.calls[1][0].duplicates).toBe('skip')
   })
 
   it('cannot go on without a project, a name or any tester for a sharing strategy', async () => {
@@ -449,6 +516,22 @@ describe('AllocationsTab', () => {
     )
   })
 
+  it('marks a completed allocation read-only and can filter for completed ones', async () => {
+    const user = userEvent.setup()
+    api.listAllocations.mockResolvedValue({
+      items: [allocationSummary({ status: 'completed', completed_at: '2026-12-05T00:00:00Z' })],
+      total: 1, page: 1, page_size: 25,
+    })
+    api.getAllocation.mockResolvedValue(allocationDetail({ status: 'completed', completed_at: '2026-12-05T00:00:00Z' }))
+    renderUi(<AllocationsTab />)
+    await pick(user, 'Status', 'Completed')
+    await waitFor(() => expect(api.listAllocations).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'completed' })))
+    await user.click(await screen.findByRole('button', { name: 'Release 4 regression' }))
+    await screen.findByRole('table', { name: 'Allocated test cases' })
+    expect(screen.queryByRole('button', { name: 'Cancel allocation' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Reassign/ })).toBeNull()
+  })
+
   it('asks before cancelling, and offers no changes to a cancelled allocation', async () => {
     const user = userEvent.setup()
     api.cancelAllocation.mockResolvedValue(allocationDetail({ status: 'cancelled' }))
@@ -466,6 +549,37 @@ describe('AllocationsTab', () => {
     await screen.findByRole('table', { name: 'Allocated test cases' })
     expect(screen.queryByRole('button', { name: 'Cancel allocation' })).toBeNull()
     expect(screen.queryByRole('button', { name: /Reassign/ })).toBeNull()
+  })
+
+  it('opens a group, shows each tester\'s progress and cancels the whole group after asking', async () => {
+    const user = userEvent.setup()
+    const member = (id: string, tester: string) =>
+      allocationSummary({ id, name: `Login - ${tester}`, group_id: 'g1', testers: [tester] })
+    api.listAllocations.mockResolvedValue({ items: [member('a1', 'Tara'), member('a2', 'Tom')], total: 2, page: 1, page_size: 25 })
+    api.getAllocationGroup.mockResolvedValue({
+      id: 'g1',
+      name: 'Login',
+      project_id: 'p1',
+      project_name: 'Apex Motor',
+      created_by_name: 'Ana',
+      created_at: '2026-12-01T00:00:00Z',
+      status: 'active',
+      case_count: 4,
+      progress: { ...progress, total: 8 },
+      members: [member('a1', 'Tara'), member('a2', 'Tom')],
+    })
+    api.cancelAllocationGroup.mockResolvedValue({ status: 'cancelled' })
+    renderUi(<AllocationsTab />)
+    await user.click((await screen.findAllByRole('button', { name: 'Part of a group' }))[0])
+    const table = await screen.findByRole('table', { name: 'Testers in this group' })
+    expect(within(table).getByText('Tara')).toBeInTheDocument()
+    expect(within(table).getByText('Tom')).toBeInTheDocument()
+    expect(screen.getByText(/4 test cases given in full to 2 testers/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Cancel the whole group' }))
+    expect(api.cancelAllocationGroup).not.toHaveBeenCalled()
+    await user.click(within(await screen.findByRole('dialog', { name: 'Cancel every allocation in this group?' })).getByRole('button', { name: 'Cancel the group' }))
+    await waitFor(() => expect(api.cancelAllocationGroup).toHaveBeenCalledWith('g1'))
   })
 
   it('shows the assignment history', async () => {

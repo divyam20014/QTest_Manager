@@ -28,6 +28,8 @@ import { MY_DEFECT_REASON_LABEL, type MyDefect, groupRunCases, groupTasks, merge
 import { levelTone, RUN_CASE_STATUS_TONE } from '@/lib/statusTones'
 import { humanizeKey } from '@/lib/labels'
 import { DefectStatusBadge } from '@/routes/defects/DefectStatusBadge'
+import { AllocatedActions, ClaimPanel } from '@/routes/mywork/AllocatedWork'
+import { useClaimableQuery } from '@/routes/mywork/useClaimable'
 import { severityTone } from '@/routes/defects/statusDisplay'
 import { defectPath, taskPath } from '@/lib/entityRoutes'
 import { canAccessPath } from '@/lib/routeAccess'
@@ -79,6 +81,7 @@ function RunCaseRow({ item }: { item: MyRunCase }) {
           <StatusBadge tone={RUN_CASE_STATUS_TONE[item.status]}>{humanizeKey(item.status)}</StatusBadge>
         </span>
       </Link>
+      {item.allocation_id && (item.can_decline || !item.accepted) && <AllocatedActions item={item} />}
     </li>
   )
 }
@@ -326,10 +329,13 @@ export function MyWork() {
   const tasks = useTasksQuery(true)
   const defects = useMyDefectsQuery(true)
   const reviews = useReviewsQuery(true)
+  const claimable = useClaimableQuery()
 
   const requested = params.get('tab')
   const defaultKey =
-    requested === 'tasks' || requested === 'defects' || requested === 'reviews' ? requested : 'run-cases'
+    requested === 'tasks' || requested === 'defects' || requested === 'reviews' || requested === 'claim'
+      ? requested
+      : 'run-cases'
 
   const countOf = (loaded: boolean, value: number | undefined) => (loaded ? value : undefined)
   const tabs: { key: string; label: string; count?: number; content: ReactNode }[] = [
@@ -344,6 +350,10 @@ export function MyWork() {
         </div>
       ),
     },
+    // ADR-176: only when someone has opened test cases for claiming in the person's projects.
+    ...((claimable.data?.length ?? 0) > 0
+      ? [{ key: 'claim', label: 'Available to claim', count: claimable.data?.length, content: <ClaimPanel query={claimable} /> }]
+      : []),
     {
       key: 'tasks',
       label: 'Tasks',

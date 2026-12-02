@@ -18,7 +18,7 @@ from uuid import UUID
 from sqlalchemy import Select, func, or_, select
 from sqlalchemy.orm import Session
 
-from app.models.allocation import TestAllocation, TestAllocationItem
+from app.models.allocation import TestAllocation, TestAllocationAssignment, TestAllocationItem
 from app.models.execution import TestRun, TestRunCase
 from app.models.project import Project, ProjectMember
 from app.models.task import Task, TaskStatus
@@ -179,9 +179,25 @@ def list_run_cases(
                 .where(TestAllocationItem.run_case_id.in_([i.id for i in items]))
             ).all()
         }
+        accepted = {
+            run_case_id: accepted_at is not None
+            for run_case_id, accepted_at in db.execute(
+                select(TestAllocationItem.run_case_id, TestAllocationAssignment.accepted_at)
+                .join(
+                    TestAllocationAssignment,
+                    TestAllocationAssignment.allocation_item_id == TestAllocationItem.id,
+                )
+                .where(
+                    TestAllocationItem.run_case_id.in_([i.id for i in items]),
+                    TestAllocationAssignment.ended_at.is_(None),
+                )
+            ).all()
+        }
         for item in items:
             if item.id in origin:
                 item.allocation_id, item.allocation_name = origin[item.id]
+                item.accepted = accepted.get(item.id, False)
+                item.can_decline = item.status == "pending" and item.started_at is None
     items.sort(key=lambda i: _STATUS_ORDER[i.status])
     return MyRunCaseListResponse(items=items, total=total)
 

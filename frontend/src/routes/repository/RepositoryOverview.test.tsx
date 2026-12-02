@@ -47,7 +47,7 @@ describe('OverviewTab', () => {
     api.getRepositoryAnalytics.mockResolvedValue({
       repository,
       allocation: {
-        allocations: { active: 2, cancelled: 0 },
+        allocations: { active: 2, completed: 0, cancelled: 0 },
         cases: 10,
         progress: { pending: 4, in_progress: 1, passed: 3, failed: 1, blocked: 1, ignored: 0 },
         executed: 5,

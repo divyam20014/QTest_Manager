@@ -647,15 +647,25 @@ Under `/repository`.
 
 | Method | Path | Notes | Who |
 |---|---|---|---|
-| POST | /allocations | `{project_id, name, priority, start_date?, due_date?, note?, suites: [{suite_id, test_case_ids?}], test_case_ids, assignment: {strategy none, round_robin, least_loaded or manual, assignee_ids, manual}, skip_unavailable?, run_type?, environment_id?, build_id?, release_id?}`; creates the project copies, the run, the items and the assignments in one transaction; the answer lists `excluded`, `copies_created`, `copies_refreshed`, `warnings`; 409 for unapproved, archived or deleted cases (unless skipped) or an archived project; 403 for a project the caller is not assigned to; 422 for testers who are not active members able to execute, a past due date or a bad plan | `allocation.create` (and `allocation.assign` when assigning) |
-| POST | /allocations/preview | the same request; returns what would happen and saves nothing | `allocation.create` |
-| GET | /allocations | `project_id`, `status`, `assignee_id`, `search`, `page`; only projects the caller can see; progress per allocation | `allocation.view` |
+| POST | /allocations | `{project_id, name, priority, start_date?, due_date?, note?, suites: [{suite_id, test_case_ids?}], test_case_ids, assignment: {strategy none, round_robin, least_loaded, manual or each (ADR-173: the whole set to every tester, one allocation and run per tester, returns the first with `group_id`, `group_size`), assignee_ids, manual}, skip_unavailable?, run_type?, environment_id?, build_id?, release_id?}`; creates the project copies, the run, the items and the assignments in one transaction; the answer lists `excluded`, `copies_created`, `copies_refreshed`, `warnings`; 409 for unapproved, archived or deleted cases (unless skipped) or an archived project; 403 for a project the caller is not assigned to; 422 for testers who are not active members able to execute, a past due date or a bad plan | `allocation.create` (and `allocation.assign` when assigning) |
+| POST | /allocations/preview | the same request (`allow_claim`, `claim_cap`: testers may claim unassigned test cases, ADR-176; `duplicates`: `block` refuses with 409 when a tester already holds a case open in the project, `skip` leaves it out, `allow`; ADR-174); returns what would happen and saves nothing | `allocation.create` |
+| GET | /allocations | `project_id`, `status` (active, completed or cancelled), `assignee_id`, `group_id`, `search`, `page`; only projects the caller can see; progress per allocation | `allocation.view` |
 | GET | /allocations/{id} | items with repository version and `repo_current_version`, suite and version, tester, status, due date and `overdue` | `allocation.view` |
 | PATCH | /allocations/{id} | name, priority, dates, note; 409 when cancelled | `allocation.create` |
 | POST | /allocations/{id}/cancel | ignores the cases nobody started | `allocation.create` |
 | POST | /allocations/{id}/assign | `{item_ids?, assignment}`; unassigned items only; skipped ones are listed | `allocation.assign` |
 | POST | /allocations/{id}/reassign | `{item_ids? or from_user_id, assignment, reason?}`; strategy `none` takes them back; executed cases are skipped | `allocation.reassign` |
 | GET | /allocations/{id}/history | every assignment, current and ended | `allocation.view` |
+| GET | /allocations/groups/{id} | a group (ADR-173): every member allocation with testers and progress, total progress, status | `allocation.view` |
+| POST | /allocations/groups/{id}/cancel | cancels every active member; 409 when none is active | `allocation.create` |
+| GET | /claimable | unassigned, unstarted test cases of active allocations that allow claiming, in the caller's projects, with how many they hold and the cap (ADR-176) | `testcase.execute` |
+| POST | /allocation-items/{test_run_case_id}/accept | the assignee confirms; idempotent; 403 when not theirs, 409 when the allocation is over | `testcase.execute` |
+| POST | /allocation-items/{test_run_case_id}/decline | `{reason}` (3 to 500 characters); an unstarted test case goes back unassigned and the allocator is told; 409 once started | `testcase.execute` |
+| POST | /allocation-items/{test_run_case_id}/claim | takes an unassigned test case of an allocation with `allow_claim`; 403 when not allowed, 409 when taken, over the cap or already held elsewhere | `testcase.execute` |
+| GET | /allocation-templates | saved allocation setups | `allocation.view` |
+| POST | /allocation-templates | `{name, description?, body}`; the body is an allocation request without name and dates; 409 on a duplicate name | `allocation.create` |
+| DELETE | /allocation-templates/{id} |  | `allocation.create` |
+| POST | /allocation-templates/{id}/use | `{name, project_id?, start_date?, due_date?, assignment?, duplicates?}`; allocates it again (same result as `POST /allocations`) | `allocation.create` |
 | GET | /allocations/testers | `project_id`: members who may execute there, with open and overdue counts | `allocation.view` |
 | GET | /workload | optional `project_id`; open, in progress, overdue, due in 7 days, completed in 30 days and active allocations per tester; `warn_over` | `allocation.view` |
 

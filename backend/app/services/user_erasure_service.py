@@ -170,6 +170,16 @@ def erase_user(
     user.password_hash = hash_password(secrets.token_urlsafe(32))
     user.is_active = False
     user.pseudonymized_at = now
+    from app.services import allocation_service  # ADR-175
+
+    allocation_service.release_work(
+        db,
+        tenant_id,
+        actor_user_id,
+        user.id,
+        project_id=None,
+        why="the account was closed",
+    )
 
     # 2. Sessions: revoke (rows hold no personal data; revoked_at kills them).
     db.execute(

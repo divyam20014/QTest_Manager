@@ -17,8 +17,12 @@ from app.schemas.allocation import (
     AllocationCreate,
     AllocationUpdate,
     AssignRequest,
+    DeclineRequest,
     ReassignRequest,
+    TemplateCreate,
+    TemplateUse,
 )
+from app.services import allocation_self_service as own
 from app.services import allocation_service as svc
 
 router = APIRouter(prefix="/repository", tags=["repository-allocations"])
@@ -31,8 +35,9 @@ def _actor(ctx: SessionContext) -> svc.Actor:
 @router.get("/allocations")
 def list_allocations(
     project_id: UUID | None = None,
-    status: str | None = Query(default=None, pattern="^(active|cancelled)$"),
+    status: str | None = Query(default=None, pattern="^(active|completed|cancelled)$"),
     assignee_id: UUID | None = None,
+    group_id: UUID | None = None,
     search: str | None = Query(default=None, max_length=200),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=svc.DEFAULT_PAGE_SIZE, ge=1, le=100),
@@ -45,6 +50,7 @@ def list_allocations(
         project_id=project_id,
         status=status,
         assignee_id=assignee_id,
+        group_id=group_id,
         search=search,
         page=page,
         page_size=page_size,
@@ -88,6 +94,28 @@ def workload(
     db: Session = Depends(get_db),
 ) -> dict:
     return envelope(svc.workload(db, _actor(ctx), project_id).model_dump(mode="json"))
+
+
+@router.get("/allocations/groups/{repo_allocation_group_id}")
+def get_group(
+    repo_allocation_group_id: UUID,
+    ctx: SessionContext = Depends(require_permission("allocation.view")),
+    db: Session = Depends(get_db),
+) -> dict:
+    """One set given in full to several testers: every member allocation with its progress."""
+    return envelope(
+        svc.get_group(db, _actor(ctx), repo_allocation_group_id).model_dump(mode="json")
+    )
+
+
+@router.post("/allocations/groups/{repo_allocation_group_id}/cancel")
+def cancel_group(
+    repo_allocation_group_id: UUID,
+    ctx: SessionContext = Depends(require_permission("allocation.create")),
+    db: Session = Depends(get_db),
+) -> dict:
+    out = svc.cancel_group(db, _actor(ctx), repo_allocation_group_id)
+    return envelope(out.model_dump(mode="json"))
 
 
 @router.get("/allocations/{repo_allocation_id}")
@@ -149,3 +177,88 @@ def history(
 ) -> dict:
     rows = svc.history(db, _actor(ctx), repo_allocation_id)
     return envelope([r.model_dump(mode="json") for r in rows])
+
+
+# --- ADR-176: what a tester does with allocated work -------------------------------------------
+# Keyed by the run case; a tester needs `testcase.execute`, not `allocation.*`.
+
+
+@router.get("/claimable")
+def claimable(
+    ctx: SessionContext = Depends(require_permission("testcase.execute")),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Unassigned test cases of allocations that allow claiming, in the caller's projects."""
+    rows = own.claimable(db, _actor(ctx))
+    return envelope([r.model_dump(mode="json") for r in rows])
+
+
+@router.post("/allocation-items/{test_run_case_id}/accept")
+def accept_item(
+    test_run_case_id: UUID,
+    ctx: SessionContext = Depends(require_permission("testcase.execute")),
+    db: Session = Depends(get_db),
+) -> dict:
+    return envelope(own.accept(db, _actor(ctx), test_run_case_id).model_dump(mode="json"))
+
+
+@router.post("/allocation-items/{test_run_case_id}/decline")
+def decline_item(
+    test_run_case_id: UUID,
+    req: DeclineRequest,
+    ctx: SessionContext = Depends(require_permission("testcase.execute")),
+    db: Session = Depends(get_db),
+) -> dict:
+    return envelope(own.decline(db, _actor(ctx), test_run_case_id, req).model_dump(mode="json"))
+
+
+@router.post("/allocation-items/{test_run_case_id}/claim")
+def claim_item(
+    test_run_case_id: UUID,
+    ctx: SessionContext = Depends(require_permission("testcase.execute")),
+    db: Session = Depends(get_db),
+) -> dict:
+    return envelope(own.claim(db, _actor(ctx), test_run_case_id).model_dump(mode="json"))
+
+
+# --- ADR-176: allocation templates --------------------------------------------------------------
+
+
+@router.get("/allocation-templates")
+def list_templates(
+    ctx: SessionContext = Depends(require_permission("allocation.view")),
+    db: Session = Depends(get_db),
+) -> dict:
+    rows = own.list_templates(db, _actor(ctx))
+    return envelope([r.model_dump(mode="json") for r in rows])
+
+
+@router.post("/allocation-templates")
+def create_template(
+    req: TemplateCreate,
+    ctx: SessionContext = Depends(require_permission("allocation.create")),
+    db: Session = Depends(get_db),
+) -> dict:
+    return envelope(own.create_template(db, _actor(ctx), req).model_dump(mode="json"))
+
+
+@router.delete("/allocation-templates/{template_id}")
+def delete_template(
+    template_id: UUID,
+    ctx: SessionContext = Depends(require_permission("allocation.create")),
+    db: Session = Depends(get_db),
+) -> dict:
+    own.delete_template(db, _actor(ctx), template_id)
+    return envelope({"deleted": True})
+
+
+@router.post("/allocation-templates/{template_id}/use")
+def use_template(
+    template_id: UUID,
+    req: TemplateUse,
+    ctx: SessionContext = Depends(require_permission("allocation.create")),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Allocate a saved setup again with a new name and dates."""
+    out = own.use_template(db, _actor(ctx), template_id, req)
+    return envelope(out.model_dump(mode="json"))

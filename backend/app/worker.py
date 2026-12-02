@@ -12,6 +12,7 @@ from app.core.config import get_settings
 from app.core.db import SessionLocal
 from app.core.logging import configure_logging, logger
 from app.services import (
+    allocation_service,
     audit_checkpoint_service,
     defect_service,
     job_service,
@@ -34,6 +35,10 @@ _SLA_SWEEP_INTERVAL_SECONDS = 300.0
 # late schedule from drifting far past its due time.
 _REPORT_SCHEDULE_SWEEP_INTERVAL_SECONDS = 900.0
 
+# ADR-175: allocated work becomes due or overdue purely by time passing; hourly is plenty for
+# reminders that are sent once per case.
+_ALLOCATION_REMINDER_SWEEP_INTERVAL_SECONDS = 3600.0
+
 # ADR-085: signed audit-chain checkpoints. Cadence comes from
 # AUDIT_CHECKPOINT_INTERVAL_SECONDS (0 disables); a scope with no new events
 # is skipped, so a short interval costs one cheap head lookup per scope.
@@ -44,6 +49,7 @@ def run_forever() -> None:
     logger.info("QTestHub background worker starting up")
     last_sla_sweep = 0.0
     last_report_sweep = 0.0
+    last_allocation_sweep = 0.0
     last_checkpoint_run = time.monotonic()
     while True:
         db = SessionLocal()
@@ -66,6 +72,19 @@ def run_forever() -> None:
                     logger.info(f"SLA-breach sweep sent {sent} notification(s)")
             except Exception:
                 logger.exception("Unhandled error in SLA-breach sweep")
+                db.rollback()
+            finally:
+                db.close()
+
+        if now - last_allocation_sweep >= _ALLOCATION_REMINDER_SWEEP_INTERVAL_SECONDS:
+            last_allocation_sweep = now
+            db = SessionLocal()
+            try:
+                sent = allocation_service.sweep_reminders(db)
+                if sent:
+                    logger.info(f"Allocation reminder sweep sent {sent} notification(s)")
+            except Exception:
+                logger.exception("Unhandled error in allocation reminder sweep")
                 db.rollback()
             finally:
                 db.close()

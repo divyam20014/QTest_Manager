@@ -29,7 +29,9 @@ OPEN = ("pending", "in_progress")
 def _live_repo(stmt):
     """Live repository cases only (not deleted, not archived)."""
     return stmt.where(
-        TestCase.scope == "repository", TestCase.deleted_at.is_(None), TestCase.archived_at.is_(None)
+        TestCase.scope == "repository",
+        TestCase.deleted_at.is_(None),
+        TestCase.archived_at.is_(None),
     ).execution_options(include_repository=True)
 
 
@@ -184,7 +186,9 @@ def _allocation(db: Session, actor: Actor) -> dict[str, Any]:
         scope.append(TestAllocation.project_id.in_(visible or {UUID(int=0)}))
     allocations = dict(
         db.execute(
-            select(TestAllocation.status, func.count()).where(*scope).group_by(TestAllocation.status)
+            select(TestAllocation.status, func.count())
+            .where(*scope)
+            .group_by(TestAllocation.status)
         ).all()
     )
     today = date.today()
@@ -242,6 +246,7 @@ def _allocation(db: Session, actor: Actor) -> dict[str, Any]:
     return {
         "allocations": {
             "active": allocations.get("active", 0),
+            "completed": allocations.get("completed", 0),
             "cancelled": allocations.get("cancelled", 0),
         },
         "cases": total,

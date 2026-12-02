@@ -24,6 +24,7 @@ DELETE /api/v1/release-checklist/{item_id}  ->  require_permission(planning.mana
 DELETE /api/v1/releases/{release_id}  ->  require_permission(environment.manage)
 DELETE /api/v1/report-builder/reports/{report_id}  ->  require_permission(report.view), require_reports_not_hidden
 DELETE /api/v1/report-schedules/{schedule_id}  ->  require_permission(report.schedule_manage)
+DELETE /api/v1/repository/allocation-templates/{template_id}  ->  require_permission(allocation.create)
 DELETE /api/v1/repository/domains/{repo_domain_id}  ->  require_permission(repository.edit)
 DELETE /api/v1/repository/modules/{repo_module_id}  ->  require_permission(repository.edit)
 DELETE /api/v1/repository/products/{repo_product_id}  ->  require_permission(repository.edit)
@@ -177,12 +178,15 @@ GET /api/v1/reports/traceability-matrix/export  ->  require_permission(report.vi
 GET /api/v1/reports/traceability-matrix/export.xlsx  ->  require_permission(report.view), require_reports_not_hidden
 GET /api/v1/reports/upcoming-milestones  ->  require_permission(report.view)
 GET /api/v1/reports/workload  ->  require_permission(report.view), require_reports_not_hidden
+GET /api/v1/repository/allocation-templates  ->  require_permission(allocation.view)
 GET /api/v1/repository/allocations  ->  require_permission(allocation.view)
+GET /api/v1/repository/allocations/groups/{repo_allocation_group_id}  ->  require_permission(allocation.view)
 GET /api/v1/repository/allocations/testers  ->  require_permission(allocation.view)
 GET /api/v1/repository/allocations/{repo_allocation_id}  ->  require_permission(allocation.view)
 GET /api/v1/repository/allocations/{repo_allocation_id}/history  ->  require_permission(allocation.view)
 GET /api/v1/repository/analytics  ->  require_permission(repository.view)
 GET /api/v1/repository/approvals  ->  require_permission(repository.view)
+GET /api/v1/repository/claimable  ->  require_permission(testcase.execute)
 GET /api/v1/repository/export/history  ->  require_permission(repository.export)
 GET /api/v1/repository/export/{export_id}  ->  require_permission(repository.export)
 GET /api/v1/repository/export/{export_id}/download  ->  require_permission(repository.export)
@@ -406,7 +410,13 @@ POST /api/v1/report-builder/preview  ->  require_permission(report.view), requir
 POST /api/v1/report-builder/reports  ->  require_permission(report.view), require_reports_not_hidden
 POST /api/v1/report-builder/reports/{report_id}/run  ->  require_permission(report.view), require_reports_not_hidden
 POST /api/v1/report-schedules  ->  require_permission(report.schedule_manage)
+POST /api/v1/repository/allocation-items/{test_run_case_id}/accept  ->  require_permission(testcase.execute)
+POST /api/v1/repository/allocation-items/{test_run_case_id}/claim  ->  require_permission(testcase.execute)
+POST /api/v1/repository/allocation-items/{test_run_case_id}/decline  ->  require_permission(testcase.execute)
+POST /api/v1/repository/allocation-templates  ->  require_permission(allocation.create)
+POST /api/v1/repository/allocation-templates/{template_id}/use  ->  require_permission(allocation.create)
 POST /api/v1/repository/allocations  ->  require_permission(allocation.create)
+POST /api/v1/repository/allocations/groups/{repo_allocation_group_id}/cancel  ->  require_permission(allocation.create)
 POST /api/v1/repository/allocations/preview  ->  require_permission(allocation.create)
 POST /api/v1/repository/allocations/{repo_allocation_id}/assign  ->  require_permission(allocation.assign)
 POST /api/v1/repository/allocations/{repo_allocation_id}/cancel  ->  require_permission(allocation.create)

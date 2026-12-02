@@ -198,7 +198,7 @@ export function HierarchyPanel({
               aria-label={`${isOpen ? 'Collapse' : 'Expand'} ${label}`}
               aria-expanded={isOpen}
               disabled={shown !== null}
-              className="inline-flex size-6 shrink-0 items-center justify-center rounded text-[var(--muted-foreground)] hover:bg-[var(--muted)] disabled:opacity-40 max-md:size-9"
+              className="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-[var(--muted-foreground)] hover:bg-[var(--muted)] disabled:opacity-40 max-md:size-9"
               onClick={() => toggle(foldable.id)}
             >
               {isOpen ? (

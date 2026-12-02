@@ -155,6 +155,17 @@ def update_user(
         user.role_id = resolve_role_id(db, tenant_id, role=req.role, role_id=req.role_id)
     if req.is_active is not None:
         user.is_active = req.is_active
+    if req.is_active is False:
+        from app.services import allocation_service  # ADR-175
+
+        allocation_service.release_work(
+            db,
+            tenant_id,
+            actor_user_id,
+            user.id,
+            project_id=None,
+            why="the account was deactivated",
+        )
 
     record_audit_event(
         db,

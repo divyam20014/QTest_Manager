@@ -7,6 +7,7 @@ import { listProjects } from '@/api/projects'
 import { listRepoCases, type RepoPriority } from '@/api/repository'
 import {
   createAllocation,
+  createAllocationTemplate,
   getSuite,
   listEligibleTesters,
   listSuites,
@@ -34,7 +35,13 @@ const STRATEGIES: { value: Strategy; label: string; help: string }[] = [
   { value: 'round_robin', label: 'Share equally, in turn', help: 'Each chosen tester gets the next test case in turn.' },
   { value: 'least_loaded', label: 'Give to whoever has the least open work', help: 'Counts the open test cases each tester already holds.' },
   { value: 'manual', label: 'Choose a tester for each test case', help: 'Test cases left without a tester stay unassigned.' },
+  {
+    value: 'each',
+    label: 'Everyone does all of them',
+    help: 'Each chosen tester gets the whole set, in their own test run, with their own results.',
+  },
 ]
+const needsTesters = (s: Strategy) => s === 'round_robin' || s === 'least_loaded' || s === 'each'
 
 /** Allocate suites (whole or in part) and individual repository test cases to a project, then
  * give them to testers. The review step shows exactly what will happen before anything is saved. */
@@ -59,6 +66,10 @@ export function AllocationWizard({ onClose, onCreated }: { onClose: () => void; 
   const [testers, setTesters] = useState<Set<string>>(new Set())
   const [manual, setManual] = useState<Record<string, string>>({})
   const [skipUnavailable, setSkipUnavailable] = useState(false)
+  const [skipDuplicates, setSkipDuplicates] = useState(false)
+  const [allowClaim, setAllowClaim] = useState(false)
+  const [claimCap, setClaimCap] = useState('')
+  const [templateName, setTemplateName] = useState('')
   const [preview, setPreview] = useState<AllocationPreview | null>(null)
   const debouncedCase = useDebouncedValue(caseSearch)
 
@@ -91,10 +102,13 @@ export function AllocationWizard({ onClose, onCreated }: { onClose: () => void; 
     test_case_ids: looseCases.map((c) => c.id),
     assignment: {
       strategy: canAssign ? strategy : 'none',
-      assignee_ids: strategy === 'round_robin' || strategy === 'least_loaded' ? [...testers] : [],
+      assignee_ids: needsTesters(strategy) ? [...testers] : [],
       manual: strategy === 'manual' ? Object.fromEntries(Object.entries(manual).filter(([, u]) => u)) : {},
     },
     skip_unavailable: skipUnavailable,
+    duplicates: skipDuplicates ? 'skip' : 'block',
+    allow_claim: allowClaim,
+    claim_cap: allowClaim && claimCap !== '' ? Number(claimCap) : null,
   })
 
   const previewMutation = useMutation({
@@ -105,12 +119,30 @@ export function AllocationWizard({ onClose, onCreated }: { onClose: () => void; 
     },
   })
   const create = useMutation({
-    mutationFn: () => createAllocation(request()),
+    mutationFn: async () => {
+      const req = request()
+      const made = await createAllocation(req)
+      if (templateName.trim().length >= 3) {
+        const { name: _name, start_date: _start, due_date: _due, ...body } = req
+        try {
+          await createAllocationTemplate({ name: templateName.trim(), body })
+          void queryClient.invalidateQueries({ queryKey: ['repo-alloc-templates'] })
+        } catch (err) {
+          show('error', `Allocated, but the template was not saved: ${err instanceof ApiError ? err.message : 'error'}`)
+        }
+      }
+      return made
+    },
     onSuccess: (data) => {
       for (const key of ['repo-allocations', 'repo-workload', 'repo-alloc-testers']) {
         void queryClient.invalidateQueries({ queryKey: [key] })
       }
-      show('success', `Allocated ${data.progress.total} test cases`)
+      show(
+        'success',
+        data.group_size > 1
+          ? `Allocated ${data.progress.total} test cases to each of ${data.group_size} testers`
+          : `Allocated ${data.progress.total} test cases`,
+      )
       onCreated(data)
     },
   })
@@ -144,7 +176,7 @@ export function AllocationWizard({ onClose, onCreated }: { onClose: () => void; 
   const planOk = projectId !== '' && name.trim().length >= 3
   const testersOk =
     strategy === 'none' ||
-    ((strategy === 'round_robin' || strategy === 'least_loaded') && testers.size > 0) ||
+    (needsTesters(strategy) && testers.size > 0) ||
     (strategy === 'manual' && Object.values(manual).some(Boolean))
 
   return (
@@ -290,6 +322,18 @@ export function AllocationWizard({ onClose, onCreated }: { onClose: () => void; 
               <Label htmlFor="alloc-note">Note (optional)</Label>
               <Textarea id="alloc-note" value={note} onChange={(e) => setNote(e.target.value)} />
             </div>
+            <div className="flex flex-col gap-2 md:col-span-2">
+              <label className="flex min-h-11 items-center gap-2 md:min-h-0">
+                <input type="checkbox" className="size-4 accent-[var(--brand)]" checked={allowClaim} onChange={(e) => setAllowClaim(e.target.checked)} />
+                Let testers of the project claim unassigned test cases themselves
+              </label>
+              {allowClaim && (
+                <div className="flex flex-col gap-1.5 pl-6">
+                  <Label htmlFor="alloc-claim-cap">Most open test cases one tester may hold (optional)</Label>
+                  <Input id="alloc-claim-cap" type="number" min={1} max={1000} className="w-32" value={claimCap} onChange={(e) => setClaimCap(e.target.value)} />
+                </div>
+              )}
+            </div>
           </div>
         )}
 
@@ -310,7 +354,7 @@ export function AllocationWizard({ onClose, onCreated }: { onClose: () => void; 
                 </label>
               ))}
             </fieldset>
-            {(strategy === 'round_robin' || strategy === 'least_loaded') && (
+            {needsTesters(strategy) && (
               <fieldset className="flex flex-col gap-1">
                 <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Testers of this project</legend>
                 {(eligible.data ?? []).length === 0 && <p className="text-[var(--muted-foreground)]">No tester in this project can execute tests.</p>}
@@ -360,7 +404,9 @@ export function AllocationWizard({ onClose, onCreated }: { onClose: () => void; 
         {step === 'review' && preview && (
           <div className="flex flex-col gap-3" aria-label="What will happen">
             <p className="text-base font-medium">
-              {preview.case_count} test case{preview.case_count === 1 ? '' : 's'} will be allocated to the project.
+              {preview.allocations > 1
+                ? `${preview.case_count / preview.allocations} test case${preview.case_count / preview.allocations === 1 ? '' : 's'} will be allocated to the project and given in full to each of ${preview.allocations} testers.`
+                : `${preview.case_count} test case${preview.case_count === 1 ? '' : 's'} will be allocated to the project.`}
             </p>
             <ul className="list-disc pl-5 text-xs text-[var(--muted-foreground)]">
               <li>
@@ -368,7 +414,13 @@ export function AllocationWizard({ onClose, onCreated }: { onClose: () => void; 
                 there.
               </li>
               {preview.modules_to_create > 0 && <li>{preview.modules_to_create} module(s) created in the project.</li>}
-              <li>A test run called “{name}” is created with these test cases.</li>
+              {preview.allocations > 1 ? (
+                <li>
+                  {preview.allocations} test runs are created, one per tester (“{name} - tester”), tied together as a group.
+                </li>
+              ) : (
+                <li>A test run called “{name}” is created with these test cases.</li>
+              )}
             </ul>
             {preview.testers.length > 0 && (
               <table className="text-xs" aria-label="Testers">
@@ -390,7 +442,15 @@ export function AllocationWizard({ onClose, onCreated }: { onClose: () => void; 
                 </tbody>
               </table>
             )}
-            {preview.unassigned > 0 && <p className="text-xs">{preview.unassigned} will be left without a tester.</p>}
+            {preview.unassigned > 0 && (
+              <p className="text-xs">
+                {preview.unassigned} will be left without a tester{allowClaim ? ', open for testers to claim' : ''}.
+              </p>
+            )}
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="alloc-template-name">Save this setup as a template (optional)</Label>
+              <Input id="alloc-template-name" className="max-w-sm" placeholder="Template name" maxLength={120} value={templateName} onChange={(e) => setTemplateName(e.target.value)} />
+            </div>
             {preview.warnings.map((w) => (
               <p key={w} className="text-xs text-[var(--status-warning)]">
                 {w}
@@ -414,6 +474,12 @@ export function AllocationWizard({ onClose, onCreated }: { onClose: () => void; 
         {error && (
           <div role="alert" className="flex flex-col gap-1 text-xs text-[var(--destructive)]">
             <p>{error}</p>
+            {error.includes('would duplicate open work') && (
+              <label className="flex items-center gap-2 text-[var(--foreground)]">
+                <input type="checkbox" className="size-4 accent-[var(--brand)]" checked={skipDuplicates} onChange={(e) => setSkipDuplicates(e.target.checked)} />
+                Leave out what a tester already has open, and check again
+              </label>
+            )}
             {error.includes('cannot be allocated') && (
               <label className="flex items-center gap-2 text-[var(--foreground)]">
                 <input type="checkbox" className="size-4 accent-[var(--brand)]" checked={skipUnavailable} onChange={(e) => setSkipUnavailable(e.target.checked)} />

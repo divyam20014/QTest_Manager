@@ -22,7 +22,8 @@ class Notification(Base, TenantScopedMixin):
             "type in ('mention','test_case_assigned','defect_closed',"
             "'review_requested','review_decided','run_case_assigned',"
             "'test_run_completed','defect_sla_breach',"
-            "'defect_assigned','defect_reopened','defect_retest')",
+            "'defect_assigned','defect_reopened','defect_retest',"
+            "'allocation_reminder','allocation_released')",
             name="ck_notifications_type",
         ),
         CheckConstraint(

@@ -25,7 +25,7 @@ from itertools import cycle
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, aliased
 
 from app.core.audit import record_audit_event
@@ -39,7 +39,13 @@ from app.core.errors import (
     ValidationAppError,
 )
 from app.core.project_access import access_for_project, tier_of
-from app.models.allocation import TestAllocation, TestAllocationAssignment, TestAllocationItem
+from app.models.allocation import (
+    TestAllocation,
+    TestAllocationAssignment,
+    TestAllocationGroup,
+    TestAllocationItem,
+    TestAllocationReminder,
+)
 from app.models.execution import TestRun, TestRunCase
 from app.models.identity import User
 from app.models.project import Project, ProjectMember
@@ -56,6 +62,7 @@ from app.schemas.allocation import (
     AssignmentPlan,
     AssignRequest,
     ChangeResult,
+    GroupDetail,
     HistoryEntry,
     ItemOut,
     Problem,
@@ -77,6 +84,7 @@ from app.services import repository_suite_service as suites
 from app.services import test_case_service as tcs
 from app.services.project_service import is_assigned
 
+MAX_FAN_OUT = 10000  # testers x test cases in one 'each' allocation
 WARN_OVER = 40  # open cases per tester above which an allocation warns
 OPEN = ("pending", "in_progress", "blocked")
 DONE = ("passed", "failed", "ignored")
@@ -97,6 +105,16 @@ class _Source:
     case_id: UUID
     suite_id: UUID | None = None
     suite_version: int | None = None
+
+
+@dataclass
+class _Created:
+    allocations: list[TestAllocation]
+    group: TestAllocationGroup | None
+    items: list[TestAllocationItem]
+    stats: _Stats
+    loads: list[TesterLoad]
+    unassigned: int
 
 
 @dataclass
@@ -535,12 +553,57 @@ def _notify_assignments(
         )
 
 
+# --- duplicates ---------------------------------------------------------------------------------
+
+
+def _open_duplicates(
+    db: Session,
+    tenant_id: UUID,
+    project_id: UUID,
+    pairs: set[tuple[UUID, UUID]],
+    *,
+    exclude_allocation_id: UUID | None = None,
+) -> dict[tuple[UUID, UUID], str]:
+    """(tester, repository case) pairs the tester already holds open in this project: the name
+    of the active allocation where it is still to be executed (pending, in progress or blocked,
+    in a run that is not finished)."""
+    if not pairs:
+        return {}
+    stmt = (
+        select(TestRunCase.assigned_to, TestAllocationItem.repo_case_id, TestAllocation.name)
+        .join(TestAllocationItem, TestAllocationItem.run_case_id == TestRunCase.id)
+        .join(TestAllocation, TestAllocation.id == TestAllocationItem.allocation_id)
+        .join(TestRun, TestRun.id == TestRunCase.test_run_id)
+        .where(
+            TestRunCase.tenant_id == tenant_id,
+            TestAllocation.project_id == project_id,
+            TestAllocation.status == "active",
+            TestRun.finished_at.is_(None),
+            TestRunCase.status.in_(OPEN),
+            TestRunCase.assigned_to.in_({t for t, _ in pairs}),
+            TestAllocationItem.repo_case_id.in_({c for _, c in pairs}),
+        )
+    )
+    if exclude_allocation_id is not None:
+        stmt = stmt.where(TestAllocation.id != exclude_allocation_id)
+    return {(t, c): name for t, c, name in db.execute(stmt).all() if (t, c) in pairs}
+
+
+def _duplicate_message(
+    found: dict[tuple[UUID, UUID], str], users: dict[UUID, User], labels: dict[UUID, str]
+) -> str:
+    shown = "; ".join(
+        f"{users[t].name if t in users else t} already has {labels.get(c, c)} open in '{name}'"
+        for (t, c), name in list(found.items())[:5]
+    )
+    more = f" (and {len(found) - 5} more)" if len(found) > 5 else ""
+    return f"{shown}{more}"
+
+
 # --- create --------------------------------------------------------------------------------------
 
 
-def _create(
-    db: Session, actor: Actor, req: AllocationCreate
-) -> tuple[TestAllocation, list[TestAllocationItem], _Stats, list[TesterLoad], int]:
+def _create(db: Session, actor: Actor, req: AllocationCreate) -> _Created:
     if "allocation.create" not in actor.permissions:
         raise ForbiddenError("Missing permission: allocation.create")
     wants_assign = req.assignment.strategy != "none"
@@ -564,14 +627,75 @@ def _create(
             fields={"assignment": "unknown case"},
         )
     before = _open_counts(db, actor.tenant_id, testers)
-    mapping = _distribute(req.assignment, repo_ids, before)
-    loads = _tester_loads(mapping, before, users)
+    fan_out = req.assignment.strategy == "each"
+    if fan_out:
+        if len(testers) * len(repo_ids) > MAX_FAN_OUT:
+            raise ValidationAppError(
+                f"{len(testers)} testers x {len(repo_ids)} test cases is more than {MAX_FAN_OUT} "
+                "executions at once; give it to fewer testers or in smaller parts",
+                fields={"assignment": "too large"},
+            )
+        # every tester gets every case: one mapping (and one allocation) per tester
+        mappings: list[tuple[UUID | None, dict[UUID, UUID | None]]] = [
+            (t, {c: t for c in repo_ids}) for t in testers
+        ]
+    else:
+        mappings = [(None, _distribute(req.assignment, repo_ids, before))]
+
+    # A tester is not given what they already hold open in this project (ADR-174).
+    labels = {c.id: c.display_id or str(c.id) for _, c in cases}
+    pairs = {(t, c) for _tester, m in mappings for c, t in m.items() if t is not None}
+    found = _open_duplicates(db, actor.tenant_id, project.id, pairs)
+    if found and req.duplicates == "block":
+        raise ConflictError(
+            f"{len(found)} assignment(s) would duplicate open work: "
+            f"{_duplicate_message(found, users, labels)}. Leave those out, or allow the duplicates."
+        )
+    if found and req.duplicates == "skip":
+        if fan_out:
+            mappings = [
+                (t, {c: u for c, u in m.items() if (u, c) not in found}) for t, m in mappings
+            ]
+            mappings = [(t, m) for t, m in mappings if m]
+            if not mappings:
+                raise ValidationAppError(
+                    "Nothing to allocate: every chosen tester already has these test cases open"
+                )
+        else:
+            mappings = [
+                (t, {c: (None if (u, c) in found else u) for c, u in m.items()})
+                for t, m in mappings
+            ]
+        stats.warnings.append(
+            f"{len(found)} assignment(s) were left out because the tester already has that test "
+            "case open."
+        )
+    elif found:
+        stats.warnings.append(
+            f"{len(found)} assignment(s) duplicate open work the tester already has."
+        )
+
+    if fan_out:
+        loads = [
+            TesterLoad(
+                user_id=t,  # type: ignore[arg-type]
+                name=users[t].name,  # type: ignore[index]
+                given=len(m),
+                open_before=before.get(t, 0),  # type: ignore[arg-type]
+                open_after=before.get(t, 0) + len(m),  # type: ignore[arg-type]
+            )
+            for t, m in mappings
+        ]
+        unassigned = 0
+    else:
+        mapping = mappings[0][1]
+        loads = _tester_loads(mapping, before, users)
+        unassigned = sum(1 for v in mapping.values() if v is None)
     stats.warnings.extend(_workload_warnings(loads))
-    unassigned = sum(1 for v in mapping.values() if v is None)
     if wants_assign and unassigned:
         stats.warnings.append(f"{unassigned} test case(s) were left without a tester.")
 
-    # the project's copies
+    # the project's copies (made once, shared by every tester's allocation)
     module_cache: dict[tuple[str, ...], UUID | None] = {}
     copies: list[tuple[_Source, TestCase, TestCase, TestCaseVersion]] = []
     for source, repo_case in cases:
@@ -579,13 +703,51 @@ def _create(
             db, actor, project, repo_case, module_cache, stats
         )
         copies.append((source, repo_case, project_case, tcs._get_current_version(db, repo_case)))
-    # the run
+
+    group: TestAllocationGroup | None = None
+    if fan_out:
+        group = TestAllocationGroup(
+            tenant_id=actor.tenant_id,
+            project_id=project.id,
+            name=req.name,
+            created_by=actor.user_id,
+        )
+        db.add(group)
+        db.flush()
+    allocations: list[TestAllocation] = []
+    items: list[TestAllocationItem] = []
+    for tester, mapping in mappings:
+        name = req.name if tester is None else f"{req.name[:100]} - {users[tester].name}"[:120]
+        allocation, made = _make_allocation(
+            db, actor, req, project, name, copies, mapping, users, testers, stats, group
+        )
+        allocations.append(allocation)
+        items.extend(made)
+    return _Created(allocations, group, items, stats, loads, unassigned)
+
+
+def _make_allocation(
+    db: Session,
+    actor: Actor,
+    req: AllocationCreate,
+    project: Project,
+    name: str,
+    copies: list[tuple[_Source, TestCase, TestCase, TestCaseVersion]],
+    mapping: dict[UUID, UUID | None],
+    users: dict[UUID, User],
+    testers: list[UUID],
+    stats: _Stats,
+    group: TestAllocationGroup | None,
+) -> tuple[TestAllocation, list[TestAllocationItem]]:
+    """One allocation: its test run over the project's copies, the items, who has what. Only the
+    cases in `mapping` are in it (a tester's share can be smaller than the whole set)."""
+    copies = [c for c in copies if c[1].id in mapping]
     run = execution_service.build_run(
         db,
         actor.tenant_id,
         actor.user_id,
         project.id,
-        name=req.name,
+        name=name,
         run_type=req.run_type,
         cases=[project_case for _s, _r, project_case, _v in copies],
         due_date=req.due_date,
@@ -599,13 +761,16 @@ def _create(
     allocation = TestAllocation(
         tenant_id=actor.tenant_id,
         project_id=project.id,
-        name=req.name,
+        name=name,
         priority=req.priority,
         start_date=req.start_date,
         due_date=req.due_date,
         note=req.note,
         test_run_id=run.id,
         created_by=actor.user_id,
+        group_id=group.id if group else None,
+        allow_claim=req.allow_claim,
+        claim_cap=req.claim_cap,
     )
     db.add(allocation)
     db.flush()
@@ -643,7 +808,7 @@ def _create(
         users,
         Counter(u for u in mapping.values() if u is not None),
         run,
-        req.name,
+        name,
         req.due_date,
     )
     record_audit_event(
@@ -654,7 +819,7 @@ def _create(
         entity_type="test_allocation",
         entity_id=allocation.id,
         metadata={
-            "name": req.name,
+            "name": name,
             "project_id": str(project.id),
             "test_run_id": str(run.id),
             "case_count": len(items),
@@ -664,25 +829,27 @@ def _create(
             "excluded": len(stats.excluded),
             "copies_created": stats.created,
             "copies_refreshed": stats.refreshed,
+            **({"group_id": str(group.id)} if group else {}),
         },
     )
-    return allocation, items, stats, loads, unassigned
+    return allocation, items
 
 
 def preview(db: Session, actor: Actor, req: AllocationCreate) -> AllocationPreview:
     """The same work as `allocate`, rolled back."""
     try:
-        _allocation, items, stats, loads, unassigned = _create(db, actor, req)
+        made = _create(db, actor, req)
         result = AllocationPreview(
-            case_count=len(items),
-            excluded=stats.excluded,
-            copies_to_create=stats.created,
-            copies_to_refresh=stats.refreshed,
-            copies_reused=stats.reused,
-            modules_to_create=stats.modules,
-            testers=loads,
-            unassigned=unassigned,
-            warnings=stats.warnings,
+            case_count=len(made.items),
+            excluded=made.stats.excluded,
+            copies_to_create=made.stats.created,
+            copies_to_refresh=made.stats.refreshed,
+            copies_reused=made.stats.reused,
+            modules_to_create=made.stats.modules,
+            testers=made.loads,
+            unassigned=made.unassigned,
+            warnings=made.stats.warnings,
+            allocations=len(made.allocations),
         )
     finally:
         db.rollback()
@@ -690,17 +857,20 @@ def preview(db: Session, actor: Actor, req: AllocationCreate) -> AllocationPrevi
 
 
 def allocate(db: Session, actor: Actor, req: AllocationCreate) -> AllocationDetail:
+    """One allocation; for strategy `each`, the first tester's, with `group_id` and `group_size`
+    saying the rest are in the group."""
     try:
-        allocation, _items, stats, _loads, _un = _create(db, actor, req)
+        made = _create(db, actor, req)
         db.commit()
     except Exception:
         db.rollback()
         raise
-    detail = get_allocation(db, actor, allocation.id)
-    detail.excluded = stats.excluded
-    detail.copies_created = stats.created
-    detail.copies_refreshed = stats.refreshed
-    detail.warnings = stats.warnings
+    detail = get_allocation(db, actor, made.allocations[0].id)
+    detail.excluded = made.stats.excluded
+    detail.copies_created = made.stats.created
+    detail.copies_refreshed = made.stats.refreshed
+    detail.warnings = made.stats.warnings
+    detail.group_size = len(made.allocations)
     return detail
 
 
@@ -785,6 +955,10 @@ def _summaries(
             created_at=a.created_at,
             progress=_progress(by_alloc[a.id], today),
             testers=sorted({r.name for r in by_alloc[a.id] if r.name}),
+            group_id=a.group_id,
+            allow_claim=a.allow_claim,
+            claim_cap=a.claim_cap,
+            completed_at=a.completed_at,
         )
         for a in allocations
     ]
@@ -861,6 +1035,7 @@ def list_allocations(
     project_id: UUID | None,
     status: str | None,
     assignee_id: UUID | None,
+    group_id: UUID | None = None,
     search: str | None,
     page: int,
     page_size: int,
@@ -873,6 +1048,8 @@ def list_allocations(
         stmt = stmt.where(TestAllocation.project_id.in_(visible or {UUID(int=0)}))
     if project_id:
         stmt = stmt.where(TestAllocation.project_id == project_id)
+    if group_id:
+        stmt = stmt.where(TestAllocation.group_id == group_id)
     if status:
         stmt = stmt.where(TestAllocation.status == status)
     if search and search.strip():
@@ -936,6 +1113,10 @@ def update_allocation(
     for key in ("name", "priority", "note"):
         if key in changes and changes[key] is not None:
             setattr(allocation, key, changes[key])
+    if changes.get("allow_claim") is not None:
+        allocation.allow_claim = changes["allow_claim"]
+    if "claim_cap" in changes:
+        allocation.claim_cap = changes["claim_cap"]
     if "note" in changes:
         allocation.note = changes["note"]
     if "start_date" in changes:
@@ -952,6 +1133,9 @@ def update_allocation(
             )
         ).scalars():
             rc.due_date = changes["due_date"]
+            db.execute(
+                delete(TestAllocationReminder).where(TestAllocationReminder.run_case_id == rc.id)
+            )
     record_audit_event(
         db,
         tenant_id=actor.tenant_id,
@@ -966,10 +1150,8 @@ def update_allocation(
     return get_allocation(db, actor, aid)
 
 
-def cancel_allocation(db: Session, actor: Actor, allocation_id: UUID) -> AllocationDetail:
-    if "allocation.create" not in actor.permissions:
-        raise ForbiddenError("Missing permission: allocation.create")
-    allocation, _p, _r = _writable(db, actor, allocation_id)
+def _cancel_one(db: Session, actor: Actor, allocation: TestAllocation) -> int:
+    """Cancels an allocation in the caller's transaction; returns the cases released."""
     now = datetime.now(UTC)
     allocation.status = "cancelled"
     allocation.cancelled_at = now
@@ -1002,9 +1184,358 @@ def cancel_allocation(db: Session, actor: Actor, allocation_id: UUID) -> Allocat
         entity_id=allocation.id,
         metadata={"released_cases": released},
     )
+    return released
+
+
+def cancel_allocation(db: Session, actor: Actor, allocation_id: UUID) -> AllocationDetail:
+    if "allocation.create" not in actor.permissions:
+        raise ForbiddenError("Missing permission: allocation.create")
+    allocation, _p, _r = _writable(db, actor, allocation_id)
+    _cancel_one(db, actor, allocation)
     aid = allocation.id
     db.commit()
     return get_allocation(db, actor, aid)
+
+
+# --- when a tester leaves, and reminders (ADR-175) ----------------------------------------------
+
+
+def release_work(
+    db: Session,
+    tenant_id: UUID,
+    actor_user_id: UUID | None,
+    user_id: UUID,
+    *,
+    project_id: UUID | None,
+    why: str,
+) -> int:
+    """Takes a tester's open allocated work off them (one project, or every project when
+    `project_id` is None): their open run cases in active allocations whose run is not finished
+    become unassigned, their assignments end, and whoever allocated each one is told. Executed
+    cases stay with the tester. In the caller's transaction, no commit; returns the cases
+    released."""
+    stmt = (
+        select(TestAllocationItem, TestRunCase, TestAllocation, TestRun)
+        .join(TestRunCase, TestRunCase.id == TestAllocationItem.run_case_id)
+        .join(TestAllocation, TestAllocation.id == TestAllocationItem.allocation_id)
+        .join(TestRun, TestRun.id == TestAllocation.test_run_id)
+        .join(Project, Project.id == TestAllocation.project_id)
+        .where(
+            TestAllocationItem.tenant_id == tenant_id,
+            TestRunCase.assigned_to == user_id,
+            TestRunCase.status.in_(OPEN),
+            TestAllocation.status == "active",
+            TestRun.finished_at.is_(None),
+            Project.archived_at.is_(None),  # an archived project is read-only (ADR-140)
+        )
+    )
+    if project_id is not None:
+        stmt = stmt.where(TestAllocation.project_id == project_id)
+    rows = db.execute(stmt).all()
+    if not rows:
+        return 0
+    now = datetime.now(UTC)
+    per_allocation: dict[UUID, list[Any]] = {}
+    for item, run_case, allocation, run in rows:
+        current = _current_assignment(db, item.id)
+        if current is not None:
+            current.ended_at = now
+            current.end_reason = "unassigned"
+            current.reason = why
+        run_case.assigned_to = None
+        db.execute(
+            delete(TestAllocationReminder).where(TestAllocationReminder.run_case_id == run_case.id)
+        )
+        per_allocation.setdefault(allocation.id, []).append((allocation, run))
+    person = db.execute(select(User).where(User.id == user_id)).scalar_one_or_none()
+    who = person.name if person else "A tester"
+    for entries in per_allocation.values():
+        allocation, run = entries[0]
+        n = len(entries)
+        record_audit_event(
+            db,
+            tenant_id=tenant_id,
+            user_id=actor_user_id,
+            action="allocation.released",
+            entity_type="test_allocation",
+            entity_id=allocation.id,
+            metadata={"user_id": str(user_id), "released": n, "why": why},
+        )
+        owner = db.execute(
+            select(User).where(User.id == allocation.created_by)
+        ).scalar_one_or_none()
+        plural, were, are, them = (
+            ("s", "were", "are", "them") if n != 1 else ("", "was", "is", "it")
+        )
+        if owner is not None and owner.is_active:
+            notification_service.notify(
+                db,
+                tenant_id,
+                actor_user_id,
+                owner.id,
+                owner.email,
+                "allocation_released",
+                "Allocated test cases need a new tester",
+                f'{n} open test case{plural} in "{allocation.name}" {were} taken off {who} '
+                f"({why}) and {are} unassigned. Assign {them} to someone else.",
+                "test_run",
+                run.id,
+            )
+    return len(rows)
+
+
+def sweep_reminders(db: Session) -> int:
+    """Run periodically by the worker. A tester is reminded once, per allocation, about the open
+    test cases of active allocations that are due today or tomorrow (`due_soon`) and about those
+    that are overdue (`overdue`); whoever allocated is also told about the overdue ones. A
+    reminder is never sent twice for the same case (`test_allocation_reminders`); changing a due
+    date or moving a case clears it. Archived projects and finished runs get none. Returns the
+    notifications sent."""
+    from app.core.db import set_tenant_context
+    from app.models.tenant import Tenant
+
+    sent = 0
+    today = date.today()
+    soon = today + timedelta(days=1)
+    tenant_ids = db.execute(select(Tenant.id).where(Tenant.status == "approved")).scalars().all()
+    for tenant_id in tenant_ids:
+        set_tenant_context(db, str(tenant_id))
+        rows = db.execute(
+            select(
+                TestRunCase.id,
+                TestRunCase.assigned_to,
+                TestRunCase.due_date,
+                TestAllocation.id,
+                TestAllocation.name,
+                TestAllocation.created_by,
+                TestAllocation.test_run_id,
+            )
+            .join(TestAllocationItem, TestAllocationItem.run_case_id == TestRunCase.id)
+            .join(TestAllocation, TestAllocation.id == TestAllocationItem.allocation_id)
+            .join(TestRun, TestRun.id == TestAllocation.test_run_id)
+            .join(Project, Project.id == TestAllocation.project_id)
+            .where(
+                TestRunCase.tenant_id == tenant_id,
+                TestRunCase.assigned_to.is_not(None),
+                TestRunCase.status.in_(OPEN),
+                TestRunCase.due_date.is_not(None),
+                TestRunCase.due_date <= soon,
+                TestAllocation.status == "active",
+                TestRun.finished_at.is_(None),
+                TestRun.paused_at.is_(None),
+                Project.archived_at.is_(None),
+            )
+        ).all()
+        if not rows:
+            continue
+        already = {
+            (rc, kind)
+            for rc, kind in db.execute(
+                select(TestAllocationReminder.run_case_id, TestAllocationReminder.kind).where(
+                    TestAllocationReminder.run_case_id.in_([r[0] for r in rows])
+                )
+            ).all()
+        }
+        fresh: dict[tuple[UUID, UUID, str], list[Any]] = {}  # (tester, allocation, kind)
+        for r in rows:
+            kind = "overdue" if r.due_date < today else "due_soon"
+            if (r[0], kind) not in already:
+                fresh.setdefault((r.assigned_to, r[3], kind), []).append(r)
+        if not fresh:
+            continue
+        user_ids = {k[0] for k in fresh} | {v[0].created_by for v in fresh.values()}
+        users = {
+            u.id: u
+            for u in db.execute(select(User).where(User.id.in_(user_ids))).scalars()
+            if u.is_active
+        }
+        overdue_by_allocation: dict[UUID, Counter[str]] = {}
+        meta: dict[UUID, Any] = {}
+        for (tester, allocation_id, kind), entries in fresh.items():
+            first = entries[0]
+            n = len(entries)
+            plural, are, them = ("s", "are", "them") if n != 1 else ("", "is", "it")
+            user = users.get(tester)
+            if user is not None:
+                if kind == "overdue":
+                    title = "Allocated test cases are overdue"
+                    body = (
+                        f'{n} test case{plural} in "{first.name}" {are} past due. '
+                        f"Please execute {them} or tell your manager."
+                    )
+                else:
+                    when = "today" if min(e.due_date for e in entries) <= today else "tomorrow"
+                    title = "Allocated test cases are due soon"
+                    body = f'{n} test case{plural} in "{first.name}" {are} due {when}.'
+
+                notification_service.notify(
+                    db,
+                    tenant_id,
+                    None,
+                    tester,
+                    user.email,
+                    "allocation_reminder",
+                    title,
+                    body,
+                    "test_run",
+                    first.test_run_id,
+                )
+                sent += 1
+            if kind == "overdue":
+                counter = overdue_by_allocation.setdefault(allocation_id, Counter())
+                counter[user.name if user else "someone"] += n
+                meta[allocation_id] = first
+            for e in entries:
+                db.add(TestAllocationReminder(tenant_id=tenant_id, run_case_id=e[0], kind=kind))
+        for allocation_id, counter in overdue_by_allocation.items():
+            first = meta[allocation_id]
+            owner = users.get(first.created_by)
+            if owner is None:
+                continue
+            total = sum(counter.values())
+            detail = ", ".join(f"{name} {n}" for name, n in sorted(counter.items()))
+            plural, are = ("s", "are") if total != 1 else ("", "is")
+            notification_service.notify(
+                db,
+                tenant_id,
+                None,
+                owner.id,
+                owner.email,
+                "allocation_reminder",
+                "Allocated test cases are overdue",
+                f'{total} test case{plural} in "{first.name}" {are} overdue ({detail}).',
+                "test_run",
+                first.test_run_id,
+            )
+            sent += 1
+        db.commit()
+    return sent
+
+
+# --- completion (ADR-174) ----------------------------------------------------------------------
+
+
+def run_finished(db: Session, tenant_id: UUID, run_id: UUID, actor_user_id: UUID | None) -> None:
+    """The allocation's test run finished (every case done, or finished by hand): the allocation
+    is completed. The run's owner (the person who allocated) is already told by the run. In the
+    caller's transaction, no commit."""
+    allocation = db.execute(
+        select(TestAllocation).where(
+            TestAllocation.tenant_id == tenant_id, TestAllocation.test_run_id == run_id
+        )
+    ).scalar_one_or_none()
+    if allocation is None or allocation.status != "active":
+        return
+    allocation.status = "completed"
+    allocation.completed_at = datetime.now(UTC)
+    record_audit_event(
+        db,
+        tenant_id=tenant_id,
+        user_id=actor_user_id,
+        action="allocation.completed",
+        entity_type="test_allocation",
+        entity_id=allocation.id,
+        metadata={"test_run_id": str(run_id)},
+    )
+
+
+def run_reopened(db: Session, tenant_id: UUID, run_id: UUID, actor_user_id: UUID | None) -> None:
+    """A finished run was reopened: a completed allocation is active again."""
+    allocation = db.execute(
+        select(TestAllocation).where(
+            TestAllocation.tenant_id == tenant_id, TestAllocation.test_run_id == run_id
+        )
+    ).scalar_one_or_none()
+    if allocation is None or allocation.status != "completed":
+        return
+    allocation.status = "active"
+    allocation.completed_at = None
+    record_audit_event(
+        db,
+        tenant_id=tenant_id,
+        user_id=actor_user_id,
+        action="allocation.reopened",
+        entity_type="test_allocation",
+        entity_id=allocation.id,
+        metadata={"test_run_id": str(run_id)},
+    )
+
+
+# --- groups ("everyone does all") -------------------------------------------------------------
+
+
+def _group(db: Session, actor: Actor, group_id: UUID, *, lock: bool = False) -> TestAllocationGroup:
+    stmt = select(TestAllocationGroup).where(
+        TestAllocationGroup.tenant_id == actor.tenant_id, TestAllocationGroup.id == group_id
+    )
+    if lock:
+        stmt = stmt.with_for_update()
+    group = db.execute(stmt).scalar_one_or_none()
+    visible = _visible_project_ids(db, actor)
+    if group is None or (visible is not None and group.project_id not in visible):
+        raise NotFoundError("Allocation group not found")
+    return group
+
+
+def _members(db: Session, actor: Actor, group: TestAllocationGroup) -> list[TestAllocation]:
+    return list(
+        db.execute(
+            select(TestAllocation)
+            .where(TestAllocation.tenant_id == actor.tenant_id, TestAllocation.group_id == group.id)
+            .order_by(TestAllocation.created_at, TestAllocation.name)
+        ).scalars()
+    )
+
+
+def get_group(db: Session, actor: Actor, group_id: UUID) -> GroupDetail:
+    from app.core.db import set_tenant_context
+
+    set_tenant_context(db, str(actor.tenant_id))  # the caller may just have committed
+    group = _group(db, actor, group_id)
+    members = _summaries(db, actor.tenant_id, _members(db, actor, group))
+    total: Counter[str] = Counter()
+    for m in members:
+        total.update(m.progress.model_dump())
+    project = db.execute(select(Project).where(Project.id == group.project_id)).scalar_one()
+    creator = db.execute(select(User).where(User.id == group.created_by)).scalar_one_or_none()
+    return GroupDetail(
+        id=group.id,
+        name=group.name,
+        project_id=group.project_id,
+        project_name=project.name,
+        created_by_name=creator.name if creator else None,
+        created_at=group.created_at,
+        status=(
+            "active"
+            if any(m.status == "active" for m in members)
+            else "completed"
+            if any(m.status == "completed" for m in members)
+            else "cancelled"
+        ),
+        case_count=members[0].progress.total if members else 0,
+        progress=Progress(**total),
+        members=members,
+    )
+
+
+def cancel_group(db: Session, actor: Actor, group_id: UUID) -> GroupDetail:
+    """Cancels every member that is still active (one transaction). A member whose run is
+    already finished is left as it is."""
+    if "allocation.create" not in actor.permissions:
+        raise ForbiddenError("Missing permission: allocation.create")
+    group = _group(db, actor, group_id, lock=True)
+    project = _project(db, actor, group.project_id, writable=True)
+    execution_service._require_project_access(db, project, actor.role_code, actor.user_id)
+    active = [m for m in _members(db, actor, group) if m.status == "active"]
+    if not active:
+        raise ConflictError("No allocation in this group is active")
+    for member in active:
+        run = execution_service._get_run_or_404(db, actor.tenant_id, member.test_run_id)
+        if run.finished_at is None:
+            _cancel_one(db, actor, member)
+    gid = group.id
+    db.commit()
+    return get_group(db, actor, gid)
 
 
 def _targets(
@@ -1095,6 +1626,9 @@ def _apply(
             given[target] += 1
         db.flush()
         run_case.assigned_to = target
+        db.execute(
+            delete(TestAllocationReminder).where(TestAllocationReminder.run_case_id == run_case.id)
+        )
         changed += 1
     return changed, skipped, given, taken
 
@@ -1115,6 +1649,39 @@ def _eligible(
             )
         else:
             keep.append((item, rc, case))
+    return keep
+
+
+def _without_duplicates(
+    db: Session,
+    actor: Actor,
+    allocation: TestAllocation,
+    chosen: list[tuple[TestAllocationItem, TestRunCase, TestCase]],
+    mapping: dict[UUID, UUID | None],
+    users: dict[UUID, User],
+    skipped: list[Problem],
+) -> list[tuple[TestAllocationItem, TestRunCase, TestCase]]:
+    """Drops the items whose new tester already holds the same repository case open in another
+    allocation of the project (reported as skipped)."""
+    pairs = {(t, c.id) for _i, _r, c in chosen if (t := mapping.get(c.id)) is not None}
+    found = _open_duplicates(
+        db, actor.tenant_id, allocation.project_id, pairs, exclude_allocation_id=allocation.id
+    )
+    keep = []
+    for item, rc, case in chosen:
+        tester = mapping.get(case.id)
+        where = found.get((tester, case.id)) if tester is not None else None
+        if where is None:
+            keep.append((item, rc, case))
+            continue
+        name = users[tester].name if tester in users else "The tester"
+        skipped.append(
+            Problem(
+                test_case_id=case.id,
+                display_id=case.display_id,
+                message=f"{name} already has it open in '{where}'",
+            )
+        )
     return keep
 
 
@@ -1141,6 +1708,7 @@ def assign(db: Session, actor: Actor, allocation_id: UUID, req: AssignRequest) -
             open_items.append((item, rc, case))
     before = _open_counts(db, actor.tenant_id, _plan_testers(req.assignment))
     mapping = _distribute(req.assignment, [c.id for _, _, c in open_items], before)
+    open_items = _without_duplicates(db, actor, allocation, open_items, mapping, users, skipped)
     changed, more, given, _taken = _apply(
         db, actor, allocation, run, open_items, mapping, users, None, "unassigned"
     )
@@ -1185,6 +1753,7 @@ def reassign(db: Session, actor: Actor, allocation_id: UUID, req: ReassignReques
     unassign = req.assignment.strategy == "none"
     before = _open_counts(db, actor.tenant_id, _plan_testers(req.assignment))
     mapping = _distribute(req.assignment, [c.id for _, _, c in chosen], before)
+    chosen = _without_duplicates(db, actor, allocation, chosen, mapping, users, skipped)
     changed, more, given, taken = _apply(
         db,
         actor,

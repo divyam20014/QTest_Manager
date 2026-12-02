@@ -510,7 +510,7 @@ All other tenant-owned tables carry `TenantScopedMixin` and are RLS-protected.
 - A dedicated "billing transactions / invoices" table does not exist — confirmed scope decision: `PLANS`/`SUBSCRIPTIONS` are schema-and-UI only, no real payment processor integration.
 - No dedicated GDPR "erasure request" or "retention policy" table exists yet — only `users.pseudonymized_at` (see `PROCESS_FLOW_DIAGRAMS.md` §6).
 
-## Diagram 4 — Test case repository, approvals, import/export, suites, allocation and the platform global library (ADR-162 to ADR-168)
+## Diagram 4 — Test case repository, approvals, import/export, suites, allocation and the platform global library (ADR-162 to ADR-176)
 
 **Diagram source**: [`diagrams/erd-repository.mmd`](diagrams/erd-repository.mmd)
 
@@ -547,6 +547,8 @@ erDiagram
     TEST_CASES ||--o{ REPO_SUITE_VERSION_CASES : "repository case"
 
     PROJECTS ||--o{ TEST_ALLOCATIONS : "receives"
+    TEST_ALLOCATION_GROUPS ||--o{ TEST_ALLOCATIONS : "one per tester (everyone does all)"
+    PROJECTS ||--o{ TEST_ALLOCATION_GROUPS : "owns"
     TEST_RUNS ||--|| TEST_ALLOCATIONS : "owns one run"
     TEST_ALLOCATIONS ||--o{ TEST_ALLOCATION_ITEMS : "one per repository case"
     TEST_CASES ||--o{ TEST_ALLOCATION_ITEMS : "repo_case_id (master)"
@@ -555,6 +557,8 @@ erDiagram
     TEST_RUN_CASES ||--|| TEST_ALLOCATION_ITEMS : "execution record"
     TEST_ALLOCATION_ITEMS ||--o{ TEST_ALLOCATION_ASSIGNMENTS : "assignment history"
     USERS ||--o{ TEST_ALLOCATION_ASSIGNMENTS : "tester"
+    TENANTS ||--o{ ALLOCATION_TEMPLATES : "saved setups"
+    TEST_RUN_CASES ||--o{ TEST_ALLOCATION_REMINDERS : "reminded once per kind"
     TEST_CASES }o--o| TEST_CASES : "source_repo_case_id (project copy of a repository case)"
 
     PLATFORM_ADMINS ||--o{ GLOBAL_TEST_CASES : "authors"
@@ -587,13 +591,21 @@ erDiagram
         text storage_ref "kept 7 days"
     }
     TEST_ALLOCATIONS {
-        text status "active | cancelled"
+        text status "active | completed | cancelled"
         text priority "Low | Medium | High | Critical"
         date due_date "nullable"
     }
+    TEST_ALLOCATION_REMINDERS {
+        text kind "due_soon | overdue"
+        timestamptz sent_at
+    }
+    ALLOCATION_TEMPLATES {
+        text name "unique per tenant, ignoring case"
+        jsonb body "an allocation request without name and dates"
+    }
     TEST_ALLOCATION_ASSIGNMENTS {
         timestamptz ended_at "null while current"
-        text end_reason "reassigned | unassigned | cancelled"
+        text end_reason "reassigned | unassigned | cancelled | declined"
     }
 ```
 
