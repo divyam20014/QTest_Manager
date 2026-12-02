@@ -4,7 +4,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/rea
 import { hasPermission } from '@/api/auth'
 import { ApiError } from '@/api/client'
 import { listProjects } from '@/api/projects'
-import { listRepoCases, type RepoPriority } from '@/api/repository'
+import { getHierarchy, listRepoCases, type RepoPriority } from '@/api/repository'
 import {
   createAllocation,
   createAllocationTemplate,
@@ -17,6 +17,7 @@ import {
   type AllocationPreview,
   type Strategy,
 } from '@/api/repositoryAllocation'
+import type { Hierarchy } from '@/api/repository'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogFooter } from '@/components/ui/dialog'
@@ -28,6 +29,11 @@ import { useAuth } from '@/lib/auth'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
 import { useToast } from '@/lib/toast'
 
+interface Scope {
+  level: 'domain' | 'product' | 'module'
+  id: string
+  label: string
+}
 type Step = 'source' | 'plan' | 'testers' | 'review' | 'done'
 const PRIORITIES: RepoPriority[] = ['Low', 'Medium', 'High', 'Critical']
 const STRATEGIES: { value: Strategy; label: string; help: string }[] = [
@@ -45,15 +51,27 @@ const needsTesters = (s: Strategy) => s === 'round_robin' || s === 'least_loaded
 
 /** Allocate suites (whole or in part) and individual repository test cases to a project, then
  * give them to testers. The review step shows exactly what will happen before anything is saved. */
-export function AllocationWizard({ onClose, onCreated }: { onClose: () => void; onCreated: (a: AllocationDetail) => void }) {
+export function AllocationWizard({
+  onClose,
+  onCreated,
+  initialSuites,
+}: {
+  onClose: () => void
+  onCreated: (a: AllocationDetail) => void
+  /** Suites already chosen (allocating from a suite): the wizard opens on the next step. */
+  initialSuites?: { id: string; name: string }[]
+}) {
   const { user } = useAuth()
   const queryClient = useQueryClient()
   const { show } = useToast()
   const canAssign = hasPermission(user, 'allocation.assign')
 
-  const [step, setStep] = useState<Step>('source')
-  const [chosenSuites, setChosenSuites] = useState<Record<string, { name: string; subset: Set<string> | null }>>({})
+  const [step, setStep] = useState<Step>(initialSuites?.length ? 'plan' : 'source')
+  const [chosenSuites, setChosenSuites] = useState<Record<string, { name: string; subset: Set<string> | null }>>(
+    Object.fromEntries((initialSuites ?? []).map((s) => [s.id, { name: s.name, subset: null }])),
+  )
   const [expanded, setExpanded] = useState<string | null>(null)
+  const [scopes, setScopes] = useState<Scope[]>([])
   const [looseCases, setLooseCases] = useState<{ id: string; label: string }[]>([])
   const [caseSearch, setCaseSearch] = useState('')
   const [projectId, setProjectId] = useState('')
@@ -78,6 +96,7 @@ export function AllocationWizard({ onClose, onCreated }: { onClose: () => void; 
     queryKey: ['repo-alloc-cases', debouncedCase],
     queryFn: () => listRepoCases({ search: debouncedCase, status: 'approved', page_size: 20, sort: 'id' }),
   })
+  const hierarchy = useQuery({ queryKey: ['repo-hierarchy'], queryFn: getHierarchy })
   const projects = useQuery({ queryKey: ['alloc-projects'], queryFn: () => listProjects({ page_size: 100 }) })
   const eligible = useQuery({
     queryKey: ['alloc-testers', projectId],
@@ -99,6 +118,7 @@ export function AllocationWizard({ onClose, onCreated }: { onClose: () => void; 
       suite_id,
       ...(s.subset ? { test_case_ids: [...s.subset] } : {}),
     })),
+    ...(scopes.length ? { scopes: scopes.map(({ level, id }) => ({ level, id })) } : {}),
     test_case_ids: looseCases.map((c) => c.id),
     assignment: {
       strategy: canAssign ? strategy : 'none',
@@ -154,7 +174,7 @@ export function AllocationWizard({ onClose, onCreated }: { onClose: () => void; 
         : null
 
   const sourceCount =
-    Object.values(chosenSuites).length + looseCases.length
+    Object.values(chosenSuites).length + scopes.length + looseCases.length
   const resolved = new Map<string, string>()
   suiteDetails.forEach((q, i) => {
     const id = Object.keys(chosenSuites)[i]
@@ -162,6 +182,22 @@ export function AllocationWizard({ onClose, onCreated }: { onClose: () => void; 
     for (const c of q.data?.cases ?? []) {
       if (!subset || subset.has(c.test_case_id)) resolved.set(c.test_case_id, `${c.display_id ?? ''} ${c.title ?? ''}`.trim())
     }
+  })
+  const scopeCases = useQueries({
+    queries: scopes.map((sc) => ({
+      queryKey: ['repo-alloc-scope-cases', sc.level, sc.id],
+      queryFn: () =>
+        listRepoCases({
+          [`${sc.level}_id`]: sc.id,
+          status: 'approved',
+          page_size: 100,
+          sort: 'id',
+        }),
+      enabled: strategy === 'manual',
+    })),
+  })
+  scopeCases.forEach((q) => {
+    for (const c of q.data?.items ?? []) resolved.set(c.id, `${c.display_id ?? ''} ${c.title}`.trim())
   })
   for (const c of looseCases) resolved.set(c.id, c.label)
 
@@ -194,6 +230,25 @@ export function AllocationWizard({ onClose, onCreated }: { onClose: () => void; 
 
         {step === 'source' && (
           <div className="flex flex-col gap-4">
+            <section aria-labelledby="alloc-scopes-h" className="flex flex-col gap-2">
+              <h3 id="alloc-scopes-h" className="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+                Domains, products and modules
+              </h3>
+              <p className="text-xs text-[var(--muted-foreground)]">
+                Choosing one allocates all its approved test cases, including those in the products and modules under it. The counts include test cases that are not approved yet; those are left out.
+              </p>
+              <ScopePicker
+                hierarchy={hierarchy.data}
+                loading={hierarchy.isLoading}
+                chosen={scopes}
+                onToggle={(sc) =>
+                  setScopes((cur) =>
+                    cur.some((x) => x.id === sc.id) ? cur.filter((x) => x.id !== sc.id) : [...cur, sc],
+                  )
+                }
+              />
+            </section>
+
             <section aria-labelledby="alloc-suites-h" className="flex flex-col gap-2">
               <h3 id="alloc-suites-h" className="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
                 Suites
@@ -554,6 +609,63 @@ function SuiteSubset({
             />
             <span className="font-mono text-xs">{c.display_id}</span> {c.title}
             {c.problem && <span className="text-xs text-[var(--status-warning)]">({c.problem})</span>}
+          </label>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** The repository structure as a checklist: a domain, its products and their modules, indented. */
+function ScopePicker({
+  hierarchy,
+  loading,
+  chosen,
+  onToggle,
+}: {
+  hierarchy: Hierarchy | undefined
+  loading: boolean
+  chosen: Scope[]
+  onToggle: (scope: Scope) => void
+}) {
+  if (loading) return <p className="text-[var(--muted-foreground)]">Loading…</p>
+  if (!hierarchy || hierarchy.domains.length === 0) {
+    return <p className="text-[var(--muted-foreground)]">The repository has no domains yet.</p>
+  }
+  const rows: { scope: Scope; depth: number; count: number }[] = []
+  const walkModules = (productId: string, parentId: string | null, depth: number) => {
+    for (const m of hierarchy.modules.filter((x) => x.product_id === productId && x.parent_id === parentId)) {
+      rows.push({ scope: { level: 'module', id: m.id, label: m.name }, depth, count: m.case_count })
+      walkModules(productId, m.id, depth + 1)
+    }
+  }
+  const walkProducts = (domainId: string, parentId: string | null, depth: number) => {
+    for (const p of hierarchy.products.filter((x) => x.domain_id === domainId && x.parent_id === parentId)) {
+      rows.push({ scope: { level: 'product', id: p.id, label: p.name }, depth, count: p.case_count })
+      walkProducts(domainId, p.id, depth + 1)
+      walkModules(p.id, null, depth + 1)
+    }
+  }
+  for (const d of hierarchy.domains) {
+    rows.push({ scope: { level: 'domain', id: d.id, label: d.name }, depth: 0, count: d.case_count })
+    walkProducts(d.id, null, 1)
+  }
+  return (
+    <ul aria-label="Repository structure" className="flex max-h-48 flex-col gap-0.5 overflow-y-auto rounded-md border border-[var(--border)] p-2">
+      {rows.map(({ scope, depth, count }) => (
+        <li key={scope.id} style={{ paddingLeft: `${depth * 1.25}rem` }}>
+          <label className="flex min-h-11 items-center gap-2 md:min-h-0">
+            <input
+              type="checkbox"
+              className="size-4 accent-[var(--brand)]"
+              checked={chosen.some((c) => c.id === scope.id)}
+              onChange={() => onToggle(scope)}
+              aria-label={`${scope.level} ${scope.label}`}
+            />
+            <span>{scope.label}</span>
+            <span className="text-xs text-[var(--muted-foreground)]">
+              {scope.level} · {count} test case{count === 1 ? '' : 's'}
+            </span>
           </label>
         </li>
       ))}

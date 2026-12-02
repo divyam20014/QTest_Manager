@@ -20,6 +20,14 @@ class SuiteSelection(BaseModel):
     test_case_ids: list[UUID] | None = Field(default=None, max_length=MAX_ITEMS)
 
 
+class ScopeSelection(BaseModel):
+    """ADR-179: a whole repository domain, product (with its sub-products) or module (with its
+    submodules). It stands for the approved, live test cases in it when the allocation is made."""
+
+    level: Literal["domain", "product", "module"]
+    id: UUID
+
+
 class AssignmentPlan(BaseModel):
     """How the allocated cases are given to testers. `round_robin` deals them out in turn,
     `least_loaded` gives each to the tester with the fewest open cases (counting those just
@@ -50,6 +58,7 @@ class AllocationCreate(BaseModel):
     due_date: date | None = None
     note: str | None = Field(default=None, max_length=1000)
     suites: list[SuiteSelection] = Field(default_factory=list, max_length=100)
+    scopes: list[ScopeSelection] = Field(default_factory=list, max_length=100)
     test_case_ids: list[UUID] = Field(default_factory=list, max_length=MAX_ITEMS)
     assignment: AssignmentPlan = Field(default_factory=AssignmentPlan)
     # Leave out test cases that cannot be allocated (not approved, archived) instead of refusing.
@@ -68,8 +77,8 @@ class AllocationCreate(BaseModel):
 
     @model_validator(mode="after")
     def _checks(self) -> "AllocationCreate":
-        if not self.suites and not self.test_case_ids:
-            raise ValueError("choose at least one suite or test case")
+        if not self.suites and not self.test_case_ids and not self.scopes:
+            raise ValueError("choose at least one suite, domain, product, module or test case")
         if self.start_date and self.due_date and self.due_date < self.start_date:
             raise ValueError("the due date is before the start date")
         return self
@@ -323,6 +332,7 @@ class TemplateBody(BaseModel):
     priority: Priority = "Medium"
     note: str | None = Field(default=None, max_length=1000)
     suites: list[SuiteSelection] = Field(default_factory=list, max_length=100)
+    scopes: list[ScopeSelection] = Field(default_factory=list, max_length=100)
     test_case_ids: list[UUID] = Field(default_factory=list, max_length=MAX_ITEMS)
     assignment: AssignmentPlan = Field(default_factory=AssignmentPlan)
     skip_unavailable: bool = False
@@ -336,8 +346,8 @@ class TemplateBody(BaseModel):
 
     @model_validator(mode="after")
     def _has_source(self) -> "TemplateBody":
-        if not self.suites and not self.test_case_ids:
-            raise ValueError("choose at least one suite or test case")
+        if not self.suites and not self.test_case_ids and not self.scopes:
+            raise ValueError("choose at least one suite, domain, product, module or test case")
         return self
 
 

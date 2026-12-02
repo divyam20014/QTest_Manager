@@ -10,8 +10,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
-from tests.test_repository_approval import R, Org, _decide, _ok, _submit
-from tests.test_repository_suites import S, approved_cases, suite
+from tests.test_repository_approval import Org, R, _decide, _ok, _submit
+from tests.test_repository_suites import S, suite
 
 A = f"{R}/allocations"
 API = "/api/v1"
@@ -1115,4 +1115,63 @@ def test_the_tenant_export_lists_the_allocation_tables() -> None:
 
     assert {"test_allocations", "test_allocation_items", "test_allocation_assignments"} <= set(
         export_service.exported_tables()
+    )
+
+
+def test_allocation_list_filters_by_suite(client: TestClient, platform_admin: dict) -> None:
+    w = World(client, platform_admin, "Alloc Suite Filter", "allocsuitefilter")
+    ids = [x["id"] for x in w.cases(3)]
+    s1 = suite(w.org, "Pack one", ids[:2])
+    s2 = suite(w.org, "Pack two", ids[2:])
+    a1 = w.allocate(name="From pack one", suites=[{"suite_id": s1["id"]}])
+    w.allocate(name="From pack two", suites=[{"suite_id": s2["id"]}])
+    w.allocate(name="Loose", test_case_ids=[ids[0]])
+    got = _ok(w.admin.get(f"{A}?suite_id={s1['id']}"))
+    assert [x["id"] for x in got["items"]] == [a1["id"]]
+    assert _ok(w.admin.get(f"{A}?suite_id={uuid.uuid4()}"))["total"] == 0
+
+
+def test_allocate_a_whole_domain_product_or_module(
+    client: TestClient, platform_admin: dict
+) -> None:
+    w = World(client, platform_admin, "Alloc Scope", "allocscope")
+    org = w.org
+    in_payments = w.cases(3)  # approved, in Banking > Cards > Payments
+    org.case(w.admin, "Still a draft")  # same module, not approved: never part of a scope
+    loans = _ok(w.admin.post(f"{R}/products", json={"domain_id": org.domain, "name": "Loans"}))
+    sub = _ok(w.admin.post(f"{R}/modules", json={"product_id": loans["id"], "name": "Approvals"}))
+    other = org.case(
+        w.admin, "Loan approval", repo_module_id=sub["id"], repo_product_id=loans["id"]
+    )
+    _submit(w.admin, other["id"])
+    _decide(w.qa, other["id"], "approve")
+    all_ids = sorted([c["id"] for c in in_payments] + [other["id"]])
+
+    domain = w.allocate(name="Whole domain", scopes=[{"level": "domain", "id": org.domain}])
+    assert sorted(i["repo_case_id"] for i in domain["items"]) == all_ids
+    product = w.allocate(name="Whole product", scopes=[{"level": "product", "id": org.product}])
+    assert sorted(i["repo_case_id"] for i in product["items"]) == sorted(
+        c["id"] for c in in_payments
+    )
+    module = w.allocate(name="One module", scopes=[{"level": "module", "id": sub["id"]}])
+    assert [i["repo_case_id"] for i in module["items"]] == [other["id"]]
+
+    # A scope plus a loose case and a suite does not repeat a case, and is given to testers.
+    mixed = w.allocate(
+        name="Mixed",
+        scopes=[{"level": "product", "id": org.product}, {"level": "module", "id": org.module}],
+        test_case_ids=[other["id"]],
+        assignment=rr("t1", "t2", world=w),
+    )
+    assert len(mixed["items"]) == 4
+    assert sum(assigned(mixed).get(k, 0) for k in ("t1", "t2")) == 4
+
+    # A node with nothing approved, or one that does not exist, is refused.
+    empty = _ok(w.admin.post(f"{R}/products", json={"domain_id": org.domain, "name": "Empty"}))
+    assert (
+        w.raw(name="Nothing", scopes=[{"level": "product", "id": empty["id"]}]).status_code == 422
+    )
+    assert (
+        w.raw(name="Unknown", scopes=[{"level": "module", "id": str(uuid.uuid4())}]).status_code
+        == 404
     )

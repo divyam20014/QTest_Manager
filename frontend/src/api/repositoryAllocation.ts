@@ -124,6 +124,8 @@ export interface AllocationCreate {
   due_date?: string | null
   note?: string | null
   suites: { suite_id: string; test_case_ids?: string[] | null }[]
+  /** ADR-179: whole domains, products (with sub-products) or modules (with submodules): their approved test cases. */
+  scopes?: { level: 'domain' | 'product' | 'module'; id: string }[]
   test_case_ids: string[]
   assignment: AssignmentPlan
   skip_unavailable: boolean
@@ -351,7 +353,7 @@ export const getAllocationGroup = (id: string) => apiFetch<AllocationGroup>(`/re
 export const cancelAllocationGroup = (id: string) =>
   apiFetch<AllocationGroup>(`/repository/allocations/groups/${id}/cancel`, json('POST'))
 export const listAllocations = (
-  params: { project_id?: string; status?: string; search?: string; assignee_id?: string; group_id?: string; page?: number } = {},
+  params: { project_id?: string; status?: string; search?: string; assignee_id?: string; group_id?: string; suite_id?: string; page?: number } = {},
 ) => apiFetch<AllocationList>(`/repository/allocations${qs({ page_size: 25, ...params })}`)
 export const getAllocation = (id: string) => apiFetch<AllocationDetail>(`/repository/allocations/${id}`)
 export const previewAllocation = (req: AllocationCreate) =>

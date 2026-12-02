@@ -43,17 +43,19 @@ const api = vi.hoisted(() => ({
   listEligibleTesters: vi.fn(),
   getWorkload: vi.fn(),
   listRepoCases: vi.fn(),
+  getHierarchy: vi.fn(),
   listProjects: vi.fn(),
 }))
 
 vi.mock('@/api/repositoryAllocation', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/api/repositoryAllocation')>()
-  const names = Object.keys(api).filter((n) => n !== 'listRepoCases' && n !== 'listProjects')
+  const names = Object.keys(api).filter((n) => n !== 'listRepoCases' && n !== 'getHierarchy' && n !== 'listProjects')
   return { ...real, ...Object.fromEntries(names.map((n) => [n, (...a: unknown[]) => api[n as keyof typeof api](...a)])) }
 })
 vi.mock('@/api/repository', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/api/repository')>()),
   listRepoCases: (...a: unknown[]) => api.listRepoCases(...a),
+  getHierarchy: (...a: unknown[]) => api.getHierarchy(...a),
 }))
 vi.mock('@/api/projects', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/api/projects')>()),
@@ -187,6 +189,12 @@ beforeEach(() => {
     page: 1,
     page_size: 20,
   })
+  api.getHierarchy.mockResolvedValue({
+    domains: [{ id: 'd1', name: 'Banking', description: null, case_count: 5 }],
+    products: [{ id: 'pr1', domain_id: 'd1', parent_id: null, name: 'Cards', description: null, case_count: 3 }],
+    modules: [{ id: 'm1', product_id: 'pr1', parent_id: null, name: 'Payments', description: null, case_count: 2 }],
+    unclassified_count: 0,
+  })
   api.listProjects.mockResolvedValue({ items: [{ id: 'p1', name: 'Apex Motor', status: 'active' }], total: 1 })
   api.listEligibleTesters.mockResolvedValue([
     { user_id: 'u2', name: 'Tara', email: 't@x.com', open_cases: 3, overdue: 1 },
@@ -202,16 +210,25 @@ describe('SuitesTab', () => {
     expect(screen.getAllByText('v2').length).toBeGreaterThan(0)
   })
 
-  it('creates a suite from searched test cases and a note', async () => {
+  it('creates a suite step by step: details, test cases in the chosen order, review', async () => {
     const user = userEvent.setup()
     api.createSuite.mockResolvedValue(suiteDetail())
     renderUi(<SuitesTab />)
     await user.click(await screen.findByRole('button', { name: /New suite/ }))
+    // Step 1: the next step needs a name of at least 3 characters.
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
     await user.type(screen.getByLabelText('Name'), 'Regression pack')
     await user.type(screen.getByLabelText('Collection (optional)'), 'Packs')
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    // Step 2: add test cases and order them.
     await user.click(await screen.findByRole('button', { name: 'Add Decline an expired card' }))
     await user.click(screen.getByRole('button', { name: 'Add Raise the card limit' }))
     await user.click(screen.getByRole('button', { name: 'Move TC_000003 Raise the card limit up' }))
+    await user.click(screen.getByRole('button', { name: 'Review' }))
+    // Step 3: the summary, then the version note.
+    const summary = await screen.findByLabelText('Suite summary')
+    expect(within(summary).getByText('Regression pack')).toBeInTheDocument()
+    expect(within(summary).getByText('2 (2 can be allocated now)')).toBeInTheDocument()
     await user.type(screen.getByLabelText(/Note for the version history/), 'First cut')
     await user.click(screen.getByRole('button', { name: 'Create suite' }))
     await waitFor(() => expect(api.createSuite).toHaveBeenCalledTimes(1))
@@ -222,6 +239,48 @@ describe('SuitesTab', () => {
       test_case_ids: ['c3', 'c1'], // the order chosen on screen
       note: 'First cut',
     })
+    // Done: the suite can be allocated straight away.
+    expect(await screen.findByText(/was created/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Allocate this suite' })).toBeInTheDocument()
+  })
+
+  it('adds every test case shown with one click', async () => {
+    const user = userEvent.setup()
+    renderUi(<SuitesTab />)
+    await user.click(await screen.findByRole('button', { name: /New suite/ }))
+    await user.type(screen.getByLabelText('Name'), 'Everything')
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await user.click(await screen.findByRole('button', { name: 'Add all 2 shown' }))
+    expect(screen.getByText('In this suite (2)')).toBeInTheDocument()
+    expect(screen.getAllByText('Added').length).toBe(2)
+  })
+
+  it('allocates a freshly created suite, opening the allocation on the next step', async () => {
+    const user = userEvent.setup()
+    api.createSuite.mockResolvedValue(suiteDetail())
+    renderUi(<SuitesTab />)
+    await user.click(await screen.findByRole('button', { name: /New suite/ }))
+    await user.type(screen.getByLabelText('Name'), 'Regression pack')
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await user.click(await screen.findByRole('button', { name: 'Add Decline an expired card' }))
+    await user.click(screen.getByRole('button', { name: 'Review' }))
+    await user.click(screen.getByRole('button', { name: 'Create suite' }))
+    await user.click(await screen.findByRole('button', { name: 'Allocate this suite' }))
+    // The suite is already chosen: the wizard opens on Where and when.
+    expect(await screen.findByRole('combobox', { name: 'Project' })).toBeInTheDocument()
+  })
+
+  it('allocates a suite from the list and shows where it was allocated', async () => {
+    const user = userEvent.setup()
+    api.listAllocations.mockResolvedValue({ items: [allocationSummary()], total: 1, page: 1, page_size: 25 })
+    renderUi(<SuitesTab />)
+    await user.click(await screen.findByRole('button', { name: 'Smoke pack' }))
+    await user.click(await screen.findByRole('button', { name: 'Allocations' }))
+    const list = await screen.findByLabelText('Suite allocations')
+    expect(within(list).getByText('Release 4 regression')).toBeInTheDocument()
+    expect(api.listAllocations).toHaveBeenCalledWith({ suite_id: 's1' })
+    await user.click(screen.getByRole('button', { name: 'Allocate' }))
+    expect(await screen.findByRole('combobox', { name: 'Project' })).toBeInTheDocument()
   })
 
   it('saves changed test cases as a new version, naming the version it read', async () => {
@@ -321,6 +380,48 @@ describe('AllocationWizard', () => {
       test_case_ids: ['c3'],
       assignment: { strategy: 'round_robin', assignee_ids: ['u2', 'u3'], manual: {} },
       skip_unavailable: false,
+    })
+  })
+
+  it('allocates a whole domain and a module to chosen testers', async () => {
+    const user = userEvent.setup()
+    api.previewAllocation.mockResolvedValue({
+      case_count: 5,
+      excluded: [],
+      copies_to_create: 5,
+      copies_to_refresh: 0,
+      copies_reused: 0,
+      modules_to_create: 2,
+      testers: [{ user_id: 'u2', name: 'Tara', given: 5, open_before: 3, open_after: 8 }],
+      unassigned: 0,
+      warnings: [],
+      allocations: 1,
+    })
+    api.createAllocation.mockResolvedValue(allocationDetail())
+    const created = vi.fn()
+    renderUi(<AllocationWizard onClose={() => {}} onCreated={created} />)
+    const tree = await screen.findByLabelText('Repository structure')
+    expect(within(tree).getByText(/product · 3 test cases/)).toBeInTheDocument()
+    await user.click(within(tree).getByRole('checkbox', { name: 'domain Banking' }))
+    await user.click(within(tree).getByRole('checkbox', { name: 'module Payments' }))
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await pick(user, 'Project', 'Apex Motor')
+    await user.type(screen.getByLabelText(/Allocation name/), 'Banking sweep')
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await user.click(screen.getByRole('radio', { name: /Share equally, in turn/ }))
+    await user.click(await screen.findByRole('checkbox', { name: /Tara/ }))
+    await user.click(screen.getByRole('button', { name: 'Review' }))
+    await screen.findByLabelText('What will happen')
+    await user.click(screen.getByRole('button', { name: 'Allocate' }))
+    await waitFor(() => expect(created).toHaveBeenCalled())
+    expect(api.createAllocation.mock.calls[0][0]).toMatchObject({
+      scopes: [
+        { level: 'domain', id: 'd1' },
+        { level: 'module', id: 'm1' },
+      ],
+      suites: [],
+      test_case_ids: [],
+      assignment: { strategy: 'round_robin', assignee_ids: ['u2'] },
     })
   })
 

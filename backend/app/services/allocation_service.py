@@ -68,6 +68,7 @@ from app.schemas.allocation import (
     Problem,
     Progress,
     ReassignRequest,
+    ScopeSelection,
     TesterLoad,
     TesterOut,
     WorkloadOut,
@@ -236,11 +237,52 @@ def _resolve_sources(
             if case_id not in seen:
                 seen.add(case_id)
                 ordered.append(_Source(case_id, suite.id, suite.current_version))
+    for scope in req.scopes:
+        for case_id in _scope_case_ids(db, tenant_id, scope):
+            if case_id not in seen:
+                seen.add(case_id)
+                ordered.append(_Source(case_id))
     for case_id in req.test_case_ids:
         if case_id not in seen:
             seen.add(case_id)
             ordered.append(_Source(case_id))
     return ordered
+
+
+def _scope_case_ids(db: Session, tenant_id: UUID, scope: ScopeSelection) -> list[UUID]:
+    """The approved, live repository cases in a domain, product or module (sub-nodes included),
+    in id order. Drafts and archived cases are not part of a whole-scope allocation."""
+    from app.models.repository import RepoDomain, RepoModule, RepoProduct
+    from app.services import repository_service as repo
+
+    model, column = {
+        "domain": (RepoDomain, TestCase.repo_domain_id),
+        "product": (RepoProduct, TestCase.repo_product_id),
+        "module": (RepoModule, TestCase.repo_module_id),
+    }[scope.level]
+    node = db.execute(
+        select(model).where(model.tenant_id == tenant_id, model.id == scope.id)
+    ).scalar_one_or_none()
+    if node is None or getattr(node, "deleted_at", None) is not None:
+        raise NotFoundError(f"The {scope.level} was not found")
+    ids = (
+        [scope.id]
+        if scope.level == "domain"
+        else repo._descendant_ids(db, model, tenant_id, scope.id)
+    )
+    rows = db.execute(
+        select(TestCase.id)
+        .where(
+            TestCase.tenant_id == tenant_id,
+            TestCase.scope == "repository",
+            column.in_(ids),
+            TestCase.status == "approved",
+            TestCase.archived_at.is_(None),
+        )
+        .order_by(TestCase.display_seq, TestCase.id)
+        .execution_options(include_repository=True)
+    ).scalars()
+    return list(rows)
 
 
 def _load_repo_cases(
@@ -824,6 +866,7 @@ def _make_allocation(
             "test_run_id": str(run.id),
             "case_count": len(items),
             "suites": [str(s.suite_id) for s in req.suites],
+            "scopes": [f"{s.level}:{s.id}" for s in req.scopes],
             "strategy": req.assignment.strategy,
             "testers": [str(t) for t in testers],
             "excluded": len(stats.excluded),
@@ -1036,6 +1079,7 @@ def list_allocations(
     status: str | None,
     assignee_id: UUID | None,
     group_id: UUID | None = None,
+    suite_id: UUID | None = None,
     search: str | None,
     page: int,
     page_size: int,
@@ -1050,6 +1094,14 @@ def list_allocations(
         stmt = stmt.where(TestAllocation.project_id == project_id)
     if group_id:
         stmt = stmt.where(TestAllocation.group_id == group_id)
+    if suite_id:
+        stmt = stmt.where(
+            TestAllocation.id.in_(
+                select(TestAllocationItem.allocation_id).where(
+                    TestAllocationItem.suite_id == suite_id
+                )
+            )
+        )
     if status:
         stmt = stmt.where(TestAllocation.status == status)
     if search and search.strip():

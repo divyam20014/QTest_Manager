@@ -1,15 +1,14 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react'
+import { Plus } from 'lucide-react'
 
 import { hasPermission } from '@/api/auth'
 import { ApiError } from '@/api/client'
-import { listRepoCases } from '@/api/repository'
 import {
   archiveSuite,
   compareSuiteVersions,
-  createSuite,
   getSuite,
+  listAllocations,
   listCollections,
   listSuites,
   listSuiteVersions,
@@ -34,16 +33,25 @@ import { useAuth } from '@/lib/auth'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
 import { useToast } from '@/lib/toast'
 
+import { AllocationWizard } from './AllocationWizard'
+import { SelectedCaseList, SuiteCasePicker, type Member } from './SuiteCasePicker'
+import { SuiteWizard } from './SuiteWizard'
+
 const when = (iso: string) => new Date(iso).toLocaleDateString()
 
 /** Reusable collections of repository test cases, with a history of what each held. */
 export function SuitesTab() {
   const { user } = useAuth()
   const canManage = hasPermission(user, 'repository.suite.manage')
+  const canAllocate = hasPermission(user, 'allocation.create')
+  const queryClient = useQueryClient()
+  const { show } = useToast()
   const [search, setSearch] = useState('')
   const [collection, setCollection] = useState('')
   const [archived, setArchived] = useState(false)
-  const [openId, setOpenId] = useState<string | 'new' | null>(null)
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [creating, setCreating] = useState(false)
+  const [allocating, setAllocating] = useState<{ id: string; name: string } | null>(null)
   const debounced = useDebouncedValue(search)
 
   const list = useQuery({
@@ -83,6 +91,27 @@ export function SuitesTab() {
     },
     { key: 'version', header: 'Version', card: 'badge', cell: (r) => <Badge tone="info">v{r.current_version}</Badge> },
     { key: 'updated', header: 'Updated', cell: (r) => when(r.updated_at) },
+    ...(canAllocate && !archived
+      ? [
+          {
+            key: 'allocate',
+            header: 'Actions',
+            cell: (r: SuiteSummary) => (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="max-md:min-h-11"
+                disabled={r.allocatable_count === 0}
+                aria-label={'Allocate ' + r.name}
+                onClick={() => setAllocating({ id: r.id, name: r.name })}
+              >
+                Allocate
+              </Button>
+            ),
+          } satisfies ResponsiveColumn<SuiteSummary>,
+        ]
+      : []),
   ]
 
   return (
@@ -124,7 +153,7 @@ export function SuitesTab() {
         </div>
         <div className="flex flex-wrap gap-2">
         {canManage && (
-          <Button size="sm" className="max-md:min-h-11" onClick={() => setOpenId('new')}>
+          <Button size="sm" className="max-md:min-h-11" onClick={() => setCreating(true)}>
             <Plus aria-hidden="true" className="size-4" /> New suite
           </Button>
         )}
@@ -153,77 +182,111 @@ export function SuitesTab() {
           ) : undefined
         }
       />
-      {openId && <SuiteDialog id={openId === 'new' ? null : openId} canManage={canManage} onClose={() => setOpenId(null)} />}
+      {creating && (
+        <SuiteWizard
+          onClose={() => setCreating(false)}
+          onAllocate={(suite) => {
+            setCreating(false)
+            setAllocating({ id: suite.id, name: suite.name })
+          }}
+        />
+      )}
+      {openId && (
+        <SuiteDialog
+          id={openId}
+          canManage={canManage}
+          canAllocate={canAllocate}
+          onClose={() => setOpenId(null)}
+          onAllocate={(suite) => {
+            setOpenId(null)
+            setAllocating({ id: suite.id, name: suite.name })
+          }}
+        />
+      )}
+      {allocating && (
+        <AllocationWizard
+          initialSuites={[allocating]}
+          onClose={() => setAllocating(null)}
+          onCreated={(a) => {
+            setAllocating(null)
+            void queryClient.invalidateQueries({ queryKey: ['repo-allocations'] })
+            show('success', 'Allocated ' + a.name + '. Find it on the Allocation tab.')
+          }}
+        />
+      )}
     </div>
   )
 }
 
-interface Member {
+function SuiteDialog({
+  id,
+  canManage,
+  canAllocate,
+  onClose,
+  onAllocate,
+}: {
   id: string
-  label: string
-  problem: string | null
-}
-
-function SuiteDialog({ id, canManage, onClose }: { id: string | null; canManage: boolean; onClose: () => void }) {
-  const detail = useQuery({ queryKey: ['repo-suite', id], queryFn: () => getSuite(id as string), enabled: id !== null })
-  const title = id === null ? 'New suite' : 'Test suite'
-  if (id !== null && detail.isLoading) {
+  canManage: boolean
+  canAllocate: boolean
+  onClose: () => void
+  onAllocate: (suite: SuiteDetail) => void
+}) {
+  const detail = useQuery({ queryKey: ['repo-suite', id], queryFn: () => getSuite(id) })
+  if (detail.isLoading) {
     return (
-      <Dialog open onClose={onClose} title={title}>
+      <Dialog open onClose={onClose} title="Test suite">
         <p className="py-6 text-center text-sm text-[var(--muted-foreground)]">Loading…</p>
       </Dialog>
     )
   }
-  if (id !== null && !detail.data) {
+  if (!detail.data) {
     return (
-      <Dialog open onClose={onClose} title={title}>
+      <Dialog open onClose={onClose} title="Test suite">
         <p role="alert" className="py-6 text-center text-sm text-[var(--status-serious)]">
           Could not load this suite.
         </p>
       </Dialog>
     )
   }
-  return <SuiteForm key={id ?? 'new'} title={title} suite={detail.data ?? null} canManage={canManage} onClose={onClose} />
+  return <SuiteForm key={id} suite={detail.data} canManage={canManage} canAllocate={canAllocate} onClose={onClose} onAllocate={onAllocate} />
 }
 
+type Section = 'cases' | 'allocations' | 'history'
+
 function SuiteForm({
-  title,
   suite,
   canManage,
+  canAllocate,
   onClose,
+  onAllocate,
 }: {
-  title: string
-  suite: SuiteDetail | null
+  suite: SuiteDetail
   canManage: boolean
+  canAllocate: boolean
   onClose: () => void
+  onAllocate: (suite: SuiteDetail) => void
 }) {
   const queryClient = useQueryClient()
   const { show } = useToast()
-  const [name, setName] = useState(suite?.name ?? '')
-  const [description, setDescription] = useState(suite?.description ?? '')
-  const [collection, setCollection] = useState(suite?.collection ?? '')
+  const [name, setName] = useState(suite.name)
+  const [description, setDescription] = useState(suite.description ?? '')
+  const [collection, setCollection] = useState(suite.collection ?? '')
   const [note, setNote] = useState('')
   const [members, setMembers] = useState<Member[]>(
-    (suite?.cases ?? []).map((c) => ({
+    suite.cases.map((c) => ({
       id: c.test_case_id,
       label: `${c.display_id ?? ''} ${c.title ?? '(no longer exists)'}`.trim(),
       problem: c.problem,
     })),
   )
-  const [pickerSearch, setPickerSearch] = useState('')
-  const [showHistory, setShowHistory] = useState(false)
-  const debouncedPicker = useDebouncedValue(pickerSearch)
-  const readOnly = !canManage || (suite?.archived_at ?? null) !== null
+  const [section, setSection] = useState<Section>('cases')
+  const readOnly = !canManage || suite.archived_at !== null
 
-  const original = useMemo(() => (suite?.cases ?? []).map((c) => c.test_case_id), [suite])
+  const original = useMemo(() => suite.cases.map((c) => c.test_case_id), [suite])
   const casesChanged = members.map((m) => m.id).join() !== original.join()
-
-  const picker = useQuery({
-    queryKey: ['repo-suite-picker', debouncedPicker],
-    queryFn: () => listRepoCases({ search: debouncedPicker, page_size: 20, sort: 'id' }),
-    enabled: !readOnly,
-  })
-  const taken = new Set(members.map((m) => m.id))
+  const detailsChanged =
+    name !== suite.name || (description || null) !== suite.description || (collection.trim() || null) !== suite.collection
+  const dirty = casesChanged || detailsChanged
 
   const refresh = () => {
     for (const key of ['repo-suites', 'repo-suite', 'repo-suite-collections', 'repo-suite-versions']) {
@@ -232,18 +295,8 @@ function SuiteForm({
   }
   const save = useMutation({
     mutationFn: async () => {
-      const ids = members.map((m) => m.id)
-      if (suite === null) {
-        return createSuite({
-          name,
-          description: description || null,
-          collection: collection.trim() || null,
-          test_case_ids: ids,
-          note: note || null,
-        })
-      }
       let result = suite
-      if (name !== suite.name || (description || null) !== suite.description || (collection.trim() || null) !== suite.collection) {
+      if (detailsChanged) {
         result = await updateSuite(suite.id, {
           name,
           description: description || null,
@@ -251,46 +304,46 @@ function SuiteForm({
         })
       }
       if (casesChanged) {
-        result = await setSuiteCases(suite.id, { test_case_ids: ids, note: note || null, expected_version: suite.current_version })
+        result = await setSuiteCases(suite.id, {
+          test_case_ids: members.map((m) => m.id),
+          note: note || null,
+          expected_version: suite.current_version,
+        })
       }
       return result
     },
     onSuccess: () => {
       refresh()
-      show('success', suite === null ? 'Suite created' : 'Suite saved')
+      show('success', 'Suite saved')
       onClose()
     },
   })
   const archive = useMutation({
-    mutationFn: () => (suite?.archived_at ? restoreSuite(suite.id) : archiveSuite((suite as SuiteDetail).id)),
+    mutationFn: () => (suite.archived_at ? restoreSuite(suite.id) : archiveSuite(suite.id)),
     onSuccess: () => {
       refresh()
-      show('success', suite?.archived_at ? 'Restored' : 'Archived')
+      show('success', suite.archived_at ? 'Restored' : 'Archived')
       onClose()
     },
     onError: (err) => show('error', err instanceof ApiError ? err.message : 'That did not work'),
   })
   const error = save.error instanceof ApiError ? save.error.message : null
-
-  const move = (index: number, delta: number) =>
-    setMembers((list) => {
-      const next = [...list]
-      const target = index + delta
-      if (target < 0 || target >= next.length) return list
-      ;[next[index], next[target]] = [next[target], next[index]]
-      return next
-    })
+  const sections: { key: Section; label: string }[] = [
+    { key: 'cases', label: `Test cases (${members.length})` },
+    { key: 'allocations', label: 'Allocations' },
+    { key: 'history', label: `Version history (v${suite.current_version})` },
+  ]
 
   return (
-    <Dialog open onClose={onClose} title={title} className="max-w-3xl">
+    <Dialog open onClose={onClose} title="Test suite" className="max-w-3xl">
       <form
         className="flex flex-col gap-4 overflow-y-auto text-sm"
         onSubmit={(e) => {
           e.preventDefault()
-          if (!readOnly) save.mutate()
+          if (!readOnly && dirty) save.mutate()
         }}
       >
-        {suite?.archived_at && <p className="rounded-md bg-[var(--muted)] p-2 text-xs">This suite is archived. Restore it to change it.</p>}
+        {suite.archived_at && <p className="rounded-md bg-[var(--muted)] p-2 text-xs">This suite is archived. Restore it to change it.</p>}
         <div className="grid gap-3 md:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="suite-name">Name</Label>
@@ -306,110 +359,95 @@ function SuiteForm({
           <Textarea id="suite-desc" readOnly={readOnly} value={description} onChange={(e) => setDescription(e.target.value)} />
         </div>
 
-        <section aria-labelledby="suite-cases-h" className="flex flex-col gap-2">
-          <h3 id="suite-cases-h" className="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
-            Test cases ({members.length})
-          </h3>
-          {members.length === 0 ? (
-            <p className="text-[var(--muted-foreground)]">No test cases yet.</p>
-          ) : (
-            <ol className="flex max-h-64 flex-col gap-1 overflow-y-auto">
-              {members.map((m, i) => (
-                <li key={m.id} className="flex items-center gap-2 rounded-md border border-[var(--border)] px-2 py-1">
-                  <span className="w-6 text-right text-xs text-[var(--muted-foreground)]">{i + 1}</span>
-                  <span className="min-w-0 flex-1 truncate">{m.label}</span>
-                  {m.problem && <Badge tone="warning">{m.problem}</Badge>}
-                  {!readOnly && (
-                    <span className="flex">
-                      <Button type="button" variant="ghost" size="sm" aria-label={`Move ${m.label} up`} disabled={i === 0} onClick={() => move(i, -1)}>
-                        <ArrowUp aria-hidden="true" className="size-4" />
-                      </Button>
-                      <Button type="button" variant="ghost" size="sm" aria-label={`Move ${m.label} down`} disabled={i === members.length - 1} onClick={() => move(i, 1)}>
-                        <ArrowDown aria-hidden="true" className="size-4" />
-                      </Button>
-                      <Button type="button" variant="ghost" size="sm" aria-label={`Remove ${m.label}`} onClick={() => setMembers(members.filter((x) => x.id !== m.id))}>
-                        <X aria-hidden="true" className="size-4" />
-                      </Button>
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ol>
-          )}
-          {!readOnly && (
-            <div className="flex flex-col gap-2 rounded-md border border-[var(--border)] p-3">
-              <Label htmlFor="suite-picker">Add repository test cases</Label>
-              <Input id="suite-picker" placeholder="Search by ID, title or requirement" value={pickerSearch} onChange={(e) => setPickerSearch(e.target.value)} />
-              <ul className="flex max-h-48 flex-col gap-1 overflow-y-auto">
-                {(picker.data?.items ?? [])
-                  .filter((c) => !taken.has(c.id))
-                  .map((c) => (
-                    <li key={c.id} className="flex items-center justify-between gap-2">
-                      <span className="min-w-0 truncate">
-                        <span className="font-mono text-xs">{c.display_id}</span> {c.title}
-                        {c.status !== 'approved' && (
-                          <span className="ml-2 text-xs text-[var(--muted-foreground)]">({c.status.replace(/_/g, ' ')})</span>
-                        )}
-                      </span>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="max-md:min-h-11"
-                        aria-label={`Add ${c.title}`}
-                        onClick={() =>
-                          setMembers([...members, { id: c.id, label: `${c.display_id ?? ''} ${c.title}`.trim(), problem: c.status === 'approved' ? null : `Not approved yet (${c.status.replace(/_/g, ' ')})` }])
-                        }
-                      >
-                        Add
-                      </Button>
-                    </li>
-                  ))}
-                {picker.data && picker.data.items.every((c) => taken.has(c.id)) && (
-                  <li className="text-xs text-[var(--muted-foreground)]">Nothing more to add for this search.</li>
-                )}
-              </ul>
-              <p className="text-xs text-[var(--muted-foreground)]">Only approved test cases can be allocated; others can be collected now.</p>
-            </div>
-          )}
-          {!readOnly && (suite === null || casesChanged) && (
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="suite-note">Note for the version history (optional)</Label>
-              <Input id="suite-note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
-            </div>
-          )}
-        </section>
-
-        {suite && (
-          <div>
-            <Button type="button" variant="outline" size="sm" className="max-md:min-h-11" onClick={() => setShowHistory((v) => !v)}>
-              {showHistory ? 'Hide version history' : `Version history (v${suite.current_version})`}
+        <div role="group" aria-label="Suite sections" className="flex flex-wrap gap-2">
+          {sections.map((s) => (
+            <Button
+              key={s.key}
+              type="button"
+              size="sm"
+              variant={section === s.key ? 'default' : 'outline'}
+              aria-pressed={section === s.key}
+              className="max-md:min-h-11"
+              onClick={() => setSection(s.key)}
+            >
+              {s.label}
             </Button>
-            {showHistory && <VersionHistory suite={suite} canRestore={!readOnly} onRestored={refresh} />}
-          </div>
+          ))}
+        </div>
+
+        {section === 'cases' && (
+          <section aria-label="Suite test cases" className="flex flex-col gap-2">
+            <SelectedCaseList members={members} onChange={setMembers} readOnly={readOnly} />
+            {!readOnly && <SuiteCasePicker members={members} onChange={setMembers} />}
+            {!readOnly && casesChanged && (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="suite-note">Note for the version history (optional)</Label>
+                <Input id="suite-note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+              </div>
+            )}
+          </section>
         )}
+        {section === 'allocations' && <SuiteAllocations suiteId={suite.id} />}
+        {section === 'history' && <VersionHistory suite={suite} canRestore={!readOnly} onRestored={refresh} />}
+
         {error && (
           <p role="alert" className="text-xs text-[var(--destructive)]">
             {error}
           </p>
         )}
         <DialogFooter>
-          {suite && canManage && (
+          {canManage && (
             <Button type="button" variant="outline" size="sm" className="mr-auto max-md:min-h-11" disabled={archive.isPending} onClick={() => archive.mutate()}>
               {suite.archived_at ? 'Restore suite' : 'Archive suite'}
+            </Button>
+          )}
+          {canAllocate && !suite.archived_at && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="max-md:min-h-11"
+              disabled={suite.allocatable_count === 0 || dirty}
+              title={dirty ? 'Save your changes first' : suite.allocatable_count === 0 ? 'No approved test cases to allocate' : undefined}
+              onClick={() => onAllocate(suite)}
+            >
+              Allocate
             </Button>
           )}
           <Button type="button" variant="outline" size="sm" onClick={onClose}>
             {readOnly ? 'Close' : 'Cancel'}
           </Button>
           {!readOnly && (
-            <Button type="submit" size="sm" disabled={save.isPending}>
-              {save.isPending ? 'Saving…' : suite ? 'Save' : 'Create suite'}
+            <Button type="submit" size="sm" disabled={save.isPending || !dirty}>
+              {save.isPending ? 'Saving…' : 'Save'}
             </Button>
           )}
         </DialogFooter>
       </form>
     </Dialog>
+  )
+}
+
+/** Where this suite has been allocated, with progress. */
+function SuiteAllocations({ suiteId }: { suiteId: string }) {
+  const list = useQuery({ queryKey: ['repo-allocations', 'suite', suiteId], queryFn: () => listAllocations({ suite_id: suiteId }) })
+  const rows = list.data?.items ?? []
+  if (list.isLoading) return <p className="text-[var(--muted-foreground)]">Loading…</p>
+  if (list.isError) return <p role="alert" className="text-[var(--status-serious)]">Could not load the allocations.</p>
+  if (rows.length === 0) return <p className="text-[var(--muted-foreground)]">This suite has not been allocated yet.</p>
+  return (
+    <ul aria-label="Suite allocations" className="flex max-h-72 flex-col gap-1 overflow-y-auto">
+      {rows.map((a) => (
+        <li key={a.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-[var(--border)] px-2 py-1.5">
+          <span className="font-medium">{a.name}</span>
+          <Badge tone={a.status === 'active' ? 'info' : a.status === 'completed' ? 'positive' : 'neutral'}>{a.status}</Badge>
+          <span className="text-xs text-[var(--muted-foreground)]">
+            {a.project_name ?? 'Project'} · {a.progress.total} test cases
+            {a.testers.length ? ` · ${a.testers.join(', ')}` : ''} · {when(a.created_at)}
+          </span>
+        </li>
+      ))}
+    </ul>
   )
 }
 

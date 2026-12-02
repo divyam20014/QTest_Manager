@@ -2363,3 +2363,24 @@ The importer's project check used the role's name, so only the role code `tester
 **Implementation.** `Tabs` gained `fill` (the panel takes the remaining height and scrolls) and `leading` (the title on the strip's row); `ResponsiveTable` gained `fill` (desktop: the table scrolls inside the height its parent gives it). Other screens are unchanged unless they pass these props. The page no longer renders a second `<main>`: the shell's is the only one. No API, data or permission change; tab names are unchanged.
 
 **Consequences.** On a very short window the table shows few rows and scrolls inside its box. A banner above the page (for example an access rule notice) takes height from the page, not from the table, so the page can then scroll a little. Verified by typecheck, the repository vitest files and the repository e2e specs; not yet checked by eye at every window size.
+
+
+## ADR-178: Test suites are created and allocated in steps
+
+**Context.** A suite was made in one long dialog (name, collection, description, a search box and an ordered list) and could only be allocated from the Allocation tab by finding it again. Adding many test cases meant one click each, and a suite showed nothing about where it had been used.
+
+**Decision.** *New suite* is a wizard: **Details** (name, collection with the existing collections suggested, description), **Test cases** (search with priority and approved-only filters, paging, *Add* one or *Add all shown*, an ordered list with move and remove), **Review** (counts, how many can be allocated now, the version note) and **Done**, which offers *Allocate this suite*. That opens the allocation wizard with the suite already chosen, on its *Where and when* step, so create, add test cases and allocate is one path. Each suite row has an *Allocate* action (disabled when nothing in it can be allocated). The suite dialog has three sections: **Test cases** (same picker), **Allocations** (every allocation that used the suite, with status, project, testers and size) and **Version history**; *Save* is enabled only when something changed, and *Allocate* asks to save first.
+
+**Implementation.** Frontend only except one filter: `GET /repository/allocations` accepts `suite_id` and returns the allocations that have an item from that suite. No table, permission or migration change. New `SuiteWizard`, `SuiteCasePicker` (also used by the suite dialog); `AllocationWizard` takes `initialSuites`.
+
+**Consequences.** The allocations list shows allocations that used the suite at any version. A suite with unapproved cases can still be created; *Allocate* is offered only when at least one case is approved. The picker lists one page at a time (20) and cannot select across a filter, which *Add all shown* covers per page.
+
+## ADR-179: Allocate a whole domain, product or module
+
+**Context.** An allocation could be built only from suites and individually picked test cases, so giving a tester a whole area of the repository (all of Payments, all of Cards) meant making a suite first or adding cases one by one.
+
+**Decision.** An allocation request takes `scopes`: a list of `{level: domain | product | module, id}`. At allocation time each scope stands for the **approved, live (not archived, not deleted) repository test cases** in that node, in id order; a product includes its sub-products and a module its submodules. Drafts and other unapproved cases are not part of a scope and are not reported as problems, since a whole area normally holds some. Scopes combine with suites and loose cases in one request (a case is allocated once), and use the same preview, duplicate guard, tester strategies (including everyone-does-all), claiming and templates. The wizard's first step lists the repository structure as an indented checklist with case counts; the manual strategy lists the cases of the chosen scopes (first 100 per scope). Who may do this is unchanged: `allocation.create`, plus `allocation.assign` to give the cases to testers (managers and admins by default).
+
+**Implementation.** `ScopeSelection` and `scopes` on `AllocationCreate` and `TemplateBody`; `allocation_service._scope_case_ids` resolves them in `_resolve_sources`; audit metadata lists the scopes. No migration. A scope is resolved when the allocation is made, so later additions to the area are not added to an existing allocation.
+
+**Consequences.** A scope with no approved case is refused ("no test cases to allocate"); an unknown or deleted node is a 404. A saved template keeps the node, so a template naming a node deleted later fails with that 404. The allocation does not remember which scope a case came from (suite cases still carry their suite).
