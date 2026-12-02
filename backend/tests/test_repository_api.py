@@ -187,6 +187,41 @@ def test_hierarchy_create_rename_conflicts_and_delete(
         assert client.delete(f"{R}/{path}/{uuid.uuid4()}").status_code == 404
 
 
+def test_cascade_delete_takes_everything_under_the_node(
+    client: TestClient, platform_admin: dict
+) -> None:
+    _tenant(client, platform_admin, "Repo Cascade", "admin@repocascade.com")
+    d = _domain(client)
+    cards = _product(client, d["id"])
+    gold = _product(client, d["id"], "Gold", parent_id=cards["id"])
+    mod = _module(client, gold["id"])
+    sub = _module(client, gold["id"], "Sub", parent_id=mod["id"])
+    deep = _case(client, repo_product_id=gold["id"], repo_module_id=sub["id"])
+    top = _case(client, title="Case in the module", repo_module_id=mod["id"])
+    loose = _case(client, title="Loose case here")
+
+    # A submodule goes with its case; the module above it stays.
+    assert client.delete(f"{R}/modules/{sub['id']}").status_code == 409
+    _ok(client.delete(f"{R}/modules/{sub['id']}", params={"cascade": "true"}))
+    assert deep["id"] not in _ids(client)
+    assert client.get(f"{R}/test-cases/{deep['id']}").status_code == 404
+
+    # A case in review blocks the cascade and nothing is deleted.
+    _ok(client.post(f"{R}/test-cases/{top['id']}/submit"))
+    assert top["id"] in _ids(client)
+    in_review = client.delete(f"{R}/domains/{d['id']}", params={"cascade": "true"})
+    assert in_review.status_code == 409, in_review.text
+    assert top["id"] in _ids(client)
+    assert any(x["id"] == d["id"] for x in _ok(client.get(f"{R}/hierarchy"))["domains"])
+    _ok(client.post(f"{R}/test-cases/{top['id']}/withdraw"))
+
+    _ok(client.delete(f"{R}/domains/{d['id']}", params={"cascade": "true"}))
+    tree = _ok(client.get(f"{R}/hierarchy"))
+    assert not tree["domains"] and not tree["products"] and not tree["modules"]
+    assert top["id"] not in _ids(client)
+    assert loose["id"] in _ids(client)  # outside the domain, untouched
+
+
 def test_hierarchy_counts_roll_up(client: TestClient, platform_admin: dict) -> None:
     _tenant(client, platform_admin, "Repo Two", "admin@repotwo.com")
     d = _domain(client)

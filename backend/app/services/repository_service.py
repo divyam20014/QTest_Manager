@@ -287,18 +287,89 @@ def _case_count(db: Session, tenant_id: UUID, column: Any, ids: Sequence[UUID]) 
     ).scalar_one()
 
 
-def delete_domain(db: Session, tenant_id: UUID, user_id: UUID, domain_id: UUID) -> None:
-    domain = _get_node(db, RepoDomain, tenant_id, domain_id, "Domain", lock=True)
-    children = db.execute(
-        select(func.count(RepoProduct.id)).where(
-            _live(RepoProduct, tenant_id), RepoProduct.domain_id == domain.id
+def _cascade_cases(db: Session, tenant_id: UUID, column: Any, ids: Sequence[UUID]) -> list[TestCase]:  # type: ignore[no-untyped-def]
+    """The repository cases (archived ones too) placed at or under these nodes, locked. A case
+    in review blocks the whole cascade so nothing is half deleted."""
+    cases = list(
+        db.execute(
+            select(TestCase)
+            .where(
+                TestCase.tenant_id == tenant_id,
+                TestCase.scope == "repository",
+                column.in_(ids),
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True, **_OPT)
         )
-    ).scalar_one()
+        .scalars()
+        .all()
+    )
+    in_review = sum(1 for c in cases if c.status == "ready_for_review")
+    if in_review:
+        raise ConflictError(
+            f"{in_review} test case(s) are in review. Withdraw the review before deleting."
+        )
+    return cases
+
+
+def _cascade_remove(
+    db: Session,
+    tenant_id: UUID,
+    user_id: UUID,
+    cases: list[TestCase],
+    nodes: Sequence[tuple[Any, str]],
+) -> None:
+    now = datetime.now(UTC)
+    for case in cases:
+        _remove(db, tenant_id, user_id, case)
+    for node, action in nodes:
+        node.deleted_at = now
+        _audit(db, tenant_id, user_id, action, node.id, {"name": node.name, "cascade": True})
+
+
+def delete_domain(
+    db: Session, tenant_id: UUID, user_id: UUID, domain_id: UUID, *, cascade: bool = False
+) -> None:
+    domain = _get_node(db, RepoDomain, tenant_id, domain_id, "Domain", lock=True)
+    products = (
+        db.execute(
+            select(RepoProduct).where(
+                _live(RepoProduct, tenant_id), RepoProduct.domain_id == domain.id
+            )
+        )
+        .scalars()
+        .all()
+    )
+    if cascade:
+        modules: list[RepoModule] = []
+        if products:
+            modules = list(
+                db.execute(
+                    select(RepoModule).where(
+                        _live(RepoModule, tenant_id),
+                        RepoModule.product_id.in_([p.id for p in products]),
+                    )
+                )
+                .scalars()
+                .all()
+            )
+        cases = _cascade_cases(db, tenant_id, TestCase.repo_domain_id, [domain.id])
+        _cascade_remove(
+            db,
+            tenant_id,
+            user_id,
+            cases,
+            [(m, "repository.module.deleted") for m in modules]
+            + [(p, "repository.product.deleted") for p in products]
+            + [(domain, "repository.domain.deleted")],
+        )
+        db.commit()
+        return
     _require_empty(
         db,
         tenant_id,
         "domain",
-        children,
+        len(products),
         _case_count(db, tenant_id, TestCase.repo_domain_id, [domain.id]),
     )
     domain.deleted_at = datetime.now(UTC)
@@ -379,8 +450,37 @@ def update_product(
     return _product_out(product)
 
 
-def delete_product(db: Session, tenant_id: UUID, user_id: UUID, product_id: UUID) -> None:
+def delete_product(
+    db: Session, tenant_id: UUID, user_id: UUID, product_id: UUID, *, cascade: bool = False
+) -> None:
     product = _get_node(db, RepoProduct, tenant_id, product_id, "Product", lock=True)
+    if cascade:
+        product_ids = _descendant_ids(db, RepoProduct, tenant_id, product.id)
+        products = (
+            db.execute(select(RepoProduct).where(RepoProduct.id.in_(product_ids))).scalars().all()
+        )
+        modules = (
+            db.execute(
+                select(RepoModule).where(
+                    _live(RepoModule, tenant_id), RepoModule.product_id.in_(product_ids)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        cases = _cascade_cases(db, tenant_id, TestCase.repo_product_id, product_ids)
+        # Sub-products go before the product itself, matching how they were nested.
+        ordered = [p for p in products if p.id != product.id] + [product]
+        _cascade_remove(
+            db,
+            tenant_id,
+            user_id,
+            cases,
+            [(m, "repository.module.deleted") for m in modules]
+            + [(p, "repository.product.deleted") for p in ordered],
+        )
+        db.commit()
+        return
     subs = db.execute(
         select(func.count(RepoProduct.id)).where(
             _live(RepoProduct, tenant_id), RepoProduct.parent_id == product.id
@@ -471,8 +571,20 @@ def update_module(
     return _module_out(module)
 
 
-def delete_module(db: Session, tenant_id: UUID, user_id: UUID, module_id: UUID) -> None:
+def delete_module(
+    db: Session, tenant_id: UUID, user_id: UUID, module_id: UUID, *, cascade: bool = False
+) -> None:
     module = _get_node(db, RepoModule, tenant_id, module_id, "Module", lock=True)
+    if cascade:
+        module_ids = _descendant_ids(db, RepoModule, tenant_id, module.id)
+        modules = db.execute(select(RepoModule).where(RepoModule.id.in_(module_ids))).scalars().all()
+        cases = _cascade_cases(db, tenant_id, TestCase.repo_module_id, module_ids)
+        ordered = [m for m in modules if m.id != module.id] + [module]
+        _cascade_remove(
+            db, tenant_id, user_id, cases, [(m, "repository.module.deleted") for m in ordered]
+        )
+        db.commit()
+        return
     subs = db.execute(
         select(func.count(RepoModule.id)).where(
             _live(RepoModule, tenant_id), RepoModule.parent_id == module.id

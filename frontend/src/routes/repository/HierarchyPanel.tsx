@@ -110,12 +110,14 @@ export function HierarchyPanel({
   const remove = useMutation({
     mutationFn: async () => {
       if (action?.type !== 'delete') return
-      if (action.kind === 'domain') return deleteDomain(action.id)
-      if (action.kind === 'product') return deleteProduct(action.id)
-      return deleteModule(action.id)
+      if (action.kind === 'domain') return deleteDomain(action.id, true)
+      if (action.kind === 'product') return deleteProduct(action.id, true)
+      return deleteModule(action.id, true)
     },
     onSuccess: () => {
       refresh()
+      // The cases under the node are gone too.
+      queryClient.invalidateQueries({ queryKey: ['repo-cases'] })
       if (action?.type === 'delete' && 'id' in scope && scope.id === action.id) onScope({ kind: 'all' })
       showToast('success', 'Deleted')
       close()
@@ -125,6 +127,34 @@ export function HierarchyPanel({
       close()
     },
   })
+
+  // What a delete takes with it: the nodes under the one chosen, and its test cases (a node's own
+  // count already includes everything placed under it).
+  const impact = (kind: NodeKind, id: string): { nodes: number; cases: number } => {
+    const underModule = (moduleId: string): number =>
+      hierarchy.modules.filter((m) => m.parent_id === moduleId).reduce((n, m) => n + 1 + underModule(m.id), 0)
+    const underProduct = (productId: string): number =>
+      hierarchy.modules.filter((m) => m.product_id === productId).length +
+      hierarchy.products.filter((p) => p.parent_id === productId).reduce((n, p) => n + 1 + underProduct(p.id), 0)
+    if (kind === 'module') {
+      return { nodes: underModule(id), cases: hierarchy.modules.find((m) => m.id === id)?.case_count ?? 0 }
+    }
+    if (kind === 'product') {
+      return { nodes: underProduct(id), cases: hierarchy.products.find((p) => p.id === id)?.case_count ?? 0 }
+    }
+    const products = hierarchy.products.filter((p) => p.domain_id === id)
+    const nodes = products.length + hierarchy.modules.filter((m) => products.some((p) => p.id === m.product_id)).length
+    return { nodes, cases: hierarchy.domains.find((d) => d.id === id)?.case_count ?? 0 }
+  }
+  const deleteImpact = action?.type === 'delete' ? impact(action.kind, action.id) : null
+  const deleteSummary = (name: string) => {
+    if (!deleteImpact) return ''
+    const parts: string[] = []
+    if (deleteImpact.nodes) parts.push(`${deleteImpact.nodes} item${deleteImpact.nodes === 1 ? '' : 's'} under it`)
+    if (deleteImpact.cases) parts.push(`${deleteImpact.cases} test case${deleteImpact.cases === 1 ? '' : 's'}`)
+    const takes = parts.length ? `This also deletes ${parts.join(' and ')}.` : 'It is empty.'
+    return `${name.length > SHORT ? `${name} — ` : ''}${takes} This cannot be undone from the app.`
+  }
 
   const q = query.trim().toLowerCase()
   const nodeCount = hierarchy.domains.length + hierarchy.products.length + hierarchy.modules.length
@@ -479,11 +509,7 @@ export function HierarchyPanel({
       <ConfirmDialog
         open={action?.type === 'delete'}
         title={action?.type === 'delete' ? `Delete ${KIND_LABEL[action.kind]} "${shorten(action.name)}"?` : ''}
-        description={
-          action?.type === 'delete' && action.name.length > SHORT
-            ? `${action.name} — only an empty one can be deleted. Move its test cases and anything under it first.`
-            : 'Only an empty one can be deleted. Move its test cases and anything under it first.'
-        }
+        description={action?.type === 'delete' ? deleteSummary(action.name) : ''}
         confirmLabel="Delete"
         destructive
         pending={remove.isPending}

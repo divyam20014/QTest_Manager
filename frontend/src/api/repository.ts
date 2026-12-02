@@ -162,22 +162,22 @@ export const createDomain = (req: { name: string }) =>
   apiFetch<RepoDomain>('/repository/domains', json('POST', req))
 export const renameDomain = (id: string, name: string) =>
   apiFetch<RepoDomain>(`/repository/domains/${id}`, json('PATCH', { name }))
-export const deleteDomain = (id: string) =>
-  apiFetch<{ deleted: boolean }>(`/repository/domains/${id}`, json('DELETE'))
+export const deleteDomain = (id: string, cascade = false) =>
+  apiFetch<{ deleted: boolean }>(`/repository/domains/${id}${cascade ? '?cascade=true' : ''}`, json('DELETE'))
 
 export const createProduct = (req: { domain_id: string; parent_id?: string | null; name: string }) =>
   apiFetch<RepoProduct>('/repository/products', json('POST', req))
 export const renameProduct = (id: string, name: string) =>
   apiFetch<RepoProduct>(`/repository/products/${id}`, json('PATCH', { name }))
-export const deleteProduct = (id: string) =>
-  apiFetch<{ deleted: boolean }>(`/repository/products/${id}`, json('DELETE'))
+export const deleteProduct = (id: string, cascade = false) =>
+  apiFetch<{ deleted: boolean }>(`/repository/products/${id}${cascade ? '?cascade=true' : ''}`, json('DELETE'))
 
 export const createModule = (req: { product_id: string; parent_id?: string | null; name: string }) =>
   apiFetch<RepoModule>('/repository/modules', json('POST', req))
 export const renameModule = (id: string, name: string) =>
   apiFetch<RepoModule>(`/repository/modules/${id}`, json('PATCH', { name }))
-export const deleteModule = (id: string) =>
-  apiFetch<{ deleted: boolean }>(`/repository/modules/${id}`, json('DELETE'))
+export const deleteModule = (id: string, cascade = false) =>
+  apiFetch<{ deleted: boolean }>(`/repository/modules/${id}${cascade ? '?cascade=true' : ''}`, json('DELETE'))
 
 export const listRepoCases = (params: RepoListParams = {}) =>
   apiFetch<RepoCaseList>(`/repository/test-cases${qs(params)}`)

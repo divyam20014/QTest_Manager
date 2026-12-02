@@ -62,10 +62,11 @@ def update_domain(
 @router.delete("/domains/{repo_domain_id}")
 def delete_domain(
     repo_domain_id: UUID,
+    cascade: bool = False,
     ctx: SessionContext = Depends(require_permission("repository.edit")),
     db: Session = Depends(get_db),
 ) -> dict:
-    svc.delete_domain(db, ctx.tenant_id, ctx.user_id, repo_domain_id)
+    svc.delete_domain(db, ctx.tenant_id, ctx.user_id, repo_domain_id, cascade=cascade)
     return envelope({"deleted": True})
 
 
@@ -92,10 +93,11 @@ def update_product(
 @router.delete("/products/{repo_product_id}")
 def delete_product(
     repo_product_id: UUID,
+    cascade: bool = False,
     ctx: SessionContext = Depends(require_permission("repository.edit")),
     db: Session = Depends(get_db),
 ) -> dict:
-    svc.delete_product(db, ctx.tenant_id, ctx.user_id, repo_product_id)
+    svc.delete_product(db, ctx.tenant_id, ctx.user_id, repo_product_id, cascade=cascade)
     return envelope({"deleted": True})
 
 
@@ -122,10 +124,11 @@ def update_module(
 @router.delete("/modules/{repo_module_id}")
 def delete_module(
     repo_module_id: UUID,
+    cascade: bool = False,
     ctx: SessionContext = Depends(require_permission("repository.edit")),
     db: Session = Depends(get_db),
 ) -> dict:
-    svc.delete_module(db, ctx.tenant_id, ctx.user_id, repo_module_id)
+    svc.delete_module(db, ctx.tenant_id, ctx.user_id, repo_module_id, cascade=cascade)
     return envelope({"deleted": True})
 
 

@@ -240,7 +240,7 @@ describe('MyRepositoryTab', () => {
     await user.click(screen.getByRole('button', { name: 'Delete Banking' }))
     expect(api.deleteDomain).not.toHaveBeenCalled()
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }))
-    await waitFor(() => expect(api.deleteDomain).toHaveBeenCalledWith('d1'))
+    await waitFor(() => expect(api.deleteDomain).toHaveBeenCalledWith('d1', true))
   })
 })
 
