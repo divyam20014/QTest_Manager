@@ -86,18 +86,9 @@ export function SuitesTab() {
   ]
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="max-w-2xl text-sm text-[var(--muted-foreground)]">
-          A suite is a named, ordered set of repository test cases you allocate again and again. Every change to its
-          test cases is kept as a new version.
-        </p>
-        {canManage && (
-          <Button size="sm" className="max-md:min-h-11" onClick={() => setOpenId('new')}>
-            <Plus aria-hidden="true" className="size-4" /> New suite
-          </Button>
-        )}
-      </div>
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
+      <div className="flex shrink-0 flex-wrap items-end gap-2">
+        <div className="min-w-0 flex-1">
       <FilterBar
         activeCount={(collection ? 1 : 0) + (archived ? 1 : 0)}
         onClear={() => {
@@ -107,13 +98,13 @@ export function SuitesTab() {
         desktopClear={false}
         primary={
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="suite-search">Search</Label>
+            <Label htmlFor="suite-search" className="md:sr-only">Search</Label>
             <Input id="suite-search" className="w-64 max-md:w-full" placeholder="Suite name" value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
         }
       >
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="suite-collection">Collection</Label>
+          <Label htmlFor="suite-collection" className="md:sr-only">Collection</Label>
           <Select id="suite-collection" className="w-48" value={collection} onChange={(e) => setCollection(e.target.value)}>
             <option value="">All collections</option>
             {(collections.data ?? [])
@@ -130,7 +121,17 @@ export function SuitesTab() {
           Show archived only
         </label>
       </FilterBar>
+        </div>
+        <div className="flex flex-wrap gap-2">
+        {canManage && (
+          <Button size="sm" className="max-md:min-h-11" onClick={() => setOpenId('new')}>
+            <Plus aria-hidden="true" className="size-4" /> New suite
+          </Button>
+        )}
+      </div>
+      </div>
       <ResponsiveTable
+        fill
         label="Test suites"
         rows={rows}
         rowKey={(r) => r.id}

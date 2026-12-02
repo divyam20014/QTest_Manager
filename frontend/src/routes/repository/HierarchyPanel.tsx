@@ -336,7 +336,7 @@ export function HierarchyPanel({
   const current = action?.type === 'rename' ? action.current : null
 
   return (
-    <nav aria-label="Repository structure" className="flex min-w-0 flex-col gap-2">
+    <nav aria-label="Repository structure" className="flex min-w-0 flex-col gap-2 md:h-full md:min-h-0">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold">Structure</h2>
         <div className="flex items-center gap-1">
@@ -379,7 +379,7 @@ export function HierarchyPanel({
           />
         </div>
       )}
-      <ul className="flex flex-col gap-0.5">
+      <ul className="flex flex-col gap-0.5 md:min-h-0 md:flex-1 md:overflow-y-auto">
         {row('All test cases', total, { kind: 'all' }, 0, null)}
         {hierarchy.domains
           .filter((d) => visible(d.id))

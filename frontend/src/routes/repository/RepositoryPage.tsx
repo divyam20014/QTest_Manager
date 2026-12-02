@@ -1,6 +1,5 @@
 import { hasPermission } from '@/api/auth'
 import { NoAccess } from '@/components/NoAccess'
-import { PageHeader } from '@/components/ui/PageHeader'
 import { Tabs } from '@/components/ui/tabs'
 import { useAuth } from '@/lib/auth'
 
@@ -47,13 +46,15 @@ export function RepositoryPage() {
     ...(canIo ? [{ key: 'io', label: 'Import / Export', content: <ImportExportTab /> }] : []),
     ...(canSettings ? [{ key: 'settings', label: 'Settings', content: <SettingsTab /> }] : []),
   ]
+  // The page fits the window (top bar 3.5rem + page padding 3rem): the title shares the tab row, and only
+  // the case list and the structure tree scroll, each inside its own pane.
   return (
-    <main id="main-content" className="mx-auto flex max-w-7xl flex-col gap-6 p-4 md:p-6">
-      <PageHeader
-        title="Test Case Repository"
-        description="Reusable test cases kept at organization level, plus the platform's shared library."
+    <div className="mx-auto flex w-full max-w-[100rem] flex-col gap-3 md:h-[calc(100svh-6.5rem)]">
+      <Tabs
+        fill
+        items={items}
+        leading={<h1 className="qth-type-page-title shrink-0 pb-1.5">Test Case Repository</h1>}
       />
-      <Tabs items={items} />
-    </main>
+    </div>
   )
 }

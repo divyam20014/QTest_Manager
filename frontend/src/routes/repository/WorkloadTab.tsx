@@ -55,13 +55,13 @@ export function WorkloadTab() {
   ]
 
   return (
-    <div className="flex flex-col gap-3">
-      <p className="max-w-2xl text-sm text-[var(--muted-foreground)]">
-        Every assigned test case counts, whether it came from an allocation or not. More than {warnOver} open test cases is
-        flagged as a heavy load.
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
+      <div className="flex shrink-0 flex-wrap items-end justify-between gap-x-4 gap-y-2">
+      <p className="max-w-xl text-sm text-[var(--muted-foreground)]">
+        Every assigned test case counts. More than {warnOver} open is flagged as a heavy load.
       </p>
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="wl-project">Project</Label>
+        <Label htmlFor="wl-project" className="md:sr-only">Project</Label>
         <Select id="wl-project" className="w-56" value={projectId} onChange={(e) => setProjectId(e.target.value)}>
           <option value="">All projects I can see</option>
           {(projects.data?.items ?? []).map((p) => (
@@ -71,7 +71,9 @@ export function WorkloadTab() {
           ))}
         </Select>
       </div>
+      </div>
       <ResponsiveTable
+        fill
         label="Tester workload"
         rows={rows}
         rowKey={(r) => r.user_id}

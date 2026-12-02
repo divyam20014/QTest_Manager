@@ -132,12 +132,46 @@ export function AllocationsTab() {
   ]
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="max-w-2xl text-sm text-[var(--muted-foreground)]">
-          Hand repository test cases and suites to a project and its testers. The work is executed in the project&apos;s
-          test run, with the usual results, evidence and defects.
-        </p>
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
+      <div className="flex shrink-0 flex-wrap items-end gap-2">
+        <div className="min-w-0 flex-1">
+      <FilterBar
+        activeCount={(status ? 1 : 0) + (projectId ? 1 : 0)}
+        onClear={() => {
+          setStatus('')
+          setProjectId('')
+        }}
+        desktopClear={false}
+        primary={
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="alloc-search" className="md:sr-only">Search</Label>
+            <Input id="alloc-search" className="w-64 max-md:w-full" placeholder="Allocation name" value={search} onChange={(e) => setSearch(e.target.value)} />
+          </div>
+        }
+      >
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="alloc-f-project" className="md:sr-only">Project</Label>
+          <Select id="alloc-f-project" className="w-48" value={projectId} onChange={(e) => setProjectId(e.target.value)}>
+            <option value="">All projects</option>
+            {(projects.data?.items ?? []).map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </Select>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="alloc-f-status" className="md:sr-only">Status</Label>
+          <Select id="alloc-f-status" className="w-40" value={status} onChange={(e) => setStatus(e.target.value)}>
+            <option value="">All statuses</option>
+            <option value="active">Active</option>
+            <option value="completed">Completed</option>
+            <option value="cancelled">Cancelled</option>
+          </Select>
+        </div>
+      </FilterBar>
+        </div>
+        <div className="flex flex-wrap gap-2">
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" className="max-md:min-h-11" onClick={() => setTemplates(true)}>
             Templates
@@ -149,42 +183,9 @@ export function AllocationsTab() {
           )}
         </div>
       </div>
-      <FilterBar
-        activeCount={(status ? 1 : 0) + (projectId ? 1 : 0)}
-        onClear={() => {
-          setStatus('')
-          setProjectId('')
-        }}
-        desktopClear={false}
-        primary={
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="alloc-search">Search</Label>
-            <Input id="alloc-search" className="w-64 max-md:w-full" placeholder="Allocation name" value={search} onChange={(e) => setSearch(e.target.value)} />
-          </div>
-        }
-      >
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="alloc-f-project">Project</Label>
-          <Select id="alloc-f-project" className="w-48" value={projectId} onChange={(e) => setProjectId(e.target.value)}>
-            <option value="">All projects</option>
-            {(projects.data?.items ?? []).map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </Select>
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="alloc-f-status">Status</Label>
-          <Select id="alloc-f-status" className="w-40" value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option value="">All statuses</option>
-            <option value="active">Active</option>
-            <option value="completed">Completed</option>
-            <option value="cancelled">Cancelled</option>
-          </Select>
-        </div>
-      </FilterBar>
+      </div>
       <ResponsiveTable
+        fill
         label="Allocations"
         rows={rows}
         rowKey={(r) => r.id}

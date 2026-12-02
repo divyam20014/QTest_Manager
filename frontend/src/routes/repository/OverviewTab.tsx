@@ -7,12 +7,14 @@ import { EmptyState } from '@/components/ui/empty-state'
 function Tile({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle as="h3">{label}</CardTitle>
+      <CardHeader className="pb-1">
+        <CardTitle as="h3" className="text-xs font-medium">
+          {label}
+        </CardTitle>
       </CardHeader>
       <CardContent>
-        <p className="text-2xl font-semibold">{value}</p>
-        {hint && <p className="text-xs text-[var(--muted-foreground)]">{hint}</p>}
+        <p className="text-xl font-semibold leading-tight">{value}</p>
+        {hint && <p className="truncate text-xs text-[var(--muted-foreground)]" title={hint}>{hint}</p>}
       </CardContent>
     </Card>
   )
@@ -73,8 +75,8 @@ export function OverviewTab() {
   }
   const h = repo.health
   return (
-    <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+    <div className="flex flex-col gap-3">
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-8">
         <Tile label="Test cases" value={repo.total} hint={repo.archived ? `${repo.archived} archived` : undefined} />
         <Tile label="Pending approvals" value={repo.pending_approvals} />
         <Tile label="Repository health" value={`${h.score}%`} hint="Cases with steps, an expected result and a domain" />
@@ -83,8 +85,20 @@ export function OverviewTab() {
           value={`${repo.reuse.reuse_rate}%`}
           hint={`${repo.reuse.never_allocated} approved never allocated`}
         />
+        {alloc && (
+          <>
+            <Tile label="Active allocations" value={alloc.allocations.active} />
+            <Tile label="Executed" value={`${alloc.execution_percent}%`} hint={`${alloc.executed} of ${alloc.cases}`} />
+            <Tile
+              label="Pass rate"
+              value={alloc.pass_rate == null ? 'n/a' : `${alloc.pass_rate}%`}
+              hint="Of passed and failed"
+            />
+            <Tile label="Overdue" value={alloc.overdue} hint={`${alloc.unassigned} unassigned`} />
+          </>
+        )}
       </div>
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         <Card>
           <CardHeader>
             <CardTitle as="h3">By status</CardTitle>
@@ -149,18 +163,8 @@ export function OverviewTab() {
       </div>
       {alloc && (
         <>
-          <h2 className="text-base font-semibold">Allocated work</h2>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Tile label="Active allocations" value={alloc.allocations.active} />
-            <Tile label="Executed" value={`${alloc.execution_percent}%`} hint={`${alloc.executed} of ${alloc.cases}`} />
-            <Tile
-              label="Pass rate"
-              value={alloc.pass_rate == null ? 'n/a' : `${alloc.pass_rate}%`}
-              hint="Of passed and failed"
-            />
-            <Tile label="Overdue" value={alloc.overdue} hint={`${alloc.unassigned} unassigned`} />
-          </div>
-          <div className="grid gap-3 md:grid-cols-2">
+          <h2 className="sr-only">Allocated work</h2>
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             <Card>
               <CardHeader>
                 <CardTitle as="h3">Execution progress</CardTitle>
@@ -186,7 +190,7 @@ export function OverviewTab() {
                 </p>
               </CardContent>
             </Card>
-            <Card className="md:col-span-2">
+            <Card>
               <CardHeader>
                 <CardTitle as="h3">By project</CardTitle>
               </CardHeader>

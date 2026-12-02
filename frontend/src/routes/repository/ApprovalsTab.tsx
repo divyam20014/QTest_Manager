@@ -75,10 +75,10 @@ export function ApprovalsTab() {
   ]
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-[var(--muted-foreground)]">
-          Test cases submitted for review. Open one to read it, then approve it or send it back with a reason.
+          Open a test case to read it, then approve it or send it back with a reason.
         </p>
         <SegmentedToggle
           label="Which reviews"
@@ -96,6 +96,7 @@ export function ApprovalsTab() {
         rowKey={(r) => r.approval.id}
         columns={columns}
         stateCellClassName="px-4"
+        fill
         state={
           inbox.isLoading ? (
             <p className="py-6 text-center text-sm text-[var(--muted-foreground)]">Loading…</p>

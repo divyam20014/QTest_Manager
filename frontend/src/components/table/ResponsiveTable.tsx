@@ -90,6 +90,8 @@ interface ResponsiveTableProps<T> {
   className?: string
   /** Desktop: 8px instead of 16px of horizontal cell padding, for lists with many default columns. */
   dense?: boolean
+  /** Desktop: fill the height the parent gives it and scroll rows inside (header stays put), so the page itself does not scroll. */
+  fill?: boolean
 }
 
 export function ResponsiveTable<T>(props: ResponsiveTableProps<T>) {
@@ -112,11 +114,12 @@ function DesktopTable<T>({
   label,
   className,
   dense,
+  fill,
 }: ResponsiveTableProps<T>) {
   const px = dense ? 'px-2' : 'px-4'
   const visible = columns.filter((c) => !prefs || prefs.isVisible(c.key))
   const colCount = visible.length + (selection ? 1 : 0) + (rowActions ? 1 : 0)
-  const scrollInside = rows.length > 25 && !state && !loading
+  const scrollInside = (fill || rows.length > 25) && !state && !loading
 
   // A region that actually scrolls sideways (e.g. a wide table at tablet
   // width) must be reachable by keyboard (axe: scrollable-region-focusable).
@@ -144,7 +147,7 @@ function DesktopTable<T>({
         // Long tables scroll inside their own box so the header row stays
         // visible (sticky only works against the scrolling ancestor). A
         // scrollable region must be reachable by keyboard.
-        scrollInside && 'max-h-[70svh] overflow-y-auto',
+        scrollInside && (fill ? 'min-h-0 flex-1 overflow-y-auto' : 'max-h-[70svh] overflow-y-auto'),
         className,
       )}
       {...(focusableScroll ? { tabIndex: 0, role: 'region', 'aria-label': `${label} (scrollable)` } : {})}

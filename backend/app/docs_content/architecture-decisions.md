@@ -2353,3 +2353,13 @@ The importer's project check used the role's name, so only the role code `tester
 **Data.** Migration `e6a8c0d2f4b7`: `test_allocation_assignments.accepted_at` and the end reason `declined`, `test_allocations.allow_claim` and `claim_cap`, `allocation_templates` (row-level security, included in the tenant export).
 
 **Consequences.** A declined case is simply unassigned, not offered to someone else automatically. Claiming is first come, first served within the cap; there is no fairness or skill matching. A template keeps tester ids as saved: a tester who left makes the use fail with the usual message, and the manager can pass another assignment. Not done: editing a saved template (delete and save again), sharing a template between organizations, and reminding a tester who has not accepted.
+
+## ADR-177: The repository page fits the window
+
+**Context.** The Test Case Repository page stacked a title, a description, nine tabs, a tab's own intro text, a filter row and a table, so the whole page scrolled and the controls and the list header left the screen.
+
+**Decision.** On screens at `md` and up the page is as tall as the window (top bar and page padding taken off) and the page itself does not scroll. The title shares the row of the tab strip. Each tab lays itself out inside the remaining height: the case list, suites, approvals, allocations, workload and library tables scroll inside their own box with the header row kept in view and the pagination below it; the structure tree scrolls on its own; Import / Export shows import and export side by side, each with its own history list; Overview puts all metric tiles in one row and the charts three across; Settings shows approval mode and steps in two columns. Filters and actions share one toolbar row, with labels hidden visually (still read by screen readers) from `md` up; intro paragraphs are cut to a line or dropped. Below `md` everything flows as before (cards, filter sheet).
+
+**Implementation.** `Tabs` gained `fill` (the panel takes the remaining height and scrolls) and `leading` (the title on the strip's row); `ResponsiveTable` gained `fill` (desktop: the table scrolls inside the height its parent gives it). Other screens are unchanged unless they pass these props. The page no longer renders a second `<main>`: the shell's is the only one. No API, data or permission change; tab names are unchanged.
+
+**Consequences.** On a very short window the table shows few rows and scrolls inside its box. A banner above the page (for example an access rule notice) takes height from the page, not from the table, so the page can then scroll a little. Verified by typecheck, the repository vitest files and the repository e2e specs; not yet checked by eye at every window size.

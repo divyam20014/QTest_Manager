@@ -138,12 +138,9 @@ export function GlobalLibraryTab() {
   ]
 
   return (
-    <div className="flex flex-col gap-3">
-      <p className="max-w-2xl text-sm text-[var(--muted-foreground)]">
-        Test cases maintained by the platform. They cannot be changed here: copy the ones you want
-        into your repository, where each becomes your own draft to adapt.
-      </p>
-
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
+      <div className="flex shrink-0 flex-wrap items-end gap-x-4 gap-y-2">
+        <div className="min-w-0 flex-1">
       <FilterBar
         activeCount={filterCount}
         onClear={() => {
@@ -155,7 +152,7 @@ export function GlobalLibraryTab() {
         desktopClear={false}
         primary={
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="lib-search">Search</Label>
+            <Label htmlFor="lib-search" className="md:sr-only">Search</Label>
             <Input
               id="lib-search"
               className="w-64 max-md:w-full"
@@ -170,7 +167,7 @@ export function GlobalLibraryTab() {
         }
       >
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="lib-domain">Domain</Label>
+          <Label htmlFor="lib-domain" className="md:sr-only">Domain</Label>
           <Select
             id="lib-domain"
             className="w-44"
@@ -190,7 +187,7 @@ export function GlobalLibraryTab() {
           </Select>
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="lib-product">Product</Label>
+          <Label htmlFor="lib-product" className="md:sr-only">Product</Label>
           <Select
             id="lib-product"
             className="w-44"
@@ -209,7 +206,7 @@ export function GlobalLibraryTab() {
           </Select>
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="lib-priority">Priority</Label>
+          <Label htmlFor="lib-priority" className="md:sr-only">Priority</Label>
           <Select
             id="lib-priority"
             className="w-36"
@@ -228,12 +225,17 @@ export function GlobalLibraryTab() {
           </Select>
         </div>
       </FilterBar>
+        </div>
+        <p className="hidden max-w-xs pb-1 text-xs text-[var(--muted-foreground)] xl:block">
+          Maintained by the platform and read-only here. Copy a case to get your own draft.
+        </p>
+      </div>
 
       {canCopy && selected.size > 0 && (
         <div
           role="region"
           aria-label="Copy selected"
-          className="flex flex-wrap items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--muted)] p-2 text-sm"
+          className="flex shrink-0 flex-wrap items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--muted)] p-2 text-sm"
         >
           <span className="font-medium">{selected.size} selected</span>
           <Button size="sm" className="max-md:min-h-11" disabled={copy.isPending} onClick={() => copy.mutate([...selected])}>
@@ -247,6 +249,7 @@ export function GlobalLibraryTab() {
       )}
 
       <ResponsiveTable
+        fill
         label="Global library test cases"
         rows={rows}
         rowKey={(r) => r.id}
@@ -286,6 +289,7 @@ export function GlobalLibraryTab() {
           ) : undefined
         }
       />
+      <div className="shrink-0">
       <Pagination
         page={page}
         totalPages={totalPages}
@@ -294,6 +298,7 @@ export function GlobalLibraryTab() {
         pageSize={PAGE_SIZE}
         onPageChange={setPage}
       />
+      </div>
 
       {openId && (
         <LibraryCaseDialog

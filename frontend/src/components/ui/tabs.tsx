@@ -25,7 +25,19 @@ function CountBadge({ count }: { count: number }) {
 // Not a generic routing mechanism: each tab's content stays mounted-only
 // when active, so per-tab Save buttons and local state behave exactly as
 // they did when everything was one long page, just visually separated.
-export function Tabs({ items, defaultKey }: { items: TabItem[]; defaultKey?: string }) {
+export function Tabs({
+  items,
+  defaultKey,
+  fill,
+  leading,
+}: {
+  items: TabItem[]
+  defaultKey?: string
+  /** Fill the parent's height: the strip stays put and the active panel scrolls (or lays itself out) inside. */
+  fill?: boolean
+  /** Shown before the strip on the same row (e.g. the page title), so the page header costs no extra line. */
+  leading?: ReactNode
+}) {
   const [active, setActive] = useState(defaultKey ?? items[0]?.key)
   const activeItem = items.find((i) => i.key === active) ?? items[0]
   const baseId = useId()
@@ -82,8 +94,10 @@ export function Tabs({ items, defaultKey }: { items: TabItem[]; defaultKey?: str
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="relative min-w-0">
+    <div className={cn('flex flex-col gap-4', fill && 'min-h-0 flex-1 gap-3')}>
+      <div className={cn(leading && 'flex min-w-0 flex-wrap items-end gap-x-6 gap-y-1')}>
+        {leading}
+      <div className={cn('relative min-w-0', leading && 'min-w-[16rem] flex-1')}>
       <div
         ref={listRef}
         role="tablist"
@@ -143,7 +157,13 @@ export function Tabs({ items, defaultKey }: { items: TabItem[]; defaultKey?: str
             ),
         )}
       </div>
-      <div role="tabpanel" id={`${baseId}-panel`} aria-labelledby={`${baseId}-tab-${activeItem?.key}`}>
+      </div>
+      <div
+        role="tabpanel"
+        id={`${baseId}-panel`}
+        aria-labelledby={`${baseId}-tab-${activeItem?.key}`}
+        className={cn(fill && 'flex min-h-0 flex-1 flex-col overflow-y-auto')}
+      >
         {activeItem?.content}
       </div>
     </div>

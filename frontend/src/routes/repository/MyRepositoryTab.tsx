@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Download, Plus } from 'lucide-react'
+import { Download, Plus, Search } from 'lucide-react'
 
 import { hasPermission } from '@/api/auth'
 import { ApiError } from '@/api/client'
@@ -203,8 +203,8 @@ export function MyRepositoryTab() {
   }
 
   return (
-    <div className="grid gap-6 md:grid-cols-[17rem_minmax(0,1fr)]">
-      <aside className="min-w-0">
+    <div className="grid min-h-0 flex-1 gap-4 md:grid-cols-[16rem_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)]">
+      <aside className="min-h-0 min-w-0 rounded-lg border border-[var(--border)] bg-[var(--background)] p-2">
         {hierarchy ? (
           <HierarchyPanel
             hierarchy={hierarchy}
@@ -223,11 +223,118 @@ export function MyRepositoryTab() {
         )}
       </aside>
 
-      <div className="flex min-w-0 flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm text-[var(--muted-foreground)]">
-            Test cases kept at organization level, ready to be reused across projects.
-          </p>
+      <div className="flex min-h-0 min-w-0 flex-col gap-2">
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="min-w-0 flex-1">
+        <FilterBar
+          activeCount={filterCount}
+          onClear={() => {
+            setStatus('')
+            setPriority('')
+            setSource('')
+            setArchived(false)
+            setPage(1)
+          }}
+          desktopClear={false}
+          primary={
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="repo-search" className="md:sr-only">
+                Search
+              </Label>
+              <div className="relative">
+                <Search
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-[var(--muted-foreground)] max-md:hidden"
+                />
+                <Input
+                  id="repo-search"
+                  className="w-64 md:pl-8 max-md:w-full"
+                  placeholder="Search ID, title or requirement"
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value)
+                    setPage(1)
+                  }}
+                />
+              </div>
+            </div>
+          }
+        >
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="repo-status" className="md:sr-only">
+              Status
+            </Label>
+            <Select
+              id="repo-status"
+              className="w-40"
+              value={status}
+              onChange={(e) => {
+                setStatus(e.target.value as RepoStatus | '')
+                setPage(1)
+              }}
+            >
+              <option value="">All statuses</option>
+              {STATUSES.map((s) => (
+                <option key={s.value} value={s.value}>
+                  {s.label}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="repo-priority" className="md:sr-only">
+              Priority
+            </Label>
+            <Select
+              id="repo-priority"
+              className="w-36"
+              value={priority}
+              onChange={(e) => {
+                setPriority(e.target.value as RepoPriority | '')
+                setPage(1)
+              }}
+            >
+              <option value="">All priorities</option>
+              {PRIORITIES.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="repo-source" className="md:sr-only">
+              Source
+            </Label>
+            <Select
+              id="repo-source"
+              className="w-40"
+              value={source}
+              onChange={(e) => {
+                setSource(e.target.value as 'global' | 'own' | '')
+                setPage(1)
+              }}
+            >
+              <option value="">All sources</option>
+              <option value="own">Created here</option>
+              <option value="global">Copied from library</option>
+            </Select>
+          </div>
+          <label className="flex min-h-11 items-center gap-2 text-sm md:min-h-9">
+            <input
+              type="checkbox"
+              className="size-4 accent-[var(--brand)]"
+              checked={archived}
+              onChange={(e) => {
+                setArchived(e.target.checked)
+                setPage(1)
+                setSelected(new Set())
+              }}
+            />
+            Show archived only
+          </label>
+        </FilterBar>
+          </div>
           <div className="flex flex-wrap gap-2">
             {canExport && (
               <DropdownMenu
@@ -270,106 +377,12 @@ export function MyRepositoryTab() {
           </div>
         </div>
 
-        <FilterBar
-          activeCount={filterCount}
-          onClear={() => {
-            setStatus('')
-            setPriority('')
-            setSource('')
-            setArchived(false)
-            setPage(1)
-          }}
-          desktopClear={false}
-          primary={
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="repo-search">Search</Label>
-              <Input
-                id="repo-search"
-                className="w-64 max-md:w-full"
-                placeholder="ID, title or requirement"
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value)
-                  setPage(1)
-                }}
-              />
-            </div>
-          }
-        >
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="repo-status">Status</Label>
-            <Select
-              id="repo-status"
-              className="w-44"
-              value={status}
-              onChange={(e) => {
-                setStatus(e.target.value as RepoStatus | '')
-                setPage(1)
-              }}
-            >
-              <option value="">All statuses</option>
-              {STATUSES.map((s) => (
-                <option key={s.value} value={s.value}>
-                  {s.label}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="repo-priority">Priority</Label>
-            <Select
-              id="repo-priority"
-              className="w-36"
-              value={priority}
-              onChange={(e) => {
-                setPriority(e.target.value as RepoPriority | '')
-                setPage(1)
-              }}
-            >
-              <option value="">All priorities</option>
-              {PRIORITIES.map((p) => (
-                <option key={p} value={p}>
-                  {p}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="repo-source">Source</Label>
-            <Select
-              id="repo-source"
-              className="w-40"
-              value={source}
-              onChange={(e) => {
-                setSource(e.target.value as 'global' | 'own' | '')
-                setPage(1)
-              }}
-            >
-              <option value="">All sources</option>
-              <option value="own">Created here</option>
-              <option value="global">Copied from library</option>
-            </Select>
-          </div>
-          <label className="flex min-h-11 items-center gap-2 text-sm md:min-h-9">
-            <input
-              type="checkbox"
-              className="size-4 accent-[var(--brand)]"
-              checked={archived}
-              onChange={(e) => {
-                setArchived(e.target.checked)
-                setPage(1)
-                setSelected(new Set())
-              }}
-            />
-            Show archived only
-          </label>
-        </FilterBar>
 
         {canEdit && selected.size > 0 && (
           <div
             role="region"
             aria-label="Bulk actions"
-            className="flex flex-wrap items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--muted)] p-2 text-sm"
+            className="flex shrink-0 flex-wrap items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--muted)] p-2 text-sm"
           >
             <span className="font-medium">{selected.size} selected</span>
             <Select
@@ -413,6 +426,7 @@ export function MyRepositoryTab() {
           rowKey={(r) => r.id}
           columns={columns}
           stateCellClassName="px-4"
+          fill
           selection={
             canEdit
               ? {
@@ -452,6 +466,7 @@ export function MyRepositoryTab() {
             ) : undefined
           }
         />
+        <div className="shrink-0">
         <Pagination
           page={page}
           totalPages={totalPages}
@@ -460,6 +475,7 @@ export function MyRepositoryTab() {
           pageSize={PAGE_SIZE}
           onPageChange={setPage}
         />
+        </div>
       </div>
 
       {dialog && hierarchy && (

@@ -219,9 +219,9 @@ export function ImportExportTab() {
   )
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="grid gap-4 lg:h-full lg:min-h-0 lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)]">
       {canImport && (
-        <section aria-labelledby="repo-import-heading" className="flex flex-col gap-3">
+        <section aria-labelledby="repo-import-heading" className="flex min-h-0 min-w-0 flex-col gap-2 rounded-lg border border-[var(--border)] bg-[var(--background)] p-3">
           <h2 id="repo-import-heading" className="text-sm font-semibold">
             Import
           </h2>
@@ -240,15 +240,17 @@ export function ImportExportTab() {
               Template (CSV)
             </Button>
           </div>
-          <h3 className="mt-2 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+          <h3 className="mt-1 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
             Import history
           </h3>
-          {history('Import history', importHistory, importColumns, (r) => r.id, importPage, setImportPage)}
+          <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
+            {history('Import history', importHistory, importColumns, (r) => r.id, importPage, setImportPage)}
+          </div>
         </section>
       )}
 
       {canExport && (
-        <section aria-labelledby="repo-export-heading" className="flex flex-col gap-3">
+        <section aria-labelledby="repo-export-heading" className="flex min-h-0 min-w-0 flex-col gap-2 rounded-lg border border-[var(--border)] bg-[var(--background)] p-3">
           <h2 id="repo-export-heading" className="text-sm font-semibold">
             Export
           </h2>
@@ -312,7 +314,9 @@ export function ImportExportTab() {
           <h3 className="mt-2 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
             Export history
           </h3>
-          {history('Export history', exportHistory, exportColumns, (r) => r.id, exportPage, setExportPage)}
+          <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
+            {history('Export history', exportHistory, exportColumns, (r) => r.id, exportPage, setExportPage)}
+          </div>
           <p className="text-xs text-[var(--muted-foreground)]">
             Export files are kept for 7 days. Only the person who exported, or an Admin, can download one.
           </p>

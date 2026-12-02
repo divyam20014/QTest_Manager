@@ -89,7 +89,7 @@ function SettingsForm({ initial }: { initial: Workflow }) {
 
   return (
     <form
-      className="flex max-w-2xl flex-col gap-5"
+      className="grid max-w-5xl items-start gap-x-10 gap-y-5 lg:grid-cols-2"
       onSubmit={(e) => {
         e.preventDefault()
         save.mutate()
@@ -180,11 +180,11 @@ function SettingsForm({ initial }: { initial: Workflow }) {
       )}
 
       {error && (
-        <p role="alert" className="text-xs text-[var(--destructive)]">
+        <p role="alert" className="text-xs text-[var(--destructive)] lg:col-span-2">
           {error}
         </p>
       )}
-      <div>
+      <div className="lg:col-span-2">
         <Button type="submit" size="sm" className="max-md:min-h-11" disabled={save.isPending || incomplete || !stepCountOk}>
           {save.isPending ? 'Saving…' : 'Save settings'}
         </Button>
