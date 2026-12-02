@@ -197,7 +197,12 @@ export const bulkRepoCases = (req: {
   repo_module_id?: string | null
 }) => apiFetch<BulkResult>('/repository/test-cases/bulk', json('POST', req))
 
-export const bulkReviewRepoCases = (req: { action: 'submit' | 'approve'; test_case_ids: string[] }) =>
+export type ReviewScope = { level: 'all' } | { level: 'domain' | 'product' | 'module'; id: string }
+export const bulkReviewRepoCases = (
+  req:
+    | { action: 'submit' | 'approve'; test_case_ids: string[] }
+    | { action: 'submit' | 'approve'; scope: ReviewScope; include_drafts?: boolean },
+) =>
   apiFetch<BulkResult>('/repository/test-cases/bulk-review', json('POST', req))
 
 export const copyFromGlobal =(req: { global_case_ids: string[]; copy_again?: boolean }) =>

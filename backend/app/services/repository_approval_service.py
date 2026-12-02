@@ -24,7 +24,13 @@ from sqlalchemy.orm import Session
 from app.core.audit import record_audit_event
 from app.core.concurrency import bump_row_version, check_row_version
 from app.core.db import set_tenant_context
-from app.core.errors import AppError, ConflictError, ForbiddenError, ValidationAppError
+from app.core.errors import (
+    AppError,
+    ConflictError,
+    ForbiddenError,
+    NotFoundError,
+    ValidationAppError,
+)
 from app.models.audit import AuditLog
 from app.models.identity import Permission, Role, RolePermission, User
 from app.models.repository_approval import (
@@ -46,7 +52,12 @@ from app.schemas.repository_approval import (
     WorkflowOut,
     WorkflowStepOut,
 )
-from app.schemas.repository import RepoBulkItem, RepoBulkResult
+from app.schemas.repository import (
+    RepoBulkItem,
+    RepoBulkResult,
+    RepoBulkReviewRequest,
+    RepoReviewScope,
+)
 from app.schemas.test_case import TestCaseHistoryEntryOut, TestCaseVersionOut
 from app.services import repository_service as repo
 from app.services import test_case_service as tcs
@@ -539,24 +550,85 @@ def approve(
     _decide(db, tenant_id, user_id, role_code, case_id, "approved", comment, expected_version)
 
 
+MAX_SCOPE_CASES = 2000
+
+
+def _scope_cases(
+    db: Session, tenant_id: UUID, scope: RepoReviewScope, statuses: tuple[str, ...]
+) -> list[tuple[UUID, str]]:
+    """Live repository cases (not archived) in the scope, with their status, in id order."""
+    from app.models.repository import RepoDomain, RepoModule, RepoProduct
+
+    query = select(TestCase.id, TestCase.status).where(
+        TestCase.tenant_id == tenant_id,
+        TestCase.scope == "repository",
+        TestCase.status.in_(statuses),
+        TestCase.archived_at.is_(None),
+    )
+    if scope.level != "all":
+        model, column = {
+            "domain": (RepoDomain, TestCase.repo_domain_id),
+            "product": (RepoProduct, TestCase.repo_product_id),
+            "module": (RepoModule, TestCase.repo_module_id),
+        }[scope.level]
+        node = db.execute(
+            select(model).where(model.tenant_id == tenant_id, model.id == scope.id)
+        ).scalar_one_or_none()
+        if node is None or getattr(node, "deleted_at", None) is not None:
+            raise NotFoundError(f"The {scope.level} was not found")
+        ids = (
+            [scope.id]
+            if scope.level == "domain"
+            else repo._descendant_ids(db, model, tenant_id, scope.id)
+        )
+        query = query.where(column.in_(ids))
+    rows = db.execute(
+        query.order_by(TestCase.display_seq, TestCase.id).execution_options(include_repository=True)
+    ).all()
+    return [(r[0], r[1]) for r in rows]
+
+
 def bulk_review(
     db: Session,
     tenant_id: UUID,
     user_id: UUID,
     role_code: str,
     permissions: set[str],
-    action: str,
-    case_ids: list[UUID],
+    req: RepoBulkReviewRequest,
 ) -> RepoBulkResult:
     """Submit or approve each case on its own, exactly as the single-case routes do (each
-    commits by itself). A case that cannot be moved is reported with the reason."""
+    commits by itself). A case that cannot be moved is reported with the reason. A scope picks
+    the drafts (submit) or the cases waiting for review (approve) in it."""
+    action = req.action
     if action == "approve" and APPROVE_PERMISSION not in permissions:
         raise ForbiddenError(f"Missing permission: {APPROVE_PERMISSION}")
+    status_of: dict[UUID, str] = {}
+    if req.scope is not None:
+        wanted = ("draft",) if action == "submit" else ("ready_for_review",)
+        if req.include_drafts:
+            wanted = ("draft", "ready_for_review")
+        found = _scope_cases(db, tenant_id, req.scope, wanted)
+        if len(found) > MAX_SCOPE_CASES:
+            raise ValidationAppError(
+                f"{len(found)} test cases match; choose a smaller domain, product or module "
+                f"(at most {MAX_SCOPE_CASES} at a time)"
+            )
+        status_of = dict(found)
+        case_ids = [c for c, _ in found]
+    else:
+        case_ids = req.test_case_ids or []
     items: list[RepoBulkItem] = []
     for case_id in dict.fromkeys(case_ids):  # each once, in order
         set_tenant_context(db, str(tenant_id))  # each case commits, which ends the binding
         try:
             if action == "approve":
+                if status_of.get(case_id) == "draft":
+                    submit(db, tenant_id, user_id, permissions, case_id, None)
+                    set_tenant_context(db, str(tenant_id))
+                    # With no review step the submit already published it.
+                    if _status_of(db, case_id) == "approved":
+                        items.append(RepoBulkItem(test_case_id=case_id, ok=True))
+                        continue
                 approve(db, tenant_id, user_id, role_code, case_id, None, None)
             else:
                 submit(db, tenant_id, user_id, permissions, case_id, None)
@@ -566,6 +638,14 @@ def bulk_review(
             items.append(RepoBulkItem(test_case_id=case_id, ok=False, error=exc.message))
     ok = sum(1 for i in items if i.ok)
     return RepoBulkResult(succeeded=ok, failed=len(items) - ok, items=items)
+
+
+def _status_of(db: Session, case_id: UUID) -> str | None:
+    return db.execute(
+        select(TestCase.status)
+        .where(TestCase.id == case_id)
+        .execution_options(include_repository=True)
+    ).scalar_one_or_none()
 
 
 def reject(

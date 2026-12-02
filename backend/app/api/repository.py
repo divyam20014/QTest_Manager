@@ -204,7 +204,7 @@ def bulk_review(
     db: Session = Depends(get_db),
 ) -> dict:
     result = approvals.bulk_review(
-        db, ctx.tenant_id, ctx.user_id, ctx.role_code, ctx.permissions, req.action, req.test_case_ids
+        db, ctx.tenant_id, ctx.user_id, ctx.role_code, ctx.permissions, req
     )
     return envelope(result.model_dump(mode="json"))
 

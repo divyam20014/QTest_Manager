@@ -206,12 +206,38 @@ class RepoBulkResult(BaseModel):
     items: list[RepoBulkItem]
 
 
+class RepoReviewScope(BaseModel):
+    """Everything in the repository (`all`), or in one domain, product or module with the
+    products and modules under it."""
+
+    level: Literal["all", "domain", "product", "module"]
+    id: UUID | None = None
+
+    @model_validator(mode="after")
+    def _id_matches_level(self) -> "RepoReviewScope":
+        if (self.level == "all") != (self.id is None):
+            raise ValueError("send an id for a domain, product or module, and none for 'all'")
+        return self
+
+
 class RepoBulkReviewRequest(BaseModel):
-    """Submit many drafts for review, or approve many cases that are waiting. Each case goes
-    through the same checks as the single-case action; one that fails is reported, not fatal."""
+    """Submit many drafts for review, or approve many cases that are waiting. Name the cases
+    (`test_case_ids`) or a `scope`. Each case goes through the same checks as the single-case
+    action; one that fails is reported, not fatal. With a scope, `approve` may also take the
+    drafts in it (`include_drafts`): each is submitted and then approved."""
 
     action: Literal["submit", "approve"]
-    test_case_ids: list[UUID] = Field(min_length=1, max_length=200)
+    test_case_ids: list[UUID] | None = Field(default=None, min_length=1, max_length=200)
+    scope: RepoReviewScope | None = None
+    include_drafts: bool = False
+
+    @model_validator(mode="after")
+    def _ids_or_scope(self) -> "RepoBulkReviewRequest":
+        if (self.test_case_ids is None) == (self.scope is None):
+            raise ValueError("send either test_case_ids or a scope")
+        if self.include_drafts and (self.scope is None or self.action != "approve"):
+            raise ValueError("include_drafts applies to approving a scope")
+        return self
 
 
 class CopyFromGlobalRequest(BaseModel):

@@ -674,3 +674,41 @@ def test_bulk_submit_and_approve_report_each_case(client: TestClient, platform_a
     assert failed["test_case_id"] == cases[0] and failed["error"]
     for case_id in cases:
         assert _ok(author.get(f"{R}/test-cases/{case_id}"))["status"] == "approved"
+
+
+def test_bulk_review_by_scope_covers_products_and_modules_under_it(
+    client: TestClient, platform_admin: dict
+) -> None:
+    org = Org(client, platform_admin, "Appr Scope", "apprscope")
+    author = org.user("sauthor", "manager")
+    qa = org.user("sqa", "qa_lead")
+    other_domain = _ok(org.admin.post(f"{R}/domains", json={"name": "Insurance"}))["id"]
+    inside = [org.case(author, f"In scope {n}")["id"] for n in range(2)]  # in Banking > Cards > Payments
+    outside = org.case(author, "Elsewhere", repo_module_id=None, repo_domain_id=other_domain)["id"]
+    bulk = f"{R}/test-cases/bulk-review"
+
+    # Drafts are left alone by a plain approve of the scope.
+    scope = {"level": "domain", "id": org.domain}
+    none_waiting = _ok(qa.post(bulk, json={"action": "approve", "scope": scope}))
+    assert none_waiting["succeeded"] == 0 and none_waiting["items"] == []
+
+    # "Include drafts" submits them first; the other domain is untouched.
+    # (An Admin may decide what they submit themselves; others need someone else to approve.)
+    refused = _ok(qa.post(bulk, json={"action": "approve", "scope": scope, "include_drafts": True}))
+    assert refused["failed"] == 2 and "someone else" in refused["items"][0]["error"]
+    done = _ok(org.admin.post(bulk, json={"action": "approve", "scope": scope}))  # waiting for review
+    assert (done["succeeded"], done["failed"]) == (2, 0), done
+    for case_id in inside:
+        assert _ok(author.get(f"{R}/test-cases/{case_id}"))["status"] == "approved"
+    assert _ok(author.get(f"{R}/test-cases/{outside}"))["status"] == "draft"
+
+    # Everything at once, and the request shape is validated.
+    everything = _ok(
+        org.admin.post(bulk, json={"action": "approve", "scope": {"level": "all"}, "include_drafts": True})
+    )
+    # The one outside Banking has no module, so it cannot be submitted: reported, left as it was.
+    assert (everything["succeeded"], everything["failed"]) == (0, 1), everything
+    assert "repo_module_id" in everything["items"][0]["error"]
+    assert _ok(author.get(f"{R}/test-cases/{outside}"))["status"] == "draft"
+    assert qa.post(bulk, json={"action": "approve", "scope": {"level": "domain"}}).status_code == 422
+    assert qa.post(bulk, json={"action": "approve", "test_case_ids": inside, "scope": scope}).status_code == 422

@@ -7,6 +7,7 @@ import { ApiError } from '@/api/client'
 import {
   bulkRepoCases,
   bulkReviewRepoCases,
+  type ReviewScope,
   getHierarchy,
   listRepoCases,
   type RepoCaseSummary,
@@ -83,6 +84,8 @@ export function MyRepositoryTab() {
   const [movePosition, setMovePosition] = useState<Position>(NO_POSITION)
   const [bulkPriority, setBulkPriority] = useState<RepoPriority | ''>('')
   const [deleting, setDeleting] = useState(false)
+  // null: closed; 'waiting': only cases already in review; 'drafts': submit the drafts first too.
+  const [approvingAll, setApprovingAll] = useState<'waiting' | 'drafts' | null>(null)
 
   const structure = useStructureLayout()
   const exporter = useRepositoryExport()
@@ -137,10 +140,27 @@ export function MyRepositoryTab() {
     onError: (err) => showToast('error', err instanceof ApiError ? err.message : 'That failed'),
   })
 
+  const reviewScope: ReviewScope | null =
+    scope.kind === 'all'
+      ? { level: 'all' }
+      : scope.kind === 'unclassified'
+        ? null
+        : { level: scope.kind, id: scope.id }
+  const scopeName = (() => {
+    if (scope.kind === 'all') return 'the whole repository'
+    if (scope.kind === 'unclassified') return ''
+    const list = scope.kind === 'domain' ? hierarchy?.domains : scope.kind === 'product' ? hierarchy?.products : hierarchy?.modules
+    return list?.find((n) => n.id === scope.id)?.name ?? `this ${scope.kind}`
+  })()
+
   const review = useMutation({
-    mutationFn: (action: 'submit' | 'approve') => bulkReviewRepoCases({ action, test_case_ids: ids }),
-    onSuccess: (result, action) => {
+    mutationFn: (req: { action: 'submit' | 'approve'; scope?: ReviewScope; includeDrafts?: boolean }) =>
+      req.scope
+        ? bulkReviewRepoCases({ action: req.action, scope: req.scope, include_drafts: req.includeDrafts })
+        : bulkReviewRepoCases({ action: req.action, test_case_ids: ids }),
+    onSuccess: (result, { action }) => {
       refresh()
+      setApprovingAll(null)
       const verb = action === 'approve' ? 'Approved' : 'Submitted'
       const firstError = result.items.find((i) => !i.ok)?.error
       showToast(
@@ -392,6 +412,20 @@ export function MyRepositoryTab() {
                 }))}
               />
             )}
+            {canApprove && reviewScope && (
+              <DropdownMenu
+                label="Approve everything in view"
+                trigger={(props) => (
+                  <Button {...props} variant="outline" size="sm" className="max-md:min-h-11">
+                    {scope.kind === 'all' ? 'Approve all' : `Approve all in ${scopeName}`}
+                  </Button>
+                )}
+                items={[
+                  { label: 'Approve all waiting for review', onSelect: () => setApprovingAll('waiting') },
+                  { label: 'Submit drafts and approve all', onSelect: () => setApprovingAll('drafts') },
+                ]}
+              />
+            )}
             {canCreate && (
               <Button size="sm" className="max-md:min-h-11" onClick={() => setDialog({ id: null })}>
                 <Plus aria-hidden="true" className="size-4" /> New test case
@@ -431,7 +465,7 @@ export function MyRepositoryTab() {
               size="sm"
               className="max-md:min-h-11"
               disabled={review.isPending}
-              onClick={() => review.mutate('submit')}
+              onClick={() => review.mutate({ action: 'submit' })}
             >
               Submit for review
             </Button>
@@ -440,7 +474,7 @@ export function MyRepositoryTab() {
                 size="sm"
                 className="max-md:min-h-11"
                 disabled={review.isPending}
-                onClick={() => review.mutate('approve')}
+                onClick={() => review.mutate({ action: 'approve' })}
               >
                 Approve selected
               </Button>
@@ -571,6 +605,17 @@ export function MyRepositoryTab() {
         </Dialog>
       )}
 
+      <ConfirmDialog
+        open={approvingAll !== null}
+        title={`Approve everything in ${scopeName}?`}
+        description={`Approves every test case waiting for review${scope.kind === 'all' ? '' : ', including those in the products and modules under it'}${approvingAll === 'drafts' ? ', after submitting the drafts for review' : ''}. Each test case still goes through its normal approval checks, and any that cannot be approved are listed and left as they were. Approving your own submission needs an Admin.`}
+        confirmLabel="Approve all"
+        pending={review.isPending}
+        onConfirm={() =>
+          reviewScope && review.mutate({ action: 'approve', scope: reviewScope, includeDrafts: approvingAll === 'drafts' })
+        }
+        onClose={() => setApprovingAll(null)}
+      />
       <ConfirmDialog
         open={deleting}
         title={`Delete ${selected.size} test case${selected.size === 1 ? '' : 's'}?`}
