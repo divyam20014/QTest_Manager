@@ -24,7 +24,7 @@ from sqlalchemy.orm import Session
 from app.core.audit import record_audit_event
 from app.core.concurrency import bump_row_version, check_row_version
 from app.core.db import set_tenant_context
-from app.core.errors import ConflictError, ForbiddenError, ValidationAppError
+from app.core.errors import AppError, ConflictError, ForbiddenError, ValidationAppError
 from app.models.audit import AuditLog
 from app.models.identity import Permission, Role, RolePermission, User
 from app.models.repository_approval import (
@@ -46,6 +46,7 @@ from app.schemas.repository_approval import (
     WorkflowOut,
     WorkflowStepOut,
 )
+from app.schemas.repository import RepoBulkItem, RepoBulkResult
 from app.schemas.test_case import TestCaseHistoryEntryOut, TestCaseVersionOut
 from app.services import repository_service as repo
 from app.services import test_case_service as tcs
@@ -536,6 +537,35 @@ def approve(
     expected_version: int | None,
 ) -> None:
     _decide(db, tenant_id, user_id, role_code, case_id, "approved", comment, expected_version)
+
+
+def bulk_review(
+    db: Session,
+    tenant_id: UUID,
+    user_id: UUID,
+    role_code: str,
+    permissions: set[str],
+    action: str,
+    case_ids: list[UUID],
+) -> RepoBulkResult:
+    """Submit or approve each case on its own, exactly as the single-case routes do (each
+    commits by itself). A case that cannot be moved is reported with the reason."""
+    if action == "approve" and APPROVE_PERMISSION not in permissions:
+        raise ForbiddenError(f"Missing permission: {APPROVE_PERMISSION}")
+    items: list[RepoBulkItem] = []
+    for case_id in dict.fromkeys(case_ids):  # each once, in order
+        set_tenant_context(db, str(tenant_id))  # each case commits, which ends the binding
+        try:
+            if action == "approve":
+                approve(db, tenant_id, user_id, role_code, case_id, None, None)
+            else:
+                submit(db, tenant_id, user_id, permissions, case_id, None)
+            items.append(RepoBulkItem(test_case_id=case_id, ok=True))
+        except AppError as exc:
+            db.rollback()
+            items.append(RepoBulkItem(test_case_id=case_id, ok=False, error=exc.message))
+    ok = sum(1 for i in items if i.ok)
+    return RepoBulkResult(succeeded=ok, failed=len(items) - ok, items=items)
 
 
 def reject(

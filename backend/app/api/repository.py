@@ -18,6 +18,7 @@ from app.schemas.repository import (
     ProductCreate,
     ProductUpdate,
     RepoBulkRequest,
+    RepoBulkReviewRequest,
     RepoCaseCreate,
     RepoCaseUpdate,
 )
@@ -194,6 +195,18 @@ def bulk_cases(
     db: Session = Depends(get_db),
 ) -> dict:
     return envelope(svc.bulk(db, ctx.tenant_id, ctx.user_id, req).model_dump(mode="json"))
+
+
+@router.post("/test-cases/bulk-review")
+def bulk_review(
+    req: RepoBulkReviewRequest,
+    ctx: SessionContext = Depends(require_permission("repository.edit")),
+    db: Session = Depends(get_db),
+) -> dict:
+    result = approvals.bulk_review(
+        db, ctx.tenant_id, ctx.user_id, ctx.role_code, ctx.permissions, req.action, req.test_case_ids
+    )
+    return envelope(result.model_dump(mode="json"))
 
 
 @router.get("/test-cases/{repo_case_id}")

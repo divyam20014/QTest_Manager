@@ -6,6 +6,7 @@ import { hasPermission } from '@/api/auth'
 import { ApiError } from '@/api/client'
 import {
   bulkRepoCases,
+  bulkReviewRepoCases,
   getHierarchy,
   listRepoCases,
   type RepoCaseSummary,
@@ -32,6 +33,7 @@ import { useToast } from '@/lib/toast'
 import { HierarchyPanel } from './HierarchyPanel'
 import { PositionPicker } from './PositionPicker'
 import { RepoCaseDialog } from './RepoCaseDialog'
+import { ResizableSidebar, useStructureLayout } from './ResizableSidebar'
 import { useRepositoryExport } from './useRepositoryExport'
 import { NO_POSITION, type Position, type Scope } from './scope'
 
@@ -66,6 +68,7 @@ export function MyRepositoryTab() {
   const canCreate = hasPermission(user, 'repository.create')
   const canEdit = hasPermission(user, 'repository.edit')
   const canExport = hasPermission(user, 'repository.export')
+  const canApprove = hasPermission(user, 'repository.approve')
 
   const [scope, setScope] = useState<Scope>({ kind: 'all' })
   const [search, setSearch] = useState('')
@@ -81,6 +84,7 @@ export function MyRepositoryTab() {
   const [bulkPriority, setBulkPriority] = useState<RepoPriority | ''>('')
   const [deleting, setDeleting] = useState(false)
 
+  const structure = useStructureLayout()
   const exporter = useRepositoryExport()
   const debouncedSearch = useDebouncedValue(search)
   const hierarchyQuery = useQuery({ queryKey: ['repo-hierarchy'], queryFn: getHierarchy })
@@ -127,6 +131,22 @@ export function MyRepositoryTab() {
         result.failed ? 'error' : 'success',
         result.failed
           ? `${verb} ${result.succeeded}; ${result.failed} could not be changed`
+          : `${verb} ${result.succeeded} test case${result.succeeded === 1 ? '' : 's'}`,
+      )
+    },
+    onError: (err) => showToast('error', err instanceof ApiError ? err.message : 'That failed'),
+  })
+
+  const review = useMutation({
+    mutationFn: (action: 'submit' | 'approve') => bulkReviewRepoCases({ action, test_case_ids: ids }),
+    onSuccess: (result, action) => {
+      refresh()
+      const verb = action === 'approve' ? 'Approved' : 'Submitted'
+      const firstError = result.items.find((i) => !i.ok)?.error
+      showToast(
+        result.failed ? 'error' : 'success',
+        result.failed
+          ? `${verb} ${result.succeeded}; ${result.failed} could not be moved${firstError ? `: ${firstError}` : ''}`
           : `${verb} ${result.succeeded} test case${result.succeeded === 1 ? '' : 's'}`,
       )
     },
@@ -203,8 +223,11 @@ export function MyRepositoryTab() {
   }
 
   return (
-    <div className="grid min-h-0 flex-1 gap-4 md:grid-cols-[16rem_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)]">
-      <aside className="min-h-0 min-w-0 rounded-lg border border-[var(--border)] bg-[var(--background)] p-2">
+    <div
+      className="grid min-h-0 flex-1 gap-4 md:grid-cols-[var(--structure-cols)] md:grid-rows-[minmax(0,1fr)]"
+      style={structure.gridStyle}
+    >
+      <ResizableSidebar api={structure}>
         {hierarchy ? (
           <HierarchyPanel
             hierarchy={hierarchy}
@@ -221,7 +244,7 @@ export function MyRepositoryTab() {
         ) : (
           <p className="text-sm text-[var(--muted-foreground)]">Loading…</p>
         )}
-      </aside>
+      </ResizableSidebar>
 
       <div className="flex min-h-0 min-w-0 flex-col gap-2">
         <div className="flex flex-wrap items-end gap-2">
@@ -403,6 +426,25 @@ export function MyRepositoryTab() {
                 </option>
               ))}
             </Select>
+            <Button
+              variant="outline"
+              size="sm"
+              className="max-md:min-h-11"
+              disabled={review.isPending}
+              onClick={() => review.mutate('submit')}
+            >
+              Submit for review
+            </Button>
+            {canApprove && (
+              <Button
+                size="sm"
+                className="max-md:min-h-11"
+                disabled={review.isPending}
+                onClick={() => review.mutate('approve')}
+              >
+                Approve selected
+              </Button>
+            )}
             <Button variant="outline" size="sm" className="max-md:min-h-11" onClick={() => setMoving(true)}>
               Move to…
             </Button>

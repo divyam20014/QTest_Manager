@@ -206,6 +206,14 @@ class RepoBulkResult(BaseModel):
     items: list[RepoBulkItem]
 
 
+class RepoBulkReviewRequest(BaseModel):
+    """Submit many drafts for review, or approve many cases that are waiting. Each case goes
+    through the same checks as the single-case action; one that fails is reported, not fatal."""
+
+    action: Literal["submit", "approve"]
+    test_case_ids: list[UUID] = Field(min_length=1, max_length=200)
+
+
 class CopyFromGlobalRequest(BaseModel):
     global_case_ids: list[UUID] = Field(min_length=1, max_length=100)
     # Make another copy of a case that was copied before (default: skip it).

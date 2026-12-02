@@ -197,7 +197,10 @@ export const bulkRepoCases = (req: {
   repo_module_id?: string | null
 }) => apiFetch<BulkResult>('/repository/test-cases/bulk', json('POST', req))
 
-export const copyFromGlobal = (req: { global_case_ids: string[]; copy_again?: boolean }) =>
+export const bulkReviewRepoCases = (req: { action: 'submit' | 'approve'; test_case_ids: string[] }) =>
+  apiFetch<BulkResult>('/repository/test-cases/bulk-review', json('POST', req))
+
+export const copyFromGlobal =(req: { global_case_ids: string[]; copy_again?: boolean }) =>
   apiFetch<CopyResult>('/repository/copy-from-global', json('POST', req))
 
 // --- the global library, read-only for tenants ---

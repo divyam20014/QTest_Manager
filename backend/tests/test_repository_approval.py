@@ -653,3 +653,24 @@ def test_the_step_role_picker_lists_only_roles_that_can_approve(
     assert any(r["id"] == compliance for r in roles)
     manager = org.user("mgr", "manager")
     assert manager.get(f"{R}/settings/approval/roles").status_code == 403
+
+
+def test_bulk_submit_and_approve_report_each_case(client: TestClient, platform_admin: dict) -> None:
+    org = Org(client, platform_admin, "Appr Bulk", "apprbulk")
+    author = org.user("bauthor", "manager")  # may edit, not approve
+    qa = org.user("bqa", "qa_lead")
+    cases = [org.case(author, f"Bulk case {n}")["id"] for n in range(3)]
+
+    submitted = _ok(author.post(f"{R}/test-cases/bulk-review", json={"action": "submit", "test_case_ids": cases}))
+    assert (submitted["succeeded"], submitted["failed"]) == (3, 0), submitted
+    # Without the approve permission the whole call is refused.
+    assert author.post(f"{R}/test-cases/bulk-review", json={"action": "approve", "test_case_ids": cases}).status_code == 403
+
+    # One is already approved elsewhere: it is reported, the rest still go through.
+    _decide(qa, cases[0], "approve")
+    approved = _ok(qa.post(f"{R}/test-cases/bulk-review", json={"action": "approve", "test_case_ids": cases}))
+    assert (approved["succeeded"], approved["failed"]) == (2, 1)
+    failed = next(i for i in approved["items"] if not i["ok"])
+    assert failed["test_case_id"] == cases[0] and failed["error"]
+    for case_id in cases:
+        assert _ok(author.get(f"{R}/test-cases/{case_id}"))["status"] == "approved"
