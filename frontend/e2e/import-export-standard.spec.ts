@@ -77,7 +77,8 @@ test('test cases: templates, a preview with errors, the error report, skip-inval
   // The template with only its example row has no data.
   await dialog.locator('input[type=file]').setInputFiles(uploadable((await (await xlsx).path()) as string, 'template.xlsx'))
   await dialog.getByRole('button', { name: 'Check the file' }).click()
-  await expect(dialog.getByRole('alert')).toContainText('no data rows')
+  // The first file check on a fresh stack parses a workbook and can take several seconds.
+  await expect(dialog.getByRole('alert')).toContainText('no data rows', { timeout: 20_000 })
   await dialog.getByRole('button', { name: 'Remove selected file' }).click()
 
   // Two good rows and one bad priority.

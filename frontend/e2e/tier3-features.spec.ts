@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { bootstrapTenant, loginViaUi, createTestCaseViaForm } from './fixtures'
+import { bootstrapTenant, loginViaUi, createTestCaseViaForm, openProjectMoreDetails } from './fixtures'
 
 // Tier 3: module grouping, review-request/approval workflow, global search,
 // and the theme toggle.
@@ -17,6 +17,7 @@ test('Module grouping, request-changes, global search, and theme toggle', async 
   await page.fill('#name', 'Tier3 Feature Project')
   await page.selectOption('#domain', 'Motor')
   await page.selectOption('#priority', 'High')
+  await openProjectMoreDetails(page)
   await page.fill('#manager_name', 'Jane Manager')
   await page.fill('#start_date', '2026-01-01')
   await page.fill('#end_date', '2026-12-31')

@@ -516,6 +516,8 @@ export async function changeDefectStatus(
   if (options.verify) await dialog.getByRole('checkbox').check()
   await dialog.getByRole('button', { name: 'Change status' }).click()
   await dialog.waitFor({ state: 'hidden' })
+  // Let the page refetch the defect: a second change sent before that carries a stale version (409).
+  await page.waitForLoadState('networkidle')
 }
 
 /**

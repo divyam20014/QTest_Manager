@@ -542,7 +542,8 @@ test('responsive: the form, list and detail fit 768 and 375 without sideways scr
       await page.emulateMedia({ colorScheme: scheme })
       for (const path of ['/defects', `/defects/new?projectId=${t.projectId}`, `/defects/${createdDefectId}`, `/defects/${createdDefectId}/edit`]) {
         await page.goto(path)
-        await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+        // A route's first visit compiles it in the dev server, which can take several seconds.
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 30_000 })
         await noOverflow()
         // The list's ten default columns fit the content area from 1280 up without scrolling inside the table.
         if (path === '/defects' && width >= 1280) {

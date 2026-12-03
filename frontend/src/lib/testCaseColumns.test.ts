@@ -90,6 +90,8 @@ describe('test case column modes', () => {
     expect(modeForKeys(catalog, KEYS)).toBe('all')
     expect(modeForKeys(catalog, ['title', 'severity'])).toBe('custom')
     expect(prefsForKeys(catalog, ['title', 'severity', 'bogus'])).toEqual({ mode: 'custom', custom: ['title', 'severity'] })
+    // Applied before the catalog loads (a saved view right after a reload): the keys are kept.
+    expect(prefsForKeys(undefined, ['title', 'severity', 'review_status'])).toEqual({ mode: 'custom', custom: ['title', 'severity', 'review_status'] })
     expect(prefsForKeys(catalog, ['bogus'])).toEqual({ mode: 'default', custom: [] })
   })
 

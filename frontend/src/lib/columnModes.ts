@@ -75,10 +75,12 @@ export function createColumnModel<S extends ColumnSpecLike>(config: ColumnConfig
     return 'custom'
   }
 
-  /** Preferences that show exactly `keys` (unknown keys are dropped; nothing left means default). */
+  /** Preferences that show exactly `keys` (unknown keys are dropped; nothing left means default).
+   * Before the catalog has loaded nothing is known yet, so the keys are kept as they are: dropping
+   * them then would lose a saved view's columns for good when it is applied right after a reload. */
   function prefsForKeys(catalog: Catalog, keys: string[]): ColumnPrefs {
     const known = new Set(knownKeys(catalog))
-    const clean = keys.filter((k) => known.has(k))
+    const clean = catalog ? keys.filter((k) => known.has(k)) : keys
     if (clean.length === 0) return { ...DEFAULT_PREFS }
     const mode = modeForKeys(catalog, clean)
     return { mode, custom: mode === 'custom' ? clean : [] }
