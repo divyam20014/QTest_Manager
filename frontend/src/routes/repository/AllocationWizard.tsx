@@ -672,7 +672,8 @@ function ScopePicker({
             </span>
           </label>
         </li>
-      ))}
+        )
+      })}
     </ul>
   )
 }
