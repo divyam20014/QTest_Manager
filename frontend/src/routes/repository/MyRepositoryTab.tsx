@@ -243,8 +243,19 @@ export function MyRepositoryTab() {
     {
       key: 'source',
       header: 'Source',
-      cell: (r) =>
-        r.source_global_case_id ? <Badge tone="info">Library v{r.source_global_version}</Badge> : 'Own',
+      cell: (r) => {
+        if (!r.source_global_case_id) return 'Own'
+        const newer =
+          r.library_current_version != null &&
+          r.source_global_version != null &&
+          r.library_current_version > r.source_global_version
+        return (
+          <span className="inline-flex flex-wrap items-center gap-1">
+            <Badge tone="info">Library v{r.source_global_version}</Badge>
+            {newer && <Badge tone="warning">v{r.library_current_version} available</Badge>}
+          </span>
+        )
+      },
     },
     { key: 'version', header: 'Version', cell: (r) => `v${r.version_number}` },
   ]

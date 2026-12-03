@@ -731,6 +731,22 @@ def _summaries(db: Session, tenant_id: UUID, cases: list[TestCase]) -> list[Repo
             )
         ).scalars()
     }
+    # The library's current version of each copied case, so the UI can say a newer one exists.
+    # A retired (or hidden) library case has no entry: nothing to compare against.
+    library_ids = {c.source_global_case_id for c in cases if c.source_global_case_id}
+    library_current: dict[UUID, int] = {}
+    if library_ids:
+        library_current = {
+            gid: n
+            for gid, n in db.execute(
+                select(GlobalTestCase.id, GlobalTestCaseVersion.version_number)
+                .join(
+                    GlobalTestCaseVersion,
+                    GlobalTestCaseVersion.id == GlobalTestCase.current_version_id,
+                )
+                .where(GlobalTestCase.id.in_(library_ids), GlobalTestCase.status == "published")
+            ).all()
+        }
     return [
         RepoCaseSummary(
             id=c.id,
@@ -746,6 +762,9 @@ def _summaries(db: Session, tenant_id: UUID, cases: list[TestCase]) -> list[Repo
             module=_path(modules.get(c.repo_module_id)),  # type: ignore[arg-type]
             source_global_case_id=c.source_global_case_id,
             source_global_version=c.source_global_version,
+            library_current_version=library_current.get(c.source_global_case_id)  # type: ignore[arg-type]
+            if c.source_global_case_id
+            else None,
             version_number=versions.get(c.current_version_id, 1),  # type: ignore[arg-type]
             row_version=c.row_version,
             created_at=c.created_at,

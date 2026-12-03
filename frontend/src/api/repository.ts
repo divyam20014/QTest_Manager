@@ -61,6 +61,7 @@ export interface RepoCaseSummary {
   module: PathItem | null
   source_global_case_id: string | null
   source_global_version: number | null
+  library_current_version?: number | null
   version_number: number
   row_version: number
   created_at: string

@@ -145,6 +145,9 @@ class RepoCaseSummary(BaseModel):
     module: PathItem | None
     source_global_case_id: UUID | None
     source_global_version: int | None
+    # The library's current published version of the source case; null for own cases and
+    # when the library case is retired. Greater than source_global_version = newer exists.
+    library_current_version: int | None = None
     version_number: int
     row_version: int
     created_at: datetime

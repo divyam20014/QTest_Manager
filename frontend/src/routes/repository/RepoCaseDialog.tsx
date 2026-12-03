@@ -375,6 +375,13 @@ function CaseForm({
               <span>
                 Copied from library case {existing.source_global_display_id} (version{' '}
                 {existing.source_global_version})
+                {existing.library_current_version != null &&
+                  existing.source_global_version != null &&
+                  existing.library_current_version > existing.source_global_version && (
+                    <span className="ml-1 text-[var(--status-warning)]">
+                      — version {existing.library_current_version} is now available in the library
+                    </span>
+                  )}
               </span>
             )}
           </div>

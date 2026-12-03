@@ -577,6 +577,39 @@ def test_copy_from_global_creates_an_independent_copy(
     assert gone["items"][0]["result"] == "unavailable"
 
 
+def test_a_copy_reports_the_librarys_newer_version(
+    client: TestClient, platform_admin: dict
+) -> None:
+    _tenant(client, platform_admin, "Repo Newer", "admin@reponewer.com")
+    live = _publish_global(client, platform_admin)
+    _entitle(client, platform_admin)
+    copied = _ok(client.post(f"{R}/copy-from-global", json={"global_case_ids": [live["id"]]}))
+    case_id = copied["items"][0]["test_case_id"]
+
+    def shown() -> tuple[int | None, int | None]:
+        row = next(i for i in _ok(client.get(f"{R}/test-cases"))["items"] if i["id"] == case_id)
+        detail = _ok(client.get(f"{R}/test-cases/{case_id}"))
+        assert detail["library_current_version"] == row["library_current_version"]
+        return row["source_global_version"], row["library_current_version"]
+
+    assert shown() == (1, 1)
+
+    # The library publishes version 2: the copy stays on 1 and says 2 is available.
+    _ok(
+        client.patch(
+            f"{GLOBAL}/{live['id']}",
+            headers=platform_admin["headers"],
+            json={"title": "File a total loss claim, revised"},
+        )
+    )
+    _ok(client.post(f"{GLOBAL}/{live['id']}/publish", headers=platform_admin["headers"]))
+    assert shown() == (1, 2)
+
+    # A retired library case has nothing to compare against.
+    _ok(client.post(f"{GLOBAL}/{live['id']}/retire", headers=platform_admin["headers"]))
+    assert shown() == (1, None)
+
+
 def test_copy_creates_a_general_product_when_a_module_has_none(
     client: TestClient, platform_admin: dict
 ) -> None:
