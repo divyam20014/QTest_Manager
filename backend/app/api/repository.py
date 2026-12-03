@@ -6,6 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
+from app.api.repository_scope import require_full_repository
 from app.core.auth import SessionContext, require_permission
 from app.core.db import get_db
 from app.core.responses import envelope
@@ -29,6 +30,19 @@ from app.services import repository_service as svc
 router = APIRouter(prefix="/repository", tags=["repository"])
 
 
+def _assignee(ctx: SessionContext) -> UUID | None:
+    """The user to narrow the repository to: a tester sees only what was allocated to them."""
+    if svc.is_assignee_scoped(ctx.org_role_code, ctx.org_permissions):
+        return ctx.user_id
+    return None
+
+
+def _visible(db: Session, ctx: SessionContext, case_id: UUID) -> None:
+    who = _assignee(ctx)
+    if who is not None:
+        svc.assert_case_assigned(db, ctx.tenant_id, who, case_id)
+
+
 # --- hierarchy ---------------------------------------------------------------------------
 
 
@@ -37,7 +51,7 @@ def get_hierarchy(
     ctx: SessionContext = Depends(require_permission("repository.view")),
     db: Session = Depends(get_db),
 ) -> dict:
-    return envelope(svc.get_hierarchy(db, ctx.tenant_id).model_dump(mode="json"))
+    return envelope(svc.get_hierarchy(db, ctx.tenant_id, _assignee(ctx)).model_dump(mode="json"))
 
 
 @router.post("/domains")
@@ -171,6 +185,7 @@ def list_cases(
         test_type=test_type,
         automation_status=automation_status,
         source=source,
+        assignee_id=_assignee(ctx),
         sort=sort,
         page=page,
         page_size=page_size,
@@ -219,6 +234,7 @@ def get_case(
 
 
 def _detail(db: Session, ctx: SessionContext, case_id: UUID):  # type: ignore[no-untyped-def]
+    _visible(db, ctx, case_id)
     out = svc.get_case(db, ctx.tenant_id, case_id)
     out.current_approval = approvals.current_approval(
         db, ctx.tenant_id, case_id, ctx.user_id, ctx.role_code
@@ -344,6 +360,7 @@ def case_approvals(
     ctx: SessionContext = Depends(require_permission("repository.view")),
     db: Session = Depends(get_db),
 ) -> dict:
+    _visible(db, ctx, repo_case_id)
     rows = approvals.list_approvals(db, ctx.tenant_id, repo_case_id, ctx.user_id, ctx.role_code)
     return envelope([r.model_dump(mode="json") for r in rows])
 
@@ -354,6 +371,7 @@ def case_versions(
     ctx: SessionContext = Depends(require_permission("repository.view")),
     db: Session = Depends(get_db),
 ) -> dict:
+    _visible(db, ctx, repo_case_id)
     rows = approvals.list_versions(db, ctx.tenant_id, repo_case_id)
     return envelope([r.model_dump(mode="json") for r in rows])
 
@@ -366,6 +384,7 @@ def compare_case_versions(
     ctx: SessionContext = Depends(require_permission("repository.view")),
     db: Session = Depends(get_db),
 ) -> dict:
+    _visible(db, ctx, repo_case_id)
     out = approvals.compare(db, ctx.tenant_id, repo_case_id, from_version, to_version)
     return envelope(out.model_dump(mode="json"))
 
@@ -385,7 +404,7 @@ def approvals_inbox(
     mine: bool = False,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=svc.DEFAULT_PAGE_SIZE, ge=1, le=svc.MAX_PAGE_SIZE),
-    ctx: SessionContext = Depends(require_permission("repository.view")),
+    ctx: SessionContext = Depends(require_full_repository("repository.view")),
     db: Session = Depends(get_db),
 ) -> dict:
     out = approvals.inbox(
@@ -396,7 +415,7 @@ def approvals_inbox(
 
 @router.get("/settings/approval")
 def get_approval_settings(
-    ctx: SessionContext = Depends(require_permission("repository.view")),
+    ctx: SessionContext = Depends(require_full_repository("repository.view")),
     db: Session = Depends(get_db),
 ) -> dict:
     return envelope(approvals.get_workflow(db, ctx.tenant_id).model_dump(mode="json"))

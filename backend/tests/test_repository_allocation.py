@@ -1175,3 +1175,24 @@ def test_allocate_a_whole_domain_product_or_module(
         w.raw(name="Unknown", scopes=[{"level": "module", "id": str(uuid.uuid4())}]).status_code
         == 404
     )
+
+
+def test_a_tester_sees_only_the_repository_cases_allocated_to_them(
+    client: TestClient, platform_admin: dict
+) -> None:
+    w = World(client, platform_admin, "Alloc Scope", "allocscope")
+    mine, other = w.cases(2, "Scoped case")
+    w.allocate(test_case_ids=[mine["id"]], assignment=rr("t1", world=w))
+    w.allocate(name="Other", test_case_ids=[other["id"]], assignment=rr("t2", world=w))
+    t1, _ = w.testers["t1"]
+    listed = _ok(t1.get(f"{R}/test-cases"))
+    assert [c["id"] for c in listed["items"]] == [mine["id"]]
+    assert t1.get(f"{R}/test-cases/{mine['id']}").status_code == 200
+    assert t1.get(f"{R}/test-cases/{other['id']}").status_code == 404
+    assert t1.get(f"{R}/test-cases/{other['id']}/versions").status_code == 404
+    tree = _ok(t1.get(f"{R}/hierarchy"))
+    assert [d["case_count"] for d in tree["domains"]] == [1]
+    assert t1.get(f"{R}/approvals").status_code == 403
+    assert t1.get(f"{R}/suites").status_code == 403
+    # people who manage the repository still see everything
+    assert len(_ok(w.qa.get(f"{R}/test-cases"))["items"]) == 2

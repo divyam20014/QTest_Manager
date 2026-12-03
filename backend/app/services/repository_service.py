@@ -28,6 +28,8 @@ from app.core.concurrency import bump_row_version, check_row_version
 from app.core.db import set_tenant_context
 from app.core.errors import AppError, ConflictError, NotFoundError, ValidationAppError
 from app.core.field_standards import DEFAULT_AUTOMATION_STATUS
+from app.models.allocation import TestAllocationItem
+from app.models.execution import TestRunCase
 from app.models.global_library import GlobalTestCase, GlobalTestCaseVersion
 from app.models.global_library import GlobalTestCaseVersionStep as GlobalStep
 from app.models.repository import RepoDomain, RepoModule, RepoProduct
@@ -123,7 +125,21 @@ def _audit(
     )
 
 
-def get_hierarchy(db: Session, tenant_id: UUID) -> HierarchyOut:
+def is_assignee_scoped(role_code: str, permissions: set[str]) -> bool:
+    """A tester (tier) who cannot edit the repository sees only what was allocated to them."""
+    return role_code == "tester" and "repository.edit" not in permissions
+
+
+def assigned_case_ids(tenant_id: UUID, user_id: UUID) -> Any:
+    """Subquery: repository cases that were allocated to this user (any status of the work)."""
+    return (
+        select(TestAllocationItem.repo_case_id)
+        .join(TestRunCase, TestRunCase.id == TestAllocationItem.run_case_id)
+        .where(TestAllocationItem.tenant_id == tenant_id, TestRunCase.assigned_to == user_id)
+    )
+
+
+def get_hierarchy(db: Session, tenant_id: UUID, assignee_id: UUID | None = None) -> HierarchyOut:
     domains = (
         db.execute(
             select(RepoDomain)
@@ -152,6 +168,12 @@ def get_hierarchy(db: Session, tenant_id: UUID) -> HierarchyOut:
         .all()
     )
 
+    visible = (
+        TestCase.id.in_(assigned_case_ids(tenant_id, assignee_id))
+        if assignee_id is not None
+        else True
+    )
+
     def counts(column: Any) -> dict[UUID, int]:
         rows = db.execute(
             select(column, func.count())
@@ -160,6 +182,7 @@ def get_hierarchy(db: Session, tenant_id: UUID) -> HierarchyOut:
                 TestCase.scope == "repository",
                 TestCase.archived_at.is_(None),
                 column.is_not(None),
+                visible,
             )
             .group_by(column)
             .execution_options(**_OPT)
@@ -190,9 +213,19 @@ def get_hierarchy(db: Session, tenant_id: UUID) -> HierarchyOut:
             TestCase.scope == "repository",
             TestCase.archived_at.is_(None),
             TestCase.repo_domain_id.is_(None),
+            visible,
         )
         .execution_options(**_OPT)
     ).scalar_one()
+    if assignee_id is not None:
+        # Only the structure that leads to an allocated case: a node with none of its own
+        # (or below it) is left out, so the tester never sees the rest of the repository.
+        product_totals = {k: v for k, v in product_totals.items() if v}
+        module_totals = {k: v for k, v in module_totals.items() if v}
+        products = [p for p in products if p.id in product_totals]
+        modules = [m for m in modules if m.id in module_totals]
+        domain_ids = {p.domain_id for p in products} | {k for k, v in by_domain.items() if v}
+        domains = [d for d in domains if d.id in domain_ids]
     return HierarchyOut(
         domains=[
             DomainOut(
@@ -287,7 +320,9 @@ def _case_count(db: Session, tenant_id: UUID, column: Any, ids: Sequence[UUID]) 
     ).scalar_one()
 
 
-def _cascade_cases(db: Session, tenant_id: UUID, column: Any, ids: Sequence[UUID]) -> list[TestCase]:  # type: ignore[no-untyped-def]
+def _cascade_cases(
+    db: Session, tenant_id: UUID, column: Any, ids: Sequence[UUID]
+) -> list[TestCase]:  # type: ignore[no-untyped-def]
     """The repository cases (archived ones too) placed at or under these nodes, locked. A case
     in review blocks the whole cascade so nothing is half deleted."""
     cases = list(
@@ -577,7 +612,9 @@ def delete_module(
     module = _get_node(db, RepoModule, tenant_id, module_id, "Module", lock=True)
     if cascade:
         module_ids = _descendant_ids(db, RepoModule, tenant_id, module.id)
-        modules = db.execute(select(RepoModule).where(RepoModule.id.in_(module_ids))).scalars().all()
+        modules = (
+            db.execute(select(RepoModule).where(RepoModule.id.in_(module_ids))).scalars().all()
+        )
         cases = _cascade_cases(db, tenant_id, TestCase.repo_module_id, module_ids)
         ordered = [m for m in modules if m.id != module.id] + [module]
         _cascade_remove(
@@ -745,6 +782,20 @@ def _out(db: Session, tenant_id: UUID, case: TestCase) -> RepoCaseOut:
     )
 
 
+def assert_case_assigned(db: Session, tenant_id: UUID, user_id: UUID, case_id: UUID) -> None:
+    """404 (never 403) for a repository case that was not allocated to this user."""
+    set_tenant_context(db, str(tenant_id))
+    ok = db.execute(
+        select(func.count()).select_from(
+            assigned_case_ids(tenant_id, user_id)
+            .where(TestAllocationItem.repo_case_id == case_id)
+            .subquery()
+        )
+    ).scalar_one()
+    if not ok:
+        raise NotFoundError("Test case not found")
+
+
 def get_case(db: Session, tenant_id: UUID, case_id: UUID) -> RepoCaseOut:
     set_tenant_context(db, str(tenant_id))  # the caller may just have committed
     return _out(db, tenant_id, _get_case(db, tenant_id, case_id))
@@ -765,6 +816,7 @@ def case_filter_stmt(
     automation_status: str | None = None,
     source: str | None = None,
     archived: bool = False,
+    assignee_id: UUID | None = None,
 ) -> Any:
     """The repository cases matching the list filters. Shared by the list and the export, so
     "export what I see" is exactly that."""
@@ -773,6 +825,8 @@ def case_filter_stmt(
     stmt = stmt.where(
         TestCase.archived_at.is_not(None) if archived else TestCase.archived_at.is_(None)
     )
+    if assignee_id is not None:
+        stmt = stmt.where(TestCase.id.in_(assigned_case_ids(tenant_id, assignee_id)))
     if unclassified:
         stmt = stmt.where(TestCase.repo_domain_id.is_(None))
     if domain_id is not None:
@@ -822,6 +876,7 @@ def list_cases(
     automation_status: str | None,
     source: str | None,
     archived: bool = False,
+    assignee_id: UUID | None = None,
     sort: str,
     page: int,
     page_size: int,
@@ -845,6 +900,7 @@ def list_cases(
         automation_status=automation_status,
         source=source,
         archived=archived,
+        assignee_id=assignee_id,
     )
     # The options go on the outer statement too: a subquery does not carry them.
     total = db.execute(

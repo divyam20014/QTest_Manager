@@ -6,6 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
+from app.api.repository_scope import require_full_repository
 from app.core.auth import SessionContext, require_permission
 from app.core.db import get_db
 from app.core.responses import envelope
@@ -27,7 +28,7 @@ def list_suites(
     archived: bool = False,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=svc.DEFAULT_PAGE_SIZE, ge=1, le=svc.MAX_PAGE_SIZE),
-    ctx: SessionContext = Depends(require_permission("repository.view")),
+    ctx: SessionContext = Depends(require_full_repository("repository.view")),
     db: Session = Depends(get_db),
 ) -> dict:
     result = svc.list_suites(
@@ -44,7 +45,7 @@ def list_suites(
 
 @router.get("/collections")
 def list_collections(
-    ctx: SessionContext = Depends(require_permission("repository.view")),
+    ctx: SessionContext = Depends(require_full_repository("repository.view")),
     db: Session = Depends(get_db),
 ) -> dict:
     return envelope([c.model_dump(mode="json") for c in svc.list_collections(db, ctx.tenant_id)])
@@ -63,7 +64,7 @@ def create_suite(
 def get_suite(
     repo_suite_id: UUID,
     version: int | None = Query(default=None, ge=1),
-    ctx: SessionContext = Depends(require_permission("repository.view")),
+    ctx: SessionContext = Depends(require_full_repository("repository.view")),
     db: Session = Depends(get_db),
 ) -> dict:
     return envelope(
@@ -96,7 +97,7 @@ def set_cases(
 @router.get("/{repo_suite_id}/versions")
 def list_versions(
     repo_suite_id: UUID,
-    ctx: SessionContext = Depends(require_permission("repository.view")),
+    ctx: SessionContext = Depends(require_full_repository("repository.view")),
     db: Session = Depends(get_db),
 ) -> dict:
     rows = svc.list_versions(db, ctx.tenant_id, repo_suite_id)
@@ -108,7 +109,7 @@ def compare_versions(
     repo_suite_id: UUID,
     from_version: int = Query(ge=1),
     to_version: int = Query(ge=1),
-    ctx: SessionContext = Depends(require_permission("repository.view")),
+    ctx: SessionContext = Depends(require_full_repository("repository.view")),
     db: Session = Depends(get_db),
 ) -> dict:
     out = svc.compare_versions(db, ctx.tenant_id, repo_suite_id, from_version, to_version)

@@ -1,4 +1,4 @@
-import { hasPermission } from '@/api/auth'
+import { hasPermission, isManagerOrAbove } from '@/api/auth'
 import { NoAccess } from '@/components/NoAccess'
 import { Tabs } from '@/components/ui/tabs'
 import { useAuth } from '@/lib/auth'
@@ -22,6 +22,19 @@ export function RepositoryPage() {
   const canAllocate = hasPermission(user, 'allocation.view')
   const canIo = hasPermission(user, 'repository.import') || hasPermission(user, 'repository.export')
   if (!canRepo && !canGlobal) return <NoAccess />
+  // A tester sees only the test cases, domains and products allocated to them (the server enforces it).
+  const ownOnly = canRepo && !hasPermission(user, 'repository.edit') && !isManagerOrAbove(user)
+  if (ownOnly) {
+    return (
+      <div className="mx-auto flex w-full max-w-[100rem] flex-col gap-3 md:h-[calc(100svh-6.5rem)]">
+        <Tabs
+          fill
+          items={[{ key: 'mine', label: 'My Repository', content: <MyRepositoryTab /> }]}
+          leading={<h1 className="qth-type-page-title shrink-0 pb-1.5">Test Case Repository</h1>}
+        />
+      </div>
+    )
+  }
 
   const items = [
     ...(canRepo ? [{ key: 'overview', label: 'Overview', content: <OverviewTab /> }] : []),

@@ -582,6 +582,8 @@ All under `/repository`; no project. `Who` is the permission.
 
 The project routes (`/test-cases/{id}` and the rest) never see a repository case and answer 404 for one.
 
+**A tester sees only their own allocations (ADR-182).** For a tester-tier user without `repository.edit`, `GET /hierarchy`, `GET /test-cases`, `GET /test-cases/{id}` and its `/versions`, `/versions/compare` and `/approvals` return only what was allocated to them: the list and counts cover just those cases, the tree is pruned to the branches that hold one, and any other case answers 404. Suites, analytics, the approvals inbox, approval settings and the global library answer 403 for that user. Admin, Manager and QA Lead are unaffected.
+
 ## Repository review, versions and approval (ADR-165)
 
 Under `/repository`. `Who` is the permission.

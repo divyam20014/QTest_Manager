@@ -10,7 +10,8 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
-from app.core.auth import SessionContext, require_permission
+from app.api.repository_scope import require_full_repository
+from app.core.auth import SessionContext
 from app.core.db import get_db
 from app.core.platform_auth import require_platform_admin
 from app.core.responses import envelope
@@ -125,7 +126,7 @@ def list_global_cases(
     sort: str = Query(default="updated", pattern="^(updated|id|domain)$"),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=svc.DEFAULT_PAGE_SIZE, ge=1, le=svc.MAX_PAGE_SIZE),
-    ctx: SessionContext = Depends(require_permission("repository.global.view")),
+    ctx: SessionContext = Depends(require_full_repository("repository.global.view")),
     db: Session = Depends(get_db),
 ) -> dict:
     result = svc.list_published(
@@ -146,7 +147,7 @@ def list_global_cases(
 
 @tenant_router.get("/facets")
 def global_facets(
-    ctx: SessionContext = Depends(require_permission("repository.global.view")),
+    ctx: SessionContext = Depends(require_full_repository("repository.global.view")),
     db: Session = Depends(get_db),
 ) -> dict:
     return envelope(svc.facets(db, ctx.tenant_id).model_dump(mode="json"))
@@ -155,7 +156,7 @@ def global_facets(
 @tenant_router.get("/test-cases/{case_id}")
 def get_global_case(
     case_id: UUID,
-    ctx: SessionContext = Depends(require_permission("repository.global.view")),
+    ctx: SessionContext = Depends(require_full_repository("repository.global.view")),
     db: Session = Depends(get_db),
 ) -> dict:
     return envelope(svc.get_published(db, ctx.tenant_id, case_id).model_dump(mode="json"))

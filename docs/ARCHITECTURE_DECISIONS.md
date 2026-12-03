@@ -2405,3 +2405,12 @@ The importer's project check used the role's name, so only the role code `tester
 
 **Consequences.** Bulk invite needs `user.manage` like single invite. The seat limit is still checked when an invite is accepted, not when it is created. Where email is simulated the dialog offers the links as a CSV download; with real SMTP a delivery failure after the invite is saved is reported on that row while the invite exists. Dismissal is per browser, not per account.
 
+## ADR-182: A tester sees only the repository cases allocated to them
+
+**Context.** `repository.view` and `repository.global.view` are held by the Tester role (ADR-164), so a tester opening Repository saw every domain, product and test case of the organization, including work that had nothing to do with them. The existing tester filter (ADR-093) covers project test cases only, and is a per-tenant option that is off by default.
+
+**Decision.** For a user at the tester tier (`org_role_code == "tester"`, which includes custom roles without `project.view.all`) who does not hold `repository.edit`, the repository is narrowed to the cases allocated to them: a case is theirs when a `test_allocation_items` row for it points to a run case whose `assigned_to` is the user, whatever its status. The hierarchy shows only domains, products and modules that hold or lead to such a case, with counts of those cases; the list, the case detail, versions, version compare and approvals use the same filter, and another case answers 404 (not 403). Suites, analytics, the approvals inbox, approval settings and the global library answer 403. The page shows only **My Repository**. The rule is always on and has no tenant switch.
+
+**Implementation.** `repository_service.is_assignee_scoped`, `assigned_case_ids`, `assert_case_assigned`, and an `assignee_id` argument on `get_hierarchy`, `case_filter_stmt` and `list_cases`; `api/repository_scope.require_full_repository` guards the closed routes; `RepositoryPage` renders one tab for such a user. No migration, table or permission change. Also: in the allocation wizard, ticking a domain or product now shows everything under it ticked and locked, since the parent already covers it.
+
+**Consequences.** A tester sees nothing until something is allocated to them. A case stays visible after it is executed or the allocation is cancelled. Exports are unaffected (they need `repository.export`, which testers lack). Granting a tester `repository.edit` lifts the limit.

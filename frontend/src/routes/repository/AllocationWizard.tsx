@@ -632,33 +632,37 @@ function ScopePicker({
   if (!hierarchy || hierarchy.domains.length === 0) {
     return <p className="text-[var(--muted-foreground)]">The repository has no domains yet.</p>
   }
-  const rows: { scope: Scope; depth: number; count: number }[] = []
-  const walkModules = (productId: string, parentId: string | null, depth: number) => {
+  const rows: { scope: Scope; depth: number; count: number; ancestors: string[] }[] = []
+  const walkModules = (productId: string, parentId: string | null, depth: number, anc: string[]) => {
     for (const m of hierarchy.modules.filter((x) => x.product_id === productId && x.parent_id === parentId)) {
-      rows.push({ scope: { level: 'module', id: m.id, label: m.name }, depth, count: m.case_count })
-      walkModules(productId, m.id, depth + 1)
+      rows.push({ scope: { level: 'module', id: m.id, label: m.name }, depth, count: m.case_count, ancestors: anc })
+      walkModules(productId, m.id, depth + 1, [...anc, m.id])
     }
   }
-  const walkProducts = (domainId: string, parentId: string | null, depth: number) => {
+  const walkProducts = (domainId: string, parentId: string | null, depth: number, anc: string[]) => {
     for (const p of hierarchy.products.filter((x) => x.domain_id === domainId && x.parent_id === parentId)) {
-      rows.push({ scope: { level: 'product', id: p.id, label: p.name }, depth, count: p.case_count })
-      walkProducts(domainId, p.id, depth + 1)
-      walkModules(p.id, null, depth + 1)
+      rows.push({ scope: { level: 'product', id: p.id, label: p.name }, depth, count: p.case_count, ancestors: anc })
+      walkProducts(domainId, p.id, depth + 1, [...anc, p.id])
+      walkModules(p.id, null, depth + 1, [...anc, p.id])
     }
   }
   for (const d of hierarchy.domains) {
-    rows.push({ scope: { level: 'domain', id: d.id, label: d.name }, depth: 0, count: d.case_count })
-    walkProducts(d.id, null, 1)
+    rows.push({ scope: { level: 'domain', id: d.id, label: d.name }, depth: 0, count: d.case_count, ancestors: [] })
+    walkProducts(d.id, null, 1, [d.id])
   }
   return (
     <ul aria-label="Repository structure" className="flex max-h-48 flex-col gap-0.5 overflow-y-auto rounded-md border border-[var(--border)] p-2">
-      {rows.map(({ scope, depth, count }) => (
+      {rows.map(({ scope, depth, count, ancestors }) => {
+        // A chosen parent already covers everything under it, so its children show as ticked and locked.
+        const covered = ancestors.some((a) => chosen.some((c) => c.id === a))
+        return (
         <li key={scope.id} style={{ paddingLeft: `${depth * 1.25}rem` }}>
           <label className="flex min-h-11 items-center gap-2 md:min-h-0">
             <input
               type="checkbox"
               className="size-4 accent-[var(--brand)]"
-              checked={chosen.some((c) => c.id === scope.id)}
+              checked={covered || chosen.some((c) => c.id === scope.id)}
+              disabled={covered}
               onChange={() => onToggle(scope)}
               aria-label={`${scope.level} ${scope.label}`}
             />
