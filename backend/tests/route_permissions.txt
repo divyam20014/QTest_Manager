@@ -100,6 +100,7 @@ GET /api/v1/my-work/summary  ->  signed-in
 GET /api/v1/my-work/tasks  ->  signed-in
 GET /api/v1/notifications  ->  signed-in
 GET /api/v1/notifications/unread-count  ->  signed-in
+GET /api/v1/onboarding/checklist  ->  signed-in
 GET /api/v1/platform/admins  ->  require_platform_admin
 GET /api/v1/platform/audit-events  ->  require_platform_admin
 GET /api/v1/platform/audit-events/checkpoints  ->  require_platform_admin
@@ -434,6 +435,7 @@ POST /api/v1/repository/suites/{repo_suite_id}/restore  ->  require_permission(r
 POST /api/v1/repository/suites/{repo_suite_id}/versions/{version}/restore  ->  require_permission(repository.suite.manage)
 POST /api/v1/repository/test-cases  ->  require_permission(repository.create)
 POST /api/v1/repository/test-cases/bulk  ->  require_permission(repository.edit)
+POST /api/v1/repository/test-cases/bulk-review  ->  require_permission(repository.edit)
 POST /api/v1/repository/test-cases/{repo_case_id}/approve  ->  require_permission(repository.approve)
 POST /api/v1/repository/test-cases/{repo_case_id}/archive  ->  require_permission(repository.edit)
 POST /api/v1/repository/test-cases/{repo_case_id}/deprecate  ->  require_permission(repository.publish)
@@ -499,6 +501,7 @@ POST /api/v1/test-runs/{run_id}/resume  ->  require_permission(testrun.finish)
 POST /api/v1/test-suites/{suite_id}/create-run  ->  require_permission(testrun.create)
 POST /api/v1/users  ->  require_permission(user.manage)
 POST /api/v1/users/invite  ->  require_permission(user.manage)
+POST /api/v1/users/invite/bulk  ->  require_permission(user.manage)
 POST /api/v1/users/invite/{token}/accept  ->  none
 POST /api/v1/users/{user_id}/erase  ->  require_permission(user.erase)
 POST /api/v1/users/{user_id}/reset-password  ->  require_permission(user.manage)

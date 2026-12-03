@@ -75,6 +75,36 @@ export function inviteUser(req: UserInviteRequest): Promise<UserInviteOut> {
   return apiFetch<UserInviteOut>('/users/invite', { method: 'POST', body: JSON.stringify(req) })
 }
 
+// Bulk invite (CSV upload). Rows are independent: a bad row is reported on its own and the
+// rest still go through. `dry_run` validates everything and creates nothing.
+export interface BulkInviteRow {
+  email: string
+  name: string
+  role: string
+}
+
+export interface BulkInviteRowResult {
+  row: number
+  email: string
+  status: 'invited' | 'ready' | 'error'
+  message: string | null
+  invite_token: string | null
+}
+
+export interface BulkInviteOut {
+  dry_run: boolean
+  invited: number
+  failed: number
+  results: BulkInviteRowResult[]
+}
+
+export function bulkInviteUsers(rows: BulkInviteRow[], dryRun: boolean): Promise<BulkInviteOut> {
+  return apiFetch<BulkInviteOut>('/users/invite/bulk', {
+    method: 'POST',
+    body: JSON.stringify({ rows, dry_run: dryRun }),
+  })
+}
+
 export function acceptInvite(token: string, password: string): Promise<User> {
   return apiFetch<User>(`/users/invite/${encodeURIComponent(token)}/accept`, {
     method: 'POST',

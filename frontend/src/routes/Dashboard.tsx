@@ -7,6 +7,7 @@ import { listAllTestRuns } from '@/api/execution'
 import { fetchActivityStream, fetchAggregateReport, fetchDashboardSummary, fetchExecutionTrend } from '@/api/reporting'
 import { hasPermission } from '@/api/auth'
 import { listDefects } from '@/api/defects'
+import { getOnboardingChecklist, type OnboardingChecklist as OnboardingChecklistData } from '@/api/onboarding'
 import { listProjects } from '@/api/projects'
 import { Badge } from '@/components/ui/badge'
 import { ChartLegend, ChartPanel, RangeControl } from '@/components/ui/ChartPanel'
@@ -56,34 +57,26 @@ const STATUS_LABELS: Record<string, string> = {
 
 const ONBOARDING_DISMISSED_KEY = 'qtesthub:onboarding-dismissed'
 
-// UX review bug #16: a new user has no cue that the intended flow is
-// Project -> Requirements -> Test Cases -> Run -> Execute -> Defect. A
-// simple progress checklist (not a product-tour library) covers it,
-// derived entirely from data the dashboard already fetches.
+// A role-based getting-started checklist. The server derives every step from what the
+// signed-in user has actually done (their own test cases, runs, defects, invites), so there
+// is nothing to tick by hand. It disappears on its own once every step is done.
 function OnboardingChecklist({
-  hasProjects,
-  hasTestCases,
-  hasExecuted,
+  checklist,
   onDismiss,
 }: {
-  hasProjects: boolean
-  hasTestCases: boolean
-  hasExecuted: boolean
+  checklist: OnboardingChecklistData
   onDismiss: () => void
 }) {
-  const steps = [
-    { label: 'Create a project', done: hasProjects, href: '/projects' },
-    // Pass C (deferred item #3): `/test-cases` is not a real route (it
-    // only exists as `/projects/:projectId/test-cases` and
-    // `/test-cases/:testCaseId`) -- this link 404'd for any user who
-    // clicked it. `/test-repository` is the actual cross-project view.
-    { label: 'Write test cases', done: hasTestCases, href: '/test-repository' },
-    { label: 'Create a test run and execute it', done: hasExecuted, href: '/test-runs' },
-  ]
+  const pct = checklist.total > 0 ? Math.round((checklist.completed / checklist.total) * 100) : 0
   return (
     <EmbossedCard>
-      <CardHeader className="flex-row items-center justify-between space-y-0">
-        <CardTitle>Getting started</CardTitle>
+      <CardHeader className="flex-row items-start justify-between space-y-0">
+        <div className="flex flex-col gap-1">
+          <CardTitle>Getting started</CardTitle>
+          <p className="text-xs text-[var(--muted-foreground)]">
+            {checklist.completed} of {checklist.total} done
+          </p>
+        </div>
         <TactileButton
           type="button"
           onClick={onDismiss}
@@ -94,25 +87,39 @@ function OnboardingChecklist({
           <X className="size-4" />
         </TactileButton>
       </CardHeader>
-      <CardContent>
-        <ul className="flex flex-col gap-2 text-sm">
-          {steps.map((step) => (
-            <li key={step.label}>
+      <CardContent className="flex flex-col gap-3">
+        <div
+          role="progressbar"
+          aria-label="Getting started progress"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={pct}
+          className="h-1.5 overflow-hidden rounded-full bg-[var(--muted)]"
+        >
+          <div className="h-full bg-[var(--status-good)] transition-[width]" style={{ width: `${pct}%` }} />
+        </div>
+        <ul className="flex flex-col gap-1 text-sm">
+          {checklist.steps.map((step) => (
+            <li key={step.key}>
               <Link
-                to={step.href}
-                className="flex items-center gap-2 rounded-md px-2 py-1.5 transition-colors hover:bg-[var(--muted)] max-md:min-h-11"
+                to={step.path}
+                className="flex items-start gap-2 rounded-md px-2 py-1.5 transition-colors hover:bg-[var(--muted)] max-md:min-h-11"
               >
                 <span
-                  className={`flex size-5 shrink-0 items-center justify-center rounded-full border ${
+                  className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border ${
                     step.done
                       ? 'border-[var(--status-good)] bg-[var(--status-good)] text-white'
                       : 'border-[var(--border)]'
                   }`}
                 >
-                  {step.done && <Check className="size-3.5" />}
+                  {step.done && <Check className="size-3.5" aria-hidden="true" />}
                 </span>
-                <span className={step.done ? 'text-[var(--muted-foreground)] line-through' : ''}>
-                  {step.label}
+                <span className="flex flex-col">
+                  <span className={step.done ? 'text-[var(--muted-foreground)] line-through' : 'font-medium'}>
+                    {step.title}
+                    {step.done && <span className="sr-only"> (done)</span>}
+                  </span>
+                  {!step.done && <span className="text-xs text-[var(--muted-foreground)]">{step.hint}</span>}
                 </span>
               </Link>
             </li>
@@ -206,6 +213,7 @@ export function Dashboard() {
       { replace: true },
     )
   }
+  const onboardingQuery = useQuery({ queryKey: ['onboarding', 'checklist'], queryFn: getOnboardingChecklist })
   const { user } = useAuth()
   // ADR-093: Testers may be denied the report endpoints; those two widgets are then hidden.
   const reportsHidden = !!user?.reports_hidden
@@ -365,23 +373,19 @@ export function Dashboard() {
         }
       />
 
-      {summary &&
-        !onboardingDismissed &&
-        !(summary.projects.total > 0 && summary.test_cases.total > 0 && summary.test_runs.step_sample_size > 0) && (
-          <OnboardingChecklist
-            hasProjects={summary.projects.total > 0}
-            hasTestCases={summary.test_cases.total > 0}
-            hasExecuted={summary.test_runs.step_sample_size > 0}
-            onDismiss={() => {
-              setOnboardingDismissed(true)
-              try {
-                localStorage.setItem(ONBOARDING_DISMISSED_KEY, '1')
-              } catch {
-                /* ignore -- dismiss still works for this session */
-              }
-            }}
-          />
-        )}
+      {onboardingQuery.data && !onboardingQuery.data.is_complete && !onboardingDismissed && (
+        <OnboardingChecklist
+          checklist={onboardingQuery.data}
+          onDismiss={() => {
+            setOnboardingDismissed(true)
+            try {
+              localStorage.setItem(ONBOARDING_DISMISSED_KEY, '1')
+            } catch {
+              /* ignore -- dismiss still works for this session */
+            }
+          }}
+        />
+      )}
 
       {/* Row 1: four equal KPI cards -> 2x2 on tablet -> stacked on phones. */}
       <section aria-label="Key metrics" className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">

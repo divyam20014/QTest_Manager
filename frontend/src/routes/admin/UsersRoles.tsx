@@ -31,6 +31,7 @@ import { useToast } from '@/lib/toast'
 import { useIsMobile } from '@/lib/useMediaQuery'
 import { useUrlFilters } from '@/lib/useUrlFilters'
 import { FormError } from '@/components/ui/form-field'
+import { BulkInviteDialog } from '@/routes/admin/BulkInviteDialog'
 
 const INVITE_ROLES: RoleCode[] = ['admin', 'manager', 'tester']
 
@@ -47,6 +48,7 @@ export function UsersRoles() {
   const queryClient = useQueryClient()
   const [createOpen, setCreateOpen] = useState(false)
   const [inviteOpen, setInviteOpen] = useState(false)
+  const [bulkOpen, setBulkOpen] = useState(false)
   const [resetTarget, setResetTarget] = useState<User | null>(null)
   const [eraseTarget, setEraseTarget] = useState<User | null>(null)
   const canErase = hasPermission(currentUser, 'user.erase')
@@ -219,6 +221,9 @@ export function UsersRoles() {
             <Button size="sm" variant="outline" onClick={() => setCreateOpen(true)}>
               New User (set password directly)
             </Button>
+            <Button size="sm" variant="outline" onClick={() => setBulkOpen(true)}>
+              Invite from CSV
+            </Button>
             <Button size="sm" onClick={() => setInviteOpen(true)}>
               Invite User
             </Button>
@@ -384,6 +389,7 @@ export function UsersRoles() {
       {confirmDialog}
       <NewUserDialog open={createOpen} onClose={() => setCreateOpen(false)} />
       <InviteUserDialog open={inviteOpen} onClose={() => setInviteOpen(false)} />
+      <BulkInviteDialog open={bulkOpen} onClose={() => setBulkOpen(false)} />
       <ResetPasswordDialog
         user={resetTarget}
         onClose={() => setResetTarget(null)}

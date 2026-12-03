@@ -75,6 +75,35 @@ class UserInviteOut(BaseModel):
     invite_token: str | None = None
 
 
+class BulkInviteRow(BaseModel):
+    # Plain strings, not EmailStr/RoleCode: one bad row must be reported on its own,
+    # never fail the whole upload at request validation.
+    email: str
+    name: str
+    role: str
+
+
+class BulkInviteRequest(BaseModel):
+    rows: list[BulkInviteRow] = Field(min_length=1, max_length=500)
+    # Validate every row and report what would happen, without creating anything.
+    dry_run: bool = False
+
+
+class BulkInviteRowResult(BaseModel):
+    row: int  # 1-based position in the upload, excluding the header
+    email: str
+    status: Literal["invited", "ready", "error"]
+    message: str | None = None
+    invite_token: str | None = None
+
+
+class BulkInviteOut(BaseModel):
+    dry_run: bool
+    invited: int
+    failed: int
+    results: list[BulkInviteRowResult]
+
+
 class InviteAcceptRequest(BaseModel):
     password: StrongPassword
 

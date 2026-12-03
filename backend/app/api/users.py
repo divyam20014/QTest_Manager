@@ -13,6 +13,7 @@ from app.core.db import get_db
 from app.core.rate_limit import limiter, scaled
 from app.core.responses import envelope
 from app.schemas.user import (
+    BulkInviteRequest,
     InviteAcceptRequest,
     PasswordResetRequest,
     UserCreateRequest,
@@ -112,6 +113,16 @@ def invite_user(
 ) -> dict:
     invite = user_invite_service.create_invite(db, ctx.tenant_id, ctx.user_id, req)
     return envelope(invite.model_dump(mode="json"))
+
+
+@router.post("/invite/bulk")
+def bulk_invite_users(
+    req: BulkInviteRequest,
+    ctx: SessionContext = Depends(require_permission("user.manage")),
+    db: Session = Depends(get_db),
+) -> dict:
+    out = user_invite_service.bulk_invite(db, ctx.tenant_id, ctx.user_id, req)
+    return envelope(out.model_dump(mode="json"))
 
 
 @router.post("/invite/{token}/accept")

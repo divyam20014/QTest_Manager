@@ -183,6 +183,19 @@ longer the recommended path. Deactivate/reactivate existing users and
 change their role (`admin` / `manager` / `tester` — the three fixed roles,
 see `docs/USER_GUIDE.md` for what each can do) from the same screen.
 
+To invite a whole team at once, click **Invite from CSV**. Upload a file with
+the columns `email`, `name` and `role` (a template can be downloaded in the
+dialog; up to 500 people). `developer` and `qa` are read as tester, `pm` as
+manager. The file is checked first and every row is shown as ready or with the
+reason it will be skipped; **Send invites** then invites only the ready rows.
+Where no email provider is configured the dialog offers the invite links as a
+CSV to hand out.
+
+Each person sees a **Getting started** card on the Dashboard with three steps
+for their role (for example, a tester: write a test case, execute a test, log a
+defect). Steps tick themselves from what the person has actually done, and the
+card disappears when all are done (ADR-181).
+
 ### 2.1a Subscription
 
 Under Settings, a read-only **Subscription** card shows the organization's

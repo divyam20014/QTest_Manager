@@ -4,17 +4,25 @@ from datetime import UTC, datetime, timedelta
 from email.message import EmailMessage
 from uuid import UUID
 
+from pydantic import EmailStr, TypeAdapter
+from pydantic import ValidationError as PydanticValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.audit import record_audit_event
 from app.core.config import get_settings
 from app.core.db import set_tenant_context
-from app.core.errors import ConfigurationError, UnauthorizedError, ValidationAppError
+from app.core.errors import AppError, ConfigurationError, UnauthorizedError, ValidationAppError
 from app.core.security import hash_password, verify_password
 from app.models.identity import Role, User
 from app.models.user_invite import UserInvite
-from app.schemas.user import UserInviteOut, UserInviteRequest
+from app.schemas.user import (
+    BulkInviteOut,
+    BulkInviteRequest,
+    BulkInviteRowResult,
+    UserInviteOut,
+    UserInviteRequest,
+)
 from app.services import plan_limits
 
 settings = get_settings()
@@ -114,6 +122,112 @@ def create_invite(
     )
 
 
+_EMAIL = TypeAdapter(EmailStr)
+_INVITE_ROLES = ("admin", "manager", "tester")
+_ROLE_ALIASES = {"developer": "tester", "dev": "tester", "qa": "tester", "pm": "manager"}
+
+
+def _normalise_role(raw: str) -> str:
+    """Spreadsheets say "Developer" or "PM"; map the common names onto the three
+    system roles. Anything else falls through and is rejected as an unknown role."""
+    key = raw.strip().lower()
+    return _ROLE_ALIASES.get(key, key)
+
+
+def bulk_invite(
+    db: Session, tenant_id: UUID, actor_user_id: UUID, req: BulkInviteRequest
+) -> BulkInviteOut:
+    """Invite many people at once. Rows are independent: each is validated and
+    invited on its own, and a bad row is reported without stopping the rest."""
+    results: list[BulkInviteRowResult] = []
+    seen: set[str] = set()
+    for index, row in enumerate(req.rows, start=1):
+        # The tenant GUC is transaction-local: each row's commit/rollback clears it.
+        set_tenant_context(db, str(tenant_id))
+        email = row.email.strip()
+        try:
+            checked = _EMAIL.validate_python(email)
+        except PydanticValidationError:
+            results.append(
+                BulkInviteRowResult(row=index, email=email, status="error", message="Invalid email")
+            )
+            continue
+        key = str(checked).lower()
+        name = row.name.strip()
+        if not name:
+            results.append(
+                BulkInviteRowResult(
+                    row=index, email=email, status="error", message="Name is required"
+                )
+            )
+            continue
+        if key in seen:
+            results.append(
+                BulkInviteRowResult(
+                    row=index, email=email, status="error", message="Duplicate email in this file"
+                )
+            )
+            continue
+        seen.add(key)
+        role = _normalise_role(row.role)
+        if role not in _INVITE_ROLES:
+            results.append(
+                BulkInviteRowResult(
+                    row=index,
+                    email=email,
+                    status="error",
+                    message=f"Unknown role '{row.role.strip()}' (use admin, manager or tester)",
+                )
+            )
+            continue
+        try:
+            if req.dry_run:
+                _check_invitable(db, tenant_id, key, role)
+                results.append(BulkInviteRowResult(row=index, email=email, status="ready"))
+                continue
+            out = create_invite(
+                db,
+                tenant_id,
+                actor_user_id,
+                UserInviteRequest(email=checked, name=name, role=role),  # type: ignore[arg-type]
+            )
+        except (AppError, PydanticValidationError) as exc:
+            db.rollback()
+            message = exc.message if isinstance(exc, AppError) else "Unknown role"
+            results.append(
+                BulkInviteRowResult(row=index, email=email, status="error", message=message)
+            )
+            continue
+        results.append(
+            BulkInviteRowResult(
+                row=index, email=email, status="invited", invite_token=out.invite_token
+            )
+        )
+    failed = sum(1 for r in results if r.status == "error")
+    return BulkInviteOut(
+        dry_run=req.dry_run,
+        invited=len(results) - failed,
+        failed=failed,
+        results=results,
+    )
+
+
+def _check_invitable(db: Session, tenant_id: UUID, email: str, role: str) -> None:
+    _role_id_for_code(db, role)
+    if db.execute(
+        select(User.id).where(User.tenant_id == tenant_id, User.email == email)
+    ).scalar_one_or_none():
+        raise ValidationAppError("A user with this email already exists in this tenant")
+    if db.execute(
+        select(UserInvite.id).where(
+            UserInvite.tenant_id == tenant_id,
+            UserInvite.email == email,
+            UserInvite.accepted_at.is_(None),
+        )
+    ).scalar_one_or_none():
+        raise ValidationAppError("An invite for this email is already pending")
+
+
 def _parse_token(token: str) -> tuple[UUID, str]:
     invite_id_raw, sep, secret = token.partition(".")
     if not sep:
@@ -179,4 +293,4 @@ def list_pending_invites(db: Session, tenant_id: UUID) -> list[UserInvite]:
     )
 
 
-__all__ = ["create_invite", "accept_invite", "list_pending_invites"]
+__all__ = ["create_invite", "bulk_invite", "accept_invite", "list_pending_invites"]
