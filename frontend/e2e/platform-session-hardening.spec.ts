@@ -190,7 +190,7 @@ test('an idle session returns to sign-in with a clear message', async ({ page, r
     await page.getByRole('tab', { name: 'Platform Admins' }).click()
     await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
     await expect(page.getByRole('status').filter({ hasText: /inactivity/i })).toContainText(
-      'signed out after 30 minutes of inactivity',
+      'signed out after 1440 minutes of inactivity',
     )
     // The old cookie is dead for good.
     const me = await page.request.get(`${API_BASE_URL}/platform/auth/me`)

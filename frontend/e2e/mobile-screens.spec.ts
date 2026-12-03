@@ -118,14 +118,14 @@ test('mobile screens: cards, pinned verdict bar, dashboard, traceability, roles,
   const execute = runCases.getByRole('listitem').first().getByRole('link', { name: 'Execute' })
   expect((await execute.boundingBox())!.height).toBeGreaterThanOrEqual(44)
 
-  // --- Execution Console: pinned Pass / Fail / Ignore bar ----------------------
+  // --- Execution Console: pinned Pass / Fail / N/A bar ----------------------
   await execute.click()
   const verdicts = page.getByRole('group', { name: 'Record a verdict for the current step' })
   await expect(verdicts).toBeVisible()
   await expect(verdicts).toBeInViewport()
   const pass = verdicts.getByRole('button', { name: /^Pass/ })
   const fail = verdicts.getByRole('button', { name: /^Fail/ })
-  const ignore = verdicts.getByRole('button', { name: /^Ignore/ })
+  const ignore = verdicts.getByRole('button', { name: /^N\/A/ })
   for (const b of [pass, fail, ignore]) {
     const box = (await b.boundingBox())!
     expect(box.height).toBeGreaterThanOrEqual(44)

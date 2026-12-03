@@ -338,6 +338,12 @@ export async function bootstrapTenant(
  * never the multi-tenant org picker), then password, then MFA. `tenantId`
  * is accepted for signature compatibility with existing call sites but is
  * no longer typed anywhere in the UI. */
+/** The project form keeps everything but the name under "More details (optional)" (ADR-139).
+ * Open it before filling the manager, dates, budget or region. */
+export async function openProjectMoreDetails(scope: Page | Locator): Promise<void> {
+  await scope.getByText('More details (optional)').click()
+}
+
 export async function loginViaUi(
   page: Page,
   _tenantId: string,
@@ -382,9 +388,9 @@ export function ageSessionStepUp(email: string): void {
   psqlForAdminSessions(email, "step_up_at = now() - interval '10 minutes'")
 }
 
-/** Makes the admin's sessions look idle for 40 minutes (past the 30 minute timeout). */
+/** Makes the admin's sessions look idle for 25 hours (past the 24 hour idle timeout, ADR-161). */
 export function expireSessionIdle(email: string): void {
-  psqlForAdminSessions(email, "last_seen_at = now() - interval '40 minutes'")
+  psqlForAdminSessions(email, "last_seen_at = now() - interval '25 hours'")
 }
 
 /**

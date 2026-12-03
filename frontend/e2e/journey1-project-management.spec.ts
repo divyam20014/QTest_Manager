@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { bootstrapTenant, loginViaUi } from './fixtures'
+import { bootstrapTenant, loginViaUi, openProjectMoreDetails } from './fixtures'
 
 // BRD Journey 1: an Admin creates a project with the required insurance
 // portfolio fields and sees it immediately in the tenant's project list.
@@ -14,6 +14,7 @@ test('Admin creates a project and it appears in the project list', async ({ page
   await page.fill('#name', 'Apex Motor Claims Modernization')
   await page.selectOption('#domain', 'Motor')
   await page.selectOption('#priority', 'High')
+  await openProjectMoreDetails(page)
   await page.fill('#manager_name', 'Jane Manager')
   await page.fill('#start_date', '2026-01-01')
   await page.fill('#end_date', '2026-12-31')
@@ -40,6 +41,7 @@ test('Duplicate project name in the same tenant is rejected', async ({ page, req
     await page.fill('#name', 'Health Claims Pilot')
     await page.selectOption('#domain', 'Health')
     await page.selectOption('#priority', 'Medium')
+    await openProjectMoreDetails(page)
     await page.fill('#manager_name', 'Jane Manager')
     await page.fill('#start_date', '2026-01-01')
     await page.fill('#end_date', '2026-12-31')

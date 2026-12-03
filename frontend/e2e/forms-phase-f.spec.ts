@@ -1,13 +1,13 @@
 import { expect, test } from '@playwright/test'
 
-import { bootstrapTenant, loginViaUi } from './fixtures'
+import { bootstrapTenant, loginViaUi, openProjectMoreDetails } from './fixtures'
 
 // UI/UX remediation Phase F: form standards (errors tied to their fields, an
 // unsaved-changes prompt before a dialog is dismissed), accessible names on
 // data tables and previously unlabeled inputs, and 44px inner links on phone
 // cards.
 
-test('project form: every error is shown, tied to its field, and announced', async ({ page, request }) => {
+test('project form: errors are shown, tied to their field, and announced', async ({ page, request }) => {
   const tenant = await bootstrapTenant(request, 'PhaseF')
   await loginViaUi(page, tenant.tenantId, tenant.adminEmail, tenant.adminPassword)
   await page.goto('/projects')
@@ -15,19 +15,23 @@ test('project form: every error is shown, tied to its field, and announced', asy
   const dialog = page.getByRole('dialog', { name: 'New Project' })
   await dialog.getByRole('button', { name: 'Create Project' }).click()
 
-  // These three used to fail validation with no message at all.
-  for (const id of ['manager_name', 'start_date', 'region']) {
-    const field = dialog.locator(`#${id}`)
-    await expect(field).toHaveAttribute('aria-invalid', 'true')
-    const describedBy = await field.getAttribute('aria-describedby')
-    expect(describedBy).toBeTruthy()
-    await expect(dialog.locator(`#${describedBy}`)).toHaveText('Required')
-    await expect(dialog.locator(`#${describedBy}`)).toHaveAttribute('role', 'alert')
-  }
-  // A negative budget is reported too (it used to be silent).
+  // ADR-139: only the name is required. Its error is shown, tied to the field and announced.
+  const name = dialog.locator('#name')
+  await expect(name).toHaveAttribute('aria-invalid', 'true')
+  const describedBy = await name.getAttribute('aria-describedby')
+  expect(describedBy).toBeTruthy()
+  await expect(dialog.locator(`#${describedBy}`)).toHaveText('At least 3 characters')
+  await expect(dialog.locator(`#${describedBy}`)).toHaveAttribute('role', 'alert')
+
+  // The optional details are validated too: a negative budget and an end date before the start.
+  // (A failed submit opens "More details" by itself, so the optional fields are already visible.)
+  await name.fill('Validated project')
   await dialog.locator('#budget').fill('-5')
+  await dialog.locator('#start_date').fill('2026-06-01')
+  await dialog.locator('#end_date').fill('2026-01-01')
   await dialog.getByRole('button', { name: 'Create Project' }).click()
   await expect(dialog.getByText('Must be zero or more')).toBeVisible()
+  await expect(dialog.getByText('End date cannot be before start date')).toBeVisible()
 })
 
 test('dismissing a dialog with unsaved edits asks first; clean dialogs just close', async ({ page, request }) => {
@@ -68,6 +72,7 @@ test('data tables have accessible names; inputs that only had a placeholder are 
   await dialog.locator('#name').fill('Labelled Inputs Project')
   await dialog.locator('#domain').selectOption('Motor')
   await dialog.locator('#priority').selectOption('High')
+  await openProjectMoreDetails(dialog)
   await dialog.locator('#manager_name').fill('Jane Manager')
   await dialog.locator('#start_date').fill('2026-01-01')
   await dialog.locator('#end_date').fill('2026-12-31')
@@ -102,6 +107,7 @@ test('phone cards: links and buttons inside a card are 44px tall', async ({ page
   await page.getByRole('button', { name: 'New Project' }).click()
   const dialog = page.getByRole('dialog', { name: 'New Project' })
   await dialog.locator('#name').fill('Card Links Project')
+  await openProjectMoreDetails(dialog)
   await dialog.locator('#manager_name').fill('Jane Manager')
   await dialog.locator('#start_date').fill('2026-01-01')
   await dialog.locator('#end_date').fill('2026-12-31')

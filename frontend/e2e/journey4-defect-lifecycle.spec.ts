@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { API_BASE_URL, bootstrapTenant, createTestCaseViaForm, loginViaUi, seedCaseBody, reportDefectFromDialog, changeDefectStatus, seedDefectBody } from './fixtures'
+import { API_BASE_URL, bootstrapTenant, createTestCaseViaForm, loginViaUi, seedCaseBody, reportDefectFromDialog, changeDefectStatus, seedDefectBody, openProjectMoreDetails } from './fixtures'
 
 // BRD Journey 4: after a fix, re-verdicting a previously-failed step to
 // Pass flips the case rollup back to Passed (not just logged in a backend
@@ -19,6 +19,7 @@ test('Re-verdicting a failed step to Pass flips the case back to Passed, and the
   await page.fill('#name', 'Apex Motor Claims Modernization')
   await page.selectOption('#domain', 'Motor')
   await page.selectOption('#priority', 'High')
+  await openProjectMoreDetails(page)
   await page.fill('#manager_name', 'Jane Manager')
   await page.fill('#start_date', '2026-01-01')
   await page.fill('#end_date', '2026-12-31')
@@ -175,13 +176,20 @@ test('Tester cannot close a defect', async ({ page, request }) => {
     ).json()
   ).data
 
+  // The person who marks a defect Fixed cannot verify it (separation of duties), so the Admin
+  // takes it to Fixed here and the Tester verifies it below.
+  for (const status of ['Open', 'Fixed']) {
+    const moved = await request.patch(`${API_BASE_URL}/defects/${defect.id}/status`, {
+      data: { status, verification_confirmed: false },
+    })
+    expect(moved.ok(), await moved.text()).toBe(true)
+  }
+
   await request.post(`${API_BASE_URL}/auth/logout`)
 
   await loginViaUi(page, tenant.tenantId, testerEmail, 'TesterPassw0rd1!')
   await page.goto(`/defects/${defect.id}`)
   await page.waitForSelector('text=Traceability', { timeout: 10000 })
-  await changeDefectStatus(page, 'Open')
-  await changeDefectStatus(page, 'Fixed')
   await changeDefectStatus(page, 'Verified')
 
   // The transition to Closed is Manager/Admin-only (ADR-026): the Tester

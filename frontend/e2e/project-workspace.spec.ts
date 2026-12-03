@@ -320,7 +320,7 @@ test('settings: reorder with buttons and keyboard, hide optional tabs, save, rel
     await page.getByRole('option', { name: 'In Progress' }).click()
     await dialog.getByRole('button', { name: 'Save release' }).click()
     await expect(page.getByText('Release updated')).toBeVisible()
-    await expect(page.getByText('R 1.1')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'R 1.1' })).toBeVisible()
     await expect(page.getByText('In Progress · 2026-09-30')).toBeVisible()
 
     // The server refuses hiding a core tab or an unknown key.

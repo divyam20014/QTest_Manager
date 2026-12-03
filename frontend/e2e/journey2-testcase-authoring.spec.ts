@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { bootstrapTenant, loginViaUi, createTestCaseViaForm } from './fixtures'
+import { bootstrapTenant, loginViaUi, createTestCaseViaForm, openProjectMoreDetails } from './fixtures'
 
 // BRD Journey 2: author a test case, submit it for review, approve it, then
 // edit the approved case -- which must fork a new version and revert the
@@ -19,6 +19,7 @@ test('Test case authoring: draft -> submit -> approve -> edit forks a new versio
   await page.fill('#name', 'Apex Motor Claims Modernization')
   await page.selectOption('#domain', 'Motor')
   await page.selectOption('#priority', 'High')
+  await openProjectMoreDetails(page)
   await page.fill('#manager_name', 'Jane Manager')
   await page.fill('#start_date', '2026-01-01')
   await page.fill('#end_date', '2026-12-31')

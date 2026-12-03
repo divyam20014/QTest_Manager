@@ -65,13 +65,13 @@ test('Reopen Run: a run finished by blocking its last case can be reopened and t
   await expect(page.getByText('Finished', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Finish Run' })).toHaveCount(0)
 
-  await page.getByRole('button', { name: 'Reopen Run' }).click()
+  await page.getByRole('button', { name: 'Reopen Run', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByText('Reopen this run?')).toBeVisible()
   await dialog.getByRole('button', { name: 'Reopen run' }).click()
 
   await expect(page.getByText('Active', { exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Reopen Run' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Reopen Run', exact: true })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Finish Run' })).toBeVisible()
 
   const reopened = await get(page, `/test-runs/${run.id}`)

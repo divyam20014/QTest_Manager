@@ -95,7 +95,7 @@ test('lists link to the in-project URLs and creating a defect stays in the proje
   // ADR-128: there is no Requirements list; the old URL lands on the Tasks tab, and the requirement is
   // listed in its task (here the project's default one) with the in-project link.
   await page.goto(`/projects/${ids.projectId}/requirements`)
-  await expect(page).toHaveURL(new RegExp(`/projects/${ids.projectId}/tasks$`))
+  await expect(page).toHaveURL(new RegExp(`/projects/${ids.projectId}/tasks\\?view=requirements$`))
   const requirement = (await (await page.request.get(`${API_BASE_URL}/requirements/${ids.requirementId}`)).json()).data
   await page.goto(`/projects/${ids.projectId}/tasks/${requirement.task_id}`)
   await page.getByRole('tab', { name: /Requirements/ }).click()

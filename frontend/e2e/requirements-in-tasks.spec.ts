@@ -41,7 +41,7 @@ test('there is no Requirements tab, and its old URL lands on Tasks', async ({ pa
   await expect(tabs.getByRole('link', { name: 'Requirements' })).toHaveCount(0)
 
   await page.goto(`/projects/${projectId}/requirements`)
-  await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/tasks$`))
+  await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/tasks\\?view=requirements$`))
 })
 
 test('a requirement is created on its task and opens from there', async ({ page, request }) => {

@@ -159,9 +159,9 @@ test('Docs: Copy Markdown, Download .md and Print / PDF work', async ({ page, co
 // The 27 fenced diagrams live in six documents (the overview has none).
 const DIAGRAM_DOCS: [string, number][] = [
   ['data-flow-diagrams', 6],
-  ['entity-relationship', 3],
+  ['entity-relationship', 4],
   ['process-flows', 6],
-  ['sequence-diagrams', 9],
+  ['sequence-diagrams', 8],
   ['system-architecture', 1],
   ['use-cases', 2],
 ]

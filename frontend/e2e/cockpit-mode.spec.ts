@@ -98,7 +98,7 @@ test.describe('cockpit mode', () => {
       return { fg: s.getPropertyValue('--foreground').trim(), bg: s.getPropertyValue('--background').trim() }
     })
     expect(tokens).toEqual({ fg: '#e8edf5', bg: '#0b1018' })
-    for (const name of [/^Pass/, /^Fail/, /^Ignore/, /^Block/]) {
+    for (const name of [/^Pass/, /^Fail/, /^N\/A/, /^Block/]) {
       const box = await page.getByRole('group', { name: 'Record a verdict for the current step' }).getByRole('button', { name }).boundingBox()
       expect(box!.height).toBeGreaterThanOrEqual(56)
     }
@@ -161,7 +161,7 @@ test.describe('cockpit mode', () => {
       // Every verdict button stays inside its bar (no clipped Block button).
       const group = page.getByRole('group', { name: 'Record a verdict for the current step' })
       const gb = (await group.boundingBox())!
-      for (const name of [/^Pass/, /^Fail/, /^Ignore/, /^Block/]) {
+      for (const name of [/^Pass/, /^Fail/, /^N\/A/, /^Block/]) {
         const b = (await group.getByRole('button', { name }).boundingBox())!
         expect(b.x + b.width).toBeLessThanOrEqual(gb.x + gb.width + 1)
       }

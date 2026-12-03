@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
 
-import { bootstrapTenant, loginViaUi } from './fixtures'
+import { bootstrapTenant, loginViaUi, openProjectMoreDetails } from './fixtures'
 
 // UI/UX remediation Phase E: confirmation on destructive actions (type the
 // project name to delete it), Test Repository "Load more" with a visible total
@@ -28,6 +28,7 @@ async function createProject(page: Page, name: string) {
   await page.fill('#name', name)
   await page.selectOption('#domain', 'Motor')
   await page.selectOption('#priority', 'High')
+  await openProjectMoreDetails(page)
   await page.fill('#manager_name', 'Jane Manager')
   await page.fill('#start_date', '2026-01-01')
   await page.fill('#end_date', '2026-12-31')
@@ -43,9 +44,13 @@ test('deleting a project needs its name typed; cancel keeps it', async ({ page, 
   const name = 'Confirm Delete Project'
   await createProject(page, name)
   await page.getByRole('link', { name }).click()
-  await page.click('nav[aria-label="Project sections"] >> text=Settings')
+  // ADR-131: Settings is no longer a tab; it opens from the project header.
+  await page.getByTestId('project-settings-shortcut').click()
+  // Wait for the settings form to load before opening the dialog (it re-renders when the project arrives).
+  await expect(page.getByRole('heading', { level: 1, name: 'Project settings' })).toBeVisible()
+  await expect(page.getByRole('textbox', { name: /^Name/ })).toHaveValue(name)
 
-  await page.getByRole('button', { name: 'Delete Project' }).click()
+  await page.getByRole('button', { name: 'Delete Project', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible()
   await expect(dialog.getByText(/cannot be undone/i)).toBeVisible()
@@ -59,7 +64,7 @@ test('deleting a project needs its name typed; cancel keeps it', async ({ page, 
   await expect(dialog).toBeHidden()
   await expect(page.getByRole('heading', { level: 1, name: 'Project settings' })).toBeVisible()
 
-  await page.getByRole('button', { name: 'Delete Project' }).click()
+  await page.getByRole('button', { name: 'Delete Project', exact: true }).click()
   await page.getByRole('dialog').getByLabel(/Type .* to confirm/).fill(name)
   await page.getByRole('dialog').getByRole('button', { name: 'Delete project' }).click()
   await expect(page).toHaveURL(/\/projects$/, { timeout: 10000 })

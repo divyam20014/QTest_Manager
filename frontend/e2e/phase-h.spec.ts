@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { bootstrapTenant, loginViaUi, createTestCaseViaForm } from './fixtures'
+import { bootstrapTenant, loginViaUi, createTestCaseViaForm, openProjectMoreDetails } from './fixtures'
 
 // UI/UX remediation Phase H: keyboard-only walkthroughs of key flows, and
 // session handling (logout, protected routes, expired session). All against a
@@ -74,6 +74,7 @@ async function createApprovedTwoStepCase(page: Page) {
   await page.fill('#name', 'Keyboard Run Project')
   await page.selectOption('#domain', 'Motor')
   await page.selectOption('#priority', 'High')
+  await openProjectMoreDetails(page)
   await page.fill('#manager_name', 'Jane Manager')
   await page.fill('#start_date', '2026-01-01')
   await page.fill('#end_date', '2026-12-31')

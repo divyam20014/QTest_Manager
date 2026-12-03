@@ -199,7 +199,7 @@ export function Dashboards() {
         description={
           <>
             Build your own dashboards from a fixed set of widgets. They are private to you.{' '}
-            <Link to="/metrics" className="text-[var(--link)] hover:underline">
+            <Link to="/metrics" className="text-[var(--link)] underline underline-offset-2">
               Metric definitions
             </Link>
           </>

@@ -170,8 +170,11 @@ const DEMO = {
   tester: { email: 'aisha.okafor@meridianauto.demo', password: 'DemoTeam!2026' },
 }
 
+// The throwaway e2e database has no Meridian demo tenant, so these only run when one is available
+// (set E2E_DEMO_TENANT=1 against a database that was seeded with it).
 for (const role of ['admin', 'manager', 'tester'] as const) {
   test(`Demo tenant (read-only): ${role} sees the right User Guide sections and no Documentation entry`, async ({ page }) => {
+    test.skip(!process.env.E2E_DEMO_TENANT, 'needs the seeded Meridian demo tenant (set E2E_DEMO_TENANT=1)')
     await loginViaUi(page, '', DEMO[role].email, DEMO[role].password)
     const sidebar = page.getByRole('complementary', { name: 'Sidebar' })
     await expect(sidebar.getByRole('link', { name: 'Documentation' })).toHaveCount(0)

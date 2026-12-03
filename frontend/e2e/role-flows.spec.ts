@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { API_BASE_URL, createTestCaseViaForm, loginViaUi, nativeSelect, seedCaseBody, reportDefectFromDialog, changeDefectStatus, seedDefectBody } from './fixtures'
+import { API_BASE_URL, createTestCaseViaForm, loginViaUi, nativeSelect, seedCaseBody, reportDefectFromDialog, changeDefectStatus, seedDefectBody, openProjectMoreDetails } from './fixtures'
 import { seedRoleTenant, type RoleTenant } from './roleTenant'
 
 // Issue 36: browser create/edit flows as a Manager and as a Tester, in a
@@ -49,6 +49,7 @@ function rows(data: any): any[] {
 
 test('Manager: creates a project, authors and edits a test case, runs it, records verdicts, raises and edits a defect', async ({
   page,
+  browser,
 }) => {
   test.setTimeout(300_000)
   await loginViaUi(page, t.tenantId, t.manager.email, t.manager.password)
@@ -59,6 +60,7 @@ test('Manager: creates a project, authors and edits a test case, runs it, record
   await page.fill('#name', PROJECT_NAME)
   await page.selectOption('#domain', 'Health')
   await page.selectOption('#priority', 'Medium')
+  await openProjectMoreDetails(page)
   await page.fill('#manager_name', 'Jane Manager')
   await page.fill('#start_date', '2026-01-01')
   await page.fill('#end_date', '2026-12-31')
@@ -86,19 +88,30 @@ test('Manager: creates a project, authors and edits a test case, runs it, record
   // ---- edit it (Draft: edited in place) and see the new title everywhere.
   await page.getByRole('link', { name: CASE_TITLE }).click()
   await page.waitForSelector('text=Steps')
-  await page.getByRole('button', { name: 'Edit' }).click()
+  await page.getByRole('button', { name: 'Edit', exact: true }).click()
   await page.fill('#tc-title', CASE_TITLE_EDITED)
   await page.getByRole('button', { name: 'Save changes' }).click()
   await expect(page.getByText(CASE_TITLE_EDITED).first()).toBeVisible({ timeout: 15000 })
   const cases = await api(page, 'get', `/projects/${t.projectId}/test-cases?page_size=100`)
   expect(rows(cases.data).map((c) => c.title)).toContain(CASE_TITLE_EDITED)
 
-  // ---- submit + approve (Manager holds testcase.approve).
+  // ---- submit; someone else approves. Nobody but an Admin decides their own submission, so the
+  // Admin approves in a separate session and the Manager sees the result.
   await page.getByRole('button', { name: 'Submit for Review' }).click()
   await page.locator('div[role="dialog"] button:has-text("Submit")').click()
   await expect(page.getByText('Ready for Review').first()).toBeVisible({ timeout: 15000 })
-  await page.getByRole('button', { name: 'Approve' }).click()
-  await expect(page.getByRole('button', { name: 'Edit' })).toBeVisible({ timeout: 15000 })
+  const authored = rows(cases.data).find((c) => c.title === CASE_TITLE_EDITED)
+  const adminContext = await browser.newContext()
+  try {
+    const adminPage = await adminContext.newPage()
+    await loginViaUi(adminPage, t.tenantId, t.adminEmail, t.adminPassword)
+    const approved = await api(adminPage, 'post', `/test-cases/${authored.id}/approve`)
+    expect(approved.status, JSON.stringify(approved.error)).toBe(200)
+  } finally {
+    await adminContext.close()
+  }
+  await page.reload()
+  await expect(page.getByText('Approved').first()).toBeVisible({ timeout: 15000 })
 
   // ---- create a run from it.
   await page.goto(`/projects/${t.projectId}/test-runs`)
@@ -146,7 +159,20 @@ test('Manager: creates a project, authors and edits a test case, runs it, record
     .toBe('Critical')
   managerDefectId = mine.id
   await changeDefectStatus(page, 'Open')
-  await changeDefectStatus(page, 'Fixed')
+  // Whoever marks a defect Fixed cannot verify it, so the Admin marks it Fixed in another session.
+  const fixerContext = await browser.newContext()
+  try {
+    const fixerPage = await fixerContext.newPage()
+    await loginViaUi(fixerPage, t.tenantId, t.adminEmail, t.adminPassword)
+    const fixed = await api(fixerPage, 'patch', `/defects/${mine.id}/status`, {
+      status: 'Fixed',
+      verification_confirmed: false,
+    })
+    expect(fixed.status, JSON.stringify(fixed.error)).toBe(200)
+  } finally {
+    await fixerContext.close()
+  }
+  await page.reload()
   await changeDefectStatus(page, 'Verified')
   // Manager may close a defect (defect.close), with the verification confirmation.
   await changeDefectStatus(page, 'Closed', { verify: true })
@@ -249,6 +275,7 @@ test('Tester: creates and executes a run, raises a defect, adds a comment and ev
 
 test('Tester: forbidden things are absent in the UI and refused by the API; deep links show No access', async ({
   page,
+  browser,
 }) => {
   test.setTimeout(300_000)
   await loginViaUi(page, t.tenantId, t.tester.email, t.tester.password)
@@ -319,10 +346,20 @@ test('Tester: forbidden things are absent in the UI and refused by the API; deep
     }),
   )
   expect(own.status).toBeLessThan(300)
-  for (const status of ['Open', 'Fixed', 'Verified']) {
-    const step = await api(page, 'patch', `/defects/${own.data.id}/status`, { status })
-    expect(step.status, status).toBe(200)
+  // Whoever marks a defect Fixed cannot verify it, so the Admin does that step in another session.
+  const open = await api(page, 'patch', `/defects/${own.data.id}/status`, { status: 'Open' })
+  expect(open.status, 'Open').toBe(200)
+  const fixerContext = await browser.newContext()
+  try {
+    const fixerPage = await fixerContext.newPage()
+    await loginViaUi(fixerPage, t.tenantId, t.adminEmail, t.adminPassword)
+    const fixed = await api(fixerPage, 'patch', `/defects/${own.data.id}/status`, { status: 'Fixed' })
+    expect(fixed.status, JSON.stringify(fixed.error)).toBe(200)
+  } finally {
+    await fixerContext.close()
   }
+  const verified = await api(page, 'patch', `/defects/${own.data.id}/status`, { status: 'Verified' })
+  expect(verified.status, JSON.stringify(verified.error)).toBe(200)
   const close = await api(page, 'patch', `/defects/${own.data.id}/status`, {
     status: 'Closed',
     verification_confirmed: true,

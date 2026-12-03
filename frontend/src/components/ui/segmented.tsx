@@ -30,7 +30,7 @@ export function SegmentedToggle<T extends string>({
       role="group"
       aria-label={label}
       className={cn(
-        'qth-pressed-sm inline-flex shrink-0 gap-0.5 rounded-md border border-[var(--border)] bg-[var(--muted)] p-0.5 max-md:flex max-md:w-full',
+        'qth-pressed-sm inline-flex shrink-0 gap-0.5 rounded-md border border-[var(--border)] bg-[var(--muted)] p-0.5 max-w-full flex-wrap max-md:flex max-md:w-full',
         className,
       )}
     >
@@ -43,7 +43,7 @@ export function SegmentedToggle<T extends string>({
             aria-pressed={pressed}
             onClick={() => onChange(option.value)}
             className={cn(
-              'inline-flex h-8 items-center justify-center whitespace-nowrap rounded-[5px] px-3 text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ring)] max-md:h-11 max-md:flex-1 max-md:text-base',
+              'inline-flex h-8 items-center justify-center whitespace-nowrap rounded-[5px] px-3 text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ring)] max-md:h-11 max-md:grow max-md:text-base',
               pressed
                 ? 'qth-raised-sm bg-[var(--tactile-surface-raised)] text-[var(--foreground)]'
                 : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]',
