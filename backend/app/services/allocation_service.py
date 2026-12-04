@@ -86,6 +86,7 @@ from app.services import test_case_service as tcs
 from app.services.project_service import is_assigned
 
 MAX_FAN_OUT = 10000  # testers x test cases in one 'each' allocation
+_CHUNK = 5000  # ids per IN (...) read
 WARN_OVER = 40  # open cases per tester above which an allocation warns
 OPEN = ("pending", "in_progress", "blocked")
 DONE = ("passed", "failed", "ignored")
@@ -116,6 +117,8 @@ class _Created:
     stats: _Stats
     loads: list[TesterLoad]
     unassigned: int
+    case_count: int = 0
+    allocation_count: int = 0
 
 
 @dataclass
@@ -495,6 +498,103 @@ def _copy_into_project(
     return existing, new_version
 
 
+def _estimate_copies(
+    db: Session, actor: Actor, project: Project, repo_cases: list[TestCase], stats: _Stats
+) -> None:
+    """What `_copy_into_project` would do for these cases, worked out with a few set-based reads
+    and no writes: how many project copies are created, refreshed or reused, how many project
+    modules are made, and the same conflicts it would raise."""
+    from app.models.repository import RepoModule, RepoProduct
+
+    tenant_id = actor.tenant_id
+    versions: dict[UUID, int] = {}
+    version_ids = [c.current_version_id for c in repo_cases]
+    for i in range(0, len(version_ids), _CHUNK):
+        versions.update(
+            db.execute(
+                select(TestCaseVersion.id, TestCaseVersion.version_number).where(
+                    TestCaseVersion.id.in_(version_ids[i : i + _CHUNK])
+                )
+            ).all()
+        )
+    existing: dict[UUID, TestCase] = {}
+    case_ids = [c.id for c in repo_cases]
+    for i in range(0, len(case_ids), _CHUNK):
+        for copy in db.execute(
+            select(TestCase).where(
+                TestCase.tenant_id == tenant_id,
+                TestCase.project_id == project.id,
+                TestCase.source_repo_case_id.in_(case_ids[i : i + _CHUNK]),
+            )
+        ).scalars():
+            existing[copy.source_repo_case_id] = copy  # type: ignore[index]
+
+    new_cases: list[TestCase] = []
+    for repo_case in repo_cases:
+        number = versions[repo_case.current_version_id]  # type: ignore[index]
+        copy = existing.get(repo_case.id)
+        if copy is None:
+            new_cases.append(repo_case)
+        elif copy.status == "deprecated":
+            raise ConflictError(
+                f"The project's copy {copy.display_id} of {repo_case.display_id} is deprecated"
+            )
+        elif copy.source_repo_version == number:
+            if copy.status != "approved":
+                raise ConflictError(
+                    f"The project's copy {copy.display_id} of {repo_case.display_id} was changed "
+                    f"in the project and is {copy.status.replace('_', ' ')}; approve it there first"
+                )
+            stats.reused += 1
+        else:
+            stats.refreshed += 1
+    stats.created += len(new_cases)
+    if not new_cases:
+        return
+
+    def tree(model: Any) -> dict[UUID, tuple[str, UUID | None]]:
+        rows = db.execute(
+            select(model.id, model.name, model.parent_id).where(model.tenant_id == tenant_id)
+        ).all()
+        return {r[0]: (r[1], r[2]) for r in rows}
+
+    nodes = {"product": tree(RepoProduct), "module": tree(RepoModule)}
+
+    def chain(kind: str, node_id: UUID | None) -> list[str]:
+        names: list[str] = []
+        seen: set[UUID] = set()
+        while node_id is not None and node_id not in seen and node_id in nodes[kind]:
+            seen.add(node_id)
+            name, node_id = nodes[kind][node_id]
+            names.append(name)
+        return list(reversed(names))
+
+    have: dict[tuple[UUID | None, str], UUID] = {}
+    for m_id, m_name, m_parent in db.execute(
+        select(TestModule.id, TestModule.name, TestModule.parent_id).where(
+            TestModule.tenant_id == tenant_id, TestModule.project_id == project.id
+        )
+    ).all():
+        have.setdefault((m_parent, m_name), m_id)
+    paths = {
+        (c.repo_product_id, c.repo_module_id)
+        for c in new_cases
+        if c.repo_product_id or c.repo_module_id
+    }
+    made: dict[tuple[Any, str], int] = {}
+    for product_id, module_id in sorted(paths, key=str):
+        parent: Any = None
+        for name in chain("product", product_id) + chain("module", module_id):
+            key = (parent, name)
+            if key in have:
+                parent = have[key]
+            else:
+                if key not in made:
+                    made[key] = len(made)
+                    stats.modules += 1
+                parent = ("new", made[key])
+
+
 # --- assigning ------------------------------------------------------------------------------------
 
 
@@ -645,7 +745,7 @@ def _duplicate_message(
 # --- create --------------------------------------------------------------------------------------
 
 
-def _create(db: Session, actor: Actor, req: AllocationCreate) -> _Created:
+def _create(db: Session, actor: Actor, req: AllocationCreate, *, dry_run: bool = False) -> _Created:
     if "allocation.create" not in actor.permissions:
         raise ForbiddenError("Missing permission: allocation.create")
     wants_assign = req.assignment.strategy != "none"
@@ -737,6 +837,12 @@ def _create(db: Session, actor: Actor, req: AllocationCreate) -> _Created:
     if wants_assign and unassigned:
         stats.warnings.append(f"{unassigned} test case(s) were left without a tester.")
 
+    if dry_run:
+        # A preview only reports; it writes nothing and does no per-case work.
+        _estimate_copies(db, actor, project, [c for _s, c in cases], stats)
+        items = sum(len(m) for _t, m in mappings)  # one item per case in each allocation
+        return _Created([], None, [], stats, loads, unassigned, items, len(mappings))
+
     # the project's copies (made once, shared by every tester's allocation)
     module_cache: dict[tuple[str, ...], UUID | None] = {}
     copies: list[tuple[_Source, TestCase, TestCase, TestCaseVersion]] = []
@@ -765,7 +871,9 @@ def _create(db: Session, actor: Actor, req: AllocationCreate) -> _Created:
         )
         allocations.append(allocation)
         items.extend(made)
-    return _Created(allocations, group, items, stats, loads, unassigned)
+    return _Created(
+        allocations, group, items, stats, loads, unassigned, len(items), len(allocations)
+    )
 
 
 def _make_allocation(
@@ -881,9 +989,9 @@ def _make_allocation(
 def preview(db: Session, actor: Actor, req: AllocationCreate) -> AllocationPreview:
     """The same work as `allocate`, rolled back."""
     try:
-        made = _create(db, actor, req)
+        made = _create(db, actor, req, dry_run=True)
         result = AllocationPreview(
-            case_count=len(made.items),
+            case_count=made.case_count,
             excluded=made.stats.excluded,
             copies_to_create=made.stats.created,
             copies_to_refresh=made.stats.refreshed,
@@ -892,7 +1000,7 @@ def preview(db: Session, actor: Actor, req: AllocationCreate) -> AllocationPrevi
             testers=made.loads,
             unassigned=made.unassigned,
             warnings=made.stats.warnings,
-            allocations=len(made.allocations),
+            allocations=made.allocation_count,
         )
     finally:
         db.rollback()
