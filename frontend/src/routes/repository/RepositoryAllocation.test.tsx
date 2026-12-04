@@ -190,9 +190,21 @@ beforeEach(() => {
     page_size: 20,
   })
   api.getHierarchy.mockResolvedValue({
-    domains: [{ id: 'd1', name: 'Banking', description: null, case_count: 5 }],
-    products: [{ id: 'pr1', domain_id: 'd1', parent_id: null, name: 'Cards', description: null, case_count: 3 }],
-    modules: [{ id: 'm1', product_id: 'pr1', parent_id: null, name: 'Payments', description: null, case_count: 2 }],
+    // d2/pr2/m2 are a second, unrelated branch: picking a module there alongside the whole
+    // d1 domain exercises two independent scopes, since m1 (under d1/pr1) would be locked
+    // the moment d1 itself is chosen (ScopePicker's "a chosen parent covers its children").
+    domains: [
+      { id: 'd1', name: 'Banking', description: null, case_count: 5 },
+      { id: 'd2', name: 'Retail', description: null, case_count: 4 },
+    ],
+    products: [
+      { id: 'pr1', domain_id: 'd1', parent_id: null, name: 'Cards', description: null, case_count: 3 },
+      { id: 'pr2', domain_id: 'd2', parent_id: null, name: 'Orders', description: null, case_count: 2 },
+    ],
+    modules: [
+      { id: 'm1', product_id: 'pr1', parent_id: null, name: 'Payments', description: null, case_count: 2 },
+      { id: 'm2', product_id: 'pr2', parent_id: null, name: 'Refunds', description: null, case_count: 1 },
+    ],
     unclassified_count: 0,
   })
   api.listProjects.mockResolvedValue({ items: [{ id: 'p1', name: 'Apex Motor', status: 'active' }], total: 1 })
@@ -403,7 +415,7 @@ describe('AllocationWizard', () => {
     const tree = await screen.findByLabelText('Repository structure')
     expect(within(tree).getByText(/product · 3 test cases/)).toBeInTheDocument()
     await user.click(within(tree).getByRole('checkbox', { name: 'domain Banking' }))
-    await user.click(within(tree).getByRole('checkbox', { name: 'module Payments' }))
+    await user.click(within(tree).getByRole('checkbox', { name: 'module Refunds' }))
     await user.click(screen.getByRole('button', { name: 'Next' }))
     await pick(user, 'Project', 'Apex Motor')
     await user.type(screen.getByLabelText(/Allocation name/), 'Banking sweep')
@@ -417,7 +429,7 @@ describe('AllocationWizard', () => {
     expect(api.createAllocation.mock.calls[0][0]).toMatchObject({
       scopes: [
         { level: 'domain', id: 'd1' },
-        { level: 'module', id: 'm1' },
+        { level: 'module', id: 'm2' },
       ],
       suites: [],
       test_case_ids: [],
