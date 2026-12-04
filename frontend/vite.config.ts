@@ -5,7 +5,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 // Same protections as the production nginx (nginx.conf), loosened only for what the dev server
-// needs: inline script/style for hot reload, a websocket back to itself, and the local API.
+// needs: inline script/style for hot reload, a websocket back to itself, and the local API (any port, so a second API such as the e2e one on 8100 works).
 const devSecurityHeaders = {
   'Content-Security-Policy': [
     "default-src 'self'",
@@ -13,7 +13,7 @@ const devSecurityHeaders = {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
-    "connect-src 'self' ws://localhost:* ws://127.0.0.1:* http://localhost:8000 http://127.0.0.1:8000",
+    "connect-src 'self' ws://localhost:* ws://127.0.0.1:* http://localhost:* http://127.0.0.1:*",
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",
