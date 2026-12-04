@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.db import get_db, set_tenant_context
 from app.core.errors import ForbiddenError, UnauthorizedError
+from app.core.pii import viewer_for
 from app.core.policy import (
     apply_access_rules,
     enforce_ip_allowlist,
@@ -164,6 +165,11 @@ def get_current_context(request: Request, db: Session = Depends(get_db)) -> Sess
     )
     effective_role, effective_permissions = access_for_request(
         db, session_row.user_id, role_code, permissions, projects
+    )
+
+    # Read by the PII-masking middleware (app.main) once the route has returned.
+    request.state.pii_viewer = viewer_for(
+        session_row.user_id, session_row.tenant_id, role_code, permissions
     )
 
     return SessionContext(

@@ -1,3 +1,4 @@
+import json
 import time
 import uuid
 from collections.abc import AsyncIterator
@@ -7,11 +8,13 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 from sqlalchemy import text
 from sqlalchemy.exc import DataError, DBAPIError
+from starlette.concurrency import run_in_threadpool
+from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.api import (
     access_rules,
@@ -72,11 +75,13 @@ from app.api import (
 from app.api import (
     settings as settings_api,
 )
+from app.core.audit import record_audit_event
 from app.core.auth import client_ip
 from app.core.config import get_settings, validate_for_production
-from app.core.db import engine
+from app.core.db import SessionLocal, engine, set_tenant_context
 from app.core.errors import ARCHIVED_SQLSTATE, AppError, ProjectArchivedError
 from app.core.logging import configure_logging, logger, request_id_var
+from app.core.pii import PII_HINT, count_foreign_pii, mask_pii
 from app.core.rate_limit import limiter
 from app.core.responses import envelope
 from app.services.platform_audit_service import client_ip_var
@@ -107,9 +112,67 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-app = FastAPI(title=settings.app_name, version="0.1.0", lifespan=lifespan)
+# The interactive API docs and the schema list every route and field: only in development.
+_dev = settings.environment == "development"
+app = FastAPI(
+    title=settings.app_name,
+    version="0.1.0",
+    lifespan=lifespan,
+    docs_url="/docs" if _dev else None,
+    redoc_url="/redoc" if _dev else None,
+    openapi_url="/openapi.json" if _dev else None,
+)
 app.state.limiter = limiter
 app.add_middleware(SlowAPIMiddleware)
+
+
+async def mask_pii_in_response(request: Request, call_next):
+    """Masks emails and mobile numbers in JSON responses (app.core.pii). Added before GZip so it
+    sees the body uncompressed. Only requests that went through the session dependency have a
+    viewer; the unauthenticated endpoints only ever return the caller's own data."""
+    response = await call_next(request)
+    viewer = getattr(request.state, "pii_viewer", None)
+    if viewer is None or not response.headers.get("content-type", "").startswith(
+        "application/json"
+    ):
+        return response
+    body = b"".join([chunk async for chunk in response.body_iterator])
+    headers = {k: v for k, v in response.headers.items() if k.lower() != "content-length"}
+    if viewer.reveal:
+        if PII_HINT.search(body):
+            await run_in_threadpool(_audit_reveal, request, viewer, body)
+        return Response(body, response.status_code, headers, response.media_type)
+    try:
+        masked = json.dumps(mask_pii(json.loads(body), viewer), separators=(",", ":")).encode()
+    except ValueError:
+        masked = body
+    return Response(masked, response.status_code, headers, response.media_type)
+
+
+def _audit_reveal(request: Request, viewer, body: bytes) -> None:
+    """One audit event for a response that showed other people's contact details unmasked. Holds
+    the route and a count, never the values. A failure here never fails the request."""
+    try:
+        shown = count_foreign_pii(json.loads(body), viewer)
+        if not shown or viewer.tenant_id is None:
+            return
+        with SessionLocal() as db:
+            set_tenant_context(db, str(viewer.tenant_id))
+            record_audit_event(
+                db,
+                tenant_id=viewer.tenant_id,
+                user_id=viewer.user_id,
+                action="pii.revealed",
+                entity_type="pii_reveal",
+                entity_id=viewer.user_id,
+                metadata={"method": request.method, "path": request.url.path, "values": shown},
+            )
+            db.commit()
+    except Exception:  # noqa: BLE001 - auditing must not break the response
+        logger.exception("could not audit a PII reveal")
+
+
+app.add_middleware(BaseHTTPMiddleware, dispatch=mask_pii_in_response)
 # ADR-113: compress JSON/CSV bodies of 1 KB and up (list pages are 15-30 KB of
 # highly repetitive JSON). Added before CORS so CORS stays the outer layer.
 app.add_middleware(GZipMiddleware, minimum_size=1024)
@@ -118,12 +181,45 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_allow_origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "Accept", "Authorization", "Idempotency-Key", "X-Request-ID"],
     # ADR-071: lets the SPA read the server-chosen filename of a file download
     # (fetch + blob) instead of falling back to a generic name.
     expose_headers=["Content-Disposition", "X-Result-Truncated"],
 )
+
+
+# Headers every API response carries. The API only returns JSON/files, so its CSP forbids
+# everything; the SPA's own CSP is set where it is served (nginx, the Vite dev server).
+_SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+    "Cross-Origin-Opener-Policy": "same-origin",
+    "Cross-Origin-Resource-Policy": "same-site",
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+}
+_DOC_PATHS = ("/docs", "/redoc", "/openapi.json")
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    for name, value in _SECURITY_HEADERS.items():
+        # the Swagger UI needs scripts and styles, so it keeps no CSP of its own
+        if name == "Content-Security-Policy" and request.url.path.startswith(_DOC_PATHS):
+            continue
+        response.headers.setdefault(name, value)
+    if settings.environment != "development":
+        response.headers.setdefault(
+            "Strict-Transport-Security", "max-age=63072000; includeSubDomains"
+        )
+    # API responses carry personal data and session-scoped content: never cached.
+    if request.url.path.startswith("/api/") and not request.url.path.startswith(_DOC_PATHS):
+        response.headers.setdefault("Cache-Control", "no-store")
+        response.headers.setdefault("Pragma", "no-cache")
+    return response
 
 
 @app.middleware("http")

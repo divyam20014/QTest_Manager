@@ -4,7 +4,29 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
+// Same protections as the production nginx (nginx.conf), loosened only for what the dev server
+// needs: inline script/style for hot reload, a websocket back to itself, and the local API.
+const devSecurityHeaders = {
+  'Content-Security-Policy': [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    "connect-src 'self' ws://localhost:* ws://127.0.0.1:* http://localhost:8000 http://127.0.0.1:8000",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "object-src 'none'",
+  ].join('; '),
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+}
+
 export default defineConfig({
+  server: { headers: devSecurityHeaders },
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
