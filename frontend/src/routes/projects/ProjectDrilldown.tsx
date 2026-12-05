@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
-import { listDefects } from '@/api/defects'
+import { listDefectsPage } from '@/api/defects'
 import { fetchAggregateReport } from '@/api/reporting'
 import { listTestCases } from '@/api/testCases'
 import { CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -109,7 +109,8 @@ export function ProjectDrilldown({ projectId }: { projectId: string }) {
   })
   const defectsQuery = useQuery({
     queryKey: ['projects', projectId, 'recent-defects'],
-    queryFn: () => listDefects({ project_id: projectId }),
+    // Only the five newest are shown.
+    queryFn: () => listDefectsPage({ project_id: projectId, sort: '-created_at', page_size: 5 }).then((page) => page.items),
     retry: 1,
   })
 

@@ -126,6 +126,7 @@ PROJECT_TABLES_NOT_LOCKED_BY_ARCHIVE = {
     "access_rules": "organization-managed rules that may name a project",
     "dashboards": "how people view a project, not its records",
     "import_sessions": "short-lived uploads; committing one writes locked tables",
+    "step_verdict_totals": "derived counts written only by triggers on locked tables (ADR-177)",
 }
 
 

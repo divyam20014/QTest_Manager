@@ -12,6 +12,7 @@ from app.core.errors import ForbiddenError, UnauthorizedError
 from app.core.pii import viewer_for
 from app.core.policy import (
     apply_access_rules,
+    check_ip_allowlist,
     enforce_ip_allowlist,
     enforce_mfa_verified,
     resolve_project_id_for_resource,
@@ -28,6 +29,9 @@ from app.models.identity import Session as SessionModel
 from app.models.tenant import Tenant
 
 settings = get_settings()
+
+# A session's last_seen_at is rewritten at most this often (see get_current_context).
+TOUCH_INTERVAL_SECONDS = 60
 
 
 @dataclass
@@ -92,13 +96,15 @@ def parse_session_cookie(request: Request) -> UUID:
 def _load_role_and_permissions(
     db: Session, tenant_id: UUID, user_id: UUID
 ) -> tuple[str, str, set[str]]:
+    # The user and their role in one round trip.
     user_row = db.execute(
-        select(User.role_id, User.is_active).where(User.id == user_id, User.tenant_id == tenant_id)
+        select(User.role_id, User.is_active, Role.code, Role.name)
+        .join(Role, Role.id == User.role_id)
+        .where(User.id == user_id, User.tenant_id == tenant_id)
     ).first()
     if user_row is None or not user_row.is_active:
         raise UnauthorizedError("User not found or deactivated")
-
-    role_row = db.execute(select(Role.code, Role.name).where(Role.id == user_row.role_id)).one()
+    role_row = user_row
 
     permission_codes = set(
         db.execute(
@@ -142,16 +148,25 @@ def get_current_context(request: Request, db: Session = Depends(get_db)) -> Sess
         db.commit()
         raise UnauthorizedError("Session expired due to inactivity")
 
-    tenant_status = db.execute(
-        select(Tenant.status).where(Tenant.id == session_row.tenant_id)
-    ).scalar_one_or_none()
-    if tenant_status is not None and tenant_status != "approved":
+    # One query for the status and the allowlist (they used to be two round trips).
+    tenant_row = db.execute(
+        select(Tenant.status, Tenant.ip_allowlist).where(Tenant.id == session_row.tenant_id)
+    ).first()
+    if tenant_row is not None and tenant_row.status != "approved":
         raise ForbiddenError("This organization's account is no longer active.")
 
-    enforce_ip_allowlist(db, session_row.tenant_id, client_ip(request))
+    check_ip_allowlist(
+        tenant_row.ip_allowlist if tenant_row is not None else None,
+        session_row.tenant_id,
+        client_ip(request),
+    )
 
-    session_row.last_seen_at = now
-    db.commit()
+    # Rewritten at most once per TOUCH_INTERVAL_SECONDS: an UPDATE plus COMMIT (a WAL
+    # flush) on every request made each read a write. The idle limit is hours, so a
+    # minute of imprecision changes nothing (same rule as platform sessions, ADR-083).
+    if (now - session_row.last_seen_at).total_seconds() >= TOUCH_INTERVAL_SECONDS:
+        session_row.last_seen_at = now
+        db.commit()
 
     set_tenant_context(db, str(session_row.tenant_id))
     role_code, display_role, permissions = _load_role_and_permissions(

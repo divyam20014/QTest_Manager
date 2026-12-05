@@ -1,12 +1,14 @@
 import csv
 import io
+import time
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import and_, case, exists, func, null, or_, select
+from sqlalchemy import and_, case, column, exists, func, null, or_, select, table
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.errors import ForbiddenError, NotFoundError
 from app.core.field_standards import (
     CLOSED_DEFECT_STATUSES,
@@ -145,6 +147,71 @@ def _step_query(
     return query
 
 
+_STEP_TOTALS = table(
+    "step_verdict_totals",
+    column("tenant_id"),
+    column("project_id"),
+    column("verdict"),
+    column("n"),
+)
+
+
+# The 30-day baseline moves by about a day a day, so it is kept for this long (per worker,
+# per tenant and scope) instead of being recomputed from history on every refresh.
+_BASELINE_TTL_SECONDS = 900.0
+_baseline_cache: dict[tuple, tuple[float, dict[str | None, int]]] = {}
+
+
+def _step_counts_with_baseline(
+    db: Session,
+    tenant_id: UUID,
+    accessible: set[UUID] | None,
+    project_id: UUID | None,
+    cutoff: datetime,
+) -> tuple[dict[str | None, int], dict[str | None, int]]:
+    """Recorded step verdicts in scope: `(counts now, counts as of cutoff)` by verdict.
+
+    The counts now are the trigger-maintained `step_verdict_totals` (no scan of the
+    steps); the baseline (steps closed on or before the cutoff) is the one figure that
+    still needs history, so it is cached for `_BASELINE_TTL_SECONDS`. With report caching
+    switched off (`REPORT_CACHE_TTL_SECONDS=0`) it is computed every time."""
+    totals = select(_STEP_TOTALS.c.verdict, func.sum(_STEP_TOTALS.c.n)).where(
+        _STEP_TOTALS.c.tenant_id == tenant_id
+    )
+    if accessible is not None:
+        totals = totals.where(_STEP_TOTALS.c.project_id.in_(accessible))
+    if project_id is not None:
+        totals = totals.where(_STEP_TOTALS.c.project_id == project_id)
+    counts: dict[str | None, int] = {
+        verdict: int(n) for verdict, n in db.execute(totals.group_by(_STEP_TOTALS.c.verdict))
+    }
+
+    caching = get_settings().report_cache_ttl_seconds > 0
+    key = (
+        tenant_id,
+        None if accessible is None else frozenset(accessible),
+        project_id,
+        cutoff.date(),
+    )
+    now = time.monotonic()
+    hit = _baseline_cache.get(key) if caching else None
+    if hit is not None and hit[0] > now:
+        return counts, dict(hit[1])
+    prev = {
+        verdict: n
+        for verdict, n in db.execute(
+            _step_query(tenant_id, accessible, project_id, ExecutionStep.verdict, func.count())
+            .where(ExecutionStep.closed_at <= cutoff)
+            .group_by(ExecutionStep.verdict)
+        )
+    }
+    if caching:
+        if len(_baseline_cache) > 2000:
+            _baseline_cache.clear()
+        _baseline_cache[key] = (now + _BASELINE_TTL_SECONDS, dict(prev))
+    return counts, prev
+
+
 # ADR-110: KPI trend baseline = state this many days ago.
 PREVIOUS_PERIOD_DAYS = 30
 
@@ -208,22 +275,12 @@ def get_dashboard_summary(
         run_query = run_query.where(Project.id == project_id)
     active_runs = db.execute(run_query).scalar_one()
 
-    # One pass over the step verdicts yields both the current counts and the
-    # "as of the cutoff" baseline (a subset: steps closed on or before it).
-    step_counts: dict[str | None, int] = {}
-    prev_step_counts: dict[str | None, int] = {}
-    for verdict, n_all, n_prev in db.execute(
-        _step_query(
-            tenant_id,
-            accessible,
-            project_id,
-            ExecutionStep.verdict,
-            func.count(),
-            func.count().filter(ExecutionStep.closed_at <= cutoff),
-        ).group_by(ExecutionStep.verdict)
-    ):
-        step_counts[verdict] = n_all
-        prev_step_counts[verdict] = n_prev
+    # ADR-177: the current counts come from `step_verdict_totals` (kept by triggers), not a
+    # scan of every step; the baseline is those totals minus the steps closed since the
+    # cutoff (a short indexed range) -- the steps that were already closed by then.
+    step_counts, prev_step_counts = _step_counts_with_baseline(
+        db, tenant_id, accessible, project_id, cutoff
+    )
     step_total = sum(step_counts.values())
     step_pass_percentage = (step_counts.get("pass", 0) / step_total) if step_total else 0.0
 

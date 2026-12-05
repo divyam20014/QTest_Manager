@@ -309,6 +309,18 @@ One row per step per run-case (ADR-004); the authoritative timing + verdict reco
 
 UNIQUE (test_run_case_id, test_case_version_step_id).
 
+### `step_verdict_totals` (ADR-177)
+Counts of recorded step verdicts per project, kept by triggers on `execution_steps` and `test_runs`; read by the dashboard summary instead of scanning steps. Forced RLS; the app role can only SELECT.
+| Column | Type | Notes |
+|---|---|---|
+| tenant_id | UUID NOT NULL | RLS |
+| project_id | UUID NOT NULL | |
+| verdict | TEXT NOT NULL | pass / fail / ignore |
+| shard | SMALLINT NOT NULL | 0-7, spreads concurrent writes; readers sum the shards |
+| n | BIGINT NOT NULL | steps with this verdict (runs not deleted) |
+
+PRIMARY KEY (tenant_id, project_id, verdict, shard).
+
 ## Defect Management (FR-DEF) — traceability per the 5-dimension requirement in the architecture notes
 
 ### `defects`

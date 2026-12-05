@@ -810,20 +810,37 @@ def _run_summaries(db: Session, runs: list[TestRun]) -> list[TestRunSummaryOut]:
     ]
 
 
+# The unpaged per-project list returns this many newest runs at most (a project can hold
+# thousands: 500 runs was a 200 KB, 1 s response); callers that need more send `page_size`.
+RUN_PLAIN_LIST_CAP = 200
+
+
 def list_test_runs(
-    db: Session, tenant_id: UUID, role_code: str, user_id: UUID, project_id: UUID
-) -> list[TestRunSummaryOut]:
+    db: Session,
+    tenant_id: UUID,
+    role_code: str,
+    user_id: UUID,
+    project_id: UUID,
+    *,
+    page: int | None = None,
+    page_size: int | None = None,
+) -> tuple[list[TestRunSummaryOut], int, bool]:
+    """A project's runs, newest first: `(runs, total, truncated)`. With `page_size` it is
+    that page (and `total` counts them all); without, the newest `RUN_PLAIN_LIST_CAP`
+    and `truncated` says whether older ones were left out."""
     project = _get_project_or_404(db, tenant_id, project_id)
     _require_project_access(db, project, role_code, user_id)
 
-    runs = list(
-        db.execute(
-            select(TestRun)
-            .where(TestRun.tenant_id == tenant_id, TestRun.project_id == project_id)
-            .order_by(TestRun.created_at.desc())
-        ).scalars()
-    )
-    return _run_summaries(db, runs)
+    where = (TestRun.tenant_id == tenant_id, TestRun.project_id == project_id)
+    query = select(TestRun).where(*where).order_by(TestRun.created_at.desc(), TestRun.id)
+    if page_size is not None:
+        total = db.execute(select(func.count()).select_from(TestRun).where(*where)).scalar_one()
+        query = query.limit(page_size).offset(((page or 1) - 1) * page_size)
+        return _run_summaries(db, list(db.execute(query).scalars())), total, False
+    runs = list(db.execute(query.limit(RUN_PLAIN_LIST_CAP + 1)).scalars())
+    truncated = len(runs) > RUN_PLAIN_LIST_CAP
+    runs = runs[:RUN_PLAIN_LIST_CAP]
+    return _run_summaries(db, runs), len(runs), truncated
 
 
 RUN_DEFAULT_PAGE_SIZE = 50

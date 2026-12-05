@@ -69,11 +69,13 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       MFA_DELIVERY_MODE: ${MFA_DELIVERY_MODE:-simulated}
       # ADR-113: uvicorn worker processes and the SQLAlchemy pool each one owns.
-      # 2 x (8 + 8) = 32 connections max for the API; the worker and identify
-      # pools add ~40 more, well under Postgres' max_connections of 100.
-      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
-      DB_POOL_SIZE: ${DB_POOL_SIZE:-8}
-      DB_MAX_OVERFLOW: ${DB_MAX_OVERFLOW:-8}
+      # Load test (docs/Load_Stress_Test_Report.md): two workers topped out at ~15 req/s
+      # on an 8-core host, so dev now matches prod: 4 x (6 + 6) = 48 connections max for
+      # the API; the worker and identify pools add ~40 more, under Postgres'
+      # max_connections of 100. Raise workers and pools together with max_connections.
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-4}
+      DB_POOL_SIZE: ${DB_POOL_SIZE:-6}
+      DB_MAX_OVERFLOW: ${DB_MAX_OVERFLOW:-6}
       DB_STATEMENT_TIMEOUT_MS: ${DB_STATEMENT_TIMEOUT_MS:-30000}
       REPORT_CACHE_TTL_SECONDS: ${REPORT_CACHE_TTL_SECONDS:-20}
       # ADR-117: failing a step needs an Actual Result (the Execution Console asks for it).

@@ -6,7 +6,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { listAllTestRuns } from '@/api/execution'
 import { fetchActivityStream, fetchAggregateReport, fetchDashboardSummary, fetchExecutionTrend } from '@/api/reporting'
 import { hasPermission } from '@/api/auth'
-import { listDefects } from '@/api/defects'
+import { listDefectsPage } from '@/api/defects'
 import { getOnboardingChecklist, type OnboardingChecklist as OnboardingChecklistData } from '@/api/onboarding'
 import { listProjects } from '@/api/projects'
 import { Badge } from '@/components/ui/badge'
@@ -27,7 +27,7 @@ import { getQuickCreateActions } from '@/lib/quickCreate'
 import { canAccessPath } from '@/lib/routeAccess'
 import { levelTone } from '@/lib/statusTones'
 import { usePrefersReducedMotion } from '@/lib/useMediaQuery'
-import { OPEN_DEFECTS_HREF } from '@/lib/defectWorkflow'
+import { OPEN_DEFECTS_HREF, OPEN_STATUSES } from '@/lib/defectWorkflow'
 import { useThemePreference } from '@/lib/useThemePreference'
 import { capCategories, buildNeedsAttention, countTrend, rateTrend } from '@/routes/dashboardKpi'
 import { KpiCard, KpiCardSkeleton } from '@/routes/dashboardKpiCard'
@@ -244,7 +244,15 @@ export function Dashboard() {
   })
   const defectsQuery = useQuery({
     queryKey: ['dashboard', 'defects-all', projectId],
-    queryFn: () => listDefects({ project_id: projectFilter }),
+    // "Needs attention" shows six rows: ask for the worst open Critical/High ones, not every defect.
+    queryFn: () =>
+      listDefectsPage({
+        project_id: projectFilter,
+        status: OPEN_STATUSES,
+        severity: ['Critical', 'High'],
+        sort: '-severity',
+        page_size: 20,
+      }).then((page) => page.items),
     retry: 1,
   })
   // Paused (stalled) active runs feed "Needs attention"; the endpoint is already role/project scoped.

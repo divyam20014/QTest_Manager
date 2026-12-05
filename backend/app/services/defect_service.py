@@ -1191,7 +1191,7 @@ DEFECT_MAX_PAGE_SIZE = 100
 # Hard ceiling for the legacy un-paged list (`GET /defects` without `page_size`),
 # which used to return every matching defect (100k rows = a 50 s, 6.7 MB response
 # on a large tenant). Callers that need more must page (ADR-113).
-DEFECT_PLAIN_LIST_CAP = 5000
+DEFECT_PLAIN_LIST_CAP = 1000
 
 # Sorts of the list (`sort=field` ascending, `sort=-field` descending). Severity,
 # priority and status sort by rank (most severe / highest / furthest along = largest).

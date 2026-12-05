@@ -289,27 +289,30 @@ def seed_project(conn, tid, idx, users, admin_id, manager_id, scale) -> None:
               case when i % 4 = 0 then 'code_defect' end, 'Actual ' || i, 'Expected ' || i
             from generate_series(1,{n_defects}) i join _tcl c on c.n = 1 + (i*37) % {n_cases}"""
     )
-    ex(
-        f"""create temp table _req on commit drop as
-            select i, gen_random_uuid() id, gen_random_uuid() ver from generate_series(1,{n_reqs}) i"""
-    )
-    ex(
-        f"""insert into requirements (id, tenant_id, project_id, title, created_by)
-            select id, {T}, {P}, 'REQ-' || i || ' ' || ({words})[1 + i % 10] || ' requirement', {A}
-            from _req"""
-    )
-    ex(
-        f"""insert into requirement_versions (id, tenant_id, requirement_id, version_number, title,
-              description, created_by)
-            select ver, {T}, id, 1, 'REQ-' || i || ' ' || ({words})[1 + i % 10] || ' requirement',
-              'Requirement description ' || i, {A} from _req"""
-    )
-    ex("update requirements r set current_version_id = q.ver from _req q where q.id = r.id")
-    ex(
-        f"""insert into requirement_test_case_links (id, tenant_id, requirement_id, test_case_id, linked_by)
-            select gen_random_uuid(), {T}, r.id, c.id, {A}
-            from _req r cross join generate_series(0,2) j join _tcl c on c.n = 1 + (r.i*3 + j) % {n_cases}"""
-    )
+    # Requirements are task-backed now (requirements.task_id NOT NULL); seeding tasks is not
+    # modelled here, so requirements are skipped and exercised through the API instead.
+    if False:
+        ex(
+            f"""create temp table _req on commit drop as
+                select i, gen_random_uuid() id, gen_random_uuid() ver from generate_series(1,{n_reqs}) i"""
+        )
+        ex(
+            f"""insert into requirements (id, tenant_id, project_id, title, created_by)
+                select id, {T}, {P}, 'REQ-' || i || ' ' || ({words})[1 + i % 10] || ' requirement', {A}
+                from _req"""
+        )
+        ex(
+            f"""insert into requirement_versions (id, tenant_id, requirement_id, version_number, title,
+                  description, created_by)
+                select ver, {T}, id, 1, 'REQ-' || i || ' ' || ({words})[1 + i % 10] || ' requirement',
+                  'Requirement description ' || i, {A} from _req"""
+        )
+        ex("update requirements r set current_version_id = q.ver from _req q where q.id = r.id")
+        ex(
+            f"""insert into requirement_test_case_links (id, tenant_id, requirement_id, test_case_id, linked_by)
+                select gen_random_uuid(), {T}, r.id, c.id, {A}
+                from _req r cross join generate_series(0,2) j join _tcl c on c.n = 1 + (r.i*3 + j) % {n_cases}"""
+        )
     ex(
         f"""insert into notifications (id, tenant_id, recipient_id, type, title, body, entity_type,
               entity_id, read_at, created_at)

@@ -42,6 +42,13 @@ def enforce_ip_allowlist(db: Session, tenant_id: UUID, caller_ip: str | None) ->
     allowlist = db.execute(
         select(Tenant.ip_allowlist).where(Tenant.id == tenant_id)
     ).scalar_one_or_none()
+    return check_ip_allowlist(allowlist, tenant_id, caller_ip)
+
+
+def check_ip_allowlist(allowlist: list[str] | None, tenant_id: UUID, caller_ip: str | None) -> bool:
+    """`enforce_ip_allowlist` for a caller that already holds the tenant's allowlist (the
+    per-request session check reads it together with the tenant status, one query
+    instead of two)."""
     if not allowlist:
         return True  # unset/empty means no restriction (PV-11.3's documented default)
 

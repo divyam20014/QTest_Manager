@@ -1,7 +1,7 @@
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy.orm import Session
 
 from app.core.auth import (
@@ -94,12 +94,28 @@ def list_test_runs_all_projects(
 @router.get("/projects/{project_id}/test-runs")
 def list_test_runs(
     project_id: UUID,
+    response: Response,
+    page: int = Query(default=1, ge=1),
+    page_size: int | None = Query(default=None, ge=1, le=execution_service.RUN_MAX_PAGE_SIZE),
     ctx: SessionContext = Depends(get_current_context),
     db: Session = Depends(get_db),
 ) -> dict:
-    runs = execution_service.list_test_runs(
-        db, ctx.tenant_id, ctx.role_code, ctx.user_id, project_id
+    """Without `page_size`: a plain list of the newest `RUN_PLAIN_LIST_CAP` runs (header
+    `X-Result-Truncated: true` when older ones were left out). With `page_size`: one page
+    as `{items, total}`."""
+    runs, total, truncated = execution_service.list_test_runs(
+        db,
+        ctx.tenant_id,
+        ctx.role_code,
+        ctx.user_id,
+        project_id,
+        page=page,
+        page_size=page_size,
     )
+    if page_size is not None:
+        return envelope(TestRunSummaryListResponse(items=runs, total=total).model_dump(mode="json"))
+    if truncated:
+        response.headers["X-Result-Truncated"] = "true"
     return envelope([r.model_dump(mode="json") for r in runs])
 
 
