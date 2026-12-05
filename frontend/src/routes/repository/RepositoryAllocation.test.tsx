@@ -349,7 +349,7 @@ describe('AllocationWizard', () => {
     await user.type(screen.getByLabelText(/Allocation name/), 'Release 4 regression')
   }
 
-  it('allocates a whole suite plus a loose test case, round-robin, after reviewing', async () => {
+  it('allocates a whole suite, round-robin, after reviewing', async () => {
     const user = userEvent.setup()
     api.previewAllocation.mockResolvedValue({
       case_count: 3,
@@ -370,7 +370,6 @@ describe('AllocationWizard', () => {
     const created = vi.fn()
     renderUi(<AllocationWizard onClose={() => {}} onCreated={created} />)
 
-    await user.click(await screen.findByRole('button', { name: 'Add Raise the card limit' }))
     await toPlan(user)
     await user.click(screen.getByRole('button', { name: 'Next' }))
     await user.click(screen.getByRole('radio', { name: /Share equally, in turn/ }))
@@ -389,7 +388,7 @@ describe('AllocationWizard', () => {
       name: 'Release 4 regression',
       priority: 'Medium',
       suites: [{ suite_id: 's1' }],
-      test_case_ids: ['c3'],
+      test_case_ids: [],
       assignment: { strategy: 'round_robin', assignee_ids: ['u2', 'u3'], manual: {} },
       skip_unavailable: false,
     })

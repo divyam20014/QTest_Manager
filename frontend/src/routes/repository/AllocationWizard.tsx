@@ -25,7 +25,6 @@ import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/lib/auth'
-import { useDebouncedValue } from '@/lib/useDebouncedValue'
 import { useToast } from '@/lib/toast'
 
 interface Scope {
@@ -71,8 +70,6 @@ export function AllocationWizard({
   )
   const [expanded, setExpanded] = useState<string | null>(null)
   const [scopes, setScopes] = useState<Scope[]>([])
-  const [looseCases, setLooseCases] = useState<{ id: string; label: string }[]>([])
-  const [caseSearch, setCaseSearch] = useState('')
   const [projectId, setProjectId] = useState('')
   const [name, setName] = useState('')
   const [priority, setPriority] = useState<RepoPriority>('Medium')
@@ -84,13 +81,8 @@ export function AllocationWizard({
   const [skipUnavailable, setSkipUnavailable] = useState(false)
   const [skipDuplicates, setSkipDuplicates] = useState(false)
   const [preview, setPreview] = useState<AllocationPreview | null>(null)
-  const debouncedCase = useDebouncedValue(caseSearch)
 
   const suites = useQuery({ queryKey: ['repo-suites', '', '', false], queryFn: () => listSuites({}) })
-  const caseResults = useQuery({
-    queryKey: ['repo-alloc-cases', debouncedCase],
-    queryFn: () => listRepoCases({ search: debouncedCase, status: 'approved', page_size: 20, sort: 'id' }),
-  })
   const hierarchy = useQuery({ queryKey: ['repo-hierarchy'], queryFn: getHierarchy })
   const projects = useQuery({ queryKey: ['alloc-projects'], queryFn: () => listProjects({ page_size: 100 }) })
   const eligible = useQuery({
@@ -113,7 +105,7 @@ export function AllocationWizard({
       ...(s.subset ? { test_case_ids: [...s.subset] } : {}),
     })),
     ...(scopes.length ? { scopes: scopes.map(({ level, id }) => ({ level, id })) } : {}),
-    test_case_ids: looseCases.map((c) => c.id),
+    test_case_ids: [],
     assignment: {
       strategy: canAssign ? strategy : 'none',
       assignee_ids: needsTesters(strategy) ? [...testers] : [],
@@ -153,7 +145,7 @@ export function AllocationWizard({
         : null
 
   const sourceCount =
-    Object.values(chosenSuites).length + scopes.length + looseCases.length
+    Object.values(chosenSuites).length + scopes.length
   const resolved = new Map<string, string>()
   suiteDetails.forEach((q, i) => {
     const id = Object.keys(chosenSuites)[i]
@@ -178,7 +170,6 @@ export function AllocationWizard({
   scopeCases.forEach((q) => {
     for (const c of q.data?.items ?? []) resolved.set(c.id, `${c.display_id ?? ''} ${c.title}`.trim())
   })
-  for (const c of looseCases) resolved.set(c.id, c.label)
 
   const toggleSuite = (id: string, suiteName: string) =>
     setChosenSuites((cur) => {
@@ -269,50 +260,6 @@ export function AllocationWizard({
               </ul>
             </section>
 
-            <section aria-labelledby="alloc-cases-h" className="flex flex-col gap-2">
-              <h3 id="alloc-cases-h" className="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
-                Individual test cases
-              </h3>
-              <Label htmlFor="alloc-case-search">Search approved repository test cases</Label>
-              <Input id="alloc-case-search" value={caseSearch} onChange={(e) => setCaseSearch(e.target.value)} placeholder="ID, title or requirement" />
-              <ul className="flex max-h-40 flex-col gap-1 overflow-y-auto">
-                {(caseResults.data?.items ?? [])
-                  .filter((c) => !looseCases.some((l) => l.id === c.id))
-                  .map((c) => (
-                    <li key={c.id} className="flex items-center justify-between gap-2">
-                      <span className="min-w-0 truncate">
-                        <span className="font-mono text-xs">{c.display_id}</span> {c.title}
-                      </span>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="max-md:min-h-11"
-                        aria-label={`Add ${c.title}`}
-                        onClick={() => setLooseCases([...looseCases, { id: c.id, label: `${c.display_id ?? ''} ${c.title}`.trim() }])}
-                      >
-                        Add
-                      </Button>
-                    </li>
-                  ))}
-              </ul>
-              {looseCases.length > 0 && (
-                <ul className="flex flex-wrap gap-2">
-                  {looseCases.map((c) => (
-                    <li key={c.id}>
-                      <button
-                        type="button"
-                        className="rounded-full bg-[var(--muted)] px-2 py-0.5 text-xs"
-                        aria-label={`Remove ${c.label}`}
-                        onClick={() => setLooseCases(looseCases.filter((x) => x.id !== c.id))}
-                      >
-                        {c.label} ✕
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
           </div>
         )}
 
