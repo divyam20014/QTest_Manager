@@ -151,7 +151,6 @@ NOT_PROJECT_PARAMETERS: dict[str, str] = {
     "version": "a version number of a repository suite (ADR-167); the suite is tenant-level",
     "export_id": "a repository export (ADR-166); tenant-level, the creator or an Admin",
     "history_id": "a repository import record (ADR-166); tenant-level",
-    "template_id": "an allocation template (ADR-176); tenant-level",
     "repo_domain_id": "repository hierarchy node (ADR-164); tenant-level",
     "repo_product_id": "repository hierarchy node (ADR-164); tenant-level",
     "repo_module_id": "repository hierarchy node (ADR-164); tenant-level",

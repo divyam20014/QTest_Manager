@@ -19,8 +19,6 @@ from app.schemas.allocation import (
     AssignRequest,
     DeclineRequest,
     ReassignRequest,
-    TemplateCreate,
-    TemplateUse,
 )
 from app.services import allocation_self_service as own
 from app.services import allocation_service as svc
@@ -221,46 +219,3 @@ def claim_item(
     db: Session = Depends(get_db),
 ) -> dict:
     return envelope(own.claim(db, _actor(ctx), test_run_case_id).model_dump(mode="json"))
-
-
-# --- ADR-176: allocation templates --------------------------------------------------------------
-
-
-@router.get("/allocation-templates")
-def list_templates(
-    ctx: SessionContext = Depends(require_permission("allocation.view")),
-    db: Session = Depends(get_db),
-) -> dict:
-    rows = own.list_templates(db, _actor(ctx))
-    return envelope([r.model_dump(mode="json") for r in rows])
-
-
-@router.post("/allocation-templates")
-def create_template(
-    req: TemplateCreate,
-    ctx: SessionContext = Depends(require_permission("allocation.create")),
-    db: Session = Depends(get_db),
-) -> dict:
-    return envelope(own.create_template(db, _actor(ctx), req).model_dump(mode="json"))
-
-
-@router.delete("/allocation-templates/{template_id}")
-def delete_template(
-    template_id: UUID,
-    ctx: SessionContext = Depends(require_permission("allocation.create")),
-    db: Session = Depends(get_db),
-) -> dict:
-    own.delete_template(db, _actor(ctx), template_id)
-    return envelope({"deleted": True})
-
-
-@router.post("/allocation-templates/{template_id}/use")
-def use_template(
-    template_id: UUID,
-    req: TemplateUse,
-    ctx: SessionContext = Depends(require_permission("allocation.create")),
-    db: Session = Depends(get_db),
-) -> dict:
-    """Allocate a saved setup again with a new name and dates."""
-    out = own.use_template(db, _actor(ctx), template_id, req)
-    return envelope(out.model_dump(mode="json"))

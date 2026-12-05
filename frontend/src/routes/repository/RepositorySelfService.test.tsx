@@ -1,5 +1,5 @@
-// ADR-176: testers accept, decline and claim allocated work; allocation templates; the wizard's
-// claim and template options.
+// ADR-176: testers accept, decline and claim allocated work; the wizard's
+// claim and template options are gone.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -8,13 +8,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiError } from '@/api/client'
 import type { MyRunCase } from '@/api/myWork'
-import type { AllocationTemplate, ClaimableItem } from '@/api/repositoryAllocation'
+import type { ClaimableItem } from '@/api/repositoryAllocation'
 import { ToastProvider } from '@/lib/toast'
 import { AllocatedActions, ClaimPanel } from '@/routes/mywork/AllocatedWork'
 import type { useClaimableQuery } from '@/routes/mywork/useClaimable'
 
 import { AllocationWizard } from './AllocationWizard'
-import { TemplatesDialog } from './TemplatesDialog'
 
 vi.setConfig({ testTimeout: 20_000 })
 
@@ -22,10 +21,6 @@ const api = vi.hoisted(() => ({
   acceptAllocatedItem: vi.fn(),
   declineAllocatedItem: vi.fn(),
   claimAllocatedItem: vi.fn(),
-  listAllocationTemplates: vi.fn(),
-  createAllocationTemplate: vi.fn(),
-  deleteAllocationTemplate: vi.fn(),
-  runAllocationTemplate: vi.fn(),
   listSuites: vi.fn(),
   getSuite: vi.fn(),
   previewAllocation: vi.fn(),
@@ -168,86 +163,7 @@ describe('ClaimPanel', () => {
   })
 })
 
-const template = (over: Partial<AllocationTemplate> = {}): AllocationTemplate => ({
-  id: 't1',
-  name: 'Weekly regression',
-  description: 'Team A',
-  body: {
-    project_id: 'p1',
-    priority: 'High',
-    suites: [{ suite_id: 's1' }],
-    test_case_ids: [],
-    assignment: { strategy: 'round_robin', assignee_ids: ['u2'], manual: {} },
-    skip_unavailable: false,
-  },
-  created_by: 'u1',
-  created_by_name: 'Ana',
-  created_at: '2026-12-01T00:00:00Z',
-  ...over,
-})
-
-describe('TemplatesDialog', () => {
-  beforeEach(() => {
-    api.listAllocationTemplates.mockResolvedValue([template()])
-    api.listProjects.mockResolvedValue({ items: [{ id: 'p1', name: 'Apex Motor', status: 'active' }], total: 1 })
-  })
-
-  it('runs a template again with a new name and dates', async () => {
-    const user = userEvent.setup()
-    const created = vi.fn()
-    api.runAllocationTemplate.mockResolvedValue({ id: 'a9', group_id: null, group_size: 1, progress: { total: 3 } })
-    renderUi(<TemplatesDialog canEdit onClose={() => {}} onCreated={created} />)
-    expect(await screen.findByText('Weekly regression')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Use Weekly regression' }))
-    const dialog = await screen.findByRole('dialog', { name: /Use “Weekly regression”/ })
-    const submit = within(dialog).getByRole('button', { name: 'Allocate' })
-    expect(submit).toBeDisabled() // needs a name
-    await user.type(within(dialog).getByLabelText('Allocation name'), 'Week 49')
-    await user.type(within(dialog).getByLabelText('Due date'), '2026-12-20')
-    await user.click(submit)
-    await waitFor(() => expect(created).toHaveBeenCalled())
-    expect(api.runAllocationTemplate).toHaveBeenCalledWith('t1', {
-      name: 'Week 49',
-      project_id: 'p1',
-      start_date: null,
-      due_date: '2026-12-20',
-    })
-  })
-
-  it('offers to leave out duplicates and tries again', async () => {
-    const user = userEvent.setup()
-    api.runAllocationTemplate.mockRejectedValueOnce(
-      new ApiError("1 assignment(s) would duplicate open work: Tara already has TC_000001 open in 'Week 48'.", 'conflict', 409),
-    )
-    api.runAllocationTemplate.mockResolvedValueOnce({ id: 'a9', group_id: null, group_size: 1, progress: { total: 2 } })
-    renderUi(<TemplatesDialog canEdit onClose={() => {}} onCreated={() => {}} />)
-    await user.click(await screen.findByRole('button', { name: 'Use Weekly regression' }))
-    const dialog = await screen.findByRole('dialog', { name: /Use “Weekly regression”/ })
-    await user.type(within(dialog).getByLabelText('Allocation name'), 'Week 49')
-    await user.click(within(dialog).getByRole('button', { name: 'Allocate' }))
-    await user.click(await within(dialog).findByRole('checkbox', { name: /Leave out what a tester already has open/ }))
-    await user.click(within(dialog).getByRole('button', { name: 'Allocate' }))
-    await waitFor(() => expect(api.runAllocationTemplate).toHaveBeenCalledTimes(2))
-    expect(api.runAllocationTemplate.mock.calls[1][1]).toMatchObject({ duplicates: 'skip' })
-  })
-
-  it('deletes a template after asking, and hides the controls from a viewer', async () => {
-    const user = userEvent.setup()
-    api.deleteAllocationTemplate.mockResolvedValue({ deleted: true })
-    const { unmount } = renderUi(<TemplatesDialog canEdit onClose={() => {}} onCreated={() => {}} />)
-    await user.click(await screen.findByRole('button', { name: 'Delete Weekly regression' }))
-    expect(api.deleteAllocationTemplate).not.toHaveBeenCalled()
-    await user.click(within(await screen.findByRole('dialog', { name: 'Delete this template?' })).getByRole('button', { name: 'Delete template' }))
-    await waitFor(() => expect(api.deleteAllocationTemplate).toHaveBeenCalledWith('t1'))
-    unmount()
-    renderUi(<TemplatesDialog canEdit={false} onClose={() => {}} onCreated={() => {}} />)
-    expect(await screen.findByText('Weekly regression')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /^Use / })).toBeNull()
-    expect(screen.queryByRole('button', { name: /^Delete / })).toBeNull()
-  })
-})
-
-describe('AllocationWizard: claiming and templates', () => {
+describe('AllocationWizard: no claiming or templates', () => {
   beforeEach(() => {
     api.listSuites.mockResolvedValue({
       items: [{ id: 's1', name: 'Smoke pack', description: null, collection: null, current_version: 1, case_count: 1, allocatable_count: 1, archived_at: null, created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z' }],
@@ -263,10 +179,9 @@ describe('AllocationWizard: claiming and templates', () => {
     })
   })
 
-  it('opens test cases for claiming with a cap and saves the setup as a template', async () => {
+  it('does not offer claiming or saving a template while allocating', async () => {
     const user = userEvent.setup()
     api.createAllocation.mockResolvedValue({ id: 'a1', group_id: null, group_size: 1, progress: { total: 1 } })
-    api.createAllocationTemplate.mockResolvedValue({})
     const created = vi.fn()
     renderUi(<AllocationWizard onClose={() => {}} onCreated={created} />)
     await user.click(await screen.findByRole('checkbox', { name: /Smoke pack/ }))
@@ -274,19 +189,13 @@ describe('AllocationWizard: claiming and templates', () => {
     await pick(user, 'Project', 'Apex Motor')
     await user.type(screen.getByLabelText(/Allocation name/), 'Open pool')
     await user.type(screen.getByLabelText('Due date'), '2026-12-20')
-    await user.click(screen.getByRole('checkbox', { name: /claim unassigned test cases themselves/ }))
-    await user.type(screen.getByLabelText(/Most open test cases one tester may hold/), '5')
+    expect(screen.queryByRole('checkbox', { name: /claim unassigned test cases/ })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Next' }))
     await user.click(screen.getByRole('button', { name: 'Review' }))
-    expect(await screen.findByText(/left without a tester, open for testers to claim/)).toBeInTheDocument()
-    await user.type(screen.getByLabelText(/Save this setup as a template/), 'Open pool setup')
+    expect(await screen.findByText(/1 will be left without a tester\./)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/Save this setup as a template/)).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Allocate' }))
     await waitFor(() => expect(created).toHaveBeenCalled())
-    expect(api.createAllocation.mock.calls[0][0]).toMatchObject({ allow_claim: true, claim_cap: 5 })
-    const saved = api.createAllocationTemplate.mock.calls[0][0]
-    expect(saved.name).toBe('Open pool setup')
-    expect(saved.body).toMatchObject({ project_id: 'p1', allow_claim: true, claim_cap: 5, suites: [{ suite_id: 's1' }] })
-    expect(saved.body).not.toHaveProperty('name')
-    expect(saved.body).not.toHaveProperty('due_date')
+    expect(api.createAllocation.mock.calls[0][0]).not.toHaveProperty('allow_claim')
   })
 })

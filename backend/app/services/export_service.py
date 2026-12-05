@@ -40,7 +40,6 @@ from app.core.storage import get_storage_backend
 from app.models.access_rule import AccessRule
 from app.models.ai_usage import AIUsageLog
 from app.models.allocation import (
-    AllocationTemplate,
     TestAllocation,
     TestAllocationAssignment,
     TestAllocationGroup,
@@ -151,8 +150,6 @@ _EXPORT_MODELS: list[tuple[str, type[DeclarativeBase]]] = [
     ("test_allocation_assignments", TestAllocationAssignment),
     # ADR-175
     ("test_allocation_reminders", TestAllocationReminder),
-    # ADR-176
-    ("allocation_templates", AllocationTemplate),
     # ADR-167
     ("repo_suites", RepoSuite),
     ("repo_suite_versions", RepoSuiteVersion),

@@ -42,7 +42,6 @@ erDiagram
     TEST_RUN_CASES ||--|| TEST_ALLOCATION_ITEMS : "execution record"
     TEST_ALLOCATION_ITEMS ||--o{ TEST_ALLOCATION_ASSIGNMENTS : "assignment history"
     USERS ||--o{ TEST_ALLOCATION_ASSIGNMENTS : "tester"
-    TENANTS ||--o{ ALLOCATION_TEMPLATES : "saved setups"
     TEST_RUN_CASES ||--o{ TEST_ALLOCATION_REMINDERS : "reminded once per kind"
     TEST_CASES }o--o| TEST_CASES : "source_repo_case_id (project copy of a repository case)"
 
@@ -83,10 +82,6 @@ erDiagram
     TEST_ALLOCATION_REMINDERS {
         text kind "due_soon | overdue"
         timestamptz sent_at
-    }
-    ALLOCATION_TEMPLATES {
-        text name "unique per tenant, ignoring case"
-        jsonb body "an allocation request without name and dates"
     }
     TEST_ALLOCATION_ASSIGNMENTS {
         timestamptz ended_at "null while current"

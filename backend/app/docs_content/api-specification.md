@@ -584,7 +584,7 @@ All under `/repository`; no project. `Who` is the permission.
 
 The project routes (`/test-cases/{id}` and the rest) never see a repository case and answer 404 for one.
 
-**A tester sees only their own allocations (ADR-182).** For a tester-tier user without `repository.edit`, `GET /hierarchy`, `GET /test-cases`, `GET /test-cases/{id}` and its `/versions`, `/versions/compare` and `/approvals` return only what was allocated to them: the list and counts cover just those cases, the tree is pruned to the branches that hold one, and any other case answers 404. Suites, analytics, the approvals inbox, approval settings and the global library answer 403 for that user. Admin, Manager and QA Lead are unaffected.
+**A tester sees only their own allocations (ADR-182).** For a tester-tier user without `repository.edit` or `repository.approve` (an approver must see the cases waiting for them), `GET /hierarchy`, `GET /test-cases`, `GET /test-cases/{id}` and its `/versions`, `/versions/compare` and `/approvals` return only what was allocated to them: the list and counts cover just those cases, the tree is pruned to the branches that hold one, and any other case answers 404. Suites, analytics, the approvals inbox, approval settings and the global library answer 403 for that user. Admin, Manager and QA Lead are unaffected.
 
 ## Repository review, versions and approval (ADR-165)
 
@@ -669,10 +669,6 @@ Under `/repository`.
 | POST | /allocation-items/{test_run_case_id}/accept | the assignee confirms; idempotent; 403 when not theirs, 409 when the allocation is over | `testcase.execute` |
 | POST | /allocation-items/{test_run_case_id}/decline | `{reason}` (3 to 500 characters); an unstarted test case goes back unassigned and the allocator is told; 409 once started | `testcase.execute` |
 | POST | /allocation-items/{test_run_case_id}/claim | takes an unassigned test case of an allocation with `allow_claim`; 403 when not allowed, 409 when taken, over the cap or already held elsewhere | `testcase.execute` |
-| GET | /allocation-templates | saved allocation setups | `allocation.view` |
-| POST | /allocation-templates | `{name, description?, body}`; the body is an allocation request without name and dates; 409 on a duplicate name | `allocation.create` |
-| DELETE | /allocation-templates/{id} |  | `allocation.create` |
-| POST | /allocation-templates/{id}/use | `{name, project_id?, start_date?, due_date?, assignment?, duplicates?}`; allocates it again (same result as `POST /allocations`) | `allocation.create` |
 | GET | /allocations/testers | `project_id`: members who may execute there, with open and overdue counts | `allocation.view` |
 | GET | /workload | optional `project_id`; open, in progress, overdue, due in 7 days, completed in 30 days and active allocations per tester; `warn_over` | `allocation.view` |
 

@@ -3,7 +3,7 @@ import { expect, request as pwRequest, test, type APIRequestContext, type Page }
 import { API_BASE_URL, bootstrapTenant, loginViaUi, nativeSelect } from './fixtures'
 
 // ADR-173 to ADR-176: everyone does all (a group), no double allocation, claiming, accept and
-// decline, allocation templates and completion. Everything is created in a throwaway tenant.
+// decline and completion. Everything is created in a throwaway tenant.
 // Setup (people, project, approved repository cases) goes through the API; what the Manager and
 // the Testers do is driven in the browser.
 
@@ -31,7 +31,7 @@ async function plan(page: Page, name: string) {
   await page.getByLabel(/Allocation name/).fill(name)
 }
 
-test('fan-out, duplicates, claiming, accept and decline, templates and completion', async ({ page, browser, request }) => {
+test('fan-out, duplicates, claiming, accept and decline and completion', async ({ page, browser, request }) => {
   test.setTimeout(420_000)
   const tenant = await bootstrapTenant(request, 'Alloc')
   const suffix = tenant.tenantId.slice(0, 8)
@@ -185,24 +185,27 @@ test('fan-out, duplicates, claiming, accept and decline, templates and completio
   })
 
   // --- Claiming, and a template saved from the same wizard. ----------------------------------
-  await test.step('the Manager opens a pool for claiming and saves it as a template', async () => {
+  await test.step('the Manager opens a pool for claiming', async () => {
     await managerPage.getByRole('button', { name: /New allocation/ }).click()
     for (const title of ['Pool case one', 'Pool case two']) {
       await managerPage.getByRole('button', { name: `Add ${title}` }).click()
     }
     await managerPage.getByRole('button', { name: 'Next' }).click()
     await plan(managerPage, 'Open pool')
-    await managerPage.getByRole('checkbox', { name: /claim unassigned test cases themselves/ }).check()
-    await managerPage.getByLabel(/Most open test cases one tester may hold/).fill('1')
     await managerPage.getByRole('button', { name: 'Next' }).click()
     await managerPage.getByRole('button', { name: 'Review' }).click()
-    await expect(managerPage.getByLabel('What will happen')).toContainText('open for testers to claim')
-    await managerPage.getByLabel(/Save this setup as a template/).fill('Pool template')
     await managerPage.getByRole('button', { name: 'Allocate' }).click()
     const opened = managerPage.getByRole('dialog')
     await expect(opened).toContainText('Open pool')
-    await expect(opened).toContainText('Testers can claim (up to 1 each)')
-    await opened.getByRole('button', { name: 'Close dialog' }).click()
+    // Claiming is switched on afterwards, from the allocation's Edit dialog.
+    await opened.getByRole('button', { name: 'Edit' }).click()
+    const edit = managerPage.getByRole('dialog', { name: 'Edit allocation' })
+    await edit.getByRole('checkbox', { name: /Let testers claim unassigned test cases/ }).check()
+    await edit.getByLabel(/Most open test cases one tester may hold/).fill('1')
+    await edit.getByRole('button', { name: 'Save' }).click()
+    const pool = managerPage.getByRole('dialog', { name: 'Open pool' })
+    await expect(pool).toContainText('Testers can claim (up to 1 each)')
+    await pool.getByRole('button', { name: 'Close dialog' }).click()
   })
 
   await test.step('a tester claims a test case, up to the cap', async () => {
@@ -220,21 +223,6 @@ test('fan-out, duplicates, claiming, accept and decline, templates and completio
     await ok(await bobApi.post(`${R}/allocation-items/${pool[0].run_case_id}/claim`))
     expect((await aliceApi.post(`${R}/allocation-items/${pool[0].run_case_id}/claim`)).status()).toBe(409)
     expect(await ok(await bobApi.get(`${R}/claimable`))).toEqual([])
-  })
-
-  await test.step('a saved template is run again with a new name', async () => {
-    await managerPage.reload()
-    await managerPage.getByRole('tab', { name: 'Allocation' }).click()
-    await managerPage.getByRole('button', { name: 'Templates' }).click()
-    const dialog = managerPage.getByRole('dialog', { name: 'Allocation templates' })
-    await expect(dialog).toContainText('Pool template')
-    await dialog.getByRole('button', { name: 'Use Pool template' }).click()
-    const use = managerPage.getByRole('dialog', { name: /Use “Pool template”/ })
-    await use.getByLabel('Allocation name').fill('Open pool again')
-    await use.getByRole('button', { name: 'Allocate' }).click()
-    await expect(managerPage.getByRole('dialog').first()).toContainText('Open pool again')
-    const names = ((await ok(await manager.get(A))).items as { name: string }[]).map((a) => a.name)
-    expect(names).toContain('Open pool again')
   })
 
   // --- Completion: the allocation completes when its run finishes. --------------------------

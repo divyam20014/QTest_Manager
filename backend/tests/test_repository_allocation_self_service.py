@@ -1,6 +1,5 @@
-"""ADR-176: testers accept, decline and claim allocated work; allocation templates."""
+"""ADR-176: testers accept, decline and claim allocated work."""
 
-from datetime import date, timedelta
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
@@ -16,7 +15,6 @@ from tests.test_repository_approval import R
 
 API = "/api/v1"
 ITEMS = f"{R}/allocation-items"
-TEMPLATES = f"{R}/allocation-templates"
 
 
 def one(key: str, w: World) -> dict:
@@ -218,96 +216,3 @@ def test_two_testers_cannot_claim_the_same_case(client: TestClient, platform_adm
     for t in threads:
         t.join()
     assert sorted(results) == [200, 409]
-
-
-# --- templates -----------------------------------------------------------------------------------
-
-
-def test_a_template_is_saved_and_run_again(client: TestClient, platform_admin: dict) -> None:
-    w = World(client, platform_admin, "Self Nine", "self9")
-    ids = [c["id"] for c in w.cases(3)]
-    body = {
-        "project_id": w.project,
-        "priority": "High",
-        "test_case_ids": ids,
-        "assignment": {
-            "strategy": "round_robin",
-            "assignee_ids": [w.uid("t1"), w.uid("t2")],
-        },
-        "run_type": "Smoke",
-    }
-    made = _ok(
-        w.manager.post(
-            TEMPLATES, json={"name": "Weekly regression", "description": "Team A", "body": body}
-        )
-    )
-    assert made["name"] == "Weekly regression" and made["body"]["priority"] == "High"
-    assert [t["name"] for t in _ok(w.manager.get(TEMPLATES))] == ["Weekly regression"]
-    assert _ok(w.qa.get(TEMPLATES))  # a QA Lead sees it too
-    # a name is unique ignoring case
-    dup = w.manager.post(TEMPLATES, json={"name": "weekly REGRESSION", "body": body})
-    assert dup.status_code == 409
-    # a template needs something to allocate
-    empty = {**body, "test_case_ids": [], "suites": []}
-    assert w.manager.post(TEMPLATES, json={"name": "Nothing", "body": empty}).status_code == 422
-    # testers neither list nor save templates
-    assert w.testers["t1"][0].get(TEMPLATES).status_code == 403
-    assert (
-        w.testers["t1"][0].post(TEMPLATES, json={"name": "Mine", "body": body}).status_code == 403
-    )
-
-    due = (date.today() + timedelta(days=7)).isoformat()
-    first = _ok(
-        w.manager.post(f"{TEMPLATES}/{made['id']}/use", json={"name": "Week 49", "due_date": due})
-    )
-    assert first["name"] == "Week 49" and first["due_date"] == due
-    assert first["priority"] == "High" and first["progress"]["total"] == 3
-    assert sorted(first["testers"]) == ["t1", "t2"]
-    # the same template again: the cases are open with the same testers, so it is refused...
-    again = w.manager.post(f"{TEMPLATES}/{made['id']}/use", json={"name": "Week 50"})
-    assert again.status_code == 409 and "duplicate open work" in again.text
-    # ... unless asked to leave those out, or given to someone else
-    other = _ok(
-        w.manager.post(
-            f"{TEMPLATES}/{made['id']}/use",
-            json={
-                "name": "Week 50",
-                "assignment": {"strategy": "round_robin", "assignee_ids": [w.uid("t3")]},
-            },
-        )
-    )
-    assert other["testers"] == ["t3"]
-
-    _ok(w.manager.delete(f"{TEMPLATES}/{made['id']}"))
-    assert _ok(w.manager.get(TEMPLATES)) == []
-    assert w.manager.post(f"{TEMPLATES}/{made['id']}/use", json={"name": "Gone"}).status_code == 404
-
-
-def test_a_template_for_everyone_makes_a_group_and_other_organizations_see_nothing(
-    client: TestClient, platform_admin: dict
-) -> None:
-    w = World(client, platform_admin, "Self Ten", "self10")
-    ids = [c["id"] for c in w.cases(2)]
-    body = {
-        "test_case_ids": ids,
-        "assignment": {"strategy": "each", "assignee_ids": [w.uid("t1"), w.uid("t2")]},
-    }
-    made = _ok(w.manager.post(TEMPLATES, json={"name": "Everyone", "body": body}))
-    # the project is not in the template: it has to be named when it is used
-    assert (
-        w.manager.post(f"{TEMPLATES}/{made['id']}/use", json={"name": "Nowhere"}).status_code == 422
-    )
-    first = _ok(
-        w.manager.post(
-            f"{TEMPLATES}/{made['id']}/use", json={"name": "Together", "project_id": w.project}
-        )
-    )
-    assert first["group_size"] == 2 and first["group_id"]
-
-    foreign = World(TestClient(client.app), platform_admin, "Self Ten B", "self10b")
-    assert _ok(foreign.admin.get(TEMPLATES)) == []
-    assert foreign.admin.delete(f"{TEMPLATES}/{made['id']}").status_code == 404
-    assert (
-        foreign.admin.post(f"{TEMPLATES}/{made['id']}/use", json={"name": "Steal"}).status_code
-        == 404
-    )

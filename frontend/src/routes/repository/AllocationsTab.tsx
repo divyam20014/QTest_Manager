@@ -40,7 +40,6 @@ import { useDebouncedValue } from '@/lib/useDebouncedValue'
 import { useToast } from '@/lib/toast'
 
 import { AllocationWizard } from './AllocationWizard'
-import { TemplatesDialog } from './TemplatesDialog'
 
 const STATUS_TONE: Record<string, BadgeTone> = {
   passed: 'positive',
@@ -82,7 +81,6 @@ export function AllocationsTab() {
   const { user } = useAuth()
   const canCreate = hasPermission(user, 'allocation.create')
   const [wizard, setWizard] = useState(false)
-  const [templates, setTemplates] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
   const [openGroupId, setOpenGroupId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
@@ -173,9 +171,6 @@ export function AllocationsTab() {
         </div>
         <div className="flex flex-wrap gap-2">
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" className="max-md:min-h-11" onClick={() => setTemplates(true)}>
-            Templates
-          </Button>
           {canCreate && (
             <Button size="sm" className="max-md:min-h-11" onClick={() => setWizard(true)}>
               <Plus aria-hidden="true" className="size-4" /> New allocation
@@ -218,17 +213,6 @@ export function AllocationsTab() {
         />
       )}
       {openId && <AllocationDialog id={openId} onClose={() => setOpenId(null)} />}
-      {templates && (
-        <TemplatesDialog
-          canEdit={canCreate}
-          onClose={() => setTemplates(false)}
-          onCreated={(a) => {
-            setTemplates(false)
-            if (a.group_id && a.group_size > 1) setOpenGroupId(a.group_id)
-            else setOpenId(a.id)
-          }}
-        />
-      )}
       {openGroupId && (
         <GroupDialog
           id={openGroupId}

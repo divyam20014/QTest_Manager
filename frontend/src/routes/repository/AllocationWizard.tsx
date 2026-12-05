@@ -7,7 +7,6 @@ import { listProjects } from '@/api/projects'
 import { getHierarchy, listRepoCases, type RepoPriority } from '@/api/repository'
 import {
   createAllocation,
-  createAllocationTemplate,
   getSuite,
   listEligibleTesters,
   listSuites,
@@ -34,13 +33,13 @@ interface Scope {
   id: string
   label: string
 }
-type Step = 'source' | 'plan' | 'testers' | 'review' | 'done'
+type Step = 'source' | 'plan' | 'testers' | 'review'
 const PRIORITIES: RepoPriority[] = ['Low', 'Medium', 'High', 'Critical']
 const STRATEGIES: { value: Strategy; label: string; help: string }[] = [
-  { value: 'none', label: 'Leave unassigned', help: 'Assign testers later.' },
-  { value: 'round_robin', label: 'Share equally, in turn', help: 'Each chosen tester gets the next test case in turn.' },
-  { value: 'least_loaded', label: 'Give to whoever has the least open work', help: 'Counts the open test cases each tester already holds.' },
-  { value: 'manual', label: 'Choose a tester for each test case', help: 'Test cases left without a tester stay unassigned.' },
+  { value: 'none', label: 'Leave unassigned', help: '' },
+  { value: 'round_robin', label: 'Share equally, in turn', help: '' },
+  { value: 'least_loaded', label: 'Give to whoever has the least open work', help: '' },
+  { value: 'manual', label: 'Choose a tester for each test case', help: '' },
   {
     value: 'each',
     label: 'Everyone does all of them',
@@ -85,9 +84,6 @@ export function AllocationWizard({
   const [manual, setManual] = useState<Record<string, string>>({})
   const [skipUnavailable, setSkipUnavailable] = useState(false)
   const [skipDuplicates, setSkipDuplicates] = useState(false)
-  const [allowClaim, setAllowClaim] = useState(false)
-  const [claimCap, setClaimCap] = useState('')
-  const [templateName, setTemplateName] = useState('')
   const [preview, setPreview] = useState<AllocationPreview | null>(null)
   const debouncedCase = useDebouncedValue(caseSearch)
 
@@ -127,8 +123,6 @@ export function AllocationWizard({
     },
     skip_unavailable: skipUnavailable,
     duplicates: skipDuplicates ? 'skip' : 'block',
-    allow_claim: allowClaim,
-    claim_cap: allowClaim && claimCap !== '' ? Number(claimCap) : null,
   })
 
   const previewMutation = useMutation({
@@ -139,20 +133,7 @@ export function AllocationWizard({
     },
   })
   const create = useMutation({
-    mutationFn: async () => {
-      const req = request()
-      const made = await createAllocation(req)
-      if (templateName.trim().length >= 3) {
-        const { name: _name, start_date: _start, due_date: _due, ...body } = req
-        try {
-          await createAllocationTemplate({ name: templateName.trim(), body })
-          void queryClient.invalidateQueries({ queryKey: ['repo-alloc-templates'] })
-        } catch (err) {
-          show('error', `Allocated, but the template was not saved: ${err instanceof ApiError ? err.message : 'error'}`)
-        }
-      }
-      return made
-    },
+    mutationFn: () => createAllocation(request()),
     onSuccess: (data) => {
       for (const key of ['repo-allocations', 'repo-workload', 'repo-alloc-testers']) {
         void queryClient.invalidateQueries({ queryKey: [key] })
@@ -235,7 +216,7 @@ export function AllocationWizard({
                 Domains, products and modules
               </h3>
               <p className="text-xs text-[var(--muted-foreground)]">
-                Choosing one allocates all its approved test cases, including those in the products and modules under it. The counts include test cases that are not approved yet; those are left out.
+                Choosing one allocates its approved test cases, including everything under it. Unapproved ones are left out.
               </p>
               <ScopePicker
                 hierarchy={hierarchy.data}
@@ -377,18 +358,6 @@ export function AllocationWizard({
               <Label htmlFor="alloc-note">Note (optional)</Label>
               <Textarea id="alloc-note" value={note} onChange={(e) => setNote(e.target.value)} />
             </div>
-            <div className="flex flex-col gap-2 md:col-span-2">
-              <label className="flex min-h-11 items-center gap-2 md:min-h-0">
-                <input type="checkbox" className="size-4 accent-[var(--brand)]" checked={allowClaim} onChange={(e) => setAllowClaim(e.target.checked)} />
-                Let testers of the project claim unassigned test cases themselves
-              </label>
-              {allowClaim && (
-                <div className="flex flex-col gap-1.5 pl-6">
-                  <Label htmlFor="alloc-claim-cap">Most open test cases one tester may hold (optional)</Label>
-                  <Input id="alloc-claim-cap" type="number" min={1} max={1000} className="w-32" value={claimCap} onChange={(e) => setClaimCap(e.target.value)} />
-                </div>
-              )}
-            </div>
           </div>
         )}
 
@@ -404,7 +373,7 @@ export function AllocationWizard({
                   <input type="radio" name="alloc-strategy" className="mt-1 size-4 accent-[var(--brand)]" checked={strategy === s.value} onChange={() => setStrategy(s.value)} />
                   <span>
                     {s.label}
-                    <span className="block text-xs text-[var(--muted-foreground)]">{s.help}</span>
+                    {s.help && <span className="block text-xs text-[var(--muted-foreground)]">{s.help}</span>}
                   </span>
                 </label>
               ))}
@@ -499,13 +468,9 @@ export function AllocationWizard({
             )}
             {preview.unassigned > 0 && (
               <p className="text-xs">
-                {preview.unassigned} will be left without a tester{allowClaim ? ', open for testers to claim' : ''}.
+                {preview.unassigned} will be left without a tester.
               </p>
             )}
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="alloc-template-name">Save this setup as a template (optional)</Label>
-              <Input id="alloc-template-name" className="max-w-sm" placeholder="Template name" maxLength={120} value={templateName} onChange={(e) => setTemplateName(e.target.value)} />
-            </div>
             {preview.warnings.map((w) => (
               <p key={w} className="text-xs text-[var(--status-warning)]">
                 {w}

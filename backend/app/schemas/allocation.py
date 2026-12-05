@@ -293,7 +293,7 @@ class WorkloadOut(BaseModel):
     warn_over: int
 
 
-# --- ADR-176: accept, decline and claim; templates ----------------------------------------------
+# --- ADR-176: accept, decline and claim ----------------------------------------------
 
 
 class DeclineRequest(BaseModel):
@@ -323,63 +323,3 @@ class ClaimableItem(BaseModel):
     # Open test cases the caller already holds in this allocation, and the cap (None = none).
     held: int
     claim_cap: int | None
-
-
-class TemplateBody(BaseModel):
-    """An allocation request without its name and dates: what to allocate, how to give it out."""
-
-    project_id: UUID | None = None
-    priority: Priority = "Medium"
-    note: str | None = Field(default=None, max_length=1000)
-    suites: list[SuiteSelection] = Field(default_factory=list, max_length=100)
-    scopes: list[ScopeSelection] = Field(default_factory=list, max_length=100)
-    test_case_ids: list[UUID] = Field(default_factory=list, max_length=MAX_ITEMS)
-    assignment: AssignmentPlan = Field(default_factory=AssignmentPlan)
-    skip_unavailable: bool = False
-    duplicates: Duplicates = "block"
-    run_type: RunType = "Regression"
-    environment_id: UUID | None = None
-    build_id: UUID | None = None
-    release_id: UUID | None = None
-    allow_claim: bool = False
-    claim_cap: int | None = Field(default=None, ge=1, le=1000)
-
-    @model_validator(mode="after")
-    def _has_source(self) -> "TemplateBody":
-        if not self.suites and not self.test_case_ids and not self.scopes:
-            raise ValueError("choose at least one suite, domain, product, module or test case")
-        return self
-
-
-class TemplateCreate(BaseModel):
-    name: Name
-    description: str | None = Field(default=None, max_length=500)
-    body: TemplateBody
-
-
-class TemplateOut(BaseModel):
-    id: UUID
-    name: str
-    description: str | None
-    body: TemplateBody
-    created_by: UUID
-    created_by_name: str | None
-    created_at: datetime
-
-
-class TemplateUse(BaseModel):
-    """Run a template again: a new name and dates; the project and the testers default to the
-    template's."""
-
-    name: Name
-    project_id: UUID | None = None
-    start_date: date | None = None
-    due_date: date | None = None
-    assignment: AssignmentPlan | None = None
-    duplicates: Duplicates | None = None
-
-    @model_validator(mode="after")
-    def _dates(self) -> "TemplateUse":
-        if self.start_date and self.due_date and self.due_date < self.start_date:
-            raise ValueError("the due date is before the start date")
-        return self

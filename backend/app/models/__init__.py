@@ -1,7 +1,6 @@
 from app.models.access_rule import AccessRule
 from app.models.ai_usage import AIUsageLog
 from app.models.allocation import (
-    AllocationTemplate,
     TestAllocation,
     TestAllocationAssignment,
     TestAllocationGroup,
@@ -144,7 +143,6 @@ __all__ = [
     "TestAllocationAssignment",
     "TestAllocationGroup",
     "TestAllocationReminder",
-    "AllocationTemplate",
     "RepoSuite",
     "RepoSuiteVersion",
     "RepoSuiteVersionCase",

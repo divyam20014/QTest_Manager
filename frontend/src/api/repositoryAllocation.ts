@@ -287,7 +287,7 @@ export interface AllocationGroup {
   members: AllocationSummary[]
 }
 
-// --- ADR-176: accept, decline and claim; templates ---
+// --- ADR-176: accept, decline and claim ---
 
 export interface ItemChange {
   run_case_id: string
@@ -311,20 +311,6 @@ export interface ClaimableItem {
   claim_cap: number | null
 }
 
-export type TemplateBody = Omit<AllocationCreate, 'name' | 'start_date' | 'due_date' | 'project_id'> & {
-  project_id?: string | null
-}
-
-export interface AllocationTemplate {
-  id: string
-  name: string
-  description: string | null
-  body: TemplateBody
-  created_by: string
-  created_by_name: string | null
-  created_at: string
-}
-
 export const acceptAllocatedItem = (runCaseId: string) =>
   apiFetch<ItemChange>(`/repository/allocation-items/${runCaseId}/accept`, json('POST'))
 export const declineAllocatedItem = (runCaseId: string, reason: string) =>
@@ -332,22 +318,6 @@ export const declineAllocatedItem = (runCaseId: string, reason: string) =>
 export const claimAllocatedItem = (runCaseId: string) =>
   apiFetch<ItemChange>(`/repository/allocation-items/${runCaseId}/claim`, json('POST'))
 export const listClaimable = () => apiFetch<ClaimableItem[]>('/repository/claimable')
-export const listAllocationTemplates = () => apiFetch<AllocationTemplate[]>('/repository/allocation-templates')
-export const createAllocationTemplate = (req: { name: string; description?: string | null; body: TemplateBody }) =>
-  apiFetch<AllocationTemplate>('/repository/allocation-templates', json('POST', req))
-export const deleteAllocationTemplate = (id: string) =>
-  apiFetch<{ deleted: boolean }>(`/repository/allocation-templates/${id}`, json('DELETE'))
-export const runAllocationTemplate = (
-  id: string,
-  req: {
-    name: string
-    project_id?: string | null
-    start_date?: string | null
-    due_date?: string | null
-    assignment?: AssignmentPlan
-    duplicates?: 'block' | 'skip' | 'allow'
-  },
-) => apiFetch<AllocationDetail>(`/repository/allocation-templates/${id}/use`, json('POST', req))
 
 export const getAllocationGroup = (id: string) => apiFetch<AllocationGroup>(`/repository/allocations/groups/${id}`)
 export const cancelAllocationGroup = (id: string) =>

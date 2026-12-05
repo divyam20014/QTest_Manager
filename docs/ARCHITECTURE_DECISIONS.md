@@ -2340,7 +2340,7 @@ The importer's project check used the role's name, so only the role code `tester
 
 **Consequences.** Reminders are hourly and per case once, so a case that stays overdue does not nag. Not done: reminder lead time and quiet hours are fixed, not configurable; work released from a tester in a non-allocation run is not touched (that behaviour is unchanged); and a tester whose project role loses `testcase.execute` (without leaving) keeps their work.
 
-## ADR-176: Testers accept, decline and claim allocated work; allocation templates
+## ADR-176: Testers accept, decline and claim allocated work (templates later removed)
 
 **Context.** Allocation was one-way: a manager decided who did what and the tester had no say. A tester who could not do a test case had to go and ask; there was no way to open work for testers to pick up, and a recurring allocation (a weekly regression) had to be rebuilt by hand every time.
 
@@ -2353,6 +2353,8 @@ The importer's project check used the role's name, so only the role code `tester
 **Data.** Migration `e6a8c0d2f4b7`: `test_allocation_assignments.accepted_at` and the end reason `declined`, `test_allocations.allow_claim` and `claim_cap`, `allocation_templates` (row-level security, included in the tenant export).
 
 **Consequences.** A declined case is simply unassigned, not offered to someone else automatically. Claiming is first come, first served within the cap; there is no fairness or skill matching. A template keeps tester ids as saved: a tester who left makes the use fail with the usual message, and the manager can pass another assignment. Not done: editing a saved template (delete and save again), sharing a template between organizations, and reminding a tester who has not accepted.
+
+**Update (templates removed).** Saved allocation templates were removed: the Templates dialog, the "Save this setup as a template" option and the `/allocation-templates` routes are gone, and migration `b8d0f2a4c6e9` drops the `allocation_templates` table (its downgrade recreates it empty). The allocation wizard no longer offers claiming either; claiming is switched on afterwards from the allocation's Edit dialog (`PATCH /allocations/{id}` with `allow_claim` and `claim_cap`), and `POST /allocations` still accepts both fields.
 
 ## ADR-177: The repository page fits the window
 
