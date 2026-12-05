@@ -35,11 +35,11 @@ interface Scope {
 }
 type Step = 'source' | 'plan' | 'testers' | 'review'
 const PRIORITIES: RepoPriority[] = ['Low', 'Medium', 'High', 'Critical']
-const STRATEGIES: { value: Strategy; label: string; help: string }[] = [
-  { value: 'none', label: 'Leave unassigned', help: '' },
-  { value: 'round_robin', label: 'Share equally, in turn', help: '' },
-  { value: 'least_loaded', label: 'Give to whoever has the least open work', help: '' },
-  { value: 'manual', label: 'Choose a tester for each test case', help: '' },
+const STRATEGIES: { value: Strategy; label: string; help?: string }[] = [
+  { value: 'none', label: 'Leave unassigned' },
+  { value: 'round_robin', label: 'Share equally, in turn' },
+  { value: 'least_loaded', label: 'Give to whoever has the least open work' },
+  { value: 'manual', label: 'Choose a tester for each test case' },
   {
     value: 'each',
     label: 'Everyone does all of them',
@@ -76,7 +76,6 @@ export function AllocationWizard({
   const [projectId, setProjectId] = useState('')
   const [name, setName] = useState('')
   const [priority, setPriority] = useState<RepoPriority>('Medium')
-  const [startDate, setStartDate] = useState('')
   const [dueDate, setDueDate] = useState('')
   const [note, setNote] = useState('')
   const [strategy, setStrategy] = useState<Strategy>('none')
@@ -107,7 +106,6 @@ export function AllocationWizard({
     project_id: projectId,
     name,
     priority,
-    start_date: startDate || null,
     due_date: dueDate || null,
     note: note || null,
     suites: Object.entries(chosenSuites).map(([suite_id, s]) => ({
@@ -345,14 +343,9 @@ export function AllocationWizard({
                 ))}
               </Select>
             </div>
-            <div />
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="alloc-start">Start date</Label>
-              <Input id="alloc-start" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-            </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="alloc-due">Due date</Label>
-              <Input id="alloc-due" type="date" value={dueDate} min={startDate || undefined} onChange={(e) => setDueDate(e.target.value)} />
+              <Input id="alloc-due" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
             </div>
             <div className="flex flex-col gap-1.5 md:col-span-2">
               <Label htmlFor="alloc-note">Note (optional)</Label>

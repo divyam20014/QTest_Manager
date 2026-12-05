@@ -129,6 +129,7 @@ EXCLUDED_TABLES: dict[str, str] = {
     "platform_admin_recovery_codes": "the provider's credentials",
     "platform_sessions": "the provider's sessions",
     "platform_audit_events": "the provider's own audit log",
+    "step_verdict_totals": "counts kept by triggers from execution_steps, which is exported",
 }
 
 # Exported, but not selected by their own `tenant_id` column alone.
