@@ -54,9 +54,8 @@ def test_analytics_access_and_isolation(client: TestClient, platform_admin: dict
     w = World(client, platform_admin, "Ana Two", "anatwo")
     w.cases(1)
     w.allocate(test_case_ids=[w.cases(1)[0]["id"]], assignment=rr("t1", world=w))
-    # A tester may view the repository, but has no allocation.view: no allocation figures.
-    seen = _ok(w.testers["t1"][0].get(URL))
-    assert seen["repository"]["total"] == 2 and seen["allocation"] is None
+    # ADR-182: analytics are closed to a tester, who sees only their own allocations.
+    assert w.testers["t1"][0].get(URL).status_code == 403
     # Another organization sees none of it.
     other = World(client, platform_admin, "Ana Three", "anathree")
     mine = _ok(other.admin.get(URL))

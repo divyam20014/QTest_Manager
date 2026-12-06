@@ -314,8 +314,9 @@ def test_permissions_and_isolation(client: TestClient, platform_admin: dict, own
     s = suite(org, "Guarded pack", [a["id"]])
     tester = org.user("tester", "tester")  # repository.view only
     manager = org.user("mgr", "manager")  # repository.suite.manage
-    assert tester.get(S).status_code == 200 and tester.get(f"{S}/{s['id']}").status_code == 200
-    assert tester.get(f"{S}/{s['id']}/versions").status_code == 200
+    # ADR-182: suites are closed to a tester, who sees only their allocated cases.
+    assert tester.get(S).status_code == 403 and tester.get(f"{S}/{s['id']}").status_code == 403
+    assert tester.get(f"{S}/{s['id']}/versions").status_code == 403
     for method, path, body in [
         ("post", S, {"name": "Tester pack"}),
         ("patch", f"/{s['id']}", {"name": "Hijacked pack"}),

@@ -666,7 +666,8 @@ def test_permissions_per_role(client: TestClient, platform_admin: dict) -> None:
 
     tester = user("tester@repoten.com", "tester")
     assert tester.get(f"{R}/test-cases").status_code == 200  # repository.view
-    assert tester.get(f"{R}/test-cases/{case['id']}").status_code == 200
+    # ADR-182: a tester sees only the cases allocated to them; this one is not.
+    assert tester.get(f"{R}/test-cases/{case['id']}").status_code == 404
     assert tester.get(f"{R}/hierarchy").status_code == 200
     for method, path, body in [
         ("post", "/test-cases", _case_body()),

@@ -139,7 +139,8 @@ async def mask_pii_in_response(request: Request, call_next):
     body = b"".join([chunk async for chunk in response.body_iterator])
     headers = {k: v for k, v in response.headers.items() if k.lower() != "content-length"}
     if viewer.reveal:
-        if PII_HINT.search(body):
+        # The audit log is the record itself: auditing each read of it would add an event per page.
+        if PII_HINT.search(body) and not request.url.path.startswith("/api/v1/audit-logs"):
             await run_in_threadpool(_audit_reveal, request, viewer, body)
         return Response(body, response.status_code, headers, response.media_type)
     try:

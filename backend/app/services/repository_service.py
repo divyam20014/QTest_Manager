@@ -126,8 +126,13 @@ def _audit(
 
 
 def is_assignee_scoped(role_code: str, permissions: set[str]) -> bool:
-    """A tester (tier) who cannot edit the repository sees only what was allocated to them."""
-    return role_code == "tester" and "repository.edit" not in permissions
+    """A tester (tier) who can neither edit nor approve in the repository sees only what was
+    allocated to them. An approver has to see the cases that wait for them."""
+    return (
+        role_code == "tester"
+        and "repository.edit" not in permissions
+        and "repository.approve" not in permissions
+    )
 
 
 def assigned_case_ids(tenant_id: UUID, user_id: UUID) -> Any:
