@@ -79,7 +79,13 @@ test('fan-out, duplicates, claiming, accept and decline and completion', async (
   const A = `${R}/allocations`
   const domain = await ok(await admin.post(`${R}/domains`, { data: { name: 'Banking' } }))
   const product = await ok(await admin.post(`${R}/products`, { data: { domain_id: domain.id, name: 'Cards' } }))
-  const module = await ok(await admin.post(`${R}/modules`, { data: { product_id: product.id, name: 'Payments' } }))
+  // The wizard picks cases by repository scope, so each set the Manager allocates is its own module.
+  const moduleOf: Record<string, string> = {}
+  for (const name of ['Login one', 'Login two', 'Pool']) {
+    moduleOf[name] = (await ok(await admin.post(`${R}/modules`, { data: { product_id: product.id, name } }))).id
+  }
+  const moduleFor = (title: string) =>
+    title === 'Login case one' ? moduleOf['Login one'] : title === 'Login case two' ? moduleOf['Login two'] : moduleOf['Pool']
   const caseIds: Record<string, string> = {}
   for (const title of ['Login case one', 'Login case two', 'Pool case one', 'Pool case two']) {
     const c = await ok(
@@ -87,7 +93,7 @@ test('fan-out, duplicates, claiming, accept and decline and completion', async (
         data: {
           title,
           priority: 'High',
-          repo_module_id: module.id,
+          repo_module_id: moduleFor(title),
           preconditions: 'A registered card',
           test_data: 'Card 4111',
           expected_result: 'As described',
@@ -108,9 +114,8 @@ test('fan-out, duplicates, claiming, accept and decline and completion', async (
   // --- Everyone does all: one set, two testers, a run each, tied together as a group. ---------
   await test.step('the Manager gives the same set to both testers', async () => {
     await managerPage.getByRole('button', { name: /New allocation/ }).click()
-    for (const title of ['Login case one', 'Login case two']) {
-      await managerPage.getByRole('button', { name: `Add ${title}` }).click()
-    }
+    await managerPage.getByRole('checkbox', { name: 'module Login one' }).check()
+    await managerPage.getByRole('checkbox', { name: 'module Login two' }).check()
     await managerPage.getByRole('button', { name: 'Next' }).click()
     await plan(managerPage, 'Login pack')
     await managerPage.getByRole('button', { name: 'Next' }).click()
@@ -141,7 +146,7 @@ test('fan-out, duplicates, claiming, accept and decline and completion', async (
   // --- No double allocation. -----------------------------------------------------------------
   await test.step('a tester is not given what they already hold open', async () => {
     await managerPage.getByRole('button', { name: /New allocation/ }).click()
-    await managerPage.getByRole('button', { name: 'Add Login case one' }).click()
+    await managerPage.getByRole('checkbox', { name: 'module Login one' }).check()
     await managerPage.getByRole('button', { name: 'Next' }).click()
     await plan(managerPage, 'Second pass')
     await managerPage.getByRole('button', { name: 'Next' }).click()
@@ -187,9 +192,7 @@ test('fan-out, duplicates, claiming, accept and decline and completion', async (
   // --- Claiming, and a template saved from the same wizard. ----------------------------------
   await test.step('the Manager opens a pool for claiming', async () => {
     await managerPage.getByRole('button', { name: /New allocation/ }).click()
-    for (const title of ['Pool case one', 'Pool case two']) {
-      await managerPage.getByRole('button', { name: `Add ${title}` }).click()
-    }
+    await managerPage.getByRole('checkbox', { name: 'module Pool' }).check()
     await managerPage.getByRole('button', { name: 'Next' }).click()
     await plan(managerPage, 'Open pool')
     await managerPage.getByRole('button', { name: 'Next' }).click()

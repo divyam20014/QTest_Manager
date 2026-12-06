@@ -113,9 +113,8 @@ test('a repository case is approved, allocated to a tester and executed in the w
   await managerPage.goto('/repository')
   await managerPage.getByRole('tab', { name: 'Allocation' }).click()
   await managerPage.getByRole('button', { name: /New allocation/ }).click()
-  for (const title of ['Decline an expired card', 'Accept a valid card']) {
-    await managerPage.getByRole('button', { name: `Add ${title}` }).click()
-  }
+  // Both cases are in the Payments module; ticking it allocates its approved cases.
+  await managerPage.getByRole('checkbox', { name: 'module Payments' }).check()
   await managerPage.getByRole('button', { name: 'Next' }).click()
   await nativeSelect(managerPage.getByRole('dialog'), 'Project').selectOption({ label: 'Apex Motor' })
   await managerPage.getByLabel(/Allocation name/).fill('Release 4 regression')
