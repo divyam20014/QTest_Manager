@@ -87,13 +87,19 @@ function LegacyProjectDefectsRedirect() {
 
 const NEW_CASE_PATH = /^(\/projects\/[^/]+)\/test-cases\/new\/?$/
 const NEW_DEFECT_PATH = /^\/projects\/([^/]+)\/defects\/new\/?$/
+const NEW_DEFECT_ANY_PATH = /^\/defects\/new\/?$/
 
 /** New Test Case / New Defect open as pop-ups over their list: the page behind is that list. */
-function backgroundFor(pathname: string): Pick<Location, 'pathname' | 'search'> | null {
+function backgroundFor(pathname: string, search: string): Pick<Location, 'pathname' | 'search'> | null {
   const tc = NEW_CASE_PATH.exec(pathname)
   if (tc) return { pathname: `${tc[1]}/test-cases`, search: '' }
   const d = NEW_DEFECT_PATH.exec(pathname)
   if (d) return { pathname: '/defects', search: `?projectId=${d[1]}` }
+  // The all-projects list's New Defect (the form has a Project field). `?projectId=` still redirects
+  // into the project first (LegacyDefectNew), so that case falls through and gets its pop-up there.
+  if (NEW_DEFECT_ANY_PATH.test(pathname) && !new URLSearchParams(search).get('projectId')) {
+    return { pathname: '/defects', search: '' }
+  }
   return null
 }
 
@@ -101,7 +107,7 @@ export function App() {
   usePageTitleFromRoute()
   const location = useLocation()
   const { pathname } = location
-  const bg = backgroundFor(pathname)
+  const bg = backgroundFor(pathname, location.search)
   const backgroundLocation = useMemo(
     () => (bg ? { ...location, pathname: bg.pathname, search: bg.search, hash: '', state: null, key: 'popup-bg' } : undefined),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -114,6 +120,7 @@ export function App() {
       <Routes>
         <Route path="/projects/:projectId/test-cases/new" element={<TestCaseCreatePage />} />
         <Route path="/projects/:projectId/defects/new" element={<DefectCreatePage />} />
+        <Route path="/defects/new" element={<DefectCreatePage />} />
       </Routes>
     )}
     <Routes location={backgroundLocation}>

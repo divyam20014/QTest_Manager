@@ -62,6 +62,9 @@ test('create: six sections, inline validation, every mandatory field, labels, a 
   await page.getByRole('button', { name: 'New Defect' }).click()
   await expect(page).toHaveURL(/\/defects\/new\?projectId=/)
   await expect(page.getByRole('heading', { name: 'New Defect', level: 2 })).toBeVisible()
+  // A pop-up over the list, not a page of its own: the dialog is up and the Defects list is still behind it.
+  await expect(page.getByRole('dialog', { name: 'New Defect' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Defects', level: 1 })).toBeVisible()
   for (const name of ['Bug Overview', 'Reproduction Details', 'Environment & Evidence', 'Classification', 'Ownership & Tracking', 'Traceability']) {
     await expect(page.getByRole('button', { name: new RegExp(name) })).toBeVisible()
   }
@@ -558,4 +561,19 @@ test('responsive: the form, list and detail fit 768 and 375 without sideways scr
       }
     }
   }
+})
+
+test('New Defect from the all-projects list is a pop-up over that list', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await signIn(page)
+  await page.goto('/defects')
+  await page.getByRole('button', { name: 'New Defect' }).click()
+  await expect(page).toHaveURL(/\/defects\/new$/)
+  await expect(page.getByRole('dialog', { name: 'New Defect' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Defects', level: 1 })).toBeVisible()
+  await page.getByRole('button', { name: 'Close dialog' }).click()
+  // Back on the list (scoped to the project when the form picked the only one).
+  await expect(page).toHaveURL(/\/defects(\?|$)/)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
 })

@@ -27,6 +27,9 @@ test('create: inline validation, every mandatory field, step reorder by keyboard
   await page.getByRole('button', { name: 'New Test Case' }).click()
   await expect(page).toHaveURL(/\/test-cases\/new$/)
   await expect(page.getByRole('heading', { name: 'New Test Case', level: 2 })).toBeVisible()
+  // A pop-up over the list, not a page of its own.
+  await expect(page.getByRole('dialog', { name: 'New Test Case' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Test Cases', level: 1 })).toBeVisible()
   // Six collapsible sections.
   for (const name of [
     'Basic Information',
