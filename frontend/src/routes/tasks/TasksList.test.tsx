@@ -19,10 +19,14 @@ vi.mock('@/lib/auth', async (importOriginal) => ({
 
 const getProjectTaskTree = vi.fn()
 const listTasks = vi.fn()
+const changeTaskStatus = vi.fn()
+const updateTask = vi.fn()
 vi.mock('@/api/tasks', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/api/tasks')>()),
   getProjectTaskTree: (...a: unknown[]) => getProjectTaskTree(...a),
   listTasks: (...a: unknown[]) => listTasks(...a),
+  changeTaskStatus: (...a: unknown[]) => changeTaskStatus(...a),
+  updateTask: (...a: unknown[]) => updateTask(...a),
   listTaskStatuses: () =>
     Promise.resolve([
       { id: 's1', code: 'todo', label: 'To Do', category: 'todo', color: '#64748b', sort_order: 0, is_default: true, task_count: 0 },
@@ -102,6 +106,8 @@ beforeEach(() => {
   me = user(['task.manage', 'task.transition'])
   getProjectTaskTree.mockReset()
   listTasks.mockReset()
+  changeTaskStatus.mockReset()
+  updateTask.mockReset()
   getProjectTaskTree.mockResolvedValue({ items: TREE, total: TREE.length })
   listTasks.mockResolvedValue({ items: [TREE[3]], total: 1 })
 })
@@ -212,5 +218,33 @@ describe('TasksList', () => {
     setup()
     await screen.findByText('Payment form')
     expect(screen.queryByRole('button', { name: 'New Requirement' })).toBeNull()
+  })
+
+  it('changes the status of the selected tasks and reports the ones that fail', async () => {
+    const user = userEvent.setup()
+    changeTaskStatus.mockImplementation((id: string) =>
+      id === '3' ? Promise.reject(new Error('Blocked by an open dependency')) : Promise.resolve({}),
+    )
+    setup()
+    await screen.findByText('Payment form')
+    await user.click(screen.getByRole('checkbox', { name: 'Select Payment form' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Select Receipt email' }))
+    expect(await screen.findByText('2 selected')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Change status' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('combobox'))
+    await user.click(await screen.findByRole('option', { name: 'To Do' }))
+    await user.click(screen.getByRole('button', { name: 'Apply' }))
+    await waitFor(() => expect(changeTaskStatus).toHaveBeenCalledTimes(2))
+    expect(changeTaskStatus).toHaveBeenCalledWith('2', 's1')
+    expect(changeTaskStatus).toHaveBeenCalledWith('3', 's1')
+    // The one that failed stays selected for a retry; the other is released.
+    await waitFor(() => expect(screen.getByText('1 selected')).toBeInTheDocument())
+  })
+
+  it('offers no bulk bar to someone who can neither manage nor move tasks', async () => {
+    me = user([])
+    setup()
+    await screen.findByText('Payment form')
+    expect(screen.queryByRole('checkbox', { name: 'Select Payment form' })).toBeNull()
   })
 })

@@ -422,3 +422,21 @@ export const setWorkflow = (req: {
   mode: ApprovalMode
   steps: { name: string; role_id: string }[]
 }) => apiFetch<Workflow>('/repository/settings/approval', json('PUT', req))
+
+// ADR-186: deleted cases can be listed and brought back.
+export interface TrashItem {
+  id: string
+  display_id: string | null
+  title: string
+  priority: string
+  status: RepoStatus
+  module: PathItem | null
+  deleted_at: string
+  deleted_by_name: string | null
+}
+export const listTrash = (page = 1, pageSize = 50) =>
+  apiFetch<{ items: TrashItem[]; total: number; page: number; page_size: number }>(
+    `/repository/test-cases/trash${qs({ page, page_size: pageSize })}`,
+  )
+export const undeleteCase = (id: string) =>
+  apiFetch<RepoCase>(`/repository/test-cases/${id}/undelete`, json('POST'))

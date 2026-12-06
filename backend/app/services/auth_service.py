@@ -256,3 +256,39 @@ def revoke_session(
         entity_id=session_row.id,
     )
     db.commit()
+
+
+def revoke_other_sessions(
+    db: Session, tenant_id: UUID, user_id: UUID, current_session_id: UUID
+) -> int:
+    """ADR-186: "sign out everywhere else". Revokes every other live session of
+    the caller (never another user's) and keeps the current one. One audit
+    entry records how many were ended."""
+    now = datetime.now(UTC)
+    rows = (
+        db.execute(
+            select(SessionModel).where(
+                SessionModel.tenant_id == tenant_id,
+                SessionModel.user_id == user_id,
+                SessionModel.id != current_session_id,
+                SessionModel.revoked_at.is_(None),
+                SessionModel.expires_at > now,
+            )
+        )
+        .scalars()
+        .all()
+    )
+    for row in rows:
+        row.revoked_at = now
+    if rows:
+        record_audit_event(
+            db,
+            tenant_id=tenant_id,
+            user_id=user_id,
+            action="auth.sessions_revoked_others",
+            entity_type="user",
+            entity_id=user_id,
+            metadata={"count": len(rows)},
+        )
+    db.commit()
+    return len(rows)

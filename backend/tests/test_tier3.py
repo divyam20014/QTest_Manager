@@ -339,6 +339,27 @@ def test_global_search_finds_test_cases_and_scopes_to_tenant(
     assert cross_tenant.json()["data"]["results"] == []
 
 
+def test_global_search_matches_ids_and_treats_wildcards_literally(
+    client: TestClient, platform_admin: dict
+) -> None:
+    """ADR-186: a pasted id finds the record, and `%` or `_` in the text is not a wildcard."""
+    _, project_id = _setup_admin_and_project(client, platform_admin)
+    case = _create_case(client, project_id, "Verify Glass Cover")
+    _create_case(client, project_id, "Fifty percent rule")
+    display_id = case["display_id"]
+    assert display_id
+
+    by_id = client.get("/api/v1/search", params={"q": display_id}).json()["data"]["results"]
+    assert [r["id"] for r in by_id if r["type"] == "test_case"] == [case["id"]]
+
+    # `%` and `_` would match every title if they were wildcards.
+    for text in ("%", "Fifty%rule", "Fifty_percent"):
+        found = client.get("/api/v1/search", params={"q": text}).json()["data"]["results"]
+        assert found == [], text
+    literal = client.get("/api/v1/search", params={"q": "TC_"}).json()["data"]["results"]
+    assert any(r["id"] == case["id"] for r in literal)  # the underscore of the id still matches
+
+
 def test_release_readiness_tenant_isolation(client: TestClient, platform_admin: dict) -> None:
     _, project_id = _setup_admin_and_project(client, platform_admin)
 

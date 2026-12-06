@@ -1,10 +1,11 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { type CSSProperties, useEffect, useMemo, useState } from 'react'
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 
 import { logout } from '@/api/auth'
 import { getBranding, getLogoUrl } from '@/api/settings'
 import { CommandPalette } from '@/components/CommandPalette'
+import { ShortcutsDialog } from '@/components/ShortcutsDialog'
 import { RouteBoundary } from '@/components/RouteBoundary'
 import { MobileTabBar, MoreSheet } from '@/components/MobileNav'
 import { NoAccess } from '@/components/NoAccess'
@@ -14,6 +15,7 @@ import { SidebarLink, SidebarNav } from '@/components/SidebarNav'
 import { TopBar } from '@/components/TopBar'
 import { NAV_REGISTRY, PROFILE_ITEM, USER_GUIDE_ITEM, applyNavConfig, resolveRegistry, sheetSections } from '@/lib/navRegistry'
 import { useWorkspaceConfig } from '@/lib/workspaceConfig'
+import { GO_WINDOW_MS, resolveShortcut } from '@/lib/shortcuts'
 import { canAccessPath } from '@/lib/routeAccess'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/lib/auth'
@@ -60,6 +62,8 @@ export function AppShell() {
   const [collapsed, setCollapsed] = useCollapsedPreference()
   const [moreOpen, setMoreOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  const goArmedUntil = useRef(0)
 
   // Phase 2: Ctrl+K / Cmd+K opens the command palette from anywhere in
   // the authenticated shell -- the single global hotkey listener lives
@@ -71,9 +75,29 @@ export function AppShell() {
         setPaletteOpen((v) => !v)
       }
     }
+    // ADR-186: "?" opens the shortcut help; "g" then a letter jumps to a main page.
+    function handleShortcut(event: KeyboardEvent) {
+      if (event.defaultPrevented || document.querySelector('[role="dialog"]')) return
+      const armed = Date.now() < goArmedUntil.current
+      const action = resolveShortcut(event, armed)
+      if (!action) {
+        if (armed) goArmedUntil.current = 0
+        return
+      }
+      if (action.type === 'arm') goArmedUntil.current = Date.now() + GO_WINDOW_MS
+      else {
+        goArmedUntil.current = 0
+        if (action.type === 'help') setShortcutsOpen(true)
+        else navigate(action.path)
+      }
+    }
     document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [])
+    document.addEventListener('keydown', handleShortcut)
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown)
+      document.removeEventListener('keydown', handleShortcut)
+    }
+  }, [navigate])
   // Tier 4 / ADR-054: tenant branding (PV-11.4). Any authenticated user
   // can read it (the shell needs it for everyone, not just admins).
   const brandingQuery = useQuery({ queryKey: ['branding'], queryFn: getBranding })
@@ -200,6 +224,7 @@ export function AppShell() {
         }}
       />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+      <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
     </div>
   )
 }

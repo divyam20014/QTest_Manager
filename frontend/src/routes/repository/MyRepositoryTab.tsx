@@ -6,6 +6,7 @@ import { hasPermission } from '@/api/auth'
 import { ApiError } from '@/api/client'
 import {
   bulkRepoCases,
+  undeleteCase,
   bulkReviewRepoCases,
   type BulkResult,
   type ReviewScope,
@@ -16,6 +17,8 @@ import {
   type RepoPriority,
   type RepoStatus,
 } from '@/api/repository'
+import { useUrlState } from '@/lib/useUrlState'
+import { runLimited, summarizeOutcomes } from '@/lib/bulkActions'
 import { FilterBar } from '@/components/table/FilterBar'
 import { ResponsiveTable, type ResponsiveColumn } from '@/components/table/ResponsiveTable'
 import { Badge } from '@/components/ui/badge'
@@ -37,7 +40,7 @@ import { PositionPicker } from './PositionPicker'
 import { RepoCaseDialog } from './RepoCaseDialog'
 import { ResizableSidebar, useStructureLayout } from './ResizableSidebar'
 import { useRepositoryExport } from './useRepositoryExport'
-import { NO_POSITION, type Position, type Scope } from './scope'
+import { NO_POSITION, encodeScope, parseScope, type Position, type Scope } from './scope'
 
 const PAGE_SIZE = 25
 const PRIORITIES: RepoPriority[] = ['Low', 'Medium', 'High', 'Critical']
@@ -72,13 +75,23 @@ export function MyRepositoryTab() {
   const canExport = hasPermission(user, 'repository.export')
   const canApprove = hasPermission(user, 'repository.approve')
 
-  const [scope, setScope] = useState<Scope>({ kind: 'all' })
-  const [search, setSearch] = useState('')
-  const [status, setStatus] = useState<RepoStatus | ''>('')
-  const [priority, setPriority] = useState<RepoPriority | ''>('')
-  const [source, setSource] = useState<'global' | 'own' | ''>('')
-  const [archived, setArchived] = useState(false)
-  const [page, setPage] = useState(1)
+  // ADR-186: the scope, filters and page live in the address, so Back, reload and shared links
+  // return to the same list.
+  const [url, patch] = useUrlState({ scope: 'all', q: '', status: '', priority: '', source: '', archived: '', page: '1' })
+  const scope = parseScope(url.scope)
+  const setScope = (next: Scope) => patch({ scope: encodeScope(next) })
+  const search = url.q
+  const setSearch = (value: string) => patch({ q: value })
+  const status = url.status as RepoStatus | ''
+  const setStatus = (value: RepoStatus | '') => patch({ status: value })
+  const priority = url.priority as RepoPriority | ''
+  const setPriority = (value: RepoPriority | '') => patch({ priority: value })
+  const source = url.source as 'global' | 'own' | ''
+  const setSource = (value: 'global' | 'own' | '') => patch({ source: value })
+  const archived = url.archived === '1'
+  const setArchived = (value: boolean) => patch({ archived: value ? '1' : '' })
+  const page = Number(url.page) > 0 ? Number(url.page) : 1
+  const setPage = (value: number) => patch({ page: String(value) })
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [dialog, setDialog] = useState<{ id: string | null } | null>(null)
   const [moving, setMoving] = useState(false)
@@ -131,11 +144,31 @@ export function MyRepositoryTab() {
       setDeleting(false)
       setBulkPriority('')
       const verb = req.action === 'delete' ? 'Deleted' : 'Updated'
+      // ADR-186: a delete can be taken back from the toast (and later from the Trash tab).
+      const deletedIds = result.items.filter((i) => i.ok).map((i) => i.test_case_id)
+      const undo =
+        req.action === 'delete' && deletedIds.length > 0
+          ? {
+              action: {
+                label: 'Undo',
+                onClick: () => {
+                  void runLimited(deletedIds, (id) => undeleteCase(id)).then((outcomes) => {
+                    const { message, failed } = summarizeOutcomes(outcomes, 'restored')
+                    showToast(failed > 0 ? 'error' : 'success', message)
+                    queryClient.invalidateQueries({ queryKey: ['repo-cases'] })
+                    queryClient.invalidateQueries({ queryKey: ['repo-hierarchy'] })
+                    queryClient.invalidateQueries({ queryKey: ['repo-trash'] })
+                  })
+                },
+              },
+            }
+          : undefined
       showToast(
         result.failed ? 'error' : 'success',
         result.failed
           ? `${verb} ${result.succeeded}; ${result.failed} could not be changed`
           : `${verb} ${result.succeeded} test case${result.succeeded === 1 ? '' : 's'}`,
+        undo,
       )
     },
     onError: (err) => showToast('error', err instanceof ApiError ? err.message : 'That failed'),

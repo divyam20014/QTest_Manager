@@ -249,6 +249,45 @@ def test_list_sessions_shows_current_and_others(client: TestClient, platform_adm
     assert sum(1 for s in sessions if s["is_current"]) == 1
 
 
+def test_sign_out_everywhere_else_keeps_only_this_session(
+    client: TestClient, platform_admin: dict, caplog
+) -> None:
+    bootstrap = _bootstrap_tenant(client, platform_admin)
+    tenant_id = bootstrap["tenant"]["id"]
+    _login_and_verify(client, tenant_id, "admin@horizon.com", "AdminPassw0rd!")
+    others = [TestClient(client.app) for _ in range(2)]
+    for other in others:
+        _login_and_verify(other, tenant_id, "admin@horizon.com", "AdminPassw0rd!")
+
+    # Alembic's fileConfig (test database setup) disables existing loggers, so re-enable this
+    # one and attach caplog's handler to it directly.
+    import logging
+
+    security_log = logging.getLogger("security.audit")
+    was_disabled = security_log.disabled
+    security_log.disabled = False
+    security_log.addHandler(caplog.handler)
+    try:
+        with caplog.at_level("WARNING", logger="security.audit"):
+            response = client.delete("/api/v1/auth/sessions")
+    finally:
+        security_log.removeHandler(caplog.handler)
+        security_log.disabled = was_disabled
+    assert response.status_code == 200, response.text
+    assert response.json()["data"]["revoked"] == 2
+    # ADR-186: a sensitive audit event is also announced on the security logger.
+    # The same record can reach caplog's handler twice (directly and through the root logger).
+    alerts = list({id(r): r for r in caplog.records if r.name == "security.audit"}.values())
+    assert [r.audit_action for r in alerts] == ["auth.sessions_revoked_others"]
+    for other in others:
+        assert other.get("/api/v1/auth/me").status_code == 401
+    assert client.get("/api/v1/auth/me").status_code == 200
+    remaining = client.get("/api/v1/auth/sessions").json()["data"]["sessions"]
+    assert len(remaining) == 1
+    # Nothing left to end: a second call is a harmless no-op.
+    assert client.delete("/api/v1/auth/sessions").json()["data"]["revoked"] == 0
+
+
 def test_revoke_other_session_logs_it_out(client: TestClient, platform_admin: dict) -> None:
     bootstrap = _bootstrap_tenant(client, platform_admin)
     tenant_id = bootstrap["tenant"]["id"]

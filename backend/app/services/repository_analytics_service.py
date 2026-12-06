@@ -11,6 +11,7 @@ from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session
 
 from app.core.db import set_tenant_context
+from app.core.ttl_cache import cached_report
 from app.models.allocation import TestAllocation, TestAllocationItem
 from app.models.execution import TestRunCase
 from app.models.project import Project
@@ -267,9 +268,21 @@ def _allocation(db: Session, actor: Actor) -> dict[str, Any]:
     }
 
 
-def analytics(db: Session, actor: Actor) -> dict[str, Any]:
-    set_tenant_context(db, str(actor.tenant_id))
+@cached_report("repository_analytics")
+def _analytics(
+    db: Session, tenant_id: UUID, role_code: str, user_id: UUID, permissions: frozenset[str]
+) -> dict[str, Any]:
+    actor = Actor(tenant_id, user_id, role_code, permissions)
+    set_tenant_context(db, str(tenant_id))
     out: dict[str, Any] = {"repository": _repository(db, actor), "allocation": None}
-    if "allocation.view" in actor.permissions:
+    if "allocation.view" in permissions:
         out["allocation"] = _allocation(db, actor)
     return out
+
+
+def analytics(db: Session, actor: Actor) -> dict[str, Any]:
+    """ADR-186: cached for a few seconds per tenant, user, role and permission set (a write to the
+    repository, its cases or the allocations drops the tenant's entry), like the report pages."""
+    return _analytics(
+        db, actor.tenant_id, actor.role_code, actor.user_id, frozenset(actor.permissions)
+    )

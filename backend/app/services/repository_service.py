@@ -32,6 +32,7 @@ from app.models.allocation import TestAllocationItem
 from app.models.execution import TestRunCase
 from app.models.global_library import GlobalTestCase, GlobalTestCaseVersion
 from app.models.global_library import GlobalTestCaseVersionStep as GlobalStep
+from app.models.identity import User
 from app.models.repository import RepoDomain, RepoModule, RepoProduct
 from app.models.test_case import TestCase, TestCaseVersion, TestCaseVersionStep
 from app.schemas.repository import (
@@ -54,6 +55,8 @@ from app.schemas.repository import (
     RepoBulkResult,
     RepoCaseCreate,
     RepoCaseListResponse,
+    RepoTrashItem,
+    RepoTrashResponse,
     RepoCaseOut,
     RepoCaseSummary,
     RepoCaseUpdate,
@@ -1222,6 +1225,112 @@ def _remove(db: Session, tenant_id: UUID, user_id: UUID, case: TestCase) -> None
 def delete_case(db: Session, tenant_id: UUID, user_id: UUID, case_id: UUID) -> None:
     case = _get_case(db, tenant_id, case_id, lock=True)
     _remove(db, tenant_id, user_id, case)
+    db.commit()
+
+
+def list_trash(db: Session, tenant_id: UUID, *, page: int, page_size: int) -> RepoTrashResponse:
+    """ADR-186: the deleted repository cases, newest deletion first."""
+    page_size = min(max(page_size, 1), MAX_PAGE_SIZE)
+    page = max(page, 1)
+    opt = {"include_repository": True, "include_deleted": True}
+    where = (
+        TestCase.tenant_id == tenant_id,
+        TestCase.scope == "repository",
+        TestCase.deleted_at.is_not(None),
+    )
+    total = db.execute(
+        select(func.count()).select_from(TestCase).where(*where).execution_options(**opt)
+    ).scalar_one()
+    rows = (
+        db.execute(
+            select(TestCase)
+            .where(*where)
+            .order_by(TestCase.deleted_at.desc(), TestCase.id)
+            .offset((page - 1) * page_size)
+            .limit(page_size)
+            .execution_options(**opt)
+        )
+        .scalars()
+        .all()
+    )
+    users = {}
+    wanted = {c.deleted_by for c in rows if c.deleted_by}
+    if wanted:
+        users = {
+            u.id: u.name
+            for u in db.execute(
+                select(User).where(User.tenant_id == tenant_id, User.id.in_(wanted))
+            ).scalars()
+        }
+    modules = {}
+    wanted = {c.repo_module_id for c in rows if c.repo_module_id}
+    if wanted:
+        modules = {
+            m.id: m
+            for m in db.execute(
+                select(RepoModule).where(RepoModule.tenant_id == tenant_id, RepoModule.id.in_(wanted))
+            ).scalars()
+        }
+    items = [
+        RepoTrashItem(
+            id=c.id,
+            display_id=c.display_id,
+            title=c.title,
+            priority=c.priority,
+            status=c.status,
+            module=_path(modules.get(c.repo_module_id)),
+            deleted_at=c.deleted_at,
+            deleted_by_name=users.get(c.deleted_by),
+        )
+        for c in rows
+    ]
+    return RepoTrashResponse(items=items, total=total, page=page, page_size=page_size)
+
+
+def undelete_case(db: Session, tenant_id: UUID, user_id: UUID, case_id: UUID) -> None:
+    """ADR-186: bring a deleted repository case back, as it was. A case whose domain, product or
+    module has been deleted meanwhile returns to Unclassified."""
+    opt = {"include_repository": True, "include_deleted": True}
+    case = db.execute(
+        select(TestCase)
+        .where(
+            TestCase.tenant_id == tenant_id,
+            TestCase.id == case_id,
+            TestCase.scope == "repository",
+            TestCase.deleted_at.is_not(None),
+        )
+        .with_for_update()
+        .execution_options(populate_existing=True, **opt)
+    ).scalar_one_or_none()
+    if case is None:
+        raise NotFoundError("Deleted test case not found")
+    moved = False
+    for column, model in (
+        ("repo_module_id", RepoModule),
+        ("repo_product_id", RepoProduct),
+        ("repo_domain_id", RepoDomain),
+    ):
+        node_id = getattr(case, column)
+        if node_id is None:
+            continue
+        node = db.execute(
+            select(model).where(model.tenant_id == tenant_id, model.id == node_id)
+        ).scalar_one_or_none()
+        if node is None or node.deleted_at is not None:
+            case.repo_domain_id = case.repo_product_id = case.repo_module_id = None
+            moved = True
+            break
+    case.deleted_at = None
+    case.deleted_by = None
+    bump_row_version(case)
+    _audit(
+        db,
+        tenant_id,
+        user_id,
+        "repository.testcase.undeleted",
+        case.id,
+        {"title": case.title, "display_id": case.display_id, "unclassified": moved},
+    )
     db.commit()
 
 

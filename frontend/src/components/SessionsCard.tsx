@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { fetchSessions, revokeSession, type SessionInfo } from '@/api/auth'
+import { fetchSessions, revokeOtherSessions, revokeSession, type SessionInfo } from '@/api/auth'
 import { ApiError } from '@/api/client'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -28,7 +28,19 @@ export function SessionsCard() {
     },
   })
 
+  const revokeOthers = useMutation({
+    mutationFn: revokeOtherSessions,
+    onSuccess: ({ revoked }) => {
+      showToast('success', revoked === 1 ? 'Signed out 1 other session' : `Signed out ${revoked} other sessions`)
+      queryClient.invalidateQueries({ queryKey: ['auth', 'sessions'] })
+    },
+    onError: (error: unknown) => {
+      showToast('error', error instanceof ApiError ? error.message : 'Could not sign out the other sessions')
+    },
+  })
+
   const sessions = sessionsQuery.data?.sessions ?? []
+  const otherCount = sessions.filter((s) => !s.is_current).length
 
   return (
     <Card>
@@ -69,6 +81,17 @@ export function SessionsCard() {
             </li>
           ))}
         </ul>
+        {otherCount > 0 && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="mt-3"
+            disabled={revokeOthers.isPending}
+            onClick={() => revokeOthers.mutate()}
+          >
+            {revokeOthers.isPending ? 'Signing out…' : 'Sign out everywhere else'}
+          </Button>
+        )}
       </CardContent>
 
       <Dialog

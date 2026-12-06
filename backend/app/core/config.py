@@ -168,6 +168,14 @@ class Settings(BaseSettings):
     # ADR-081: validity of an admin-issued one-time password-reset code.
     platform_password_reset_code_ttl_hours: int = 24
 
+    # ADR-186: optional malware scan of uploads through a ClamAV daemon (clamd). Empty host
+    # = no scan (dev/test). With a host set, an infected file is always refused; if the
+    # scanner cannot be reached the upload is refused too unless the scan is fail-open.
+    malware_scan_host: str = ""
+    malware_scan_port: int = 3310
+    malware_scan_timeout_seconds: float = 10.0
+    malware_scan_fail_open: bool = False
+
     # Tier 1 / ADR-053: pluggable attachment storage backend. "local" (the
     # default, unchanged dev/test behavior) writes under attachments_dir;
     # "s3" targets AWS S3 or any S3-compatible endpoint (MinIO, DO Spaces)

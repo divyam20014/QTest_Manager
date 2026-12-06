@@ -224,6 +224,28 @@ def bulk_review(
     return envelope(result.model_dump(mode="json"))
 
 
+# ADR-186: deleted cases can be listed and brought back. "trash" is declared before the id route.
+@router.get("/test-cases/trash")
+def trash(
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=svc.DEFAULT_PAGE_SIZE, ge=1, le=svc.MAX_PAGE_SIZE),
+    ctx: SessionContext = Depends(require_full_repository("repository.edit")),
+    db: Session = Depends(get_db),
+) -> dict:
+    result = svc.list_trash(db, ctx.tenant_id, page=page, page_size=page_size)
+    return envelope(result.model_dump(mode="json"))
+
+
+@router.post("/test-cases/{repo_case_id}/undelete")
+def undelete_case(
+    repo_case_id: UUID,
+    ctx: SessionContext = Depends(require_full_repository("repository.edit")),
+    db: Session = Depends(get_db),
+) -> dict:
+    svc.undelete_case(db, ctx.tenant_id, ctx.user_id, repo_case_id)
+    return envelope(_detail(db, ctx, repo_case_id).model_dump(mode="json"))
+
+
 @router.get("/test-cases/{repo_case_id}")
 def get_case(
     repo_case_id: UUID,

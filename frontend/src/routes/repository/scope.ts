@@ -16,3 +16,15 @@ export interface Position {
 }
 
 export const NO_POSITION: Position = { domainId: '', productId: '', moduleId: '' }
+
+/** The scope as one URL value: "all", "unclassified" or "domain:<id>" (ADR-186). */
+export function encodeScope(scope: Scope): string {
+  return 'id' in scope ? `${scope.kind}:${scope.id}` : scope.kind
+}
+
+export function parseScope(value: string): Scope {
+  if (value === 'unclassified') return { kind: 'unclassified' }
+  const [kind, id] = value.split(':')
+  if ((kind === 'domain' || kind === 'product' || kind === 'module') && id) return { kind, id }
+  return { kind: 'all' }
+}

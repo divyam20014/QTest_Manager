@@ -224,6 +224,7 @@ def test_every_test_case_read_route_is_known() -> None:
         # have no assignee, so the assigned-cases-only switch has nothing to narrow by;
         # they are shared reference material, read with `repository.view`.
         "/api/v1/repository/test-cases",
+        "/api/v1/repository/test-cases/trash",
         "/api/v1/repository/test-cases/{repo_case_id}",
         "/api/v1/repository/test-cases/{repo_case_id}/approvals",
         "/api/v1/repository/test-cases/{repo_case_id}/versions",

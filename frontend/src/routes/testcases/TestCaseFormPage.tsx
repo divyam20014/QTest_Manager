@@ -320,12 +320,9 @@ function TestCaseFormPage({
             ← {mode === 'edit' ? (testCase?.title ?? 'Test case') : (projectQuery.data?.name ?? 'Test Cases')}
           </Link>
         }
-        title={mode === 'create' ? 'New Test Case' : 'Edit Test Case'}
-        description={
-          mode === 'create'
-            ? 'Fields marked * are required. A new test case starts in Draft.'
-            : 'Fields marked * are required. Changing the steps or content creates a new version.'
-        }
+        // The header only shows outside the create pop-up (`!isCreate`), so this is always edit mode.
+        title="Edit Test Case"
+        description="Fields marked * are required. Changing the steps or content creates a new version."
         actions={expandActions}
       />}
 

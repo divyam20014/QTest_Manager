@@ -157,7 +157,7 @@ export function ResizableSidebar({ api, children }: { api: Api; children: React.
           onDoubleClick={reset}
           onKeyDown={onKeyDown}
         >
-          <span className="absolute inset-y-2 left-1/2 w-0.5 -translate-x-1/2 rounded bg-transparent transition-colors group-hover:bg-[var(--brand)] group-focus-visible:bg-[var(--brand)]" />
+          <span className="absolute inset-y-2 left-1/2 w-0.5 -translate-x-1/2 rounded-md bg-transparent transition-colors group-hover:bg-[var(--brand)] group-focus-visible:bg-[var(--brand)]" />
         </div>
       )}
     </aside>

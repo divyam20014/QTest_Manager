@@ -1,6 +1,6 @@
 import { hasPermission, isManagerOrAbove } from '@/api/auth'
 import { NoAccess } from '@/components/NoAccess'
-import { Tabs } from '@/components/ui/tabs'
+import { UrlTabs } from '@/components/ui/tabs'
 import { useAuth } from '@/lib/auth'
 
 import { AllocationsTab } from './AllocationsTab'
@@ -11,6 +11,7 @@ import { MyRepositoryTab } from './MyRepositoryTab'
 import { OverviewTab } from './OverviewTab'
 import { SettingsTab } from './SettingsTab'
 import { SuitesTab } from './SuitesTab'
+import { TrashTab } from './TrashTab'
 import { WorkloadTab } from './WorkloadTab'
 
 /** ADR-164: the organization's test case repository and the platform's global library. */
@@ -27,7 +28,7 @@ export function RepositoryPage() {
   if (ownOnly) {
     return (
       <div className="mx-auto flex w-full max-w-[100rem] flex-col gap-3 md:h-[calc(100svh-6.5rem)]">
-        <Tabs
+        <UrlTabs
           fill
           items={[{ key: 'mine', label: 'My Repository', content: <MyRepositoryTab /> }]}
           leading={<h1 className="qth-type-page-title shrink-0 pb-1.5">Test Case Repository</h1>}
@@ -56,6 +57,9 @@ export function RepositoryPage() {
           },
         ]
       : []),
+    ...(canRepo && hasPermission(user, 'repository.edit')
+      ? [{ key: 'trash', label: 'Trash', content: <TrashTab /> }]
+      : []),
     ...(canIo ? [{ key: 'io', label: 'Import / Export', content: <ImportExportTab /> }] : []),
     ...(canSettings ? [{ key: 'settings', label: 'Settings', content: <SettingsTab /> }] : []),
   ]
@@ -63,7 +67,7 @@ export function RepositoryPage() {
   // the case list and the structure tree scroll, each inside its own pane.
   return (
     <div className="mx-auto flex w-full max-w-[100rem] flex-col gap-3 md:h-[calc(100svh-6.5rem)]">
-      <Tabs
+      <UrlTabs
         fill
         items={items}
         leading={<h1 className="qth-type-page-title shrink-0 pb-1.5">Test Case Repository</h1>}

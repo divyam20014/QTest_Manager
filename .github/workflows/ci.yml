@@ -96,6 +96,38 @@ jobs:
         continue-on-error: true
         run: mypy app
 
+  # ADR-186: dependency and image audit. Known-vulnerable packages fail the pull request;
+  # it also runs nightly so a new advisory against an unchanged lockfile still shows up.
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Python dependencies (pip-audit)
+        run: |
+          pip install pip-audit
+          pip-audit -r backend/requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Frontend dependencies (npm audit, production packages)
+        working-directory: frontend
+        run: npm audit --omit=dev --audit-level=high
+      - name: Build the backend image
+        if: hashFiles('backend/Dockerfile') != ''
+        run: docker build -t qtest-backend:ci backend
+      - name: Scan the backend image (Trivy)
+        if: hashFiles('backend/Dockerfile') != ''
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: qtest-backend:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+
   browser:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest

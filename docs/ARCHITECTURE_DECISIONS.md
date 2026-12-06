@@ -2454,3 +2454,27 @@ The importer's project check used the role's name, so only the role code `tester
 **Decision - sessions and workers.** `sessions.last_seen_at` is rewritten at most once a minute; the tenant status and IP allowlist, and the user and role, are one query each. The dev compose runs 4 workers with 6+6 pools, as production already did.
 
 **Consequences.** Writes in one tenant still serialize on the audit chain, but briefly. Step totals add a trigger to every step write; the baseline is exact. Anything that read the audit row back after `record_audit_event` must now commit first.
+
+
+## ADR-186: Review notices, Trash, bulk actions, security hardening and shortcuts
+
+**Context.** A review of the product found gaps in five areas: repository reviews sent no notices; deleted repository cases could not be brought back; Tasks and Defects had no bulk actions; sessions could only be ended one at a time; and there was no safety net around uploads, dependencies or sensitive audit events. (The numbers ADR-177 to ADR-179 had already been used; this record covers the whole pass.)
+
+**Decision - functional.**
+- Review notices: submitting a repository case notifies the people who may approve it (only the step's role when the step names one); moving to the next step notifies that step's approvers; an approval or rejection notifies the submitter, with the reason on a rejection. At most 50 people are notified per event. Notification entity type `repository_case` is new (migration `c0e2a4f6b8d1`); the link opens Repository, Approvals tab.
+- Trash: `GET /repository/test-cases/trash` and `POST /repository/test-cases/{id}/undelete` (both `repository.edit`). A restored case returns with a new row version; if its module, product or domain was deleted meanwhile it goes to Unclassified. Audited `repository.testcase.undeleted`. The Repository page has a Trash tab, and a bulk delete shows an Undo in its message.
+- Import: the word Unclassified in the Domain column moves an existing case to Unclassified; a blank location on an update now leaves the case where it is (before, it could be moved by mistake).
+- Analytics are cached for a short time per organization and permission set; a write to any table behind them drops the cache at once.
+- Tasks (status, assignee, priority) and Defects (assignee, severity, priority) gain bulk bars built on ADR-105: each item goes through its own endpoint, three at a time, so its own rules apply and failures stay selected. No bulk delete.
+- Search matches the display id (for example BUG_000012) for test cases, defects and requirements, and treats % and _ in the query as plain characters.
+
+**Decision - security.**
+- CI has a `security` job: pip-audit, npm audit (production packages, high and above) and a Trivy scan of the backend image; it also runs nightly.
+- `DELETE /auth/sessions` signs out every other session of the caller and keeps the current one; one audit entry `auth.sessions_revoked_others` records the count.
+- Uploads can be scanned by ClamAV (`MALWARE_SCAN_HOST`, `MALWARE_SCAN_PORT`, `MALWARE_SCAN_TIMEOUT_SECONDS`). Off by default. An infected file is always refused; if the scanner cannot be reached the upload is refused too unless `MALWARE_SCAN_FAIL_OPEN` is true.
+- Eleven sensitive audit actions (role changes, service tokens, password resets, user erasure, tenant status and region changes, sign-out-everywhere and others) are also logged as a WARNING on the `security.audit` logger once they are written, so an operator can route them to email, chat or a SIEM.
+- `tests/test_repository_idor.py` checks that another organization cannot read or change repository, suite or allocation records by id.
+
+**Decision - interface.** `?` opens a shortcut help and `g` then d, m, p, r, t or x jumps to a main page; shortcuts are off while typing or when a pop-up is open. The repository list keeps its scope, search, filters and page in the address (`useUrlState`), so Back, reload and a shared link return to the same list; the repository tabs use `?tab=`.
+
+**Consequences.** Passkeys stay out (GAP-93). Restoring scroll position on Back is not done. The malware scan has been tested against a fake scanner only. The sensitive-event list is a constant in `core/audit.py`.

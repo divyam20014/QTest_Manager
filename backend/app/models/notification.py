@@ -27,7 +27,7 @@ class Notification(Base, TenantScopedMixin):
             name="ck_notifications_type",
         ),
         CheckConstraint(
-            "entity_type in ('test_case','defect','execution_step','test_run')",
+            "entity_type in ('test_case','defect','execution_step','test_run','repository_case')",
             name="ck_notifications_entity_type",
         ),
     )

@@ -168,6 +168,16 @@ def list_sessions(
     )
 
 
+@router.delete("/sessions")
+def revoke_other_sessions(
+    ctx: SessionContext = Depends(get_current_context),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Sign out everywhere else: ends all the caller's other sessions, keeps this one."""
+    count = auth_service.revoke_other_sessions(db, ctx.tenant_id, ctx.user_id, ctx.session_id)
+    return envelope({"revoked": count})
+
+
 @router.delete("/sessions/{session_id}")
 def revoke_session(
     session_id: UUID,

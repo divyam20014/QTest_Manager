@@ -21,6 +21,8 @@ const ENTITY_PATH: Partial<Record<Notification['entity_type'], string>> = {
 
 /** Where a notification leads, or null when its entity has no page. */
 export function notificationHref(n: Pick<Notification, 'entity_type' | 'entity_id'>): string | null {
+  // A repository case has no project: its reviews are in the Approvals tab of the repository.
+  if (n.entity_type === 'repository_case') return '/repository?tab=approvals'
   const base = ENTITY_PATH[n.entity_type]
   return base ? `${base}/${n.entity_id}` : null
 }

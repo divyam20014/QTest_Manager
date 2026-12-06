@@ -59,6 +59,7 @@ from app.schemas.repository import (
     RepoReviewScope,
 )
 from app.schemas.test_case import TestCaseHistoryEntryOut, TestCaseVersionOut
+from app.services import notification_service
 from app.services import repository_service as repo
 from app.services import test_case_service as tcs
 
@@ -201,6 +202,81 @@ def _effective_steps(db: Session, tenant_id: UUID) -> tuple[str, list[dict[str, 
         {"order": s.order, "name": s.name, "role_id": str(s.role_id) if s.role_id else None}
         for s in flow.steps
     ]
+
+
+# --- notifications (ADR-186) -----------------------------------------------------------------
+
+MAX_NOTIFIED = 50  # approvers told about one review
+
+
+def _notify_approvers(
+    db: Session,
+    tenant_id: UUID,
+    actor_id: UUID,
+    case: TestCase,
+    step: dict[str, Any],
+    *,
+    waiting_on: str,
+) -> None:
+    """Tell the active people who may decide `step` (members of its role, or anyone holding the
+    approve permission when the step names no role) that `case` is waiting for them."""
+    query = (
+        select(User)
+        .join(RolePermission, RolePermission.role_id == User.role_id)
+        .join(Permission, Permission.id == RolePermission.permission_id)
+        .where(
+            User.tenant_id == tenant_id,
+            User.is_active.is_(True),
+            Permission.code == APPROVE_PERMISSION,
+        )
+    )
+    if step.get("role_id"):
+        query = query.where(User.role_id == UUID(step["role_id"]))
+    people = db.execute(query.order_by(User.id).limit(MAX_NOTIFIED)).scalars().all()
+    for person in people:
+        notification_service.notify(
+            db,
+            tenant_id,
+            actor_id,
+            person.id,
+            person.email,
+            "review_requested",
+            "A repository test case needs your review",
+            f'"{case.title}" is {waiting_on} at the step "{step["name"]}".',
+            "repository_case",
+            case.id,
+        )
+
+
+def _notify_submitter(
+    db: Session,
+    tenant_id: UUID,
+    actor_id: UUID,
+    case: TestCase,
+    approval: TestCaseApproval,
+    decision: str,
+    reason: str | None,
+) -> None:
+    submitter = db.execute(
+        select(User).where(User.tenant_id == tenant_id, User.id == approval.submitted_by)
+    ).scalar_one_or_none()
+    if submitter is None or not submitter.is_active:
+        return
+    body = f'"{case.title}" was {decision}.'
+    if reason:
+        body += f" Reason: {reason}"
+    notification_service.notify(
+        db,
+        tenant_id,
+        actor_id,
+        submitter.id,
+        submitter.email,
+        "review_decided",
+        "Your repository test case review is complete",
+        body,
+        "repository_case",
+        case.id,
+    )
 
 
 # --- helpers -------------------------------------------------------------------------------
@@ -455,6 +531,8 @@ def submit(
             )
         )
         case.status = "ready_for_review"
+        first = steps_in_force[0] if steps_in_force else {"name": "Approval", "role_id": None}
+        _notify_approvers(db, tenant_id, user_id, case, first, waiting_on="waiting for review")
         action = "repository.testcase.submitted"
     case.reviewer_id = None
     bump_row_version(case)
@@ -510,6 +588,7 @@ def _decide(
         approval.completed_at = now
         case.status = "draft"
         action = "repository.testcase.rejected"
+        _notify_submitter(db, tenant_id, user_id, case, approval, "rejected", reason)
     elif approval.current_step >= approval.total_steps:
         approval.status = "approved"
         approval.completed_at = now
@@ -517,9 +596,13 @@ def _decide(
         version.approved_at = now
         case.status = "approved"
         action = "repository.testcase.approved"
+        _notify_submitter(db, tenant_id, user_id, case, approval, "approved", None)
     else:
         approval.current_step += 1
         action = "repository.testcase.step_approved"
+        _notify_approvers(
+            db, tenant_id, user_id, case, _step_of(approval), waiting_on="waiting for review"
+        )
     bump_row_version(case)
     db.flush()
     record_audit_event(

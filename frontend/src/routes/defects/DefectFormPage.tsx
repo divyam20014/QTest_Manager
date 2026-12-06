@@ -408,12 +408,9 @@ function DefectFormPage({ mode, defect }: { mode: 'create' | 'edit'; defect?: De
             ← {mode === 'edit' ? (defect?.title ?? 'Defect') : (projectQuery.data?.name ?? 'Defects')}
           </Link>
         }
-        title={mode === 'create' ? 'New Defect' : 'Edit Defect'}
-        description={
-          mode === 'create'
-            ? 'Fields marked * are required. A new defect starts as New (or Assigned when you choose an assignee).'
-            : 'Fields marked * are required. Status moves follow the workflow: only the allowed next statuses are offered.'
-        }
+        // The header only shows outside the create pop-up (`!isCreate`), so this is always edit mode.
+        title="Edit Defect"
+        description="Fields marked * are required. Status moves follow the workflow: only the allowed next statuses are offered."
         actions={expandActions}
       />}
 

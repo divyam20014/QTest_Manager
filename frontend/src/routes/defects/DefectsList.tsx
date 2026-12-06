@@ -50,6 +50,7 @@ import { Select } from '@/components/ui/select'
 import { useConfirm } from '@/components/ui/useConfirm'
 import { useAuth } from '@/lib/auth'
 import { MAX_BULK_SELECTION } from '@/lib/bulkActions'
+import { DefectBulkBar } from '@/routes/defects/DefectBulkBar'
 import { exportColumnKeys, defectSortKey, pickerColumns, useDefectColumns } from '@/lib/defectColumns'
 import { DEFECT_STATUSES, STATUS_TABS, parseList, statusesForTab, sumStatusCounts, tabKeyForStatuses } from '@/lib/defectWorkflow'
 import { formatWhen } from '@/lib/formatWhen'
@@ -288,7 +289,7 @@ export function DefectsList() {
     urlFilters.setFilters({ ...Object.fromEntries(DEFECT_VIEW_KEYS.filter((k) => k !== 'search').map((k) => [k, ''])), page: '1' })
   }
 
-  // ---- selection (export of the chosen rows) ----------------------------------------------------
+  // ---- selection (export of the chosen rows, and the bulk bar) ----------------------------------------------------
   const selectionKey = JSON.stringify([filters, sort])
   const [selection, setSelection] = useState<{ key: string; ids: Map<string, string> }>({ key: selectionKey, ids: new Map() })
   const selected = selection.key === selectionKey ? selection.ids : new Map<string, string>()
@@ -298,7 +299,8 @@ export function DefectsList() {
     setSelection({ key: selectionKey, ids: next })
   }
   const capMessage = `You can select at most ${MAX_BULK_SELECTION} defects`
-  const rowSelection = perms.canExport
+  const bulkEnabled = perms.canEdit || (perms.canAssign && canListUsers)
+  const rowSelection = perms.canExport || bulkEnabled
     ? {
         selected: new Set(selected.keys()),
         label: (d: Defect) => `Select ${d.display_id ?? d.title}`,
@@ -774,6 +776,24 @@ export function DefectsList() {
         </>
         )}
       </div>
+      {selected.size > 0 && bulkEnabled && viewMode !== 'board' && (
+        <DefectBulkBar
+          selected={selected}
+          severities={severityOptions.data ?? []}
+          priorities={priorityOptions.data ?? []}
+          users={canListUsers ? (usersQuery.data ?? []) : null}
+          canEdit={perms.canEdit}
+          canAssign={perms.canAssign}
+          onClear={() => updateSelection((next) => next.clear())}
+          onFinished={(failedIds) => {
+            void queryClient.invalidateQueries({ queryKey: ['defects'] })
+            void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+            updateSelection((next) => {
+              for (const id of [...next.keys()]) if (!failedIds.includes(id)) next.delete(id)
+            })
+          }}
+        />
+      )}
       {rowMenu.menu}
       <RowDetailDrawer row={detailRow} onClose={() => setDetailRow(null)} config={detailConfig} />
       <ImportWizard

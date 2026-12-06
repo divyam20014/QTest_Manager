@@ -19,6 +19,7 @@ describe('notification unread state', () => {
   it('links only entities that have a page', () => {
     expect(notificationHref({ entity_type: 'defect', entity_id: 'd1' })).toBe('/defects/d1')
     expect(notificationHref({ entity_type: 'test_case', entity_id: 'c1' })).toBe('/test-cases/c1')
+    expect(notificationHref({ entity_type: 'repository_case', entity_id: 'r1' })).toBe('/repository?tab=approvals')
     expect(notificationHref({ entity_type: 'execution_step', entity_id: 's1' })).toBeNull()
   })
 

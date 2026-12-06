@@ -121,6 +121,10 @@ export function fetchSessions(): Promise<{ sessions: SessionInfo[] }> {
   return apiFetch<{ sessions: SessionInfo[] }>('/auth/sessions')
 }
 
+export function revokeOtherSessions(): Promise<{ revoked: number }> {
+  return apiFetch<{ revoked: number }>('/auth/sessions', { method: 'DELETE' })
+}
+
 export function revokeSession(sessionId: string): Promise<{ revoked: boolean }> {
   return apiFetch<{ revoked: boolean }>(`/auth/sessions/${sessionId}`, { method: 'DELETE' })
 }

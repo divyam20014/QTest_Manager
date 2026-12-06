@@ -11,6 +11,7 @@ from app.core.audit import record_audit_event
 from app.core.config import get_settings
 from app.core.db import set_tenant_context
 from app.core.errors import NotFoundError, ValidationAppError
+from app.core.malware_scan import scan_upload
 from app.core.storage import get_storage_backend
 from app.models.identity import User
 from app.models.test_case import Attachment
@@ -184,8 +185,10 @@ def upload_attachment(
             "(failed content-signature check)"
         )
 
+    scan_upload(contents)
+
     checksum = hashlib.sha256(contents).hexdigest()
-    stored_name = f"{uuid.uuid4()}_{_safe_stored_name(file.filename)}"
+    stored_name =f"{uuid.uuid4()}_{_safe_stored_name(file.filename)}"
     storage_key = _storage_key(tenant_id, owner_type, owner_id, stored_name)
     storage_reference = get_storage_backend().save(storage_key, contents)
 

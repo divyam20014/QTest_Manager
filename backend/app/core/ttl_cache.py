@@ -61,6 +61,13 @@ REPORT_TABLES = frozenset(
         "test_modules",
         "roles",
         "role_permissions",
+        # ADR-186: the repository analytics
+        "test_case_version_steps",
+        "repo_domains",
+        "repo_products",
+        "repo_modules",
+        "test_allocations",
+        "test_allocation_items",
     }
 )
 MAX_ENTRIES_PER_TENANT = 256

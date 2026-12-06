@@ -603,3 +603,7 @@ None. Phase 7 reports read existing tables and the audit log.
 - `d5f7b9c1e3a6` (ADR-175): `test_allocation_reminders` (`run_case_id`, `kind` due_soon or overdue, `sent_at`; unique per run case and kind; forced row-level security) and the notification types `allocation_reminder` and `allocation_released` in `ck_notifications_type`. The downgrade deletes those notifications, restores the old type list and drops the table.
 - `e6a8c0d2f4b7` (ADR-176): `test_allocation_assignments.accepted_at` and the end reason `declined` in `ck_allocation_assignments_end`; `test_allocations.allow_claim` (default false) and `claim_cap` (null or at least 1, `ck_test_allocations_claim_cap`); `allocation_templates` (name of 3 or more characters, unique per tenant ignoring case by `uq_allocation_templates_name`, `body` JSONB, forced row-level security). The downgrade drops the table and columns and turns declined assignments into unassigned ones.
 - `b8d0f2a4c6e9` (ADR-176, update): drops `allocation_templates`; the downgrade recreates it empty.
+
+## Changes for ADR-186
+
+- `c0e2a4f6b8d1`: `ck_notifications_entity_type` also allows `repository_case`. The downgrade deletes those notifications first. No new table or column.

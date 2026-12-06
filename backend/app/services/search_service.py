@@ -23,7 +23,10 @@ def search(
     Tester-restricted-to-assigned-projects rule) -- no dedicated search
     engine, just a straightforward query per entity type."""
     accessible = _accessible_project_ids(db, tenant_id, role_code, user_id)
-    pattern = f"%{query}%"
+    # ADR-186: the person's text is matched literally (a `%` or `_` is not a wildcard), against the
+    # title and against the record's own id (BUG_000012), so an id typed from a message finds it.
+    escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    pattern = f"%{escaped}%"
 
     def _project_filter(project_id_col):
         if accessible is not None:
@@ -37,7 +40,10 @@ def search(
         .join(Project, Project.id == TestCase.project_id)
         .where(
             TestCase.tenant_id == tenant_id,
-            TestCase.title.ilike(pattern),
+            or_(
+                TestCase.title.ilike(pattern, escape="\\"),
+                TestCase.display_id.ilike(pattern, escape="\\"),
+            ),
             _project_filter(TestCase.project_id),
         )
         .limit(MAX_RESULTS_PER_TYPE)
@@ -56,7 +62,10 @@ def search(
         .join(Project, Project.id == Defect.project_id)
         .where(
             Defect.tenant_id == tenant_id,
-            Defect.title.ilike(pattern),
+            or_(
+                Defect.title.ilike(pattern, escape="\\"),
+                Defect.display_id.ilike(pattern, escape="\\"),
+            ),
             _project_filter(Defect.project_id),
         )
         .limit(MAX_RESULTS_PER_TYPE)
@@ -71,7 +80,10 @@ def search(
         .join(Project, Project.id == Requirement.project_id)
         .where(
             Requirement.tenant_id == tenant_id,
-            Requirement.title.ilike(pattern),
+            or_(
+                Requirement.title.ilike(pattern, escape="\\"),
+                Requirement.display_id.ilike(pattern, escape="\\"),
+            ),
             _project_filter(Requirement.project_id),
         )
         .limit(MAX_RESULTS_PER_TYPE)
@@ -89,7 +101,9 @@ def search(
         .join(Project, Project.id == Task.project_id)
         .where(
             Task.tenant_id == tenant_id,
-            or_(Task.title.ilike(pattern), Task.display_id.ilike(pattern)),
+            or_(
+                Task.title.ilike(pattern, escape="\\"), Task.display_id.ilike(pattern, escape="\\")
+            ),
             _project_filter(Task.project_id),
         )
         .order_by(Task.display_seq)

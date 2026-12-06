@@ -739,3 +739,104 @@ def test_a_large_scope_is_worked_through_in_batches(
     assert all(_ok(author.get(f"{R}/test-cases/{i}"))["status"] == "approved" for i in ids)
     # `skip` passes over the first matching cases (those an earlier batch could not move).
     assert _ok(qa.post(bulk, json={**body, "skip": 5}))["items"] == []
+
+
+# --- notifications (ADR-186) ------------------------------------------------------------------
+
+
+def _inbox(client: TestClient) -> list[dict]:
+    return _ok(client.get("/api/v1/notifications"))
+
+
+def test_review_requests_and_decisions_send_notifications(
+    client: TestClient, platform_admin: dict
+) -> None:
+    org = Org(client, platform_admin, "Appr Notify", "apprnotify")
+    author = org.user("writer", "manager")
+    qa1, qa2 = org.user("qaone", "qa_lead"), org.user("qatwo", "qa_lead")
+    case = org.case(author, "Notify me")
+
+    _submit(author, case["id"])
+    for qa in (qa1, qa2):  # every approver is told
+        asked = [n for n in _inbox(qa) if n["type"] == "review_requested"]
+        assert len(asked) == 1 and asked[0]["entity_type"] == "repository_case"
+        assert asked[0]["entity_id"] == case["id"]
+    assert not [n for n in _inbox(author) if n["type"] == "review_requested"]  # not the author
+
+    _decide(qa1, case["id"], "reject", reason="Steps are vague")
+    told = [n for n in _inbox(author) if n["type"] == "review_decided"]
+    assert len(told) == 1 and "Steps are vague" in told[0]["body"]
+
+    _submit(author, case["id"])
+    _decide(qa2, case["id"], "approve")
+    told = [n for n in _inbox(author) if n["type"] == "review_decided"]
+    assert len(told) == 2 and any("approved" in n["body"] for n in told)
+
+
+def test_a_multi_step_review_notifies_the_next_step_only(
+    client: TestClient, platform_admin: dict
+) -> None:
+    org = Org(client, platform_admin, "Appr Notify Multi", "apprnotifym")
+    qa_role = org.role_id("qa_lead")
+    lead_role = org.custom_role("Final approver", ["repository.view", "repository.approve"])
+    org.workflow("multi", [("QA", qa_role), ("Final", lead_role)])
+    author = org.user("writer", "manager")
+    qa = org.user("qaone", "qa_lead")
+    final = org.user("finalone", role_id=lead_role)
+    case = org.case(author, "Two steps")
+
+    _submit(author, case["id"])
+    assert [n for n in _inbox(qa) if n["type"] == "review_requested"]
+    assert not [n for n in _inbox(final) if n["type"] == "review_requested"]
+    _decide(qa, case["id"], "approve")
+    assert [n for n in _inbox(final) if n["type"] == "review_requested"]
+    assert not [n for n in _inbox(author) if n["type"] == "review_decided"]  # still in review
+
+
+# --- trash and restore (ADR-186) --------------------------------------------------------------
+
+
+def test_a_deleted_case_is_listed_in_the_trash_and_can_be_restored(
+    client: TestClient, platform_admin: dict
+) -> None:
+    org = Org(client, platform_admin, "Appr Trash", "apprtrash")
+    editor = org.user("editor", "qa_lead")
+    case = org.case(editor, "Delete me")
+    assert editor.delete(f"{R}/test-cases/{case['id']}").status_code == 200
+    assert editor.get(f"{R}/test-cases/{case['id']}").status_code == 404
+
+    trash = _ok(editor.get(f"{R}/test-cases/trash"))
+    assert trash["total"] == 1
+    row = trash["items"][0]
+    assert row["id"] == case["id"] and row["deleted_by_name"] == "editor"
+    assert row["module"]["name"] == "Payments"
+
+    back = _ok(editor.post(f"{R}/test-cases/{case['id']}/undelete"))
+    assert back["title"] == "Delete me" and back["status"] == "draft"
+    assert _ok(editor.get(f"{R}/test-cases/trash"))["total"] == 0
+    assert editor.post(f"{R}/test-cases/{case['id']}/undelete").status_code == 404  # not deleted
+
+
+def test_a_restored_case_whose_module_was_deleted_goes_to_unclassified(
+    client: TestClient, platform_admin: dict
+) -> None:
+    org = Org(client, platform_admin, "Appr Trash Two", "apprtrash2")
+    case = org.case(org.admin, "Orphaned on restore")
+    assert org.admin.delete(f"{R}/test-cases/{case['id']}").status_code == 200
+    assert org.admin.delete(f"{R}/modules/{org.module}").status_code == 200
+    back = _ok(org.admin.post(f"{R}/test-cases/{case['id']}/undelete"))
+    assert back["module"] is None and back["product"] is None and back["domain"] is None
+
+
+def test_the_trash_is_for_editors_and_stays_inside_the_organization(
+    client: TestClient, platform_admin: dict
+) -> None:
+    org = Org(client, platform_admin, "Appr Trash Three", "apprtrash3")
+    tester = org.user("tester", "tester")
+    case = org.case(org.admin, "Private")
+    assert org.admin.delete(f"{R}/test-cases/{case['id']}").status_code == 200
+    assert tester.get(f"{R}/test-cases/trash").status_code == 403
+    assert tester.post(f"{R}/test-cases/{case['id']}/undelete").status_code == 403
+    other = Org(client, platform_admin, "Appr Trash Four", "apprtrash4")
+    assert other.admin.post(f"{R}/test-cases/{case['id']}/undelete").status_code == 404
+    assert _ok(other.admin.get(f"{R}/test-cases/trash"))["total"] == 0

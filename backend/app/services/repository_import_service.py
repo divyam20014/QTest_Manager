@@ -299,6 +299,9 @@ def _steps(out: ies.RowOutcome, header: str, raw: str) -> list[ParsedStep]:
     return steps
 
 
+UNCLASSIFIED = "Unclassified"
+
+
 def _position(
     out: ies.RowOutcome, header: dict[str, str], cells: dict[str, str], present: set[str]
 ) -> dict[str, list[str] | str]:
@@ -310,6 +313,16 @@ def _position(
     sub_module = ies._cell(cells, "sub_module")
     modules = _split(module_cell) + _split(sub_module)
     products = ([product] if product else []) + _split(sub_product)
+    if domain.strip().lower() == UNCLASSIFIED.lower():
+        # ADR-186: the word Unclassified in the Domain cell takes the case out of the structure.
+        if products or modules:
+            out.errors.append(
+                Issue(
+                    header["domain"],
+                    "Unclassified cannot be combined with a Product or Module.",
+                )
+            )
+        return {"domain": "", "products": [], "modules": [], "clear": True}
     if (products or modules) and not domain and "domain" not in present:
         # A file from a project has a Module but no Domain column: keep it usable (a Domain
         # column with an empty cell is an error: the column is mandatory).
@@ -343,7 +356,7 @@ def _position(
                         header[column], f"'{name[:30]}…' is longer than {NODE_NAME_MAX} characters."
                     )
                 )
-    return {"domain": domain, "products": products, "modules": modules}
+    return {"domain": domain, "products": products, "modules": modules, "clear": False}
 
 
 def validate_rows(
@@ -624,7 +637,8 @@ def validate_rows(
             "action": action,
             "display_id": plan.get("display_id") or ies._cell(cells, "display_id"),
             "title": title or ies._cell(cells, "title"),
-            "position": place or "Unclassified",
+            "position": place
+            or ("Unchanged" if plan["update_id"] and not pos.get("clear") else "Unclassified"),
             "priority": plan["priority"] or ies._cell(cells, "priority"),
             "test_type": plan["test_type"] or ies._cell(cells, "test_type"),
             "automation_status": auto or ies._cell(cells, "automation_status"),
@@ -933,7 +947,12 @@ def _run_commit(
             with db.begin_nested():
                 case = repo._get_case(db, actor.tenant_id, plan["update_id"], lock=True)
                 changes = _changes_for_update(plan, present)
-                if present & {"domain", "product", "sub_product", "module", "sub_module"}:
+                pos = plan["position"]
+                # A blank location keeps the case where it is; only a filled one (or the word
+                # Unclassified) moves it.
+                if present & {"domain", "product", "sub_product", "module", "sub_module"} and (
+                    pos["domain"] or pos["products"] or pos["modules"] or pos.get("clear")
+                ):
                     domain_id, product_id, module_id = position_of(plan)
                     changes.update(
                         repo_domain_id=domain_id,

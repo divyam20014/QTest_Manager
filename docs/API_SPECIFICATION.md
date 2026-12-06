@@ -60,6 +60,7 @@ Authentication (ADR-074, supersedes HTTP Basic): sign in through `/platform/auth
 | POST | /auth/login | tenant_id+email+password → MFA challenge issued (ADR-017); rate-limited 10/min per client IP (ADR-030, GAP-16); rejects non-`approved` tenants with 403 (ADR-032) | any |
 | POST | /auth/mfa/verify | 6-digit code → session cookie issued; rate-limited 10/min per client IP (ADR-030) | any (interim handshake) |
 | POST | /auth/logout | revoke session | authenticated |
+| DELETE | /auth/sessions | ADR-186: sign out every OTHER session of the caller, keep this one; `{revoked: n}`; audited `auth.sessions_revoked_others` | authenticated |
 | GET | /auth/me | current user/role/tenant | authenticated |
 
 ## User Management (FR-ADM-001)
@@ -675,6 +676,15 @@ Under `/repository`.
 ## Execution of allocated work (ADR-169)
 
 No new routes. `GET /my-work/run-cases` items gain `allocation_id` and `allocation_name` (null unless allocated). `GET /test-run-cases/{id}/context` gains `allocation_id`, `allocation_name`, `source_repo_version` (null for cases not copied from the repository) and `repo_current_version`.
+
+## Repository trash (ADR-186)
+
+| Method | Path | Notes | Who |
+|---|---|---|---|
+| GET | /repository/test-cases/trash | deleted repository cases, newest first: `{items: [{id, display_id, title, priority, status, module, deleted_at, deleted_by_name}], total}`; `page`, `page_size` | `repository.edit` |
+| POST | /repository/test-cases/{id}/undelete | brings a deleted case back (Unclassified if its module, product or domain is gone); audited `repository.testcase.undeleted`; 404 for an unknown or other organization's id | `repository.edit` |
+
+Notification entity type `repository_case` is added; `GET /search` also matches display ids and treats `%` and `_` literally.
 
 ## Repository analytics (ADR-170)
 

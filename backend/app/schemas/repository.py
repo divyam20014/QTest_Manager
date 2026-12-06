@@ -266,3 +266,23 @@ class CopyFromGlobalResult(BaseModel):
     copied: int
     skipped: int
     items: list[CopyItem]
+
+
+class RepoTrashItem(BaseModel):
+    """ADR-186: a deleted repository test case that can still be restored."""
+
+    id: UUID
+    display_id: str | None
+    title: str
+    priority: str
+    status: TestCaseStatus
+    module: PathItem | None
+    deleted_at: datetime
+    deleted_by_name: str | None
+
+
+class RepoTrashResponse(BaseModel):
+    items: list[RepoTrashItem]
+    total: int
+    page: int
+    page_size: int

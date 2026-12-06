@@ -1107,6 +1107,14 @@ An approved version never changes. Editing an approved test case makes a **new v
 
 Admins choose how approval works under **Repository > Settings**: no approval (someone with the publish permission publishes a complete test case at once), a single approval (optionally by a named role), or two to five steps each decided by a role. Only roles that may approve test cases can be chosen. A review already under way keeps the steps it was submitted with.
 
+### Trash, undo and bulk changes
+
+In **Repository**, the **Trash** tab lists deleted test cases with who deleted them and when; **Restore** brings one back (to Unclassified if its module no longer exists). After you delete several cases, the message offers **Undo**. On the Tasks and Defects lists, tick rows to get a bar for changing status, assignee, priority or severity on all of them; anything you may not change is reported and stays ticked. Reviews now send notices: approvers are told when a case is waiting, and the author is told the decision (with the reason when rejected).
+
+### Keyboard shortcuts and links
+
+Press **?** anywhere for the list. **Ctrl/Cmd+K** opens search; **g** then **d**, **m**, **p**, **r**, **t** or **x** jumps to the Dashboard, My work, Projects, Repository, Test runs or Execution. Shortcuts are off while you type. The Repository list keeps its filters in the address, so Back and shared links return to the same view. On **Profile** you can end all your other sessions with **Sign out everywhere else**.
+
 ### Importing and exporting repository test cases
 
 Open **Repository > Import / Export**.

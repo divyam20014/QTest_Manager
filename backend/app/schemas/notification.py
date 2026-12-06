@@ -19,7 +19,9 @@ NotificationType = Literal[
     "allocation_reminder",
     "allocation_released",
 ]
-NotificationEntityType = Literal["test_case", "defect", "execution_step", "test_run"]
+NotificationEntityType = Literal[
+    "test_case", "defect", "execution_step", "test_run", "repository_case"
+]
 
 
 class NotificationOut(BaseModel):

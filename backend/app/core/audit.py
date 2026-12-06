@@ -1,6 +1,7 @@
 import copy
 import hashlib
 import json
+import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -13,6 +14,26 @@ from sqlalchemy.orm import Session
 from app.models.audit import AuditLog
 
 GENESIS_HASH = "0" * 64
+
+# ADR-186: events worth a human's attention. Each one is also logged as a WARNING on the
+# "security.audit" logger once it is really written, so an operator can route that logger to
+# email, chat or a SIEM without reading the whole audit trail.
+SENSITIVE_ACTIONS = frozenset(
+    {
+        "auth.sessions_revoked_others",
+        "role.created",
+        "role.updated",
+        "role.deactivated",
+        "tenant.service_token_created",
+        "tenant.service_token_revoked",
+        "tenant.ip_allowlist_cleared_by_platform_admin",
+        "tenant.data_region_changed",
+        "tenant.status_changed",
+        "user.erased",
+        "user.password_reset",
+    }
+)
+security_log = logging.getLogger("security.audit")
 
 
 def _canonical(payload: dict) -> str:
@@ -154,6 +175,18 @@ def _write_pending_events(session: Session) -> None:
             prev_hash = record_hash
             last_at = created_at
         session.execute(insert(table), rows)  # type: ignore[arg-type]
+        for row in rows:
+            if row["action"] in SENSITIVE_ACTIONS:
+                security_log.warning(
+                    "sensitive audit event",
+                    extra={
+                        "audit_action": row["action"],
+                        "tenant_id": str(row["tenant_id"]),
+                        "user_id": str(row["user_id"]) if row["user_id"] else None,
+                        "entity_type": row["entity_type"],
+                        "entity_id": str(row["entity_id"]),
+                    },
+                )
 
 
 def _drop_rolled_back_events(session: Session, previous_transaction: Any) -> None:

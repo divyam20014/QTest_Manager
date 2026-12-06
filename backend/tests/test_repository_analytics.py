@@ -62,3 +62,31 @@ def test_analytics_access_and_isolation(client: TestClient, platform_admin: dict
     assert mine["repository"]["total"] == 0 and mine["allocation"]["cases"] == 0
     # A QA Lead holds allocation.view, so the allocation half is present for them too.
     assert _ok(w.qa.get(URL))["allocation"] is not None
+
+
+def test_analytics_are_cached_and_a_write_drops_the_cache_at_once(
+    client: TestClient, platform_admin: dict, monkeypatch
+) -> None:
+    """ADR-186: a repeat is served from the cache; a new case or a new allocation shows at once."""
+    from app.core import ttl_cache
+    from app.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "report_cache_ttl_seconds", 30.0)
+    ttl_cache.invalidate_all()
+    try:
+        w = World(client, platform_admin, "Ana Cache", "anacache")
+        w.cases(2)
+        first = _ok(w.admin.get(URL))
+        assert first["repository"]["total"] == 2
+        assert _ok(w.admin.get(URL)) == first  # served from the cache
+
+        w.org.case(w.admin, "A new draft")
+        assert _ok(w.admin.get(URL))["repository"]["total"] == 3  # dropped by the write
+
+        w.allocate(test_case_ids=[w.cases(1)[0]["id"]], assignment=rr("t1", world=w))
+        assert _ok(w.admin.get(URL))["allocation"]["cases"] >= 1
+
+        other = World(client, platform_admin, "Ana Cache Two", "anacache2")
+        assert _ok(other.admin.get(URL))["repository"]["total"] == 0  # never crosses tenants
+    finally:
+        ttl_cache.invalidate_all()

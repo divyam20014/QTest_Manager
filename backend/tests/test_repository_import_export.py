@@ -1299,3 +1299,30 @@ def test_a_few_hundred_rows_import_in_one_go(client: TestClient, platform_admin:
     ids = [c["display_id"] for c in ids_of(client, sort="id", page_size=100)]
     assert len(set(ids)) == len(ids)
     assert _ok(client.get(f"{R}/hierarchy"))["unclassified_count"] == 0
+
+
+def test_an_update_can_move_a_case_back_to_unclassified(
+    client: TestClient, platform_admin: dict
+) -> None:
+    """ADR-186: a blank location keeps the case where it is; the word Unclassified moves it out."""
+    Org(client, platform_admin, "Rio Unclassified", "riounclass")
+    run_import(client, [row(1)])
+    case = ids_of(client)[0]
+    assert case["module"] is not None
+
+    blank = row(1, id=case["display_id"], domain="", product="", module="")
+    shown_blank = _ok(preview(client, csv_file([blank])))
+    assert shown_blank["rows"][0]["data"]["position"] == "Unchanged"
+    commit(client, shown_blank["token"], update_existing=True)  # nothing to change: may be refused
+    assert _ok(client.get(f"{R}/test-cases/{case['id']}"))["module"] is not None  # kept
+
+    word = row(1, id=case["display_id"], domain="Unclassified", product="", module="")
+    shown = _ok(preview(client, csv_file([word])))
+    assert shown["rows"][0]["data"]["position"] == "Unclassified"
+    assert not shown["rows"][0]["errors"]
+    done = _ok(commit(client, shown["token"], update_existing=True))
+    assert done["updated"] == 1
+    moved = _ok(client.get(f"{R}/test-cases/{case['id']}"))
+    assert moved["module"] is None and moved["product"] is None and moved["domain"] is None
+    hierarchy = _ok(client.get(f"{R}/hierarchy"))
+    assert all(d["name"] != "Unclassified" for d in hierarchy["domains"])  # no folder was made

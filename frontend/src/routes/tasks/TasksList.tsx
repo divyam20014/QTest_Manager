@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 
 import { hasPermission } from '@/api/auth'
@@ -18,10 +18,13 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { SegmentedToggle } from '@/components/ui/segmented'
 import { Select } from '@/components/ui/select'
 import { useAuth } from '@/lib/auth'
+import { MAX_BULK_SELECTION } from '@/lib/bulkActions'
+import { useToast } from '@/lib/toast'
 import { orderTree, subTaskProgress, visibleRows } from '@/lib/taskTree'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
 import { useUrlFilters } from '@/lib/useUrlFilters'
 import { NewRequirementDialog } from '@/routes/requirements/NewRequirementDialog'
+import { TaskBulkBar } from '@/routes/tasks/TaskBulkBar'
 import { TaskDialog } from '@/routes/tasks/TaskDialog'
 import { TasksBoard } from '@/routes/tasks/TasksBoard'
 import { Backlog } from '@/routes/tasks/Backlog'
@@ -151,6 +154,45 @@ export function TasksList() {
       else next.add(id)
       return next
     })
+  }
+
+  // ADR-186 bulk selection: kept while the filters are unchanged, cleared when they change (the key).
+  const queryClient = useQueryClient()
+  const { show: showToast } = useToast()
+  type Picked = Pick<Task, 'title' | 'is_requirements_home'>
+  const selectionKey = JSON.stringify([projectId, debouncedSearch, v.status, v.assignee, v.milestone, v.sprint, v.view])
+  const [selection, setSelection] = useState<{ key: string; items: Map<string, Picked> }>({ key: selectionKey, items: new Map() })
+  const picked = selection.key === selectionKey ? selection.items : new Map<string, Picked>()
+  function updateSelection(change: (next: Map<string, Picked>) => void) {
+    const next = new Map(picked)
+    change(next)
+    setSelection({ key: selectionKey, items: next })
+  }
+  const addCapped = (next: Map<string, Picked>, t: Task) => {
+    if (next.size >= MAX_BULK_SELECTION) return false
+    next.set(t.id, { title: t.title, is_requirements_home: t.is_requirements_home })
+    return true
+  }
+  const capMessage = `You can select at most ${MAX_BULK_SELECTION} tasks`
+  const bulkEnabled = (canManage || canTransition) && !projectQuery.data?.archived_at
+  const bulkSelection = {
+    selected: new Set(picked.keys()),
+    label: (t: Task) => `Select ${t.title}`,
+    onToggle: (id: string) => {
+      const t = rows.find((r) => r.id === id)
+      if (!t) return
+      updateSelection((next) => {
+        if (next.has(id)) next.delete(id)
+        else if (!addCapped(next, t)) showToast('error', capMessage)
+      })
+    },
+    onToggleAll: () => {
+      const allShown = rows.length > 0 && rows.every((t) => picked.has(t.id))
+      updateSelection((next) => {
+        if (allShown) rows.forEach((t) => next.delete(t.id))
+        else if (!rows.every((t) => next.has(t.id) || addCapped(next, t))) showToast('error', capMessage)
+      })
+    },
   }
 
   const columns: ResponsiveColumn<Task>[] = [
@@ -394,6 +436,7 @@ export function TasksList() {
         rows={rows}
         rowKey={(t) => t.id}
         columns={columns}
+        selection={bulkEnabled ? bulkSelection : undefined}
         loading={query.isLoading}
         state={
           query.isError ? (
@@ -425,6 +468,23 @@ export function TasksList() {
           ) : undefined
         }
       />
+      )}
+
+      {picked.size > 0 && bulkEnabled && !board && !ownView && (
+        <TaskBulkBar
+          selected={picked}
+          statuses={statusesQuery.data ?? []}
+          members={canManage && membersQuery.data ? membersQuery.data : null}
+          canManage={canManage}
+          canTransition={canTransition}
+          onClear={() => updateSelection((next) => next.clear())}
+          onFinished={(failedIds) => {
+            queryClient.invalidateQueries({ queryKey: ['tasks'] })
+            updateSelection((next) => {
+              for (const id of [...next.keys()]) if (!failedIds.includes(id)) next.delete(id)
+            })
+          }}
+        />
       )}
 
       {flat && totalPages > 1 && (

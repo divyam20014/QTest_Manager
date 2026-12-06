@@ -1,6 +1,7 @@
 DELETE /api/v1/access-rules/{rule_id}  ->  require_permission(access_rule.manage)
 DELETE /api/v1/allocations/{allocation_id}  ->  require_permission(project.members.manage)
 DELETE /api/v1/attachments/{attachment_id}  ->  require_permission(record.contribute)
+DELETE /api/v1/auth/sessions  ->  signed-in
 DELETE /api/v1/auth/sessions/{session_id}  ->  signed-in
 DELETE /api/v1/builds/{build_id}  ->  require_permission(environment.manage)
 DELETE /api/v1/comments/{comment_id}  ->  require_permission(record.contribute)
@@ -208,6 +209,7 @@ GET /api/v1/repository/suites/{repo_suite_id}  ->  require_full_repository, requ
 GET /api/v1/repository/suites/{repo_suite_id}/versions  ->  require_full_repository, require_permission(repository.view)
 GET /api/v1/repository/suites/{repo_suite_id}/versions/compare  ->  require_full_repository, require_permission(repository.view)
 GET /api/v1/repository/test-cases  ->  require_permission(repository.view)
+GET /api/v1/repository/test-cases/trash  ->  require_full_repository, require_permission(repository.edit)
 GET /api/v1/repository/test-cases/{repo_case_id}  ->  require_permission(repository.view)
 GET /api/v1/repository/test-cases/{repo_case_id}/approvals  ->  require_permission(repository.view)
 GET /api/v1/repository/test-cases/{repo_case_id}/history  ->  require_permission(repository.audit.view)
@@ -438,6 +440,7 @@ POST /api/v1/repository/test-cases/{repo_case_id}/deprecate  ->  require_permiss
 POST /api/v1/repository/test-cases/{repo_case_id}/reject  ->  require_permission(repository.approve)
 POST /api/v1/repository/test-cases/{repo_case_id}/restore  ->  require_permission(repository.edit)
 POST /api/v1/repository/test-cases/{repo_case_id}/submit  ->  require_permission(repository.edit)
+POST /api/v1/repository/test-cases/{repo_case_id}/undelete  ->  require_full_repository, require_permission(repository.edit)
 POST /api/v1/repository/test-cases/{repo_case_id}/withdraw  ->  require_permission(repository.edit)
 POST /api/v1/requirements/import/commit  ->  require_any_permission(requirement.manage)
 POST /api/v1/requirements/import/preview  ->  require_any_permission(requirement.manage)

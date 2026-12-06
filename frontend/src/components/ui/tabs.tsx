@@ -1,5 +1,5 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
-import { NavLink } from 'react-router-dom'
+import { NavLink, useSearchParams } from 'react-router-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
@@ -30,15 +30,25 @@ export function Tabs({
   defaultKey,
   fill,
   leading,
+  value,
+  onValueChange,
 }: {
   items: TabItem[]
   defaultKey?: string
+  /** Controlled mode (see UrlTabs): the open tab and how to change it. */
+  value?: string
+  onValueChange?: (key: string) => void
   /** Fill the parent's height: the strip stays put and the active panel scrolls (or lays itself out) inside. */
   fill?: boolean
   /** Shown before the strip on the same row (e.g. the page title), so the page header costs no extra line. */
   leading?: ReactNode
 }) {
-  const [active, setActive] = useState(defaultKey ?? items[0]?.key)
+  const [own, setOwn] = useState(defaultKey ?? items[0]?.key)
+  const active = value ?? own
+  const setActive = (key: string) => {
+    setOwn(key)
+    onValueChange?.(key)
+  }
   const activeItem = items.find((i) => i.key === active) ?? items[0]
   const baseId = useId()
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({})
@@ -209,5 +219,42 @@ export function LinkTabs({ items, label, className }: { items: LinkTabItem[]; la
         ))}
       </ul>
     </nav>
+  )
+}
+
+/**
+ * ADR-186: tabs whose open tab is kept in the address (`?tab=approvals`), so a link, a reload and the
+ * back button return to the same tab. A missing or unknown value opens the first tab (or `defaultKey`).
+ * Other query parameters are kept.
+ */
+export function UrlTabs({
+  param = 'tab',
+  defaultKey,
+  items,
+  ...rest
+}: {
+  param?: string
+  defaultKey?: string
+  items: TabItem[]
+  fill?: boolean
+  leading?: ReactNode
+}) {
+  const [params, setParams] = useSearchParams()
+  const asked = params.get(param)
+  const fallback = defaultKey ?? items[0]?.key
+  const value = items.some((i) => i.key === asked) ? (asked as string) : fallback
+  return (
+    <Tabs
+      {...rest}
+      items={items}
+      value={value}
+      onValueChange={(key) => {
+        const next = new URLSearchParams(params)
+        if (key === fallback) next.delete(param)
+        else next.set(param, key)
+        // A new history entry, so Back returns to the previous tab.
+        setParams(next)
+      }}
+    />
   )
 }
