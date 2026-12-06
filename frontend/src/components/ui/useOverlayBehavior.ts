@@ -51,6 +51,8 @@ export function useOverlayBehavior(
 
       const panel = panelRef.current
       if (!panel) return
+      // Focus inside a portaled popup (Combobox search) handles its own Tab.
+      if (document.activeElement?.closest('[data-overlay-popup]')) return
       const focusable = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
         (el) => el.offsetParent !== null && !el.closest('[inert]'),
       )

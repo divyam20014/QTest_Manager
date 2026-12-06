@@ -1,5 +1,6 @@
 import { Check, ChevronDown, Search, X } from 'lucide-react'
-import { type KeyboardEvent, type Ref, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { type KeyboardEvent, type Ref, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import { cn } from '@/lib/utils'
 
@@ -75,6 +76,15 @@ export function Combobox({
   const triggerRef = useRef<HTMLButtonElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
+  const popupRef = useRef<HTMLDivElement>(null)
+  const [pos, setPos] = useState<{
+    left: number
+    width: number
+    top: number
+    bottom: number
+    above: boolean
+    maxHeight: number
+  } | null>(null)
   const typeahead = useRef({ buffer: '', timer: 0 })
 
   const showSearch = searchable ?? options.length > SEARCH_THRESHOLD
@@ -95,10 +105,45 @@ export function Combobox({
   useEffect(() => {
     if (!open) return
     function onDown(e: MouseEvent) {
-      if (!triggerRef.current?.closest('[data-combobox-root]')?.contains(e.target as Node)) setOpen(false)
+      const t = e.target as Node
+      if (popupRef.current?.contains(t)) return
+      if (!triggerRef.current?.closest('[data-combobox-root]')?.contains(t)) setOpen(false)
     }
     document.addEventListener('mousedown', onDown)
     return () => document.removeEventListener('mousedown', onDown)
+  }, [open])
+
+  // Position the portaled popup against the trigger; flip above when there is
+  // little room below, and track scroll/resize while open.
+  useLayoutEffect(() => {
+    if (!open) {
+      setPos(null)
+      return
+    }
+    function place() {
+      const r = triggerRef.current?.getBoundingClientRect()
+      if (!r) return
+      const margin = 8
+      const below = window.innerHeight - r.bottom - margin
+      const above = r.top - margin
+      const wanted = 280
+      const flip = below < Math.min(wanted, 180) && above > below
+      setPos({
+        left: r.left,
+        width: r.width,
+        top: r.bottom + 4,
+        bottom: window.innerHeight - r.top + 4,
+        above: flip,
+        maxHeight: Math.max(120, Math.min(wanted, (flip ? above : below) - 4)),
+      })
+    }
+    place()
+    window.addEventListener('resize', place)
+    window.addEventListener('scroll', place, true)
+    return () => {
+      window.removeEventListener('resize', place)
+      window.removeEventListener('scroll', place, true)
+    }
   }, [open])
 
   useEffect(() => {
@@ -296,10 +341,18 @@ export function Combobox({
           </button>
         )}
       </div>
-      {open && (
+      {open && pos && createPortal(
         <div
+          ref={popupRef}
           data-overlay-popup
-          className="absolute left-0 top-full z-[var(--z-dropdown)] mt-1 w-full min-w-40 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--tactile-surface-raised)] p-1 text-sm shadow-lg"
+          style={{
+            position: 'fixed',
+            left: pos.left,
+            width: pos.width,
+            ...(pos.above ? { bottom: pos.bottom } : { top: pos.top }),
+            maxHeight: pos.maxHeight,
+          }}
+          className="z-[70] flex min-w-40 flex-col rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--tactile-surface-raised)] p-1 text-sm shadow-lg"
         >
           {showSearch && (
             <div className="relative mb-1">
@@ -329,7 +382,7 @@ export function Combobox({
               />
             </div>
           )}
-          <ul ref={listRef} id={listId} role="listbox" aria-label={triggerName ?? 'Options'} className="max-h-60 overflow-y-auto">
+          <ul ref={listRef} id={listId} role="listbox" aria-label={triggerName ?? 'Options'} className="min-h-0 flex-1 overflow-y-auto">
             {visible.length === 0 && (
               <li role="option" aria-disabled="true" aria-selected="false" className="px-3 py-2 text-[var(--muted-foreground)]">
                 No matches
@@ -359,7 +412,8 @@ export function Combobox({
               </li>
             ))}
           </ul>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   )
