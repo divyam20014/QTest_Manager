@@ -2433,6 +2433,14 @@ The importer's project check used the role's name, so only the role code `tester
 
 **Consequences.** A new schema with an email or phone field is masked without route changes. Masking is by field name, so an address inside free text, a CSV or XLSX export, or a notification email is not covered. The product has no mobile-number field yet; the masker applies when one is added. A response that shows other people's contact details unmasked to an Admin or `user.manage` holder records one `pii.revealed` audit event (route and count of values, never the values themselves); an audit failure never fails the request. Exports and free text are not masked on purpose: a full-data export is an Admin function, and a text sweep would alter legitimate content such as test data. nginx also sets `server_tokens off`.
 
+## ADR-185: New Test Case and New Defect open as pop-ups over their list
+
+**Context.** Both create forms were full pages (ADR-117 and the defect form standard). Opening one hid the list the user came from, and Cancel meant a full navigation back to it.
+
+**Decision.** Create mode of `TestCaseFormPage` and `DefectFormPage` renders inside `components/ui/FormModal.tsx`: a wide centred panel (a bottom sheet below `md`) with a pinned header (title, Expand/Collapse all, close), a scrolling body and the form's sticky action bar. It uses `useOverlayBehavior` (focus trap, Escape, focus return). The X, Escape, the backdrop and Cancel all go through the form's `useUnsavedGuard`. The routes are unchanged (`/projects/:id/test-cases/new`, `/projects/:id/defects/new`), so every entry point, deep link and the Quick add "More options" router state keep working. `App.tsx` derives the page behind the pop-up from the URL: `<Routes location>` is set to the project's Test Cases list or to `/defects?projectId=:id`, and a second `<Routes>` renders the form on top. The list stays mounted while the pop-up opens and closes. Edit pages stay full pages. The legacy `/defects/new` without a project has no list behind it.
+
+**Consequences.** The pop-up's title is an h2, so the list behind keeps the page's only h1; tests look for the form's heading at level 2. The list behind opens with default filters, not the ones the user last set. After saving, the app still opens the new record's page.
+
 ## ADR-177: Load-test follow-ups: audit at commit, step verdict totals, capped lists, four workers
 
 **Context.** A load and stress test (`docs/Load_Stress_Test_Report.md`, `backend/scripts/loadtest_workflows.py`) showed about 15 requests/s per API container, collapsing beyond about 25 users. Measured causes: every write in a tenant waited behind the previous one's whole transaction for the audit chain's advisory lock; the Overview dashboard scanned every execution step on each cache miss (536 ms at 200k steps); two list endpoints returned unbounded payloads; every authenticated request ended with an `UPDATE sessions` and `COMMIT`.

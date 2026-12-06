@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useMemo } from 'react'
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 
 import { RouteBoundary } from '@/components/RouteBoundary'
@@ -85,13 +85,38 @@ function LegacyProjectDefectsRedirect() {
   return <Navigate to={`/defects?projectId=${projectId}`} replace />
 }
 
+const NEW_CASE_PATH = /^(\/projects\/[^/]+)\/test-cases\/new\/?$/
+const NEW_DEFECT_PATH = /^\/projects\/([^/]+)\/defects\/new\/?$/
+
+/** New Test Case / New Defect open as pop-ups over their list: the page behind is that list. */
+function backgroundFor(pathname: string): Pick<Location, 'pathname' | 'search'> | null {
+  const tc = NEW_CASE_PATH.exec(pathname)
+  if (tc) return { pathname: `${tc[1]}/test-cases`, search: '' }
+  const d = NEW_DEFECT_PATH.exec(pathname)
+  if (d) return { pathname: '/defects', search: `?projectId=${d[1]}` }
+  return null
+}
+
 export function App() {
   usePageTitleFromRoute()
-  const { pathname } = useLocation()
+  const location = useLocation()
+  const { pathname } = location
+  const bg = backgroundFor(pathname)
+  const backgroundLocation = useMemo(
+    () => (bg ? { ...location, pathname: bg.pathname, search: bg.search, hash: '', state: null, key: 'popup-bg' } : undefined),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [bg?.pathname, bg?.search],
+  )
   return (
     <RouteBoundary resetKey={pathname}>
     <Suspense fallback={null}>
-    <Routes>
+    {backgroundLocation && (
+      <Routes>
+        <Route path="/projects/:projectId/test-cases/new" element={<TestCaseCreatePage />} />
+        <Route path="/projects/:projectId/defects/new" element={<DefectCreatePage />} />
+      </Routes>
+    )}
+    <Routes location={backgroundLocation}>
       {MARKETING_PATHS.map((path) => (
         <Route key={path} path={path} element={<MarketingRoute />} />
       ))}

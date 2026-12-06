@@ -103,10 +103,10 @@ test('mobile components: card lists, filters sheet, form sheet, pinned sign-out,
   await expect(sheet).toBeHidden()
   await expect(cards.getByRole('listitem')).toHaveCount(1)
 
-  // --- New Defect: a full page with a pinned action bar -------------------------
+  // --- New Defect: a bottom-sheet pop-up over the list, with a pinned action bar --
   await page.getByRole('button', { name: 'New Defect' }).click()
   await expect(page).toHaveURL(/\/defects\/new/)
-  await expect(page.getByRole('heading', { name: 'New Defect', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'New Defect', level: 2 })).toBeVisible()
   const title = page.getByLabel('Title')
   expect((await title.boundingBox())!.height).toBeGreaterThanOrEqual(44)
   expect(await title.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16)

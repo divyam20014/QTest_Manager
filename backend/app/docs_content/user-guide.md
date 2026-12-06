@@ -228,7 +228,8 @@ priority and module; to change the content, duplicate the test case.
 Writing a test case:
 
 1. Open **Test Cases** and choose **New Test Case** (pick a project if asked).
-   The form has six sections you can collapse; fields marked * are required and
+   It opens as a pop-up over the list; close it with the X, Escape or **Cancel**
+   (you are asked first if you have entered something). The form has six sections you can collapse; fields marked * are required and
    are checked when you leave them. A section with a problem shows how many
    fields to fix, and your entries are kept if saving fails.
    - **Basic Information**: the Test Case ID (read-only, with a copy button),
@@ -392,7 +393,9 @@ project's **Defects** tab, for that project. Each defect has a generated Bug ID
 Reporting a defect:
 
 1. Choose **New Defect** (on a test case's **Defects** tab it opens with that case
-   already linked). The form has six sections you can collapse; fields marked *
+   already linked). It opens as a pop-up over the list; close it with the X,
+   Escape or **Cancel** (you are asked first if you have entered something). The
+   form has six sections you can collapse; fields marked *
    are required and are checked when you leave them. A section with a problem
    shows how many fields to fix, and your entries are kept if saving fails.
    - **Bug Overview**: the Bug ID (read-only, with a copy button), the Project,

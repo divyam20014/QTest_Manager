@@ -38,6 +38,7 @@ import { IconButton } from '@/components/ui/icon-button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { FormModal } from '@/components/ui/FormModal'
 import { Select } from '@/components/ui/select'
 import { TaskPicker } from '@/components/TaskPicker'
 import { DetailSkeleton } from '@/components/ui/skeleton'
@@ -384,9 +385,21 @@ function DefectFormPage({ mode, defect }: { mode: 'create' | 'edit'; defect?: De
   const assigneeName = defect?.assigned_to_name ?? (values.assigned_to ? (usersById.get(values.assigned_to) ?? 'Selected user') : 'Unassigned')
   const linkedItems = values.test_case_ids.map((id) => caseInfo[id] ?? { id, display_id: null, title: 'Linked test case' })
 
-  return (
+  const isCreate = mode === 'create'
+  const expandActions = (
+    <div className="flex items-center gap-2 text-xs">
+      <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(ALL_OPEN)}>
+        Expand all
+      </Button>
+      <Button type="button" variant="ghost" size="sm" onClick={() => setOpen({})}>
+        Collapse all
+      </Button>
+    </div>
+  )
+
+  const body = (
     <div className="flex flex-col gap-4 pb-4">
-      <PageHeader
+      {!isCreate && <PageHeader
         back={
           <Link
             to={backTo}
@@ -401,17 +414,8 @@ function DefectFormPage({ mode, defect }: { mode: 'create' | 'edit'; defect?: De
             ? 'Fields marked * are required. A new defect starts as New (or Assigned when you choose an assignee).'
             : 'Fields marked * are required. Status moves follow the workflow: only the allowed next statuses are offered.'
         }
-        actions={
-          <div className="flex items-center gap-2 text-xs">
-            <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(ALL_OPEN)}>
-              Expand all
-            </Button>
-            <Button type="button" variant="ghost" size="sm" onClick={() => setOpen({})}>
-              Collapse all
-            </Button>
-          </div>
-        }
-      />
+        actions={expandActions}
+      />}
 
       {mode === 'edit' && defect?.status === 'Closed' && (
         <p className="rounded-md border border-[var(--status-warning)]/30 bg-[var(--status-warning-bg)] px-3 py-2 text-sm">
@@ -882,7 +886,7 @@ function DefectFormPage({ mode, defect }: { mode: 'create' | 'edit'; defect?: De
         <FormError>{formError}</FormError>
 
         {/* Sticky action bar: stays on screen however long the form is (phones: above the home indicator). */}
-        <div className="sticky bottom-0 z-20 -mx-1 rounded-t-xl border-t border-[var(--border)] bg-[var(--background)]/95 px-4 py-3 backdrop-blur max-md:bottom-[calc(4.75rem+env(safe-area-inset-bottom))]">
+        <div className={`sticky bottom-0 z-20 -mx-1 rounded-t-xl border-t border-[var(--border)] bg-[var(--background)]/95 px-4 py-3 backdrop-blur ${isCreate ? 'max-md:pb-[calc(0.75rem+env(safe-area-inset-bottom))]' : 'max-md:bottom-[calc(4.75rem+env(safe-area-inset-bottom))]'}`}>
           <div className="flex flex-wrap items-center justify-end gap-2 max-md:[&>button]:flex-1">
             <Button type="button" variant="ghost" disabled={pending} onClick={() => guard.leave(() => navigate(backTo))}>
               Cancel
@@ -895,6 +899,18 @@ function DefectFormPage({ mode, defect }: { mode: 'create' | 'edit'; defect?: De
       </form>
       {guard.dialog}
     </div>
+  )
+
+  if (!isCreate) return body
+  return (
+    <FormModal
+      title="New Defect"
+      description="Fields marked * are required. A new defect starts as New (or Assigned when you choose an assignee)."
+      actions={expandActions}
+      onClose={() => guard.leave(() => navigate(backTo))}
+    >
+      {body}
+    </FormModal>
   )
 }
 

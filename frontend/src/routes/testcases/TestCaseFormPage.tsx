@@ -24,6 +24,7 @@ import { listUsers } from '@/api/users'
 import { AttachmentsCard } from '@/components/AttachmentsCard'
 import { CommentsCard } from '@/components/CommentsCard'
 import { FormSection } from '@/components/FormSection'
+import { FormModal } from '@/components/ui/FormModal'
 import { MarkdownEditor } from '@/components/Markdown'
 import { NoAccess } from '@/components/NoAccess'
 import { StepBuilder } from '@/components/StepBuilder'
@@ -296,9 +297,21 @@ function TestCaseFormPage({
   const isLegacy = mode === 'edit' && (!testCase?.display_id)
   const autoStatus = testCase?.review_status === 'approved'
 
-  return (
+  const isCreate = mode === 'create'
+  const expandActions = (
+    <div className="flex items-center gap-2 text-xs">
+      <Button type="button" variant="ghost" size="sm" onClick={() => setOpen({ 1: true, 2: true, 3: true, 4: true, 5: true, 6: true })}>
+        Expand all
+      </Button>
+      <Button type="button" variant="ghost" size="sm" onClick={() => setOpen({})}>
+        Collapse all
+      </Button>
+    </div>
+  )
+
+  const body = (
     <div className="flex flex-col gap-4 pb-4">
-      <PageHeader
+      {!isCreate && <PageHeader
         back={
           <Link
             to={backTo}
@@ -313,17 +326,8 @@ function TestCaseFormPage({
             ? 'Fields marked * are required. A new test case starts in Draft.'
             : 'Fields marked * are required. Changing the steps or content creates a new version.'
         }
-        actions={
-          <div className="flex items-center gap-2 text-xs">
-            <Button type="button" variant="ghost" size="sm" onClick={() => setOpen({ 1: true, 2: true, 3: true, 4: true, 5: true, 6: true })}>
-              Expand all
-            </Button>
-            <Button type="button" variant="ghost" size="sm" onClick={() => setOpen({})}>
-              Collapse all
-            </Button>
-          </div>
-        }
-      />
+        actions={expandActions}
+      />}
 
       {autoStatus && (
         <p className="rounded-md border border-[var(--status-warning)]/30 bg-[var(--status-warning-bg)] px-3 py-2 text-sm">
@@ -656,7 +660,7 @@ function TestCaseFormPage({
         <FormError>{formError}</FormError>
 
         {/* Sticky action bar: stays on screen however long the form is (phones: above the home indicator). */}
-        <div className="sticky bottom-0 z-20 -mx-1 rounded-t-xl border-t border-[var(--border)] bg-[var(--background)]/95 px-4 py-3 backdrop-blur max-md:bottom-[calc(4.75rem+env(safe-area-inset-bottom))]">
+        <div className={`sticky bottom-0 z-20 -mx-1 rounded-t-xl border-t border-[var(--border)] bg-[var(--background)]/95 px-4 py-3 backdrop-blur ${isCreate ? 'max-md:pb-[calc(0.75rem+env(safe-area-inset-bottom))]' : 'max-md:bottom-[calc(4.75rem+env(safe-area-inset-bottom))]'}`}>
           <div className="flex flex-wrap items-center justify-end gap-2 max-md:[&>button]:flex-1">
             <Button type="button" variant="ghost" disabled={pending} onClick={() => guard.leave(() => navigate(backTo))}>
               Cancel
@@ -680,6 +684,18 @@ function TestCaseFormPage({
       </form>
       {guard.dialog}
     </div>
+  )
+
+  if (!isCreate) return body
+  return (
+    <FormModal
+      title="New Test Case"
+      description="Fields marked * are required. A new test case starts in Draft."
+      actions={expandActions}
+      onClose={() => guard.leave(() => navigate(backTo))}
+    >
+      {body}
+    </FormModal>
   )
 }
 

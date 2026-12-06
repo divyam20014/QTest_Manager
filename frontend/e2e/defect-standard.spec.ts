@@ -61,7 +61,7 @@ test('create: six sections, inline validation, every mandatory field, labels, a 
   await page.goto(`/defects?projectId=${t.projectId}`)
   await page.getByRole('button', { name: 'New Defect' }).click()
   await expect(page).toHaveURL(/\/defects\/new\?projectId=/)
-  await expect(page.getByRole('heading', { name: 'New Defect', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'New Defect', level: 2 })).toBeVisible()
   for (const name of ['Bug Overview', 'Reproduction Details', 'Environment & Evidence', 'Classification', 'Ownership & Tracking', 'Traceability']) {
     await expect(page.getByRole('button', { name: new RegExp(name) })).toBeVisible()
   }
@@ -543,7 +543,11 @@ test('responsive: the form, list and detail fit 768 and 375 without sideways scr
       for (const path of ['/defects', `/defects/new?projectId=${t.projectId}`, `/defects/${createdDefectId}`, `/defects/${createdDefectId}/edit`]) {
         await page.goto(path)
         // A route's first visit compiles it in the dev server, which can take several seconds.
-        await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 30_000 })
+        // New Defect is a pop-up over the Defects list, so the list's own h1 is on the page too.
+        const heading = path.includes('/new')
+          ? page.getByRole('dialog', { name: 'New Defect' }).getByRole('heading', { name: 'New Defect', level: 2 })
+          : page.getByRole('heading', { level: 1 })
+        await expect(heading).toBeVisible({ timeout: 30_000 })
         await noOverflow()
         // The list's ten default columns fit the content area from 1280 up without scrolling inside the table.
         if (path === '/defects' && width >= 1280) {
