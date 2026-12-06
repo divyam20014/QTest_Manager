@@ -13,6 +13,8 @@ import {
   type RepoCaseInput,
   type RepoPriority,
 } from '@/api/repository'
+import { listFieldOptions } from '@/api/fieldCustomization'
+import { listEnvironments } from '@/api/testAssets'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogFooter } from '@/components/ui/dialog'
 import { useReportDirty } from '@/components/ui/dirtyForm'
@@ -48,6 +50,11 @@ interface FormState {
   requirement_ref: string
   position: Position
   steps: { action: string; expected: string; test_data: string }[]
+}
+
+interface ComboOption {
+  value: string
+  label: string
 }
 
 const EMPTY: FormState = {
@@ -287,6 +294,16 @@ function CaseForm({
   })
   const error = save.error instanceof ApiError ? save.error : null
 
+  const typesQuery = useQuery({ queryKey: ['field-options', 'test_type'], queryFn: () => listFieldOptions('test_type') })
+  const severitiesQuery = useQuery({
+    queryKey: ['field-options', 'test_case_severity'],
+    queryFn: () => listFieldOptions('test_case_severity'),
+  })
+  const environmentsQuery = useQuery({ queryKey: ['environments'], queryFn: listEnvironments })
+  const typeOptions = (typesQuery.data ?? []).map((o) => ({ value: o.code, label: o.label }))
+  const severityOptions = (severitiesQuery.data ?? []).map((o) => ({ value: o.code, label: o.label }))
+  const environmentOptions = (environmentsQuery.data ?? []).map((e) => ({ value: e.name, label: e.name }))
+
   const text = (label: string, key: keyof FormState, extra: { required?: boolean } = {}) => (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={`rc-${key}`}>{label}</Label>
@@ -297,6 +314,30 @@ function CaseForm({
         value={form[key] as string}
         onChange={(e) => set(key, e.target.value as never)}
       />
+    </div>
+  )
+  // A combobox: the configured values are offered as suggestions, but a value that is not in
+  // the list (an imported case, a one-off) can still be typed and an existing one is kept.
+  const combo = (label: string, key: 'test_type' | 'severity' | 'environment', options: ComboOption[]) => (
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor={`rc-${key}`}>{label}</Label>
+      <Input
+        id={`rc-${key}`}
+        list={`rc-${key}-options`}
+        maxLength={100}
+        autoComplete="off"
+        placeholder="Select or type"
+        readOnly={readOnly}
+        value={form[key]}
+        onChange={(e) => set(key, e.target.value)}
+      />
+      <datalist id={`rc-${key}-options`}>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label !== o.value ? o.label : undefined}
+          </option>
+        ))}
+      </datalist>
     </div>
   )
   const area = (label: string, key: keyof FormState) => (
@@ -447,9 +488,9 @@ function CaseForm({
                 ))}
               </Select>
             </div>
-            {text('Test type', 'test_type')}
-            {text('Severity', 'severity')}
-            {text('Environment', 'environment')}
+            {combo('Test type', 'test_type', typeOptions)}
+            {combo('Severity', 'severity', severityOptions)}
+            {combo('Environment', 'environment', environmentOptions)}
             {text('Requirement / user story ID', 'requirement_ref')}
             {text('Scenario ID', 'scenario_id')}
           </div>

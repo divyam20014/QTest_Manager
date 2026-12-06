@@ -40,6 +40,13 @@ import { useToast } from '@/lib/toast'
 const PAGE_SIZE = 25
 const PRIORITIES: GlobalPriority[] = ['Low', 'Medium', 'High', 'Critical']
 const AUTOMATION: GlobalAutomation[] = ['Manual', 'Automated', 'Candidate for Automation']
+// Suggestions only (mirrors the tenant defaults in backend/app/core/field_standards.py).
+const TEST_TYPE_SUGGESTIONS = [
+  'Functional', 'UI', 'Smoke', 'Regression', 'Integration', 'System', 'End-to-End',
+  'Security', 'Performance', 'Compatibility', 'Usability', 'API',
+] as const
+const SEVERITY_SUGGESTIONS = ['Critical', 'Major', 'Minor'] as const
+const ENVIRONMENT_SUGGESTIONS = ['Dev', 'QA', 'Staging', 'UAT', 'Production'] as const
 const STATUS_TONE: Record<GlobalCaseStatus, BadgeTone> = {
   draft: 'warning',
   published: 'positive',
@@ -564,6 +571,27 @@ function CaseForm({
       />
     </div>
   )
+  // A combobox: the platform's standard values are suggested, but any other value can be
+  // typed and an existing one is kept (the library is shared, so tenant lists do not apply).
+  const combo = (label: string, key: 'test_type' | 'severity' | 'environment', options: readonly string[]) => (
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor={`gl-${key}`}>{label}</Label>
+      <Input
+        id={`gl-${key}`}
+        list={`gl-${key}-options`}
+        maxLength={100}
+        autoComplete="off"
+        placeholder="Select or type"
+        value={form[key]}
+        onChange={(e) => set(key, e.target.value)}
+      />
+      <datalist id={`gl-${key}-options`}>
+        {options.map((o) => (
+          <option key={o} value={o} />
+        ))}
+      </datalist>
+    </div>
+  )
   const area = (label: string, key: keyof FormState) => (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={`gl-${key}`}>{label}</Label>
@@ -650,9 +678,9 @@ function CaseForm({
                 ))}
               </Select>
             </div>
-            {field('Test type', 'test_type')}
-            {field('Severity', 'severity')}
-            {field('Environment', 'environment')}
+            {combo('Test type', 'test_type', TEST_TYPE_SUGGESTIONS)}
+            {combo('Severity', 'severity', SEVERITY_SUGGESTIONS)}
+            {combo('Environment', 'environment', ENVIRONMENT_SUGGESTIONS)}
             {field('Requirement / user story ID', 'requirement_ref')}
             {field('Scenario ID', 'scenario_id')}
           </div>
