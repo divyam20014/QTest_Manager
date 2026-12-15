@@ -260,7 +260,10 @@ def _call_gemini_object(*, api_key: str, prompt: str, response_schema: dict) -> 
 
     try:
         response = httpx.post(
-            url, params={"key": api_key}, json=body, timeout=settings.ai_request_timeout_seconds
+            url,
+            headers={"x-goog-api-key": api_key},
+            json=body,
+            timeout=settings.ai_request_timeout_seconds,
         )
     except httpx.HTTPError as exc:
         raise AIProviderError(f"Could not reach Gemini: {exc}") from exc
@@ -295,7 +298,10 @@ def _call_gemini(*, api_key: str, prompt: str, response_schema: dict) -> tuple[A
 
     try:
         response = httpx.post(
-            url, params={"key": api_key}, json=body, timeout=settings.ai_request_timeout_seconds
+            url,
+            headers={"x-goog-api-key": api_key},
+            json=body,
+            timeout=settings.ai_request_timeout_seconds,
         )
     except httpx.HTTPError as exc:
         raise AIProviderError(f"Could not reach Gemini: {exc}") from exc

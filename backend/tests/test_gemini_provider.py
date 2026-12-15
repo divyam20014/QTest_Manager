@@ -42,8 +42,11 @@ def _make_response(status_code: int, payload: dict | None = None, text: str = ""
 
 
 def _provider_with_transport(monkeypatch, handler) -> GeminiProvider:
-    def fake_post(url, params=None, json=None, timeout=None):
-        request = httpx.Request("POST", url, params=params)
+    def fake_post(url, params=None, headers=None, json=None, timeout=None):
+        # The API key must travel in a header, never in the URL query string.
+        assert not params, "API key must not be sent as a query parameter"
+        assert headers and headers.get("x-goog-api-key")
+        request = httpx.Request("POST", url, headers=headers)
         return handler(request)
 
     monkeypatch.setattr("app.core.ai.gemini_provider.httpx.post", fake_post)
