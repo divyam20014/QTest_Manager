@@ -49,7 +49,11 @@ def _parse() -> argparse.Namespace:
     p.add_argument("--skip-write", action="store_true")
     p.add_argument("--skip-verify", action="store_true")
     p.add_argument("--database", default="qtesthub_loadtest")
-    p.add_argument("--admin-dsn", default="postgresql://qtesthub:qtesthub@localhost:5432/postgres")
+    p.add_argument(
+        "--admin-dsn",
+        default=os.environ.get("AUDIT_LOADTEST_ADMIN_DSN", "postgresql://localhost:5432/postgres"),
+        help="superuser DSN; set credentials via AUDIT_LOADTEST_ADMIN_DSN or this flag",
+    )
     p.add_argument("--keep-db", action="store_true")
     return p.parse_args()
 
