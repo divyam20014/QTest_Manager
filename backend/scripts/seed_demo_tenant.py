@@ -20,6 +20,7 @@ from datetime import date, timedelta
 from sqlalchemy import select
 
 from app.core.db import SessionLocal, set_tenant_context
+from app.core.pii import mask_email
 from app.core.security import hash_password
 from app.models.identity import Role, User
 from app.models.tenant import Tenant
@@ -573,8 +574,12 @@ def main() -> None:
         db.commit()
         print("\nDemo tenant ready.")
         print(f"  Tenant ID: {tenant.id}")
-        print(f"  Admin login: {ADMIN_EMAIL} / {ADMIN_PASSWORD}")
-        print(f"  Tester login: {TESTER_EMAIL} / {TESTER_PASSWORD}")
+        print(
+            f"  Admin login: {mask_email(ADMIN_EMAIL)} (password: see ADMIN_PASSWORD in this script)"
+        )
+        print(
+            f"  Tester login: {mask_email(TESTER_EMAIL)} (password: see TESTER_PASSWORD in this script)"
+        )
 
 
 def _ctx(db, tenant):

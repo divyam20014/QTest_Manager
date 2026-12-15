@@ -13,6 +13,7 @@ from app.core.auth import (
 )
 from app.core.db import get_db, get_identify_db
 from app.core.logging import logger
+from app.core.pii import mask_email
 from app.core.rate_limit import limiter, scaled
 from app.core.responses import envelope
 from app.models.identity import User
@@ -79,7 +80,7 @@ def identify(
 ) -> dict:
     matches = identify_service.resolve_tenants_for_email(db, req.email)
     if not matches:
-        logger.info("security_event=identify_no_match email=%s", req.email)
+        logger.info("security_event=identify_no_match email=%s", mask_email(req.email))
     return envelope(
         IdentifyResponse(
             matches=[

@@ -12,6 +12,7 @@ from app.core.db import set_tenant_context
 from app.core.errors import ConflictError, ForbiddenError, NotFoundError, UnauthorizedError
 from app.core.logging import logger
 from app.core.mfa import generate_otp_code, send_mfa_code
+from app.core.pii import mask_email
 from app.core.security import hash_password, verify_password
 from app.models.identity import MfaChallenge, User
 from app.models.identity import Session as SessionModel
@@ -59,7 +60,9 @@ def start_login(
     ).scalar_one_or_none()
 
     if user is None or not verify_password(password, user.password_hash):
-        logger.warning("security_event=login_failed tenant_id=%s email=%s", tenant_id, email)
+        logger.warning(
+            "security_event=login_failed tenant_id=%s email=%s", tenant_id, mask_email(email)
+        )
         raise UnauthorizedError(_GENERIC_LOGIN_ERROR)
 
     _require_approved_tenant(db, tenant_id)

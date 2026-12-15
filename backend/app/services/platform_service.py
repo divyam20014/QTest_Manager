@@ -8,6 +8,7 @@ from app.core.audit import record_audit_event
 from app.core.db import set_tenant_context
 from app.core.errors import ConflictError, NotFoundError
 from app.core.logging import logger
+from app.core.pii import mask_email
 from app.core.security import hash_password
 from app.models.identity import PlatformAdmin, Role, User
 from app.models.identity import Session as SessionModel
@@ -297,7 +298,7 @@ def create_platform_admin(
         db.commit()
     logger.warning(
         "security_event=platform_admin_created email=%s actor_admin_id=%s",
-        req.email,
+        mask_email(req.email),
         actor_admin_id,
     )
     record_platform_event(
@@ -337,7 +338,7 @@ def update_platform_admin_active(
     logger.warning(
         "security_event=platform_admin_%s email=%s actor_admin_id=%s",
         "activated" if is_active else "deactivated",
-        admin.email,
+        mask_email(admin.email),
         actor_admin_id,
     )
     return admin
@@ -362,7 +363,7 @@ def reset_platform_admin_mfa(
     code = platform_auth_service.reset_mfa(db, admin, actor_admin_id)
     logger.warning(
         "security_event=platform_admin_mfa_reset_by_admin email=%s actor_admin_id=%s",
-        admin.email,
+        mask_email(admin.email),
         actor_admin_id,
     )
     return admin, code
@@ -391,7 +392,7 @@ def reissue_platform_admin_enrolment_code(
     db.commit()
     logger.warning(
         "security_event=platform_admin_enrolment_code_issued email=%s actor_admin_id=%s",
-        admin.email,
+        mask_email(admin.email),
         actor_admin_id,
     )
     return admin, code
@@ -427,7 +428,7 @@ def issue_platform_admin_password_reset_code(
     db.commit()
     logger.warning(
         "security_event=platform_admin_password_reset_code_issued email=%s actor_admin_id=%s",
-        admin.email,
+        mask_email(admin.email),
         actor_admin_id,
     )
     return admin, code

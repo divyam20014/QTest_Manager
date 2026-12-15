@@ -32,6 +32,7 @@ from app.core.errors import (
     ValidationAppError,
 )
 from app.core.logging import logger
+from app.core.pii import mask_email
 from app.core.security import hash_password, verify_password
 from app.models.identity import PlatformAdmin, PlatformAdminRecoveryCode, PlatformSession
 from app.services.platform_audit_service import FAILURE, client_ip_var, record_platform_event
@@ -366,7 +367,8 @@ def login(db: Session, email: str, password: str, request: Request) -> tuple[str
         locked_until = _aware(admin.locked_until)
         if locked_until is not None and locked_until > now:
             logger.warning(
-                "security_event=platform_admin_login_blocked reason=locked email=%s", email
+                "security_event=platform_admin_login_blocked reason=locked email=%s",
+                mask_email(email),
             )
             record_platform_event(
                 db,
@@ -381,7 +383,7 @@ def login(db: Session, email: str, password: str, request: Request) -> tuple[str
 
     if admin is None:
         _dummy_password_check(password)
-        logger.warning("security_event=platform_admin_login_failed email=%s", email)
+        logger.warning("security_event=platform_admin_login_failed email=%s", mask_email(email))
         record_platform_event(
             db,
             "login_failed",
@@ -404,7 +406,7 @@ def login(db: Session, email: str, password: str, request: Request) -> tuple[str
         )
         if admin.failed_login_count >= settings.platform_admin_max_failed_logins:
             admin.locked_until = now + timedelta(minutes=settings.platform_admin_lockout_minutes)
-            logger.warning("security_event=platform_admin_locked_out email=%s", email)
+            logger.warning("security_event=platform_admin_locked_out email=%s", mask_email(email))
             record_platform_event(
                 db,
                 "lockout",
@@ -414,13 +416,14 @@ def login(db: Session, email: str, password: str, request: Request) -> tuple[str
                 details={"reason": "password"},
             )
         db.commit()
-        logger.warning("security_event=platform_admin_login_failed email=%s", email)
+        logger.warning("security_event=platform_admin_login_failed email=%s", mask_email(email))
         raise UnauthorizedError("Invalid platform admin credentials")
 
     # Only reveal deactivation to someone who knows the password.
     if not admin.is_active:
         logger.warning(
-            "security_event=platform_admin_login_blocked reason=inactive email=%s", email
+            "security_event=platform_admin_login_blocked reason=inactive email=%s",
+            mask_email(email),
         )
         record_platform_event(
             db,
@@ -438,7 +441,7 @@ def login(db: Session, email: str, password: str, request: Request) -> tuple[str
     if admin.password_reset_code_hash is not None:
         logger.warning(
             "security_event=platform_admin_login_blocked reason=password_reset_pending email=%s",
-            email,
+            mask_email(email),
         )
         record_platform_event(
             db,
@@ -461,7 +464,7 @@ def login(db: Session, email: str, password: str, request: Request) -> tuple[str
         db, "login_password_ok", actor_admin_id=admin.id, actor_email=email, ip=client_ip(request)
     )
     db.commit()
-    logger.info("security_event=platform_admin_password_ok email=%s", email)
+    logger.info("security_event=platform_admin_password_ok email=%s", mask_email(email))
     return raw, admin
 
 
@@ -477,7 +480,9 @@ def _secret_of(admin: PlatformAdmin, db: Session) -> str:
     try:
         return decrypt_secret(admin.mfa_secret_encrypted)
     except CredentialEncryptionError:
-        logger.error("security_event=platform_admin_mfa_secret_unreadable email=%s", admin.email)
+        logger.error(
+            "security_event=platform_admin_mfa_secret_unreadable email=%s", mask_email(admin.email)
+        )
         record_platform_event(
             db,
             "mfa_secret_unreadable",
@@ -499,7 +504,7 @@ def _register_mfa_failure(
     message: str = "Invalid verification code",
 ) -> NoReturn:
     admin.mfa_failed_count += 1
-    logger.warning("security_event=%s email=%s", event, admin.email)
+    logger.warning("security_event=%s email=%s", event, mask_email(admin.email))
     record_platform_event(
         db,
         event.removeprefix("platform_admin_"),
@@ -511,7 +516,9 @@ def _register_mfa_failure(
         admin.mfa_failed_count = 0
         admin.locked_until = _now() + timedelta(minutes=settings.platform_admin_lockout_minutes)
         revoke_all_sessions(db, admin.id)
-        logger.warning("security_event=platform_admin_mfa_locked_out email=%s", admin.email)
+        logger.warning(
+            "security_event=platform_admin_mfa_locked_out email=%s", mask_email(admin.email)
+        )
         record_platform_event(
             db,
             "lockout",
@@ -604,7 +611,7 @@ def finish_enrolment(
     raw, _ = _create_session(db, admin, STAGE_MFA_VERIFIED, request)
     record_platform_event(db, "mfa_enrolled", actor_admin_id=admin.id, actor_email=admin.email)
     db.commit()
-    logger.warning("security_event=platform_admin_mfa_enrolled email=%s", admin.email)
+    logger.warning("security_event=platform_admin_mfa_enrolled email=%s", mask_email(admin.email))
     return raw, codes
 
 
@@ -642,7 +649,9 @@ def _consume_second_factor(
         record_platform_event(
             db, "recovery_code_used", actor_admin_id=admin.id, actor_email=admin.email
         )
-        logger.warning("security_event=platform_admin_recovery_code_used email=%s", admin.email)
+        logger.warning(
+            "security_event=platform_admin_recovery_code_used email=%s", mask_email(admin.email)
+        )
     else:
         step = totp.verify_totp(
             _secret_of(admin, db), code or "", last_used_step=admin.mfa_last_used_step
@@ -677,7 +686,7 @@ def verify_mfa(
         details={"method": "recovery_code" if recovery_code else "totp"},
     )
     db.commit()
-    logger.info("security_event=platform_admin_signed_in email=%s", admin.email)
+    logger.info("security_event=platform_admin_signed_in email=%s", mask_email(admin.email))
     return raw
 
 
@@ -701,7 +710,7 @@ def _register_password_failure(
     """A wrong current password or reset code counts toward the SAME
     5-strikes/15-minute lockout as a wrong sign-in password."""
     admin.failed_login_count += 1
-    logger.warning("security_event=%s email=%s", event, admin.email)
+    logger.warning("security_event=%s email=%s", event, mask_email(admin.email))
     record_platform_event(
         db,
         event.removeprefix("platform_admin_"),
@@ -712,7 +721,7 @@ def _register_password_failure(
     if admin.failed_login_count >= settings.platform_admin_max_failed_logins:
         admin.locked_until = _now() + timedelta(minutes=settings.platform_admin_lockout_minutes)
         revoke_all_sessions(db, admin.id)
-        logger.warning("security_event=platform_admin_locked_out email=%s", admin.email)
+        logger.warning("security_event=platform_admin_locked_out email=%s", mask_email(admin.email))
         record_platform_event(
             db,
             "lockout",
@@ -789,7 +798,9 @@ def change_password(
     )
     record_platform_event(db, "password_changed", actor_admin_id=admin.id, actor_email=admin.email)
     db.commit()
-    logger.warning("security_event=platform_admin_password_changed email=%s", admin.email)
+    logger.warning(
+        "security_event=platform_admin_password_changed email=%s", mask_email(admin.email)
+    )
 
 
 PASSWORD_RESET_CODE_ERROR = "Invalid or expired reset code"
@@ -813,7 +824,9 @@ def reset_password_with_code(
     ).scalar_one_or_none()
     if found is None or not found.is_active:
         _dummy_password_check(reset_code)
-        logger.warning("security_event=platform_admin_password_reset_failed email=%s", email)
+        logger.warning(
+            "security_event=platform_admin_password_reset_failed email=%s", mask_email(email)
+        )
         record_platform_event(
             db,
             "password_reset_failed",
@@ -848,7 +861,9 @@ def reset_password_with_code(
         db, "password_reset_completed", actor_admin_id=admin.id, actor_email=admin.email
     )
     db.commit()
-    logger.warning("security_event=platform_admin_password_reset_completed email=%s", admin.email)
+    logger.warning(
+        "security_event=platform_admin_password_reset_completed email=%s", mask_email(admin.email)
+    )
 
 
 # --- operator tooling (CLI + admin-resets-admin) ------------------------------
@@ -875,7 +890,7 @@ def reset_mfa(db: Session, admin: PlatformAdmin, actor_admin_id: UUID | None = N
         details={"source": "admin" if actor_admin_id else "cli", "target_email": admin.email},
     )
     db.commit()
-    logger.warning("security_event=platform_admin_mfa_reset email=%s", admin.email)
+    logger.warning("security_event=platform_admin_mfa_reset email=%s", mask_email(admin.email))
     return enrolment_code
 
 

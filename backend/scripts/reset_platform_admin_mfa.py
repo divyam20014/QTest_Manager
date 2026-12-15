@@ -18,6 +18,7 @@ import sys
 from sqlalchemy import select
 
 from app.core.db import SessionLocal
+from app.core.pii import mask_email
 from app.models.identity import PlatformAdmin
 from app.services import platform_auth_service
 
@@ -34,7 +35,9 @@ def main() -> None:
         if admin is None:
             sys.exit(f"No platform admin with email {args.email}")
         code = platform_auth_service.reset_mfa(db, admin)
-        print(f"MFA reset for {args.email}. They must re-enrol an authenticator at next sign-in.")
+        print(
+            f"MFA reset for {mask_email(args.email)}. They must re-enrol an authenticator at next sign-in."
+        )
         print(f"One-time enrolment code (shown once; give it to them separately): {code}")
 
 

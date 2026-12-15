@@ -26,6 +26,7 @@ from sqlalchemy import select
 
 from app.core.config import get_settings
 from app.core.db import SessionLocal
+from app.core.pii import mask_email
 from app.models.identity import PlatformAdmin
 from app.services import platform_auth_service
 from app.services.platform_service import upsert_platform_admin
@@ -57,9 +58,9 @@ def main() -> None:
         existed = existing is not None
         admin = upsert_platform_admin(db, args.email, args.password)
         if existed:
-            print(f"Updated existing platform admin: {args.email}")
+            print(f"Updated existing platform admin: {mask_email(args.email)}")
         else:
-            print(f"Created platform admin: {args.email}")
+            print(f"Created platform admin: {mask_email(args.email)}")
         if args.totp_secret:
             platform_auth_service.preenrol_with_secret(db, admin, args.totp_secret)
             print("MFA pre-enrolled with the supplied (dev/test) TOTP secret.")
