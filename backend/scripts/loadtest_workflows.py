@@ -25,6 +25,7 @@ MFA_DELIVERY_MODE=simulated and a relaxed AUTH_RATE_LIMIT_MULTIPLIER. Only httpx
         --duration 60 --out perf_load.md
 """
 
+import os
 import argparse
 import asyncio
 import random
@@ -34,7 +35,7 @@ from collections import defaultdict
 
 import httpx
 
-PASSWORD = "LoadTest#Perf2024xyz"
+PASSWORD = os.environ.get("LOADTEST_PASSWORD", "LoadTest#Perf2024xyz")  # throwaway perf tenant only
 # One pending MFA code exists per account, so concurrent sign-ins of the SAME account
 # invalidate each other; VUs rotate over several accounts and sign in one at a time per account.
 ACCOUNTS = [

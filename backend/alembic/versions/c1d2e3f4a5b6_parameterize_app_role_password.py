@@ -33,11 +33,19 @@ APP_ROLE = "qtesthub_app"
 
 
 def _set_password(password: str) -> None:
-    # ALTER ROLE ... PASSWORD takes a string literal in the grammar, not a
-    # bind parameter -- escape and inline it. The value comes from a
-    # trusted operator-set env var, never request input.
-    escaped = password.replace("'", "''")
-    op.execute(f"ALTER ROLE {APP_ROLE} WITH PASSWORD '{escaped}'")
+    # ALTER ROLE ... PASSWORD takes a string literal, not a bind parameter, and
+    # DDL cannot be parameterised. So the value is passed as a bound parameter
+    # into a transaction-local setting and the statement is assembled
+    # server-side with format(%I, %L), which does the identifier/literal quoting.
+    # No Python string ever carries the password into SQL text.
+    bind = op.get_bind()
+    bind.execute(sa.text("SELECT set_config('app.migration_pw', :pw, true)"), {"pw": password})
+    bind.execute(
+        sa.text(
+            "DO $do$ BEGIN EXECUTE format('ALTER ROLE %I WITH PASSWORD %L', "
+            "'qtesthub_app', current_setting('app.migration_pw')); END $do$"
+        )
+    )
 
 
 def upgrade() -> None:

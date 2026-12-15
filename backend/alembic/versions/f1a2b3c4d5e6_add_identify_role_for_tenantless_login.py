@@ -29,6 +29,7 @@ import os
 from typing import Sequence, Union
 
 from alembic import op
+import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
@@ -40,27 +41,28 @@ depends_on: Union[str, Sequence[str], None] = None
 IDENTIFY_ROLE = "qtesthub_identify"
 
 
-def _escaped_password() -> str:
-    # Same convention as c1d2e3f4a5b6: trusted operator-set env var, never
-    # request input; ALTER ROLE's PASSWORD clause needs a string literal,
-    # not a bind parameter.
-    password = os.environ.get("IDENTIFY_DB_PASSWORD", "qtesthub_identify")
-    return password.replace("'", "''")
-
-
 def upgrade() -> None:
-    op.execute(
-        f"""
-        DO $$
-        BEGIN
-            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '{IDENTIFY_ROLE}') THEN
-                CREATE ROLE {IDENTIFY_ROLE} LOGIN BYPASSRLS PASSWORD '{_escaped_password()}';
-            ELSE
-                ALTER ROLE {IDENTIFY_ROLE} WITH LOGIN BYPASSRLS PASSWORD '{_escaped_password()}';
-            END IF;
-        END
-        $$;
-        """
+    # Password goes in as a bound parameter and the DDL is assembled server-side
+    # with format(%I, %L) -- no Python string interpolation of the secret.
+    password = os.environ.get("IDENTIFY_DB_PASSWORD", "qtesthub_identify")
+    bind = op.get_bind()
+    bind.execute(sa.text("SELECT set_config('app.migration_pw', :pw, true)"), {"pw": password})
+    bind.execute(
+        sa.text(
+            """
+            DO $do$
+            BEGIN
+                IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'qtesthub_identify') THEN
+                    EXECUTE format('CREATE ROLE %I LOGIN BYPASSRLS PASSWORD %L',
+                                   'qtesthub_identify', current_setting('app.migration_pw'));
+                ELSE
+                    EXECUTE format('ALTER ROLE %I WITH LOGIN BYPASSRLS PASSWORD %L',
+                                   'qtesthub_identify', current_setting('app.migration_pw'));
+                END IF;
+            END
+            $do$
+            """
+        )
     )
     op.execute(f"GRANT CONNECT ON DATABASE qtesthub TO {IDENTIFY_ROLE}")
     op.execute(f"GRANT USAGE ON SCHEMA public TO {IDENTIFY_ROLE}")

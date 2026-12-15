@@ -28,7 +28,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 TENANT_NAME = "LoadTest Perf"
-PASSWORD = "LoadTest#Perf2024xyz"
+PASSWORD = os.environ.get("LOADTEST_PASSWORD", "LoadTest#Perf2024xyz")  # throwaway perf tenant only
 ADMIN_EMAIL = "lt-admin@loadtest-perf.com"
 MANAGER_EMAIL = "lt-manager@loadtest-perf.com"
 TESTER_EMAIL = "lt-tester@loadtest-perf.com"

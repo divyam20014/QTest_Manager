@@ -10,6 +10,7 @@ response size, errors). Only httpx + stdlib. Run from any machine that can reach
 Read-only: GETs only (the CSV/XLSX exports are GETs as well). Needs MFA_DELIVERY_MODE=simulated.
 """
 
+import os
 import argparse
 import asyncio
 import statistics
@@ -18,7 +19,7 @@ import time
 
 import httpx
 
-PASSWORD = "LoadTest#Perf2024xyz"
+PASSWORD = os.environ.get("LOADTEST_PASSWORD", "LoadTest#Perf2024xyz")  # throwaway perf tenant only
 USERS = {
     "admin": "lt-admin@loadtest-perf.com",
     "manager": "lt-manager@loadtest-perf.com",

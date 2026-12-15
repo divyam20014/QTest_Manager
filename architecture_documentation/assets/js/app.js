@@ -65,7 +65,10 @@
       const btn = document.createElement("button");
       btn.className = "nav-item";
       btn.dataset.section = s.id;
-      btn.innerHTML = svgIcon(s.icon) + `<span>${s.label}</span>`;
+      btn.innerHTML = svgIcon(s.icon);
+      const lbl = document.createElement("span");
+      lbl.textContent = s.label;
+      btn.appendChild(lbl);
       btn.addEventListener("click", () => {
         showSection(s.id);
         closeMobileSidebar();
@@ -145,7 +148,11 @@
           requestAnimationFrame(() => { if (panZoom) { panZoom.resize(); panZoom.fit(); panZoom.center(); } });
         }
       } catch (err) {
-        canvasEl.innerHTML = `<div style="padding:32px;color:var(--danger);font-size:13px;">Diagram render error: ${String(err && err.message || err)}</div>`;
+        canvasEl.textContent = "";
+        const errBox = document.createElement("div");
+        errBox.style.cssText = "padding:32px;color:var(--danger);font-size:13px;";
+        errBox.textContent = "Diagram render error: " + String((err && err.message) || err);
+        canvasEl.appendChild(errBox);
       } finally {
         canvasEl.classList.remove("loading");
       }
