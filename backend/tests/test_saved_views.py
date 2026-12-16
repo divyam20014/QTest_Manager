@@ -2,6 +2,7 @@
 
 from uuid import uuid4
 
+import pytest
 from fastapi.testclient import TestClient
 
 from tests.test_execution import _create_user, _login_and_verify, _setup_admin_project_and_case
@@ -213,14 +214,74 @@ def test_the_all_projects_test_case_page_has_views_of_its_own(
     assert [(v["name"], v["is_default"]) for v in listed] == [("Mine", True)]
     for list_key, bad in (
         ("test_cases", {"projectId": str(uuid4())}),
-        ("test_repository", {"moduleId": str(uuid4())}),
+        ("test_repository", {"moduleId": "not-a-uuid"}),
         ("test_repository", {"showDeprecated": "yes"}),
     ):
         refused = client.post(URL, json={"list_key": list_key, "name": "x", "filters": bad})
         assert refused.status_code == 422, (list_key, bad, refused.text)
     sorted_view = client.post(
         URL,
-        json={"list_key": "test_repository", "name": "s", "filters": {}, "sort": "-created_at"},
+        json={"list_key": "test_repository", "name": "s", "filters": {}, "sort": "bogus"},
     )
-    assert sorted_view.status_code == 422, "the page has no sort of its own"
+    assert sorted_view.status_code == 422, "only the list's own sorts can be saved"
 
+
+
+# What each list page's "Views" menu actually sends (ViewsMenu `current`), so the allowlist cannot
+# drift from the frontend again: a key missing here means saving a view fails with a 422.
+_UUID = str(uuid4())
+FRONTEND_VIEWS = [
+    pytest.param("test_repository", {"view": "list"}, None, id="all-test-cases-no-filters"),
+    pytest.param(
+        "test_repository",
+        {
+            "search": "login",
+            "priority": "High",
+            "status": "draft",
+            "assigneeId": _UUID,
+            "moduleId": _UUID,
+            "quarantined": "true",
+            "testType": "Functional",
+            "severity": "Major",
+            "automationStatus": "manual",
+            "environment": "Staging",
+            "executionStatus": "Pass",
+            "executedBy": _UUID,
+            "projectId": _UUID,
+            "view": "board",
+        },
+        "-title",
+        id="all-test-cases-every-filter-and-a-sort",
+    ),
+    pytest.param(
+        "test_runs",
+        {"projectId": _UUID, "runType": "Regression", "status": "in_progress", "view": "list"},
+        None,
+        id="test-runs-status-and-type",
+    ),
+    pytest.param("projects", {}, None, id="projects-no-filters"),
+    pytest.param(
+        "projects",
+        {
+            "search": "claims",
+            "status": "On Track",
+            "domain": "Motor",
+            "priority": "High",
+            "assigned": "me",
+            "archived": "true",
+        },
+        "-priority",
+        id="projects-every-filter-and-a-sort",
+    ),
+]
+
+
+@pytest.mark.parametrize(("list_key", "filters", "sort"), FRONTEND_VIEWS)
+def test_the_views_each_list_page_sends_can_be_saved(
+    client: TestClient, platform_admin: dict, list_key: str, filters: dict, sort: str | None
+) -> None:
+    _setup_admin_project_and_case(client, platform_admin)
+    r = client.post(URL, json={"list_key": list_key, "name": "v", "filters": filters, "sort": sort})
+    assert r.status_code == 200, r.text
+    assert r.json()["data"]["filters"] == filters
+    assert r.json()["data"]["sort"] == sort

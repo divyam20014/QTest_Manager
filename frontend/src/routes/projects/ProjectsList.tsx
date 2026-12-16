@@ -17,6 +17,8 @@ import {
 import { getBranding } from '@/api/settings'
 import { listUsers } from '@/api/users'
 import { ColumnVisibilityMenu } from '@/components/table/ColumnVisibilityMenu'
+import { ViewsMenu } from '@/components/table/ViewsMenu'
+import { useApplyDefaultView, type ViewState } from '@/components/table/viewsHelpers'
 import { useColumnPrefs, type TableColumnDef } from '@/components/table/tablePrefs'
 import { ListFilterField, ListToolbar } from '@/components/list/ListToolbar'
 import { RowDetailDrawer, type RowDetailConfig } from '@/components/list/RowDetailDrawer'
@@ -59,6 +61,8 @@ const DEFAULT_VALUES: ProjectFormValues = {
 const STATUSES: ProjectStatus[] = ['On Track', 'At Risk', 'Delayed', 'Completed']
 const PRIORITIES: Priority[] = ['Low', 'Medium', 'High', 'Critical']
 const PAGE_SIZE = 10
+const DEFAULT_SORT = 'name'
+const SORTS = ['name', '-name', 'status', '-status', 'priority', '-priority']
 
 // Low-priority columns start hidden so the table fits 1280px without scrolling sideways.
 const PROJECT_COLUMN_DEFS: TableColumnDef[] = [
@@ -113,7 +117,7 @@ export function ProjectsList() {
     (searchParams.get('status') as ProjectStatus | null) ?? '',
   )
   const [priority, setPriority] = useState<Priority | ''>('')
-  const [sort, setSort] = useState('name')
+  const [sort, setSort] = useState(DEFAULT_SORT)
   const [page, setPage] = useState(1)
   // BRD FR-PROJ-02 "My Assigned / All Projects". The list endpoint has no
   // membership filter, so "mine" asks for the largest page it allows (100) and
@@ -149,6 +153,39 @@ export function ProjectsList() {
       { replace: true },
     )
   }
+
+  // ADR-195: a saved view holds the search, the status tab, the panel's filters and the sort.
+  function applyView(view: ViewState) {
+    const f = view.filters
+    const nextMine = f.assigned === 'me' && isManagerOrAbove(user)
+    const nextArchived = f.archived === 'true'
+    setSearch(f.search ?? '')
+    setStatus((STATUSES as string[]).includes(f.status ?? '') ? (f.status as ProjectStatus) : '')
+    setDomain(f.domain ?? '')
+    setPriority((PRIORITIES as string[]).includes(f.priority ?? '') ? (f.priority as Priority) : '')
+    setSort(view.sort && SORTS.includes(view.sort) ? view.sort : DEFAULT_SORT)
+    setPage(1)
+    setMineState(nextMine)
+    setArchivedState(nextArchived)
+    // One URL update for both: a second setSearchParams would overwrite the first.
+    setSearchParams(
+      (prev) => {
+        const params = new URLSearchParams(prev)
+        if (nextMine) params.set('assigned', 'me')
+        else params.delete('assigned')
+        if (nextArchived) params.set('archived', '1')
+        else params.delete('archived')
+        params.delete('status')
+        return params
+      },
+      { replace: true },
+    )
+  }
+  useApplyDefaultView(
+    'projects',
+    Boolean(search || domain || status || priority || mine || archived || sort !== DEFAULT_SORT) || searchParams.has('action'),
+    applyView,
+  )
 
   // Phase 2: the command palette's "Create Project" quick action
   // navigates here with ?action=create -- reuses this existing create
@@ -375,6 +412,23 @@ export function ProjectsList() {
         onClearFilters={clearFilters}
         chips={chips}
         onRemoveChip={removeChip}
+        saved={
+          <ViewsMenu
+            listKey="projects"
+            current={{
+              filters: {
+                ...(search.trim() ? { search: search.trim() } : {}),
+                ...(status ? { status } : {}),
+                ...(domain ? { domain } : {}),
+                ...(priority ? { priority } : {}),
+                ...(mine ? { assigned: 'me' } : {}),
+                ...(archived ? { archived: 'true' } : {}),
+              },
+              sort: sort === DEFAULT_SORT ? null : sort,
+            }}
+            onApply={applyView}
+          />
+        }
         columns={
           <ColumnVisibilityMenu
             columns={PROJECT_COLUMN_DEFS}

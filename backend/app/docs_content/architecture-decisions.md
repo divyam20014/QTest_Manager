@@ -2549,3 +2549,13 @@ The importer's project check used the role's name, so only the role code `tester
 
 **Consequences.** Frontend only. No filter was removed; URL parameters, saved views, chips, export and the Filters count are unchanged. `MoreFilters` is a shared component, so another list can use it later.
 
+## ADR-195: Saved views on Projects, and the saved-view allowlist matches the lists
+
+**Status:** Accepted
+
+**Context.** Defects, Test Cases and Test Runs had a Views menu; Projects did not, although `projects` was already a valid `list_key`. The API allowlists the filter keys and sorts a view may hold, per list, and two allowlists had fallen behind their pages: the all-projects Test Cases page could not save any view after ADR-190 (it sends `view` and the project tab's filter keys), and Test Runs could not save a view with a status or run type filter set.
+
+**Decision.** The Projects list uses the shared `ViewsMenu`, saving the search, status tab, Domain, Priority, My projects, Archived and the sort, with the usual default view. `schemas/saved_view.py` allows those keys and sorts for `projects`, the project tab's filters and sorts for `test_repository`, and `status` and `runType` for `test_runs`. A backend test posts what each of these pages sends, and an e2e test saves a view on each through the real API.
+
+**Consequences.** Additive validation change: every view that could be saved before still can. No migration (the `list_key` check constraint already included `projects`). The API must be deployed with the frontend for the three fixes to take effect. A new filter on a list with a Views menu has to be added to that list's allowlist.
+

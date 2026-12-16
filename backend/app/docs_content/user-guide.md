@@ -371,6 +371,12 @@ Severity, Priority and Assignee. Reporter, Module, Task, Labels, Linked test cas
 Reported date, Fix version, Environment and Resolution are under **More filters**,
 which shows how many of them are set and is already open when one is.
 
+**Saved views.** **Views** on the Projects, Test Cases, Test Runs and Defects lists
+saves the current filters under a name, for you only. Pick a name from the menu to
+apply it again, and use the star to make one the view that list opens with. On
+Projects a view holds the search, the status tab, Domain, Priority, My projects,
+Archived and the sort order.
+
 ### Views: List, Board and Calendar
 
 Defects, test cases and test runs can be shown in more than one way. The

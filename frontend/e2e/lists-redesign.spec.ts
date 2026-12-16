@@ -199,3 +199,50 @@ test('test repository, test runs and projects share the same layout', async ({ p
   await page.getByRole('button', { name: 'Clear all' }).click()
   await expect(page.getByRole('link', { name: 'Apex Motor Claims' })).toBeVisible()
 })
+
+// ADR-195. Each list's Views menu sends its own filter keys and the API allowlists them, so saving
+// is checked through the real backend on every list that was rebuilt or gained the menu.
+test('saved views: projects round trip and default; test cases and test runs can save', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await admin(page)
+
+  const views = page.getByRole('button', { name: 'Views', exact: true })
+  const save = async (name: string) => {
+    await views.click()
+    await page.getByLabel('Name for the new view').fill(name)
+    await page.getByRole('button', { name: 'Save current' }).click()
+    await expect(page.getByRole('menuitem', { name })).toBeVisible()
+    await expect(page.getByRole('menu', { name: 'Saved views' }).getByRole('alert')).toHaveCount(0)
+    await page.keyboard.press('Escape')
+  }
+
+  await page.goto('/projects')
+  await expect(page.getByRole('link', { name: 'Apex Motor Claims' })).toBeVisible()
+  await page.getByRole('button', { name: /^Filters/ }).click()
+  await nativeSelect(page.getByRole('dialog', { name: 'Filters' }), 'Domain').selectOption('Health')
+  await page.keyboard.press('Escape')
+  await expect(page.getByText('No projects match these filters')).toBeVisible()
+  await save('Health projects')
+
+  await page.getByRole('button', { name: 'Clear all' }).click()
+  await expect(page.getByRole('link', { name: 'Apex Motor Claims' })).toBeVisible()
+  await views.click()
+  await page.getByRole('menuitem', { name: 'Health projects' }).click()
+  await expect(page.getByRole('list', { name: 'Active filters' }).getByText('Domain: Health')).toBeVisible()
+  await expect(page.getByText('No projects match these filters')).toBeVisible()
+
+  await views.click()
+  await page.getByRole('button', { name: 'Make Health projects the default view' }).click()
+  await expect(page.getByRole('button', { name: 'Remove default from Health projects' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('list', { name: 'Active filters' }).getByText('Domain: Health')).toBeVisible()
+
+  await page.goto('/test-repository')
+  await expect(views).toBeVisible()
+  await save('All my cases')
+
+  await page.goto('/test-runs')
+  await page.getByRole('tablist', { name: 'Test run status' }).getByRole('tab', { name: /^In progress/ }).click()
+  await save('Runs in progress')
+})

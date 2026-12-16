@@ -81,8 +81,20 @@ FILTER_ALLOWLIST: dict[str, dict[str, Callable[[str], bool]]] = {
         "status": _is_token,
         "priority": _is_token,
         "projectId": _is_uuid,
+        # Views saved before ADR-190; the page translates them when it applies them.
         "showDeprecated": _is_bool,
         "assignee": _is_token,
+        # ADR-190: the page is the same list as a project's tab, so it saves the same filters.
+        "assigneeId": _is_uuid,
+        "moduleId": _is_uuid,
+        "quarantined": _is_token,
+        "view": _is_view_mode,
+        "testType": _is_text,
+        "severity": _is_text,
+        "automationStatus": _is_text,
+        "environment": _is_text,
+        "executionStatus": _is_text,
+        "executedBy": _is_uuid,
     },
     "defects": {
         "projectId": _is_uuid,
@@ -106,6 +118,9 @@ FILTER_ALLOWLIST: dict[str, dict[str, Callable[[str], bool]]] = {
     "test_runs": {
         "projectId": _is_uuid,
         "activeOnly": _is_bool,
+        # ADR-188: the status tab and the run type filter.
+        "status": _is_token,
+        "runType": _is_text,
         # ADR-124: view mode and the calendar's "overdue only" toggle.
         "view": _is_view_mode,
         "overdue": _is_bool,
@@ -119,26 +134,33 @@ FILTER_ALLOWLIST: dict[str, dict[str, Callable[[str], bool]]] = {
         "search": _is_text,
         "status": _is_token,
         "view": _is_view_mode,
+        # ADR-195: the rest of the Projects list's filters.
+        "domain": _is_text,
+        "priority": _is_token,
+        "assigned": _is_token,
+        "archived": _is_bool,
     },
 }
 
+_TEST_CASE_SORTS = {
+    f"{sign}{field}"
+    for sign in ("", "-")
+    for field in (
+        "created_at",
+        "title",
+        "priority",
+        "status",
+        "display_id",
+        "test_type",
+        "severity",
+        "automation_status",
+        "last_executed_at",
+        "execution_status",
+    )
+}
+
 SORT_ALLOWLIST: dict[str, set[str]] = {
-    "test_cases": {
-        f"{sign}{field}"
-        for sign in ("", "-")
-        for field in (
-            "created_at",
-            "title",
-            "priority",
-            "status",
-            "display_id",
-            "test_type",
-            "severity",
-            "automation_status",
-            "last_executed_at",
-            "execution_status",
-        )
-    },
+    "test_cases": _TEST_CASE_SORTS,
     "defects": {
         f"{sign}{field}"
         for sign in ("", "-")
@@ -154,10 +176,10 @@ SORT_ALLOWLIST: dict[str, set[str]] = {
             "fix_version",
         )
     },
-    "test_repository": set(),
+    "test_repository": _TEST_CASE_SORTS,
     "test_runs": set(),
     "requirements": set(),
-    "projects": set(),
+    "projects": {"name", "-name", "status", "-status", "priority", "-priority"},
 }
 
 
