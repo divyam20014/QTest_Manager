@@ -26,6 +26,7 @@ import { listEnvironments, listReleases, listBuilds } from '@/api/testAssets'
 import { listUsers } from '@/api/users'
 import { AttachmentsPanel } from '@/components/AttachmentsCard'
 import { FormSection } from '@/components/FormSection'
+import { sectionsWithData, useFormSections } from '@/lib/formSections'
 import { MarkdownEditor } from '@/components/Markdown'
 import { NoAccess } from '@/components/NoAccess'
 import { PendingAttachments } from '@/components/PendingAttachments'
@@ -107,6 +108,8 @@ export function DefectEditPage() {
 }
 
 const ALL_OPEN = { 1: true, 2: true, 3: true, 4: true, 5: true, 6: true }
+/** Ownership & Tracking and Traceability: no required fields, so each user's open / closed choice is remembered. */
+const OPTIONAL_SECTIONS = [5, 6]
 
 function DefectFormPage({ mode, defect }: { mode: 'create' | 'edit'; defect?: Defect }) {
   const navigate = useNavigate()
@@ -157,7 +160,13 @@ function DefectFormPage({ mode, defect }: { mode: 'create' | 'edit'; defect?: De
     for (const t of router?.caseInfo ?? []) out[t.id] = t
     return out
   })
-  const [open, setOpen] = useState<Record<number, boolean>>({ 1: true, 2: true, 3: true, 4: true, 5: mode === 'edit', 6: true })
+  // Sections 1-4 hold the required fields. Ownership and Traceability start closed unless the defect already has something there.
+  const { open, setOpen, toggle: toggleSection } = useFormSections(
+    'defect',
+    { 1: true, 2: true, 3: true, 4: true, 5: false, 6: false },
+    OPTIONAL_SECTIONS,
+    mode === 'edit' ? sectionsWithData(initial, SECTION_OF) : [],
+  )
   const sectionRefs = useRef<Record<number, HTMLElement | null>>({})
   const needsProject = mode === 'create'
   const opts = mode === 'edit' ? { initial } : { needsProject }
@@ -360,7 +369,7 @@ function DefectFormPage({ mode, defect }: { mode: 'create' | 'edit'; defect?: De
       title: SECTION_TITLES[n],
       open: !!open[n],
       errorCount: errorCountBySection[n] ?? 0,
-      onToggle: () => setOpen((o) => ({ ...o, [n]: !o[n] })),
+      onToggle: () => toggleSection(n),
       sectionRef: (el: HTMLElement | null) => {
         sectionRefs.current[n] = el
       },

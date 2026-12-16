@@ -416,6 +416,7 @@ Frontend only; no database schema, API, integration or permission change. Decisi
 | Settings | Five tabs: General (with Branding), Fields, Rules, Integrations, Plan & data. Admin > Workspace is renamed Layout. Environments and Task Statuses stay separate (different permissions). | 191 |
 | Dashboard | The "Test case status" donut and its query were removed; the execution trend spans the row. | (Phase 1) |
 | Column picker | One picker on every list: Test Runs, Projects, Tasks and the traceability matrix now use the same Default / All fields / Custom control as Test Cases and Defects. | 192 |
+| Long forms | Defect and Test Case forms open on the sections with required fields; optional sections start closed, open when they hold data, and remember each user's choice. | 193 |
 
 **Verification.** `tsc` clean; vitest for admin, reporting, execution, test cases, navigation and UI components; Playwright e2e through the isolated runner (`npm run test:e2e`, throwaway `qtesthub_e2e` database) over all 73 spec files, run in batches of at most 11 and then 5 files. Specs that asserted the old structure were updated (sidebar groups, Reports tabs, Layout, Active executions, tenant-wide test-case list, paging, bulk bar). Real defects found by the specs: unreachable `?assignee=me` and `?action=create` handling (fixed with a single navigation) and a 20px Logo file input on the phone Settings page, now on the default tab (fixed to 44px).
 

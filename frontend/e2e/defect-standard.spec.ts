@@ -68,6 +68,13 @@ test('create: six sections, inline validation, every mandatory field, labels, a 
   for (const name of ['Bug Overview', 'Reproduction Details', 'Environment & Evidence', 'Classification', 'Ownership & Tracking', 'Traceability']) {
     await expect(page.getByRole('button', { name: new RegExp(name) })).toBeVisible()
   }
+  // The sections with required fields start open; the optional ones start closed.
+  for (const name of ['Bug Overview', 'Reproduction Details', 'Environment & Evidence', 'Classification']) {
+    await expect(page.getByRole('button', { name: new RegExp(name) })).toHaveAttribute('aria-expanded', 'true')
+  }
+  for (const name of ['Ownership & Tracking', 'Traceability']) {
+    await expect(page.getByRole('button', { name: new RegExp(name) })).toHaveAttribute('aria-expanded', 'false')
+  }
   // Bug ID and the automatic fields are read-only.
   await expect(page.locator('#df-display-id')).toHaveAttribute('readonly', '')
   await expect(page.locator('#df-reporter')).toHaveAttribute('readonly', '')
@@ -100,6 +107,8 @@ test('create: six sections, inline validation, every mandatory field, labels, a 
   await page.fill('#df-actual', 'The total is unchanged')
   await fillEnvironment(page, 'Staging, Chrome 130')
   await nativeSelect(page, 'Severity').selectOption('High')
+  // Labels and test case links are in the Traceability section, which starts closed.
+  await page.getByRole('button', { name: /Traceability/ }).click()
   // Labels: Enter or the Add button; lower-cased; a duplicate is refused.
   await page.fill('#df-labels', 'Regression')
   await page.keyboard.press('Enter')

@@ -358,6 +358,14 @@ are **Default** (the columns the list ships with), **All fields** and **Custom**
 (comfortable or compact) is in the same menu on a desktop. Your choice is kept in
 this browser.
 
+**Sections of the long forms.** The Test Case and Defect forms are made of numbered
+sections. The ones with required fields start open; the optional ones (Ownership &
+Tracking and Traceability on a defect, Additional Information on a test case) start
+closed and open by themselves when the record already has something in them. The
+browser remembers which of the optional sections you leave open. **Expand all** and
+**Collapse all** are not remembered, and saving with errors opens the sections that
+need fixing.
+
 ### Views: List, Board and Calendar
 
 Defects, test cases and test runs can be shown in more than one way. The

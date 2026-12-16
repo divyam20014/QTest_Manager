@@ -2529,3 +2529,13 @@ The importer's project check used the role's name, so only the role code `tester
 
 **Consequences.** The control is a dialog with radio buttons, not the old menu with a "Show all columns" link. The Default mode has no catalogue behind it on these lists, so it means "the columns the list ships with". Frontend only; no API, schema or permission change.
 
+## ADR-193: Long forms open on the required sections and remember the rest
+
+**Status:** Accepted
+
+**Context.** The Test Case and Defect pages are long forms of six collapsible sections. The Defect page opened Traceability (labels, linked test cases) by default although nothing in it is required, and neither form remembered which sections a person had opened.
+
+**Decision.** Sections that hold required fields (1 to 4 in both forms) always start open. The optional ones (Defect: Ownership & Tracking, Traceability; Test Case: Additional Information) start closed, open by themselves when the record already has data in them, and remember each user's last open / closed choice per form in the browser (`lib/formSections.ts`, key `qtesthub:form-sections:<form>:u:<user>`). Only a user's own toggle of an optional section is stored. Errors on save still open the sections that need fixing, and Expand all / Collapse all are not stored.
+
+**Consequences.** Frontend only: fields, validation and the request bodies are unchanged. A person who closes a section that has data sees it open again the next time the record is loaded, so nothing filled in stays hidden.
+

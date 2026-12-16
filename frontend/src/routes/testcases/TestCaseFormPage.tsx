@@ -24,6 +24,7 @@ import { listUsers } from '@/api/users'
 import { AttachmentsCard } from '@/components/AttachmentsCard'
 import { CommentsCard } from '@/components/CommentsCard'
 import { FormSection } from '@/components/FormSection'
+import { sectionsWithData, useFormSections } from '@/lib/formSections'
 import { FormModal } from '@/components/ui/FormModal'
 import { MarkdownEditor } from '@/components/Markdown'
 import { NoAccess } from '@/components/NoAccess'
@@ -98,6 +99,9 @@ export function TestCaseEditPage() {
   return <TestCaseFormPage mode="edit" projectId={query.data.project_id} testCase={query.data} />
 }
 
+/** Execution Details is read-only and Additional Information has no required fields: each user's open / closed choice for the optional one is remembered. */
+const OPTIONAL_SECTIONS = [6]
+
 function TestCaseFormPage({
   mode,
   projectId,
@@ -130,7 +134,13 @@ function TestCaseFormPage({
   const [stepServerErrors, setStepServerErrors] = useState<ReturnType<typeof mapStepServerErrors>>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [submitted, setSubmitted] = useState(false)
-  const [open, setOpen] = useState<Record<number, boolean>>({ 1: true, 2: true, 3: true, 4: true, 5: mode === 'edit', 6: false })
+  // Sections 1-4 hold the required fields. Additional Information starts closed unless the case already has something there.
+  const { open, setOpen, toggle: toggleSection } = useFormSections(
+    'test-case',
+    { 1: true, 2: true, 3: true, 4: true, 5: mode === 'edit', 6: false },
+    OPTIONAL_SECTIONS,
+    mode === 'edit' ? sectionsWithData(initial, SECTION_OF) : [],
+  )
   const sectionRefs = useRef<Record<number, HTMLElement | null>>({})
   const opts = mode === 'edit' ? { initial } : {}
 
@@ -287,7 +297,7 @@ function TestCaseFormPage({
       title: SECTION_TITLES[n],
       open: !!open[n],
       errorCount: errorCountBySection[n] ?? 0,
-      onToggle: () => setOpen((o) => ({ ...o, [n]: !o[n] })),
+      onToggle: () => toggleSection(n),
       sectionRef: (el: HTMLElement | null) => {
         sectionRefs.current[n] = el
       },
