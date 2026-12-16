@@ -101,7 +101,7 @@ export function AllocationsTab() {
       card: 'title',
       cell: (r) => (
         <>
-          <button type="button" className="text-left font-medium text-[var(--brand)] hover:underline" onClick={() => setOpenId(r.id)}>
+          <button type="button" className="text-left font-medium leading-6 text-[var(--brand)] hover:underline" onClick={() => setOpenId(r.id)}>
             {r.name}
           </button>
           <div className="text-xs text-[var(--muted-foreground)]">
@@ -624,7 +624,7 @@ function ChangeDialog({
           <fieldset className="flex flex-col gap-1">
             <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Testers</legend>
             {(testers.data ?? []).map((t) => (
-              <label key={t.user_id} className="flex min-h-11 items-center gap-2 md:min-h-0">
+              <label key={t.user_id} className="flex min-h-11 items-center gap-2 md:min-h-6">
                 <input
                   type="checkbox"
                   className="size-4 accent-[var(--brand)]"
@@ -726,7 +726,7 @@ function EditDialog({ a, onClose, onDone }: { a: AllocationDetail; onClose: () =
           </div>
         </div>
         <p className="text-xs text-[var(--muted-foreground)]">A new due date applies to the test cases not yet executed.</p>
-        <label className="flex min-h-11 items-center gap-2 md:min-h-0">
+        <label className="flex min-h-11 items-center gap-2 md:min-h-6">
           <input type="checkbox" className="size-4 accent-[var(--brand)]" checked={allowClaim} onChange={(e) => setAllowClaim(e.target.checked)} />
           Let testers claim unassigned test cases
         </label>

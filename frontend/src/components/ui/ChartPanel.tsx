@@ -72,7 +72,7 @@ export function ChartPanel({
               aria-pressed={view === 'table'}
               aria-controls={tableId}
               onClick={() => setView(view === 'table' ? 'chart' : 'table')}
-              className="inline-flex items-center rounded-md px-1.5 text-xs text-[var(--link)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] max-md:min-h-11 max-md:text-sm"
+              className="inline-flex min-h-6 items-center rounded-md px-1.5 text-xs text-[var(--link)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] max-md:min-h-11 max-md:text-sm"
             >
               {view === 'table' ? 'View as chart' : 'View as table'}
             </button>

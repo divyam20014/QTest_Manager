@@ -53,7 +53,7 @@ export function buildTestCaseColumn(key: string, label: string, ctx: CellContext
         tdClassName: 'min-w-[11rem] max-w-[22rem]',
         cell: (tc) => (
           <span className="inline-flex flex-wrap items-center gap-1">
-            <Link to={testCasePath(tc.project_id, tc.id)} className="font-medium underline-offset-2 hover:underline">
+            <Link to={testCasePath(tc.project_id, tc.id)} className="font-medium leading-6 underline-offset-2 hover:underline">
               {tc.title}
             </Link>
             {tc.quarantined && <QuarantinedBadge title={tc.quarantine_reason} />}

@@ -883,7 +883,7 @@ export function TestCasesListView({ projectId: scopedProjectId }: { projectId?: 
                 </Select>
               </ListFilterField>
             )}
-            <label className="flex min-h-11 items-center gap-2 text-sm md:min-h-0">
+            <label className="flex min-h-11 items-center gap-2 text-sm md:min-h-6">
               <input type="checkbox" checked={showDeprecated} onChange={(e) => setShowDeprecated(e.target.checked)} />
               Show deprecated
             </label>

@@ -9,7 +9,7 @@ import { useAuth } from '@/lib/auth'
 import { cn } from '@/lib/utils'
 
 const SHORT_CRUMB = 12
-const LINK_CLASS = 'truncate text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+const LINK_CLASS = 'truncate leading-6 text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
 
 export function Breadcrumbs() {
   const location = useLocation()
@@ -59,6 +59,8 @@ export function Breadcrumbs() {
               className={cn(
                 'flex min-w-0 items-center gap-1',
                 collapsible && 'hidden shrink-[100] sm:flex',
+                // 24px for the link, plus the chevron and gap in front of it.
+                collapsible && (index > 0 ? 'min-w-[2.625rem]' : 'min-w-6'),
                 // Wide screens have room for the short ones ("Projects"), so only long names give way.
                 collapsible && crumb.label.length <= SHORT_CRUMB && 'xl:shrink-0',
               )}
@@ -74,12 +76,12 @@ export function Breadcrumbs() {
                 <Link
                   to={crumb.path}
                   title={crumb.label}
-                  className={cn(LINK_CLASS, 'min-w-0 max-w-[12rem]')}
+                  className={cn(LINK_CLASS, 'min-w-6 max-w-[12rem]')}
                 >
                   {crumb.label}
                 </Link>
               ) : (
-                <span title={crumb.label} className={cn(LINK_CLASS, 'min-w-0 max-w-[12rem]')}>
+                <span title={crumb.label} className={cn(LINK_CLASS, 'min-w-6 max-w-[12rem]')}>
                   {crumb.label}
                 </span>
               )}

@@ -457,7 +457,7 @@ function PlanAccessCard() {
         <ul className="mt-3 flex flex-col gap-2">
           {(plansQuery.data ?? []).map((plan) => (
             <li key={plan.id}>
-              <label className="flex min-h-11 items-center gap-3 text-sm md:min-h-0">
+              <label className="flex min-h-11 items-center gap-3 text-sm md:min-h-6">
                 <input
                   type="checkbox"
                   className="size-4 accent-[var(--brand)]"

@@ -345,7 +345,7 @@ export function ProjectsList() {
       headerCell: sortHeader('name', 'Name'),
       card: 'title',
       cell: (project) => (
-        <Link to={`/projects/${project.id}`} className="font-medium underline-offset-2 hover:underline">
+        <Link to={`/projects/${project.id}`} className="font-medium leading-6 underline-offset-2 hover:underline">
           {project.name}
         </Link>
       ),

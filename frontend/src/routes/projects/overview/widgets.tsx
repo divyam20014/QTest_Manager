@@ -119,7 +119,7 @@ function TestStatusWidget({ projectId }: WidgetProps) {
                       {p.filter ? (
                         <Link
                           to={testCasesLink(projectId, { executionStatus: p.filter })}
-                          className="inline-flex items-center truncate hover:underline focus-visible:outline-2 focus-visible:outline-[var(--ring)] max-md:min-h-11 max-md:min-w-11"
+                          className="inline-flex min-h-6 min-w-6 items-center truncate hover:underline focus-visible:outline-2 focus-visible:outline-[var(--ring)] max-md:min-h-11 max-md:min-w-11"
                         >
                           {p.label}
                         </Link>
@@ -453,7 +453,7 @@ function TesterPerformanceWidget({ projectId }: WidgetProps) {
                       {r.user_id && r.executed > 0 ? (
                         <Link
                           to={testCasesLink(projectId, { executedBy: r.user_id })}
-                          className="inline-flex items-center hover:underline max-md:min-h-11 max-md:min-w-11 max-md:justify-end"
+                          className="inline-flex min-h-6 min-w-6 items-center justify-end hover:underline max-md:min-h-11 max-md:min-w-11"
                           aria-label={`${r.executed} test cases last executed by ${r.user_name ?? 'this user'}`}
                         >
                           {r.executed}
@@ -467,7 +467,7 @@ function TesterPerformanceWidget({ projectId }: WidgetProps) {
                       {r.user_id && r.defects_raised > 0 ? (
                         <Link
                           to={defectsLink(projectId, { reportedBy: r.user_id })}
-                          className="inline-flex items-center hover:underline max-md:min-h-11 max-md:min-w-11 max-md:justify-end"
+                          className="inline-flex min-h-6 min-w-6 items-center justify-end hover:underline max-md:min-h-11 max-md:min-w-11"
                           aria-label={`${r.defects_raised} defects raised by ${r.user_name ?? 'this user'}`}
                         >
                           {r.defects_raised}
@@ -527,7 +527,7 @@ function TesterWorkloadWidget({ projectId }: WidgetProps) {
                       {e.assigned_test_cases > 0 ? (
                         <Link
                           to={testCasesLink(projectId, { assigneeId: e.user_id })}
-                          className="inline-flex items-center hover:underline max-md:min-h-11 max-md:min-w-11 max-md:justify-end"
+                          className="inline-flex min-h-6 min-w-6 items-center justify-end hover:underline max-md:min-h-11 max-md:min-w-11"
                           aria-label={`${e.assigned_test_cases} test cases assigned to ${e.user_name ?? 'this user'}`}
                         >
                           {e.assigned_test_cases}
@@ -543,7 +543,7 @@ function TesterWorkloadWidget({ projectId }: WidgetProps) {
                       {e.defects_reported_open > 0 ? (
                         <Link
                           to={defectsLink(projectId, { open: true, reportedBy: e.user_id })}
-                          className="inline-flex items-center hover:underline max-md:min-h-11 max-md:min-w-11 max-md:justify-end"
+                          className="inline-flex min-h-6 min-w-6 items-center justify-end hover:underline max-md:min-h-11 max-md:min-w-11"
                           aria-label={`${e.defects_reported_open} open defects reported by ${e.user_name ?? 'this user'}`}
                         >
                           {e.defects_reported_open}

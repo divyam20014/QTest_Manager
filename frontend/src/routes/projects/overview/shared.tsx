@@ -36,7 +36,7 @@ export function ViewLink({ to, title, label = 'View' }: { to: string; title: str
     <Link
       to={to}
       aria-label={`${label} ${title}`}
-      className="inline-flex items-center rounded-md px-1.5 text-xs font-medium text-[var(--link)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] max-md:min-h-11 max-md:text-sm"
+      className="inline-flex min-h-6 items-center rounded-md px-1.5 text-xs font-medium text-[var(--link)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] max-md:min-h-11 max-md:text-sm"
     >
       {label}
     </Link>
@@ -143,7 +143,7 @@ export function BarRows({ rows, unit, max }: { rows: BarRow[]; unit: string; max
       {rows.map((r) => (
         <li key={r.label} className="grid grid-cols-[minmax(0,7rem)_1fr_3.25rem] items-center gap-2 text-xs">
           {r.to ? (
-            <Link to={r.to} className="inline-flex items-center truncate hover:underline focus-visible:outline-2 focus-visible:outline-[var(--ring)] max-md:min-h-11" title={r.label}>
+            <Link to={r.to} className="inline-flex min-h-6 min-w-6 items-center truncate hover:underline focus-visible:outline-2 focus-visible:outline-[var(--ring)] max-md:min-h-11" title={r.label}>
               {r.label}
             </Link>
           ) : (

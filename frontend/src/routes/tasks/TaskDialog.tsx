@@ -471,7 +471,7 @@ export function TaskDialog({
               <ul className="flex flex-col gap-1">
                 {task.sub_tasks.map((s) => (
                   <li key={s.id} className="flex items-center justify-between gap-2">
-                    <button type="button" className="min-w-0 truncate text-left underline-offset-2 hover:underline" onClick={() => onOpenTask?.(s.id)}>
+                    <button type="button" className="min-w-0 truncate text-left leading-6 underline-offset-2 hover:underline" onClick={() => onOpenTask?.(s.id)}>
                       {taskLabel(s)}
                     </button>
                     <TaskStatusBadge status={s.status} />

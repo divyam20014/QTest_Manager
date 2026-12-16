@@ -40,7 +40,16 @@ export function PageHeader({
   return (
     <div className={cn('flex flex-wrap items-center justify-between gap-x-4 gap-y-2', className)}>
       <div className="flex min-w-0 flex-col gap-0.5">
-        {back && (compactOnPhone ? <div className="max-md:hidden">{back}</div> : back)}
+        {back && (
+          <div
+            className={cn(
+              'flex [&>a]:inline-flex [&>a]:min-h-6 [&>a]:items-center max-md:[&>a]:min-h-11',
+              compactOnPhone && 'max-md:hidden',
+            )}
+          >
+            {back}
+          </div>
+        )}
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <h1 className="qth-type-page-title min-w-0 break-words">{title}</h1>
           {meta}

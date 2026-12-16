@@ -454,7 +454,7 @@ function RuleDialog({
         >
           <legend className="mb-1 text-sm font-medium">Blocked actions</legend>
           {ACTION_GROUPS.map((group) => (
-            <label key={group.prefix} className="flex min-h-11 items-center gap-2 md:min-h-0">
+            <label key={group.prefix} className="flex min-h-11 items-center gap-2 md:min-h-6">
               <input
                 type="checkbox"
                 className="size-5 md:size-4"
@@ -479,7 +479,7 @@ function RuleDialog({
             { code: 'manager', label: 'Manager' },
             { code: 'tester', label: 'Tester' },
           ].map((role) => (
-            <label key={role.code} className="flex min-h-11 items-center gap-2 md:min-h-0">
+            <label key={role.code} className="flex min-h-11 items-center gap-2 md:min-h-6">
               <input
                 type="checkbox"
                 className="size-5 md:size-4"
@@ -504,7 +504,7 @@ function RuleDialog({
           )}
         </FormField>
 
-        <label className="flex min-h-11 items-center gap-2 md:min-h-0">
+        <label className="flex min-h-11 items-center gap-2 md:min-h-6">
           <input
             type="checkbox"
             className="size-5 md:size-4"

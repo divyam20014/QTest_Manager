@@ -84,7 +84,7 @@ export function Backlog({ projectId, canReorder, canPlan = false }: { projectId:
           <li key={t.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
             <span className="w-8 shrink-0 text-right tabular-nums text-[var(--muted-foreground)]">{index + 1}</span>
             <span className="shrink-0 font-mono text-xs">{t.display_id}</span>
-            <Link to={`/projects/${projectId}/tasks/${t.id}`} className="min-w-0 flex-1 basis-48 font-medium underline-offset-2 hover:underline">
+            <Link to={`/projects/${projectId}/tasks/${t.id}`} className="min-w-0 flex-1 basis-48 font-medium leading-6 underline-offset-2 hover:underline">
               {t.title}
             </Link>
             <Badge tone="info">{t.task_type}</Badge>

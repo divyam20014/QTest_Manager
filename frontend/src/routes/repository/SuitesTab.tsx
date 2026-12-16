@@ -68,7 +68,7 @@ export function SuitesTab() {
       card: 'title',
       cell: (r) => (
         <>
-          <button type="button" className="text-left font-medium text-[var(--brand)] hover:underline" onClick={() => setOpenId(r.id)}>
+          <button type="button" className="text-left font-medium leading-6 text-[var(--brand)] hover:underline" onClick={() => setOpenId(r.id)}>
             {r.name}
           </button>
           {r.description && <div className="text-xs text-[var(--muted-foreground)]">{r.description}</div>}

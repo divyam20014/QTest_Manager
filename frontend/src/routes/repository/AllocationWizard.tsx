@@ -229,7 +229,7 @@ export function AllocationWizard({
                   const chosen = chosenSuites[s.id]
                   return (
                     <li key={s.id} className="rounded-md border border-[var(--border)] p-2">
-                      <label className="flex min-h-11 items-center gap-2 md:min-h-0">
+                      <label className="flex min-h-11 items-center gap-2 md:min-h-6">
                         <input type="checkbox" className="size-4 accent-[var(--brand)]" checked={!!chosen} onChange={() => toggleSuite(s.id, s.name)} />
                         <span className="font-medium">{s.name}</span>
                         <span className="text-xs text-[var(--muted-foreground)]">
@@ -323,7 +323,7 @@ export function AllocationWizard({
                 <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Testers of this project</legend>
                 {(eligible.data ?? []).length === 0 && <p className="text-[var(--muted-foreground)]">No tester in this project can execute tests.</p>}
                 {(eligible.data ?? []).map((t) => (
-                  <label key={t.user_id} className="flex min-h-11 items-center gap-2 md:min-h-0">
+                  <label key={t.user_id} className="flex min-h-11 items-center gap-2 md:min-h-6">
                     <input
                       type="checkbox"
                       className="size-4 accent-[var(--brand)]"
@@ -562,7 +562,7 @@ function ScopePicker({
         const covered = ancestors.some((a) => chosen.some((c) => c.id === a))
         return (
         <li key={scope.id} style={{ paddingLeft: `${depth * 1.25}rem` }}>
-          <label className="flex min-h-11 items-center gap-2 md:min-h-0">
+          <label className="flex min-h-11 items-center gap-2 md:min-h-6">
             <input
               type="checkbox"
               className="size-4 accent-[var(--brand)]"

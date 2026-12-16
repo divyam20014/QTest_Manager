@@ -82,7 +82,7 @@ const ALL_COLUMNS: ResponsiveColumn<OverviewRow>[] = [
     header: 'Run',
     card: 'title',
     cell: ({ run }) => (
-      <Link to={testRunPath(run.project_id, run.id)} className="font-medium underline-offset-2 hover:underline">
+      <Link to={testRunPath(run.project_id, run.id)} className="font-medium leading-6 underline-offset-2 hover:underline">
         {run.name}
       </Link>
     ),

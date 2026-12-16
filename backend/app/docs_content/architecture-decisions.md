@@ -2569,3 +2569,12 @@ The importer's project check used the role's name, so only the role code `tester
 
 **Consequences.** Frontend only; queries, filters, export and actions are unchanged. The permission matrix on Roles & Permissions is deliberately not converted: it is a roles-by-permissions grid with grouped rows and a sticky column, not a list of records, and it has its own phone layout.
 
+## ADR-197: Click targets are at least 24 by 24px
+
+**Status:** Accepted
+
+**Context.** The accessibility sweep reports targets under 24 by 24px (WCAG 2.2, 2.5.8). On the workspace pages it found 819 across three roles and every breakpoint. They came from a few shared pieces: 20px breadcrumb links (narrower still when squeezed), 16px "back" and "View" links, native 13px checkboxes, record title links with a 20px line box, a 20px filter-chip button and 23px calendar events.
+
+**Decision.** Fix the shared source and keep the look. Links and buttons get `min-h-6` or `leading-6`, with `min-w-6` where the label can be very short. `PageHeader` sizes its own `back` link. A label that wraps a checkbox or radio is at least 24px tall through a zero-specificity rule in the base layer, so a `min-h-*` utility still wins. Table row selectors, which had no label, get a 24px one; the native box keeps its size.
+
+**Consequences.** Frontend only. Some rows and headers are up to 4px taller. The sweep still reports small targets and does not fail on them. The measurement covers the pages and seeded data of the workspace sweep, excludes inline links as the criterion does, and does not apply the criterion's spacing exception.

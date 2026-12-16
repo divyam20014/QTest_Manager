@@ -27,7 +27,7 @@ export function FilterChips({
       {chips.map((chip) => (
         <li
           key={chip.key}
-          className="inline-flex items-center gap-1 rounded-full bg-[var(--muted)] py-0.5 pl-2.5 pr-1 text-xs"
+          className="inline-flex items-center gap-1 rounded-full bg-[var(--muted)] pl-2.5 pr-1 text-xs"
         >
           <span>
             {chip.label}: {chip.value}
@@ -36,7 +36,7 @@ export function FilterChips({
             type="button"
             onClick={() => onRemove(chip.key)}
             aria-label={`Remove ${chip.label} filter`}
-            className="inline-flex size-5 items-center justify-center rounded-full text-[var(--muted-foreground)] hover:bg-[var(--border)] hover:text-[var(--foreground)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ring)] max-md:size-8"
+            className="inline-flex size-6 items-center justify-center rounded-full text-[var(--muted-foreground)] hover:bg-[var(--border)] hover:text-[var(--foreground)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ring)] max-md:size-8"
           >
             <X className="size-3" aria-hidden="true" />
           </button>

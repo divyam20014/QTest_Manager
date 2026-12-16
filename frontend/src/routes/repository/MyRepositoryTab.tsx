@@ -241,7 +241,7 @@ export function MyRepositoryTab() {
         <>
           <button
             type="button"
-            className="text-left font-medium text-[var(--brand)] hover:underline"
+            className="text-left font-medium leading-6 text-[var(--brand)] hover:underline"
             onClick={() => setDialog({ id: r.id })}
           >
             {r.title}

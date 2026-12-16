@@ -439,7 +439,7 @@ export function RepositoryImportWizard({ open, onClose }: { open: boolean; onClo
             </details>
 
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="flex min-h-11 items-center gap-2 md:min-h-0">
+              <label className="flex min-h-11 items-center gap-2 md:min-h-6">
                 <input
                   type="checkbox"
                   className="size-4 accent-[var(--brand)]"
@@ -548,7 +548,7 @@ export function RepositoryImportWizard({ open, onClose }: { open: boolean; onClo
                   Import the valid rows and report the rest
                 </span>
               </label>
-              <label className="flex min-h-11 items-start gap-2 md:min-h-0">
+              <label className="flex min-h-11 items-start gap-2 md:min-h-6">
                 <input
                   type="checkbox"
                   className="mt-1 size-4 accent-[var(--brand)]"
@@ -565,7 +565,7 @@ export function RepositoryImportWizard({ open, onClose }: { open: boolean; onClo
                   </span>
                 </span>
               </label>
-              <label className="flex min-h-11 items-start gap-2 md:min-h-0">
+              <label className="flex min-h-11 items-start gap-2 md:min-h-6">
                 <input
                   type="checkbox"
                   className="mt-1 size-4 accent-[var(--brand)]"

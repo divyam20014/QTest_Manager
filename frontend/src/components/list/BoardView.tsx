@@ -278,7 +278,7 @@ function BoardCard({
           <Link
             to={card.href}
             draggable={false}
-            className="break-words font-medium underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] max-md:py-1"
+            className="break-words font-medium md:leading-6 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] max-md:py-1"
           >
             {card.title}
           </Link>

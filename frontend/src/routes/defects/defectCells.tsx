@@ -48,7 +48,7 @@ export function buildDefectColumn(key: string, label: string, ctx: DefectCellCon
         card: 'title',
         tdClassName: 'min-w-[5.5rem] max-w-[18rem]',
         cell: (d) => (
-          <Link to={defectPath(d.project_id, d.id)} className="line-clamp-2 break-words font-medium underline-offset-2 hover:underline">
+          <Link to={defectPath(d.project_id, d.id)} className="line-clamp-2 break-words font-medium leading-6 underline-offset-2 hover:underline">
             {d.title}
           </Link>
         ),

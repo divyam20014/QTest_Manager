@@ -34,12 +34,14 @@ function FieldInput({
   const id = `custom-field-${definition.id}`
   if (definition.field_type === 'boolean') {
     return (
-      <input
-        id={id}
-        type="checkbox"
-        checked={Boolean(value)}
-        onChange={(e) => onChange(e.target.checked)}
-      />
+      <label className="grid size-6 place-items-center">
+        <input
+          id={id}
+          type="checkbox"
+          checked={Boolean(value)}
+          onChange={(e) => onChange(e.target.checked)}
+        />
+      </label>
     )
   }
   if (definition.field_type === 'select') {

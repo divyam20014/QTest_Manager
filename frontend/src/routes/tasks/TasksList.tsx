@@ -224,7 +224,7 @@ export function TasksList() {
             ) : (
               <span aria-hidden="true" className="inline-block size-6 shrink-0" />
             ))}
-          <Link to={`/projects/${projectId}/tasks/${t.id}`} className="underline-offset-2 hover:underline">
+          <Link to={`/projects/${projectId}/tasks/${t.id}`} className="leading-6 underline-offset-2 hover:underline">
             {t.title}
           </Link>
           {waitingLabel(t) && (
@@ -240,7 +240,7 @@ export function TasksList() {
         </div>
       ),
       cardCell: (t) => (
-        <Link to={`/projects/${projectId}/tasks/${t.id}`} className="font-medium underline-offset-2 hover:underline">
+        <Link to={`/projects/${projectId}/tasks/${t.id}`} className="font-medium leading-6 underline-offset-2 hover:underline">
           {t.depth > 0 ? '↳ ' : ''}
           {t.title}
         </Link>

@@ -31,7 +31,7 @@ export function ApprovalsTab() {
         <>
           <button
             type="button"
-            className="text-left font-medium text-[var(--brand)] hover:underline"
+            className="text-left font-medium leading-6 text-[var(--brand)] hover:underline"
             onClick={() => setOpenId(r.test_case_id)}
           >
             {r.title}

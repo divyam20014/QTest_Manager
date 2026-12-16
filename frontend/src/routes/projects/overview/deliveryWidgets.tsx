@@ -154,7 +154,7 @@ export function FixLoopWidget({ projectId }: WidgetProps) {
                 {r.queue.slice(0, 5).map((d) => (
                   <li key={d.id} className="flex items-center gap-2">
                     <span className="font-mono text-xs">{d.display_id}</span>
-                    <Link to={defectPath(projectId, d.id)} className="min-w-0 flex-1 truncate underline-offset-2 hover:underline">
+                    <Link to={defectPath(projectId, d.id)} className="min-w-0 flex-1 truncate leading-6 underline-offset-2 hover:underline">
                       {d.title}
                     </Link>
                     <span className="text-xs text-[var(--muted-foreground)]">{d.days_waiting} d</span>

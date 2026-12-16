@@ -351,7 +351,7 @@ function SprintTaskRow({
       {task.deleted ? (
         <span className="min-w-0 flex-1 basis-48 font-medium">{task.title}</span>
       ) : (
-        <Link to={`/projects/${projectId}/tasks/${task.task_id}`} className="min-w-0 flex-1 basis-48 font-medium underline-offset-2 hover:underline">
+        <Link to={`/projects/${projectId}/tasks/${task.task_id}`} className="min-w-0 flex-1 basis-48 font-medium leading-6 underline-offset-2 hover:underline">
           {task.title}
         </Link>
       )}

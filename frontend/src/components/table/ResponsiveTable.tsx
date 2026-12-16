@@ -166,12 +166,14 @@ function DesktopTable<T>({
           <tr>
             {selection && (
               <th className={cn('w-10 py-2', px)}>
-                <input
-                  type="checkbox"
-                  aria-label="Select all on this page"
-                  checked={rows.length > 0 && rows.every((r) => selection.selected.has(rowKey(r)))}
-                  onChange={selection.onToggleAll}
-                />
+                <label className="grid size-6 place-items-center">
+                  <input
+                    type="checkbox"
+                    aria-label="Select all on this page"
+                    checked={rows.length > 0 && rows.every((r) => selection.selected.has(rowKey(r)))}
+                    onChange={selection.onToggleAll}
+                  />
+                </label>
               </th>
             )}
             {visible.map((c) =>
@@ -215,12 +217,14 @@ function DesktopTable<T>({
                 >
                   {selection && (
                     <td className={cn('py-2', px)}>
-                      <input
-                        type="checkbox"
-                        aria-label={selection.label(row)}
-                        checked={selection.selected.has(id)}
-                        onChange={() => selection.onToggle(id)}
-                      />
+                      <label className="grid size-6 place-items-center">
+                        <input
+                          type="checkbox"
+                          aria-label={selection.label(row)}
+                          checked={selection.selected.has(id)}
+                          onChange={() => selection.onToggle(id)}
+                        />
+                      </label>
                     </td>
                   )}
                   {visible.map((c) => (

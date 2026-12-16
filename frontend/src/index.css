@@ -479,6 +479,12 @@
    utilities such as border-[var(--ring)], border-[var(--primary)] and the
    aria-invalid red border silently do nothing. */
 @layer base {
+  /* WCAG 2.2 2.5.8 (ADR-197): a label wrapping a checkbox or radio is the click
+     target, so it is at least 24px tall. Zero specificity: any min-h utility wins. */
+  :where(label:has(> input[type='checkbox']), label:has(> input[type='radio'])) {
+    min-height: 1.5rem;
+  }
+
   * {
     border-color: var(--border);
   }
