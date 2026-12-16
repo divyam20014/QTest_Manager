@@ -2518,3 +2518,14 @@ The importer's project check used the role's name, so only the role code `tester
 **Decision.** Reports: `/reporting` has four views chosen by `?view=` (`reportViews.ts`): Execution (default; domain distribution and execution trend), Defects (defect trend, aging and SLA, leakage), Quality (quality metrics, QA Manager Intelligence) and Aggregate. They share the filter bar and the project; only the open view's data is requested. `ReportTabs` is now the one strip for the area: the four views, Compliance (permission-gated, unchanged) and Report builder. `LinkTabItem.isActive` lets tabs that share a route differ by query string. Settings: General (organization details and branding), Fields (three titled groups: value lists, status labels, custom fields), Rules (tester visibility, test run rules, defect rules, capacity), Integrations (service tokens, AI) and Plan & data (subscription, export, scheduled reports). Cards moved unchanged. The admin menu's configuration pages are grouped as Configuration and ordered Settings, Layout, Environments, Task Statuses; the former "Workspace" page is titled "Layout" (its route `/admin/workspace`, permission and behaviour are unchanged).
 
 **Consequences.** Environments and Task Statuses stay separate pages: their permissions (`environment.manage` for managers, `task_status.manage`) differ from Settings' admin-only gate, and merging them would change who can reach them. The aggregate panel and the Report builder still overlap; neither was removed. A saved link to `/reporting` opens the Execution view, and the old "Overview" tab no longer exists.
+
+## ADR-192: One column picker on every list
+
+**Status:** Accepted
+
+**Context.** Two column pickers existed. Test Cases and Defects used the three-mode picker (Default / All fields / Custom, with a checklist and a density toggle). Test Runs, Projects, Tasks and the traceability matrix used a plain checklist with "Show all columns", so the same control behaved differently from list to list.
+
+**Decision.** `ColumnVisibilityMenu` now renders the shared `ColumnModeMenu`, so every list has the same picker. These lists have no server field catalogue, so the mode is derived from what is visible: Default is every optional column not marked `defaultHidden`, All fields is every optional column, anything else is Custom. `useColumnPrefs` gained `resetColumns` (back to the default columns; the density and widths are kept) and the menu takes it as `reset`. Saved preferences, storage keys and the always-visible columns are unchanged. `TestCaseColumnMenu` was already a thin wrapper over `ColumnModeMenu` and is unchanged.
+
+**Consequences.** The control is a dialog with radio buttons, not the old menu with a "Show all columns" link. The Default mode has no catalogue behind it on these lists, so it means "the columns the list ships with". Frontend only; no API, schema or permission change.
+

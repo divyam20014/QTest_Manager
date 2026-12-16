@@ -107,6 +107,11 @@ export function useColumnPrefs(viewKey: string, columns: TableColumnDef[]) {
 
   const showAll = useCallback(() => persist({ ...prefs, hidden: [] }), [prefs, persist])
 
+  /** Back to the default columns: everything shown except the `defaultHidden` ones. */
+  const resetColumns = useCallback(() => {
+    persist({ ...prefs, hidden: columns.filter((c) => c.defaultHidden && !c.alwaysVisible).map((c) => c.key) })
+  }, [columns, prefs, persist])
+
   const width = useCallback(
     (key: string) => prefs.widths[key] ?? columns.find((c) => c.key === key)?.defaultWidth,
     [columns, prefs.widths],
@@ -127,6 +132,7 @@ export function useColumnPrefs(viewKey: string, columns: TableColumnDef[]) {
     isVisible,
     toggleVisible,
     showAll,
+    resetColumns,
     width,
     setWidth,
     resetWidths,

@@ -237,6 +237,7 @@ export function TraceabilityMatrix() {
           isVisible={columnPrefs.isVisible}
           toggleVisible={columnPrefs.toggleVisible}
           showAll={columnPrefs.showAll}
+          reset={columnPrefs.resetColumns}
           density={columnPrefs.density}
           setDensity={columnPrefs.setDensity}
         />

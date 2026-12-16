@@ -30,6 +30,22 @@ describe('useTablePrefs', () => {
     expect(second.result.current.isVisible('region')).toBe(true)
   })
 
+  it('resetColumns goes back to the default columns and keeps the density', () => {
+    const cols: TableColumnDef[] = [
+      { key: 'title', label: 'Title', alwaysVisible: true },
+      { key: 'owner', label: 'Owner' },
+      { key: 'region', label: 'Region', defaultHidden: true },
+    ]
+    const { result } = renderHook(() => useTablePrefs('t-reset', cols))
+    act(() => result.current.setDensity('compact'))
+    act(() => result.current.showAll())
+    expect(result.current.isVisible('region')).toBe(true)
+    act(() => result.current.resetColumns())
+    expect(result.current.isVisible('region')).toBe(false)
+    expect(result.current.isVisible('owner')).toBe(true)
+    expect(result.current.density).toBe('compact')
+  })
+
   it('persists hidden columns and density, and never hides key columns', () => {
     const first = renderHook(() => useTablePrefs('t1', COLUMNS))
     act(() => first.result.current.toggleVisible('owner'))

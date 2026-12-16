@@ -338,6 +338,7 @@ export function TestRunsListView({ projectId: scopedProjectId }: { projectId?: s
             isVisible={columnPrefs.isVisible}
             toggleVisible={columnPrefs.toggleVisible}
             showAll={columnPrefs.showAll}
+            reset={columnPrefs.resetColumns}
             density={columnPrefs.density}
             setDensity={columnPrefs.setDensity}
           />

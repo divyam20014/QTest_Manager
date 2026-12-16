@@ -352,6 +352,12 @@ What is limited: Testers execute runs; creating, finishing, reopening and
 deleting runs, and **Rerun failed**, are for people who can create runs
 (normally Managers). A finished run is locked.
 
+**Choosing columns.** Every list uses the same **Columns** button. Its three modes
+are **Default** (the columns the list ships with), **All fields** and **Custom**
+(tick the ones you want); ticking a box switches to Custom. **Row density**
+(comfortable or compact) is in the same menu on a desktop. Your choice is kept in
+this browser.
+
 ### Views: List, Board and Calendar
 
 Defects, test cases and test runs can be shown in more than one way. The
