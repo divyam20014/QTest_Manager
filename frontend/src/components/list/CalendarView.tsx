@@ -39,7 +39,7 @@ function EventLink({ event, tabIndex, compact }: { event: CalendarEvent; tabInde
       tabIndex={tabIndex}
       title={`${KIND_LABEL[event.kind]}: ${event.label}${event.detail ? ` (${event.detail})` : ''}`}
       aria-label={`${KIND_LABEL[event.kind]}: ${event.label}`}
-      className="block min-h-6 min-w-0 rounded-md focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ring)]"
+      className="block min-h-6 min-w-0 rounded-md max-md:flex max-md:min-h-11 max-md:items-center focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ring)]"
     >
       <Badge tone={event.tone} className={cn('w-full min-w-0 gap-1 rounded-md', compact ? 'px-1.5 py-0.5' : 'px-2 py-1 text-sm')}>
         <Icon className="size-3 shrink-0" aria-hidden="true" />

@@ -426,4 +426,4 @@ Frontend only; no database schema, API, integration or permission change. Decisi
 
 **Since then.** Table and form simplification is done (ADR-192 to ADR-196). The full `a11y-sweep` was run to completion and passed, and its workspace test now fails on click targets under 24px (ADR-197).
 
-**Open.** The Aggregate view overlaps the Report builder; whether to keep both is a product decision. Some phone targets are under the 44px comfort size; the sweep reports them and does not fail.
+**Open.** The Aggregate view overlaps the Report builder; whether to keep both is a product decision.

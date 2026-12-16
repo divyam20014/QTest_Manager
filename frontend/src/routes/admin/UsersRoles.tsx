@@ -312,7 +312,7 @@ export function UsersRoles() {
                 type="button"
                 onClick={() => urlFilters.setFilter(key, '')}
                 aria-label={`Remove ${FILTER_CHIP_LABEL[key]} filter`}
-                className="inline-flex min-h-6 min-w-6 items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] max-md:size-8"
+                className="inline-flex min-h-6 min-w-6 items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] max-md:size-11"
               >
                 ×
               </button>
