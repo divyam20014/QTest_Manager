@@ -18,9 +18,9 @@ function tabNames(path = '/reporting') {
 }
 
 describe('ReportTabs', () => {
-  const VIEWS = ['Execution', 'Defects', 'Quality', 'Aggregate']
+  const VIEWS = ['Execution', 'Defects', 'Quality']
 
-  it('shows the four views and the Report builder without the compliance permission', () => {
+  it('shows the three views and the Report builder without the compliance permission', () => {
     permissions = []
     expect(tabNames()).toEqual([...VIEWS, 'Report builder'])
   })
@@ -49,5 +49,6 @@ describe('ReportTabs', () => {
     for (const v of VIEWS) expect(screen.getByRole('link', { name: v })).not.toHaveAttribute('aria-current')
     expect(screen.getByRole('link', { name: 'Defects' })).toHaveAttribute('href', '/reporting?view=defects&project=p1')
     expect(screen.getByRole('link', { name: 'Execution' })).toHaveAttribute('href', '/reporting?project=p1')
+    expect(screen.getByRole('link', { name: 'Report builder' })).toHaveAttribute('href', '/reporting/builder?project=p1')
   })
 })

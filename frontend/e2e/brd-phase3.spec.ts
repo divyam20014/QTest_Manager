@@ -149,7 +149,7 @@ test('Excel exports download real workbooks and report failures', async ({ page,
   await passRun(page, projectId, [caseId])
 
   // Reports: aggregate workbook for the selected metric.
-  await page.goto('/reporting?view=aggregate')
+  await page.goto('/reporting/builder?mode=chart')
   const exportAggregate = page.getByRole('button', { name: 'Export Excel (aggregate report)' })
   await expect(exportAggregate).toBeEnabled()
   const [download] = await Promise.all([page.waitForEvent('download'), exportAggregate.click()])
@@ -159,7 +159,8 @@ test('Excel exports download real workbooks and report failures', async ({ page,
   expect(bytes.subarray(0, 2).toString('latin1')).toBe('PK') // xlsx is a zip
   await expect(page.getByText('Export downloaded')).toBeVisible()
 
-  // Compliance workbook.
+  // Compliance workbook, from the Reports page.
+  await page.goto('/reporting')
   const [compliance] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('button', { name: 'Export', exact: true }).click().then(() => page.getByRole('menuitem', { name: 'Excel' }).click()),

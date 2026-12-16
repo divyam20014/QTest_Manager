@@ -2578,3 +2578,23 @@ The importer's project check used the role's name, so only the role code `tester
 **Decision.** Fix the shared source and keep the look. Links and buttons get `min-h-6` or `leading-6`, with `min-w-6` where the label can be very short. `PageHeader` sizes its own `back` link. A label that wraps a checkbox or radio is at least 24px tall through a zero-specificity rule in the base layer, so a `min-h-*` utility still wins. Table row selectors, which had no label, get a 24px one; the native box keeps its size.
 
 **Consequences.** Frontend only. Some rows and headers are up to 4px taller. The workspace test in `a11y-sweep.spec.ts` fails on any target under 24px, and on any target under 44px at the 375px phone width. The measurement covers the pages and seeded data of the workspace sweep, excludes inline links as the criterion does, and does not apply the criterion's spacing exception.
+
+## ADR-198: The Aggregate report is the Report builder's Chart mode
+
+**Status:** Accepted. Supersedes the Aggregate view of ADR-191.
+
+**Context.** Reports had two places to build a grouped report: the Aggregate tab (a chart of a metric by project, domain or assignee) and the Report builder (a table from a chosen source). The Reports filter bar also showed Domain, Assignee, Priority and Status on every view, though only Aggregate read them.
+
+**Decision.** The Report builder has a Table / Chart switch (`?mode=chart`), and Chart is the former Aggregate panel with its filters and Excel export. `/reporting?view=aggregate` redirects to it. The Execution, Defects and Quality views keep the Project and Date filters only. The two query engines stay separate: the builder's field allowlist cannot express run results, defect root cause or grouping by domain.
+
+**Consequences.** Frontend only; no API, permission or saved-report change. One tab fewer, and no report was lost.
+
+## ADR-199: Defect charts group and filter by the defect's assignee
+
+**Status:** Accepted
+
+**Context.** In the chart report, "By Assignee" and the Assignee filter read `Defect.reported_by` for the three defect metrics, although the screen says they use the defect's assignee. The query dated from before defects had an assignee column.
+
+**Decision.** Use `Defect.assigned_to`. Defects with no assignee are counted under Unassigned. Reports that are labelled as defects *reported* by a person (workload, tester performance) keep `reported_by`.
+
+**Consequences.** Backend only; no schema, API shape or permission change. Existing charts and their Excel exports by assignee, or filtered by assignee, will show different numbers once the API is deployed.

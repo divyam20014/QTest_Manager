@@ -6,7 +6,6 @@ export const REPORT_VIEWS = [
   { key: 'execution', label: 'Execution' },
   { key: 'defects', label: 'Defects' },
   { key: 'quality', label: 'Quality' },
-  { key: 'aggregate', label: 'Aggregate' },
 ] as const
 
 export type ReportView = (typeof REPORT_VIEWS)[number]['key']

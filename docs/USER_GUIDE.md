@@ -811,12 +811,12 @@ it from lists and reports; its history is kept.
 
 ### Reports
 
-**Reports** has the tabs **Execution**, **Defects**, **Quality**, **Aggregate**,
-**Compliance** and **Report builder**. The first four split the old Overview page
-by subject (the address carries `?view=`), so each one loads only its own data:
-**Execution** (domain distribution and the execution trend), **Defects** (defect
-trend, aging and SLA, and the leakage card), **Quality** (quality metrics and the
-QA Manager Intelligence card) and **Aggregate** (the metric and group-by report).
+**Reports** has the tabs **Execution**, **Defects**, **Quality**,
+**Compliance** and **Report builder**. The first three are split by subject (the
+address carries `?view=`), so each one loads only its own data: **Execution**
+(domain distribution and the execution trend), **Defects** (defect trend, aging
+and SLA, and the leakage card) and **Quality** (quality metrics and the QA
+Manager Intelligence card).
 Together they hold execution summaries, defect trends and aging, requirement
 coverage, release readiness and workload. **Release
 readiness always covers the whole project, not one release**: it cannot yet tell
@@ -835,7 +835,11 @@ permission.
 
 ### Report builder
 
-Open **Report builder**. Pick a source (test cases, test runs or defects), tick
+**Report builder** has two modes. **Chart** draws a count (test run results,
+test case priority or status, defect severity, status or root cause) grouped by
+project, domain or assignee, as a bar, pie or line chart, with its own filters
+and an Excel export. It was previously the **Aggregate** tab; old links open it.
+**Table** builds a report row by row: pick a source (test cases, test runs or defects), tick
 the fields to show and reorder them with the arrow buttons, add filters (field,
 operator, value), optionally group by up to two fields to get a count per group,
 choose a sort and press **Run**. Results are paged. Type a name and press

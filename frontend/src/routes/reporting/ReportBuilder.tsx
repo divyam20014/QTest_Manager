@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Play, Plus, Save, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 
 import { ApiError } from '@/api/client'
 import {
@@ -31,6 +32,8 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { ReportTabs } from './ReportTabs'
 import { Pagination } from '@/components/ui/pagination'
 import { Select } from '@/components/ui/select'
+import { SegmentedToggle } from '@/components/ui/segmented'
+import { ChartReport } from './ChartReport'
 import { useConfirm } from '@/components/ui/useConfirm'
 import { useToast } from '@/lib/toast'
 
@@ -75,6 +78,14 @@ export function ReportBuilder() {
   const qc = useQueryClient()
   const { show } = useToast()
   const { ask, dialog } = useConfirm()
+  const [params, setParams] = useSearchParams()
+  const mode = params.get('mode') === 'chart' ? 'chart' : 'table'
+  function setMode(next: 'table' | 'chart') {
+    const query = new URLSearchParams(params)
+    if (next === 'chart') query.set('mode', 'chart')
+    else query.delete('mode')
+    setParams(query, { replace: true })
+  }
   const sources = useQuery({
     queryKey: ['report-builder', 'sources'],
     queryFn: fetchReportSources,
@@ -287,13 +298,24 @@ export function ReportBuilder() {
     )
   }
 
-  if (sources.isError) return <ErrorState error={sources.error} onRetry={() => void sources.refetch()} />
+  if (mode === 'table' && sources.isError) return <ErrorState error={sources.error} onRetry={() => void sources.refetch()} />
 
   return (
     <div className="space-y-6">
       <ReportTabs />
       <PageHeader title="Report builder" description="Build, save and export a report from your project data." />
-      <div className="grid gap-6 lg:grid-cols-[18rem_1fr]">
+      <SegmentedToggle
+        label="Report type"
+        options={[
+          { value: 'table', label: 'Table' },
+          { value: 'chart', label: 'Chart' },
+        ]}
+        value={mode}
+        onChange={setMode}
+      />
+      {mode === 'chart' && <ChartReport />}
+      {/* Hidden, not unmounted, so an unsaved table report survives a look at the charts. */}
+      <div className={mode === 'chart' ? 'hidden' : 'grid gap-6 lg:grid-cols-[18rem_1fr]'}>
         <aside className="space-y-6">
           {renderSaved('My reports', mine)}
           {renderSaved('Shared reports', others)}

@@ -6,7 +6,7 @@ import { useAuth } from '@/lib/auth'
 
 import { DEFAULT_REPORT_VIEW, REPORT_VIEWS, parseReportView } from './reportViews'
 
-// ADR-108 / ADR-191: one strip for the whole Reports area. The four analytics views share the
+// ADR-108 / ADR-191 / ADR-198: one strip for the whole Reports area. The three analytics views share the
 // /reporting page (and keep the chosen project, which the breadcrumbs and the filter bar read);
 // Compliance is the print-ready report (it opens outside the app shell and is only offered to roles
 // that can export it) and the Report builder is its own page.
@@ -30,7 +30,7 @@ export function ReportTabs() {
     ...(hasPermission(user, 'report.compliance_export')
       ? [{ label: 'Compliance', to: '/reporting/print', end: true }]
       : []),
-    { label: 'Report builder', to: '/reporting/builder', end: true },
+    { label: 'Report builder', to: `/reporting/builder${project ? `?project=${encodeURIComponent(project)}` : ''}`, end: true },
   ]
   return <LinkTabs items={items} label="Report sections" className="-mb-2" />
 }
