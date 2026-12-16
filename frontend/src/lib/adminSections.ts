@@ -30,21 +30,23 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     paths: ['/admin/roles', '/admin/access-rules'],
     group: 'People & access',
   },
-  { to: '/admin/environments', label: 'Environments', icon: Layers, paths: ['/admin/environments'], group: 'Workspace' },
+  // ADR-191: the configuration pages, Settings first. "Layout" is the former "Workspace" page (menu order,
+  // project tabs and list views), renamed because it sat next to Settings and read as the same thing.
+  { to: '/settings', label: 'Settings', icon: SettingsIcon, paths: ['/settings'], group: 'Configuration' },
+  {
+    to: '/admin/workspace',
+    label: 'Layout',
+    icon: LayoutPanelLeft,
+    paths: ['/admin/workspace'],
+    group: 'Configuration',
+  },
+  { to: '/admin/environments', label: 'Environments', icon: Layers, paths: ['/admin/environments'], group: 'Configuration' },
   {
     to: '/admin/task-statuses',
     label: 'Task Statuses',
     icon: ListChecks,
     paths: ['/admin/task-statuses'],
-    group: 'Workspace',
-  },
-  { to: '/settings', label: 'Settings', icon: SettingsIcon, paths: ['/settings'], group: 'Workspace' },
-  {
-    to: '/admin/workspace',
-    label: 'Workspace',
-    icon: LayoutPanelLeft,
-    paths: ['/admin/workspace'],
-    group: 'Workspace',
+    group: 'Configuration',
   },
   { to: '/admin/audit-logs', label: 'Audit Logs', icon: ScrollText, paths: ['/admin/audit-logs'], group: 'Compliance' },
 ]

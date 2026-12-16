@@ -1,15 +1,32 @@
+import { useSearchParams } from 'react-router-dom'
+
 import { hasPermission } from '@/api/auth'
 import { LinkTabs, type LinkTabItem } from '@/components/ui/tabs'
 import { useAuth } from '@/lib/auth'
 
-// ADR-108: the Report builder is reached from Reports (same tab-strip pattern
-// as projects/ProjectTabs.tsx) instead of its own sidebar item. Compliance is
-// the print-ready compliance report (it opens outside the app shell and is
-// only offered to roles that can export it).
+import { DEFAULT_REPORT_VIEW, REPORT_VIEWS, parseReportView } from './reportViews'
+
+// ADR-108 / ADR-191: one strip for the whole Reports area. The four analytics views share the
+// /reporting page (and keep the chosen project, which the breadcrumbs and the filter bar read);
+// Compliance is the print-ready report (it opens outside the app shell and is only offered to roles
+// that can export it) and the Report builder is its own page.
 export function ReportTabs() {
   const { user } = useAuth()
+  const [params] = useSearchParams()
+  const project = params.get('project')
   const items: LinkTabItem[] = [
-    { label: 'Overview', to: '/reporting', end: true },
+    ...REPORT_VIEWS.map((v) => {
+      const query = new URLSearchParams()
+      if (v.key !== DEFAULT_REPORT_VIEW) query.set('view', v.key)
+      if (project) query.set('project', project)
+      const qs = query.toString()
+      return {
+        label: v.label,
+        to: `/reporting${qs ? `?${qs}` : ''}`,
+        isActive: (loc: { pathname: string; search: string }) =>
+          loc.pathname === '/reporting' && parseReportView(new URLSearchParams(loc.search).get('view')) === v.key,
+      }
+    }),
     ...(hasPermission(user, 'report.compliance_export')
       ? [{ label: 'Compliance', to: '/reporting/print', end: true }]
       : []),

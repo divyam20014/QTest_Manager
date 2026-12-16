@@ -26,7 +26,6 @@ const DefectsList = lazyRoute(() => import('@/routes/defects/DefectsList'), 'Def
 const DefectCreatePage = lazyRoute(() => import('@/routes/defects/DefectFormPage'), 'DefectCreatePage')
 const DefectEditPage = lazyRoute(() => import('@/routes/defects/DefectFormPage'), 'DefectEditPage')
 const ExecutionConsole = lazyRoute(() => import('@/routes/execution/ExecutionConsole'), 'ExecutionConsole')
-const ExecutionOverview = lazyRoute(() => import('@/routes/execution/ExecutionOverview'), 'ExecutionOverview')
 const TestRunDetail = lazyRoute(() => import('@/routes/execution/TestRunDetail'), 'TestRunDetail')
 const TestRunsList = lazyRoute(() => import('@/routes/execution/TestRunsList'), 'TestRunsList')
 const TestRunsOverview = lazyRoute(() => import('@/routes/execution/TestRunsOverview'), 'TestRunsOverview')
@@ -83,6 +82,14 @@ function LegacyProjectDetailsRedirect() {
 function LegacyProjectDefectsRedirect() {
   const { projectId = '' } = useParams<{ projectId: string }>()
   return <Navigate to={`/defects?projectId=${projectId}`} replace />
+}
+
+/** `/execution` (and its `?projectId=` / `?overdue=1` filters) is now Test Runs → Active executions. */
+function LegacyExecutionRedirect() {
+  const { search } = useLocation()
+  const params = new URLSearchParams(search)
+  params.set('tab', 'executions')
+  return <Navigate to={`/test-runs?${params.toString()}`} replace />
 }
 
 const NEW_CASE_PATH = /^(\/projects\/[^/]+)\/test-cases\/new\/?$/
@@ -233,7 +240,8 @@ export function App() {
           <Route path="/test-repository" element={<TestRepository />} />
           <Route path="/repository" element={<RepositoryPage />} />
           <Route path="/test-runs" element={<TestRunsOverview />} />
-          <Route path="/execution" element={<ExecutionOverview />} />
+          {/* ADR-189: the Execution Console queue is the Active executions view of Test Runs. */}
+          <Route path="/execution" element={<LegacyExecutionRedirect />} />
           <Route
             path="/defects"
             element={

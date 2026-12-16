@@ -88,14 +88,14 @@ function RunCaseRow({ item }: { item: MyRunCase }) {
 
 function ConsoleLink() {
   const { user } = useAuth()
-  if (!canAccessPath(user, '/execution')) return null
+  if (!canAccessPath(user, '/test-runs')) return null
   return (
     <Link
-      to="/execution"
+      to="/test-runs?tab=executions"
       className="inline-flex min-h-9 items-center gap-2 self-end text-sm font-medium underline-offset-2 hover:underline max-md:min-h-11"
     >
       <MonitorPlay className="size-4" aria-hidden="true" />
-      Open the Execution Console
+      Open active executions
     </Link>
   )
 }

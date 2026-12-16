@@ -63,7 +63,7 @@ test.describe('accessibility', () => {
   // substantially reworked had zero accessibility coverage -- every page
   // below is new or materially changed since the original 5-page scan
   // above was written.
-  test('Test Repository, Test Runs, Execution Console, Audit Logs, Settings have no serious violations', async ({
+  test('Test Repository, Test Runs, Active executions, Audit Logs, Settings have no serious violations', async ({
     page,
     request,
   }) => {
@@ -80,8 +80,9 @@ test.describe('accessibility', () => {
     await page.waitForTimeout(500)
     await expectNoSeriousViolations(page)
 
-    await page.click('a:has-text("Execution Console")')
-    await page.waitForSelector('text=Active Executions')
+    // The Execution Console is the "Active executions" view of Test Runs (ADR-189).
+    await page.click('a:has-text("Active executions")')
+    await page.waitForURL(/tab=executions/)
     await page.waitForTimeout(500)
     await expectNoSeriousViolations(page)
 

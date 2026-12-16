@@ -229,7 +229,7 @@ since it removes the restriction entirely rather than editing it to a
 single corrected entry — the tenant's own admin must re-add the intended
 allowlist afterward.
 
-A **Branding** card lets you set a display name, a primary color (applied to
+A **Branding** card (on the Settings **General** tab) lets you set a display name, a primary color (applied to
 the sidebar accent), and upload a logo (PNG/JPEG/SVG/WebP, 2MB max) — shown
 to every user in your organization in the app's left sidebar.
 
@@ -293,7 +293,7 @@ Nothing exports automatically. Operators can also run
 
 **How long does Verify Chain take? (ADR-087)** It re-hashes every event in Python, so time grows with the size of the log. Measured on a slow laptop with the database on the same machine: about 1 s for 10,000 events, 5 s for 50,000, 16 s for 100,000, with flat memory (about 6 MB). Your server will differ, so treat these as a guide only; a log of several hundred thousand events can take minutes and keeps one request open the whole time. For a quick routine check, call `GET /audit-logs/verify-chain?since_checkpoint=true`, which skips events already covered by a verified checkpoint and only walks newer ones (the response shows `skipped_count`); it will not notice an edit inside the already-checkpointed part, so still run the full check periodically, for example before an audit.
 
-### 2.3b Tester visibility (Settings, Data tab)
+### 2.3b Tester visibility (Settings, Rules tab)
 
 Two switches, both off, so nothing changes until you turn one on. They apply to the whole organization and take effect immediately for every Tester; Managers and Admins are never affected.
 

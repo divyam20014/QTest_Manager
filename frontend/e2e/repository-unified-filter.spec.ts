@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test'
 
 import { API_BASE_URL, bootstrapTenant, loginViaUi, seedCaseBody } from './fixtures'
 
-// ADR-077: with a filter on and no project chosen, the Test Repository asks the
-// tenant-wide listing once instead of asking every project. Real backend, own tenant.
+// ADR-077 / ADR-190: the all-projects Test Cases list asks the tenant-wide listing once, with or without a
+// filter, instead of asking every project. Real backend, own tenant.
 
 async function post(page: Page, path: string, data?: unknown) {
   const response = await page.request.post(`${API_BASE_URL}${path}`, { data })
@@ -38,7 +38,7 @@ async function testCase(page: Page, projectId: string, title: string) {
   await post(page, `/test-cases/${created.id}/approve`)
 }
 
-test('a filter is answered by one tenant-wide request across projects', async ({ page, request }) => {
+test('the all-projects list is answered by one tenant-wide request, with or without a filter', async ({ page, request }) => {
   const tenant = await bootstrapTenant(request, 'RepoUnified')
   await loginViaUi(page, tenant.tenantId, tenant.adminEmail, tenant.adminPassword)
   const me = (await (await page.request.get(`${API_BASE_URL}/auth/me`)).json()).data as { user_id: string }
@@ -55,28 +55,27 @@ test('a filter is answered by one tenant-wide request across projects', async ({
   const tenantWide: string[] = []
   page.on('request', (r) => {
     const url = new URL(r.url())
-    // The one-row status-tab count requests are not part of the listing fan-out under test.
+    // The one-row status-tab count requests are not part of the listing under test.
     if (url.searchParams.get('page_size') === '1') return
     if (/\/api\/v1\/projects\/[^/]+\/test-cases$/.test(url.pathname)) projectScoped.push(url.search)
     if (url.pathname === '/api/v1/test-cases') tenantWide.push(url.search)
   })
 
   await page.goto('/test-repository')
-  await expect(page.getByRole('button', { name: /Motor Claims Alpha/ })).toBeVisible()
-  const groupedRequests = projectScoped.length
-  expect(groupedRequests, 'unfiltered view loads only the open group').toBe(1)
-  expect(tenantWide).toHaveLength(0)
+  // All four cases in one flat list; the Project column says which project each belongs to.
+  await expect(page.locator('table tbody tr')).toHaveCount(4)
+  await expect(page.getByRole('cell', { name: 'Motor Claims Alpha' }).first()).toBeVisible()
+  await expect(page.getByRole('cell', { name: 'Travel Claims Gamma' })).toBeVisible()
+  expect(tenantWide, 'the unfiltered list is one tenant-wide request').toHaveLength(1)
+  expect(projectScoped, 'no per-project request').toHaveLength(0)
 
-  await page.locator('#repo-search').fill('salvage')
+  await page.locator('#tc-search').fill('salvage')
   await expect(page.locator('table tbody tr')).toHaveCount(2)
   await expect(page.getByText('Verify salvage valuation (motor)')).toBeVisible()
   await expect(page.getByText('Verify salvage recovery (health)')).toBeVisible()
-  // Cases from different projects, one flat list, the Project column says which.
-  await expect(page.getByRole('columnheader', { name: 'Project' })).toBeVisible()
   await expect(page.getByRole('cell', { name: 'Motor Claims Alpha' })).toBeVisible()
   await expect(page.getByRole('cell', { name: 'Health Claims Beta' })).toBeVisible()
-  // ONE tenant-wide request; the three projects were not asked one by one.
-  expect(tenantWide).toHaveLength(1)
-  expect(tenantWide[0]).toContain('search=salvage')
-  expect(projectScoped.length, 'no per-project request while the filter is on').toBe(groupedRequests)
+  // The filter is answered by one more tenant-wide request; the projects are not asked one by one.
+  await expect.poll(() => tenantWide.some((q) => q.includes('search=salvage'))).toBe(true)
+  expect(projectScoped, 'still no per-project request while the filter is on').toHaveLength(0)
 })

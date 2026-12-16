@@ -177,15 +177,14 @@ test('Test Repository bulk priority and assignee keep approved cases approved', 
   await page.getByRole('checkbox', { name: 'Select all' }).check()
   await expect(page.getByText('2 selected', { exact: true })).toBeVisible()
 
-  // Priority
-  await page.getByRole('button', { name: 'Set priority' }).click()
+  // Priority (the shared bulk bar; the same bulk endpoint, so approved cases stay approved)
+  await page.getByRole('region', { name: 'Bulk actions' }).getByRole('button', { name: 'Change priority' }).click()
   const priorityDialog = page.getByRole('dialog', { name: 'Change priority' })
-  await expect(priorityDialog.getByText(/Approved cases stay approved/)).toBeVisible()
   await expect(priorityDialog.getByRole('button', { name: 'Apply' })).toBeDisabled()
-  await nativeSelect(priorityDialog, /New priority/).selectOption({ index: 1 })
-  const chosen = await nativeSelect(priorityDialog, /New priority/).inputValue()
+  await nativeSelect(priorityDialog, /Priority/).selectOption({ index: 1 })
+  const chosen = await nativeSelect(priorityDialog, /Priority/).inputValue()
   await priorityDialog.getByRole('button', { name: 'Apply' }).click()
-  await expect(page.getByText('2 test cases updated.')).toBeVisible({ timeout: 10000 })
+  await expect(page.getByText('2 updated').last()).toBeVisible({ timeout: 10000 })
 
   for (const id of [one, two]) {
     const got = await get(page, `/test-cases/${id}`)
@@ -196,11 +195,14 @@ test('Test Repository bulk priority and assignee keep approved cases approved', 
 
   // Assignee
   await page.getByRole('checkbox', { name: 'Select all' }).check()
-  await page.getByRole('button', { name: 'Set assignee' }).click()
-  const assigneeDialog = page.getByRole('dialog', { name: 'Change assignee' })
-  await nativeSelect(assigneeDialog, /New assignee/).selectOption(userId)
+  await page.getByRole('region', { name: 'Bulk actions' }).getByRole('button', { name: 'Assign' }).click()
+  const assigneeDialog = page.getByRole('dialog', { name: 'Assign selected test cases' })
+  await nativeSelect(assigneeDialog, /Assignee/).selectOption(userId)
   await assigneeDialog.getByRole('button', { name: 'Apply' }).click()
-  await expect(page.getByText('2 test cases updated.')).toBeVisible({ timeout: 10000 })
+  await expect(assigneeDialog).toBeHidden({ timeout: 10000 })
+  await expect
+    .poll(async () => (await get(page, `/test-cases/${two}`)).assignee_id, { timeout: 10000 })
+    .toBe(userId)
   for (const id of [one, two]) {
     const got = await get(page, `/test-cases/${id}`)
     expect(got.assignee_id).toBe(userId)

@@ -5,6 +5,7 @@ import { listTestRuns, getTestRun, type TestRunCase } from '@/api/execution'
 import { listProjects, type Project } from '@/api/projects'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { RunsViewNav } from './RunsViewNav'
 import { dueRelative, isOverdue } from '@/lib/dueDate'
 import { humanizeKey } from '@/lib/labels'
 import { RUN_CASE_STATUS_TONE } from '@/lib/statusTones'
@@ -20,16 +21,13 @@ interface ActiveRow {
 }
 
 
-// "Execution Console" as a sidebar landing page: a cross-project queue of
-// test-run-cases currently in progress (or still pending in an active,
-// unfinished run), each one a direct jump into the actual Execution
-// Console (/test-run-cases/:id, unchanged). The console itself stays
-// single-run-case-scoped per its existing design -- this page is purely
-// the entry point the new sidebar needs, not a redesign of the console.
+// The "Active executions" view of Test Runs (ADR-189): a cross-project queue of run cases in
+// progress, or still pending in an unfinished run, each a direct jump into the Execution Console
+// (/test-run-cases/:id, unchanged). The console itself stays scoped to one run case.
 //
 // ADR-123: `?projectId=` narrows the queue to one project and `?overdue=1` to run cases past their
 // due date (the project dashboard's "Overdue test cases" widget links here with both).
-export function ExecutionOverview() {
+export function ExecutionQueue() {
   const [searchParams, setSearchParams] = useSearchParams()
   const projectFilter = searchParams.get('projectId') ?? ''
   const overdueOnly = searchParams.get('overdue') === '1'
@@ -86,9 +84,10 @@ export function ExecutionOverview() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="Execution Console"
+        title="Test Runs"
         description="Test cases awaiting or currently under execution, across every active test run you can see. Open one to continue executing it."
       />
+      <RunsViewNav current="executions" />
 
       {(projectFilter || overdueOnly) && (
         <p
@@ -103,7 +102,7 @@ export function ExecutionOverview() {
           <button
             type="button"
             className="font-medium underline"
-            onClick={() => setSearchParams(new URLSearchParams(), { replace: true })}
+            onClick={() => setSearchParams(new URLSearchParams({ tab: 'executions' }), { replace: true })}
           >
             Show everything
           </button>
@@ -112,7 +111,7 @@ export function ExecutionOverview() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Active Executions</CardTitle>
+          <CardTitle>Active executions</CardTitle>
         </CardHeader>
         <CardContent>
           {isLoading && (

@@ -33,7 +33,6 @@ test('empty tenant: honest empty states, working tile links, no overflow', async
     await page.goto('/')
     await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible()
     await expect(page.getByRole('link', { name: /^Step pass rate:/ })).toBeVisible()
-    await expect(page.getByText('No test cases yet')).toBeVisible()
     await expect(page.getByText('No execution activity yet')).toBeVisible()
     await expect(page.getByText('Nothing needs attention')).toBeVisible()
     // No chart can be viewed as a table when there is nothing to tabulate.
@@ -97,10 +96,6 @@ test('charts: table view, trend range, and colours follow the app theme toggle',
   await expect(page.locator('path.recharts-line-curve').first()).toBeVisible()
   const stroke = await page.locator('path.recharts-line-curve').first().getAttribute('stroke')
   expect(stroke?.toLowerCase()).toBe('#199e70') // dark categorical slot 3, not the light #1baf7a
-
-  // Direct values beside the legend.
-  await expect(page.getByText('Draft', { exact: true })).toBeVisible()
-  await expect(page.getByText('3 · 25%')).toBeVisible()
 
   // Trend range control re-queries with the chosen window.
   await page.getByRole('button', { name: '7d' }).click()

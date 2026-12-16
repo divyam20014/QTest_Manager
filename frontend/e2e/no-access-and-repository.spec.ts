@@ -185,108 +185,56 @@ function caseFixture(projectId: string, n: number, title: string) {
   }
 }
 
-test('UX-008: Test Repository only requests and renders the open project group', async ({ page, request }) => {
+test('UX-008: the all-projects Test Cases list pages one tenant-wide listing', async ({ page, request }) => {
   const tenant = await bootstrapTenant(request, 'RepoGroups')
   await loginViaUi(page, tenant.tenantId, tenant.adminEmail, tenant.adminPassword)
 
   const P1 = projectFixture(1, 60)
-  const P2 = projectFixture(2, 0) // empty: never requested, no header
+  const P2 = projectFixture(2, 0)
   const P3 = projectFixture(3, 5)
-  const sizes: Record<string, number> = { [P1.id]: 60, [P3.id]: 5 }
-  const requested: { project: string; search: string; sort: string }[] = []
+  const all = [
+    ...Array.from({ length: 60 }, (_, i) => caseFixture(P1.id, 60 - i, `Alpha case ${String(60 - i).padStart(3, '0')}`)),
+    ...Array.from({ length: 5 }, (_, i) => caseFixture(P3.id, 5 - i, `Gamma case ${String(5 - i).padStart(3, '0')}`)),
+  ]
+  const listed: { search: string; page: number; size: number }[] = []
+  let perProject = 0
 
   await page.route(/\/api\/v1\/projects\?.*/, (route) => fulfillCors(route, { items: [P1, P2, P3], total: 3 }))
+  // ADR-190: no request per project any more; the tenant-wide listing answers the page.
   await page.route(/\/api\/v1\/projects\/[^/]+\/test-cases(\?.*)?$/, (route) => {
-    const url = new URL(route.request().url())
-    const id = url.pathname.split('/')[4]
-    const search = url.searchParams.get('search') ?? ''
-    requested.push({ project: id, search, sort: url.searchParams.get('sort') ?? '' })
-    const total = sizes[id] ?? 0
-    const pageNo = Number(url.searchParams.get('page') ?? '1')
-    const size = Number(url.searchParams.get('page_size') ?? '50')
-    const start = (pageNo - 1) * size
-    const label = id === P1.id ? 'Alpha' : 'Gamma'
-    // Like the API: "-created_at" is newest first (the newest case has the highest number).
-    const newestFirst = (url.searchParams.get('sort') ?? '').startsWith('-')
-    const items = Array.from({ length: Math.max(0, Math.min(size, total - start)) }, (_, i) => {
-      const n = newestFirst ? total - (start + i) : start + i + 1
-      return caseFixture(id, n, `${label} case ${String(n).padStart(3, '0')}`)
-    }).filter((c) => !search || c.title.toLowerCase().includes(search.toLowerCase()))
-    return fulfillCors(route, { items, total: search ? items.length : total })
+    perProject += 1
+    return fulfillCors(route, { items: [], total: 0 })
   })
-
-  // ADR-077: a filter is answered by ONE tenant-wide request (not one per project).
-  const requestedAll: { search: string; sort: string; page: number }[] = []
   await page.route(/\/api\/v1\/test-cases(\?.*)?$/, (route) => {
     const url = new URL(route.request().url())
     const search = url.searchParams.get('search') ?? ''
     const pageNo = Number(url.searchParams.get('page') ?? '1')
-    requestedAll.push({ search, sort: url.searchParams.get('sort') ?? '', page: pageNo })
-    const all = [
-      ...Array.from({ length: 60 }, (_, i) => caseFixture(P1.id, 60 - i, `Alpha case ${String(60 - i).padStart(3, '0')}`)),
-      ...Array.from({ length: 5 }, (_, i) => caseFixture(P3.id, 5 - i, `Gamma case ${String(5 - i).padStart(3, '0')}`)),
-    ].filter((c) => !search || c.title.toLowerCase().includes(search.toLowerCase()))
-    const size = Number(url.searchParams.get('page_size') ?? '50')
+    const size = Number(url.searchParams.get('page_size') ?? '25')
+    if (size > 1) listed.push({ search, page: pageNo, size })
+    const matching = all.filter((c) => !search || c.title.toLowerCase().includes(search.toLowerCase()))
     const start = (pageNo - 1) * size
-    return fulfillCors(route, { items: all.slice(start, start + size), total: all.length })
+    return fulfillCors(route, { items: matching.slice(start, start + size), total: matching.length })
   })
 
   await page.goto('/test-repository')
-  // Group headers for the two non-empty projects (counts come from the project list);
-  // the empty project has no header and is never requested.
-  const group1 = page.getByRole('button', { name: /Project 1/ })
-  const group3 = page.getByRole('button', { name: /Project 3/ })
-  await expect(group1).toBeVisible()
-  await expect(group1).toContainText('60 test cases')
-  await expect(group3).toContainText('5 test cases')
-  await expect(page.getByRole('button', { name: /Project 2/ })).toHaveCount(0)
-  await expect(group1).toHaveAttribute('aria-expanded', 'true')
-  await expect(group3).toHaveAttribute('aria-expanded', 'false')
+  // One page of 25 of the 65, with the real total and the project of each row.
+  await expect(page.locator('table tbody tr')).toHaveCount(25, { timeout: 15000 })
+  await expect(page.getByText(/Showing 1-25 of 65/)).toBeVisible()
+  await expect(page.getByRole('cell', { name: 'Project 1' }).first()).toBeVisible()
 
-  // Only the first group was fetched and rendered (50 of 60), newest first.
-  await expect(page.getByText('Alpha case 060').first()).toBeVisible({ timeout: 15000 })
-  expect(new Set(requested.map((r) => r.project))).toEqual(new Set([P1.id]))
-  expect(requested.every((r) => r.sort === '-created_at')).toBeTruthy()
-  await expect(page.locator('table tbody tr')).toHaveCount(50)
-  await expect(page.getByText(/50 test cases shown from 1 of 2 projects · 10 more in the open projects/)).toBeVisible()
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(page.getByText(/Showing 26-50 of 65/)).toBeVisible()
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(page.getByText(/Showing 51-65 of 65/)).toBeVisible()
+  await expect(page.locator('table tbody tr')).toHaveCount(15)
+  // The last five are Project 3's: the Project column tells the two projects apart.
+  await expect(page.getByRole('cell', { name: 'Project 3' }).first()).toBeVisible()
 
-  // Opening the second group fetches it (and only it).
-  await group3.click()
-  await expect(group3).toHaveAttribute('aria-expanded', 'true')
-  await expect(page.getByText('Gamma case 005').first()).toBeVisible()
-  expect(new Set(requested.map((r) => r.project))).toEqual(new Set([P1.id, P3.id]))
-  await expect(page.locator('table tbody tr')).toHaveCount(55)
-
-  // Select all is scoped to its own group.
-  const tables = page.getByRole('table')
-  await tables.nth(1).getByRole('checkbox', { name: 'Select all' }).check()
-  await expect(page.getByText('5 selected', { exact: true })).toBeVisible()
-  await expect(tables.nth(0).getByRole('checkbox', { name: 'Select all' })).not.toBeChecked()
-
-  // Collapsing a group drops its rows and its selection.
-  await group3.click()
-  await expect(page.locator('table tbody tr')).toHaveCount(50)
-  await expect(page.getByText(/\d+ selected/)).toHaveCount(0)
-
-  // Load more still works on the open group.
-  await page.getByRole('button', { name: /Load more \(10 remaining\)/ }).click()
-  await expect(page.locator('table tbody tr')).toHaveCount(60)
-
-  // Searching is debounced (one request, not one per keystroke) and ONE tenant-wide
-  // request answers it -- the projects are not asked one by one any more.
-  const projectRequestsBefore = requested.length
-  await page.locator('#repo-search').pressSequentially('gamma', { delay: 40 })
-  await expect(page.getByText('Gamma case 005').first()).toBeVisible()
-  expect(requested.length, 'no per-project request while a filter is on').toBe(projectRequestsBefore)
-  // (the one-row status-tab count requests carry no sort and are not part of the listing)
-  expect(requestedAll.filter((r) => r.sort)).toEqual([{ search: 'gamma', sort: '-created_at', page: 1 }])
-  // The results are one flat list (no group headers) with a Project column.
-  await expect(page.getByRole('button', { name: /Project 1/ })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /Project 3/ })).toHaveCount(0)
+  // A search is answered by the same listing, and its total replaces the 65.
+  await page.locator('#tc-search').fill('gamma')
   await expect(page.locator('table tbody tr')).toHaveCount(5)
-  await expect(page.getByRole('columnheader', { name: 'Project' })).toBeVisible()
-  await expect(page.getByText(/Showing 1-5 of 5 matching across all projects/)).toBeVisible()
-  // Clearing the filter returns to the grouped view.
-  await page.locator('#repo-search').fill('')
-  await expect(page.getByRole('button', { name: /Project 1/ })).toBeVisible()
+  await expect(page.getByText(/Showing 1-5 of 5/)).toBeVisible()
+  await expect(page.getByText('Gamma case 005').first()).toBeVisible()
+  expect(listed.some((r) => r.search === 'gamma' && r.page === 1)).toBe(true)
+  expect(perProject, 'no request per project').toBe(0)
 })

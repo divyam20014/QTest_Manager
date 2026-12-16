@@ -15,7 +15,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { PIN_ICON } from '@/components/pinIcons'
 import { useAuth } from '@/lib/auth'
 import { navBadgeLabel, navBadgeText } from '@/lib/navBadges'
-import { type BadgeCounts, type NavLeaf, isLeafActive, leafBadge } from '@/lib/navRegistry'
+import { type BadgeCounts, type NavLeaf, groupEntries, isLeafActive, leafBadge } from '@/lib/navRegistry'
 import { PIN_TYPE_LABEL, type PinnedItem, pinKey } from '@/lib/pinnedItems'
 import { useFavourites } from '@/lib/useFavourites'
 import { useRecents } from '@/lib/useRecents'
@@ -422,8 +422,31 @@ export function SidebarNav({
       <div aria-live="polite" aria-atomic="true" className="sr-only">
         {announcement}
       </div>
-      {entries.map((item) => (
-        <SidebarLink key={item.id} item={item} collapsed={collapsed} counts={counts} />
+      {groupEntries(entries).map((group, index) => (
+        <section
+          key={group.id}
+          aria-labelledby={collapsed ? undefined : `nav-group-${group.id}`}
+          aria-label={collapsed ? group.label : undefined}
+          data-testid={`nav-group-${group.id}`}
+          className="flex flex-col gap-0.5"
+        >
+          {collapsed ? (
+            index > 0 && <hr aria-hidden="true" className="mx-2 my-1.5 border-0 border-t border-[var(--sidebar-border)]" />
+          ) : (
+            <h2
+              id={`nav-group-${group.id}`}
+              className={cn(
+                'px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--sidebar-foreground-muted)]',
+                index === 0 ? 'pt-1' : 'pt-4',
+              )}
+            >
+              {group.label}
+            </h2>
+          )}
+          {group.items.map((item) => (
+            <SidebarLink key={item.id} item={item} collapsed={collapsed} counts={counts} />
+          ))}
+        </section>
       ))}
       {(favourites.items.length > 0 || recents.items.length > 0) && (
         <hr aria-hidden="true" className="mx-2 my-2 border-0 border-t border-[var(--sidebar-border)]" />

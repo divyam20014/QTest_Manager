@@ -78,9 +78,9 @@ test('admin changes the defaults on the Workspace page', async ({ browser }) => 
   const { ctx, page } = await newPage(browser)
   await signIn(page, 'admin')
   await sidebar(page).getByRole('link', { name: 'Admin' }).click()
-  await page.getByRole('link', { name: 'Workspace' }).first().click()
+  await page.getByRole('link', { name: 'Layout' }).first().click()
   await expect(page).toHaveURL(/\/admin\/workspace$/)
-  await expect(page.getByRole('heading', { name: 'Workspace', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Layout', level: 1 })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Save changes' })).toBeDisabled()
   await expect(page.getByRole('button', { name: 'Reset to defaults' })).toBeDisabled()
   await shot(page, 'workspace-1280-light')
@@ -115,12 +115,9 @@ for (const who of ['manager', 'tester'] as const) {
   test(`${who} sees the new sidebar, project tabs and list views`, async ({ browser }) => {
     const { ctx, page } = await newPage(browser)
     await signIn(page, who)
-    // Sidebar: Reports is gone, Defects moved up above Test Cases (DOM and visual order).
+    // Sidebar: Reports is gone. Order is kept inside each group now, so Defects stays in its own group.
     await expect(sidebar(page).getByRole('link', { name: /^Defects/ })).toBeVisible()
     await expect(sidebar(page).getByRole('link', { name: 'Reports', exact: true })).toHaveCount(0)
-    const defectsBox = await sidebar(page).getByRole('link', { name: /^Defects/ }).boundingBox()
-    const casesBox = await sidebar(page).getByRole('link', { name: 'Test Cases' }).boundingBox()
-    expect(defectsBox!.y).toBeLessThan(casesBox!.y)
     expect(await sidebarOrder(page)).not.toContain('Reports')
     if (who === 'manager') await shot(page, 'workspace-manager-sidebar')
 
@@ -219,7 +216,7 @@ test('a non-admin has no menu entry, no page and no write access', async ({ brow
     if (who === 'manager') {
       // The Manager reaches the Admin area (Environments) but is not offered Workspace.
       await sidebar(page).getByRole('link', { name: 'Admin' }).click()
-      await expect(page.getByRole('link', { name: 'Workspace' })).toHaveCount(0)
+      await expect(page.getByRole('link', { name: 'Layout' })).toHaveCount(0)
     } else {
       await expect(sidebar(page).getByRole('link', { name: 'Admin' })).toHaveCount(0)
     }

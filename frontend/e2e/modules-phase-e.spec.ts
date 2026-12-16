@@ -3,7 +3,7 @@ import { expect, test, type Page, type Route } from '@playwright/test'
 import { bootstrapTenant, loginViaUi, openProjectMoreDetails } from './fixtures'
 
 // UI/UX remediation Phase E: confirmation on destructive actions (type the
-// project name to delete it), Test Repository "Load more" with a visible total
+// project name to delete it), the all-projects Test Cases list paging with a visible total
 // (nothing silently cut off), and the Execution Console verdict shortcuts not
 // firing while typing in a text field.
 
@@ -90,7 +90,7 @@ test('removing an environment asks first; cancel keeps it', async ({ page, reque
   await expect(page.getByText('Staging', { exact: true })).toHaveCount(0)
 })
 
-test('Test Repository: Load more shows the real total and appends the rest', async ({ page, request }) => {
+test('Test Cases: the all-projects list pages and shows the real total', async ({ page, request }) => {
   const tenant = await bootstrapTenant(request, 'PhaseE')
   await loginViaUi(page, tenant.tenantId, tenant.adminEmail, tenant.adminPassword)
 
@@ -143,10 +143,11 @@ test('Test Repository: Load more shows the real total and appends the rest', asy
   })
 
   await page.route(/\/api\/v1\/projects\?.*/, (route) => fulfillCors(route, { items: [project], total: 1 }))
-  await page.route(/\/api\/v1\/projects\/[^/]+\/test-cases(\?.*)?$/, (route) => {
+  // ADR-190: the all-projects list reads the tenant-wide listing, 25 a page.
+  await page.route(/\/api\/v1\/test-cases(\?.*)?$/, (route) => {
     const url = new URL(route.request().url())
     const pageNo = Number(url.searchParams.get('page') ?? '1')
-    const size = Number(url.searchParams.get('page_size') ?? '50')
+    const size = Number(url.searchParams.get('page_size') ?? '25')
     const start = (pageNo - 1) * size
     const items = Array.from({ length: Math.max(0, Math.min(size, TOTAL - start)) }, (_, i) => makeCase(start + i + 1))
     return fulfillCors(route, { items, total: TOTAL })
@@ -154,12 +155,11 @@ test('Test Repository: Load more shows the real total and appends the rest', asy
 
   await page.goto('/test-repository')
   await expect(page.getByText('Case 001').first()).toBeVisible({ timeout: 15000 })
-  // 50 of 120 shown, and the footer says so instead of pretending that is everything.
-  await expect(page.getByText(/Showing 1-50 of 120 across 1 project/)).toBeVisible()
-  const loadMore = page.getByRole('button', { name: /Load more \(70 remaining\)/ })
-  await loadMore.click()
-  await expect(page.getByText(/Showing 1-100 of 120 across 1 project/)).toBeVisible()
-  await page.getByRole('button', { name: /Load more \(20 remaining\)/ }).click()
-  await expect(page.getByText(/Showing 1-120 of 120 across 1 project/)).toBeVisible()
+  // 25 of 120 shown, and the footer says so instead of pretending that is everything.
+  await expect(page.getByText(/Showing 1-25 of 120/)).toBeVisible()
+  await expect(page.locator('table tbody tr')).toHaveCount(25)
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(page.getByText(/Showing 26-50 of 120/)).toBeVisible()
+  await expect(page.getByText('Case 026').first()).toBeVisible()
   await expect(page.getByRole('button', { name: /Load more/ })).toHaveCount(0)
 })

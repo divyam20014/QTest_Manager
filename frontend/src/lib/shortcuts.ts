@@ -13,7 +13,7 @@ export const GO_SHORTCUTS: GoShortcut[] = [
   { key: 'p', label: 'Projects', path: '/projects' },
   { key: 'r', label: 'Test repository', path: '/repository' },
   { key: 't', label: 'Test runs', path: '/test-runs' },
-  { key: 'x', label: 'Execution', path: '/execution' },
+  { key: 'x', label: 'Active executions', path: '/test-runs?tab=executions' },
 ]
 
 /** How long after "g" the second key is still accepted. */

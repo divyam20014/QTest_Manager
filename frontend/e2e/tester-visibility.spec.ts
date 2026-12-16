@@ -9,7 +9,7 @@ import { seedRoleTenant } from './roleTenant'
 
 async function openTesterVisibility(page: Page) {
   await page.goto('/settings')
-  await page.getByRole('tab', { name: 'Data' }).click()
+  await page.getByRole('tab', { name: 'Rules' }).click()
   await expect(page.getByRole('heading', { name: 'Tester Visibility' })).toBeVisible()
 }
 

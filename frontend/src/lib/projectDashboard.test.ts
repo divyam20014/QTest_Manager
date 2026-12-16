@@ -97,8 +97,8 @@ describe('links land on lists that read these filters', () => {
   })
 
   it('narrows the Execution Console queue', () => {
-    expect(executionLink('p1')).toBe('/execution?projectId=p1')
-    expect(executionLink('p1', true)).toBe('/execution?projectId=p1&overdue=1')
+    expect(executionLink('p1')).toBe('/test-runs?projectId=p1&tab=executions')
+    expect(executionLink('p1', true)).toBe('/test-runs?projectId=p1&overdue=1&tab=executions')
   })
 
   it('words a missing percentage as n/a', () => {

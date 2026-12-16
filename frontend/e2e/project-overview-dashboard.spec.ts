@@ -314,7 +314,7 @@ test('operational widgets: overdue and upcoming come from real due dates and lin
   // "View" lands on an Execution Console queue that applies project and overdue filters.
   await page.goto(`/projects/${t.projectId}`)
   await page.getByRole('link', { name: 'View Overdue test cases' }).click()
-  await expect(page).toHaveURL(new RegExp(`/execution[?]projectId=${t.projectId}&overdue=1`))
+  await expect(page).toHaveURL(new RegExp(`/test-runs[?]projectId=${t.projectId}&overdue=1&tab=executions`))
   await expect(page.getByTestId('execution-filter-note')).toContainText('overdue')
   await expect(page.getByText(t.overdueTitle)).toBeVisible({ timeout: 30_000 })
   await expect(page.getByText('3 days overdue')).toBeVisible()

@@ -114,7 +114,8 @@ test('Quality Metrics card: honest "no data" first, real figures after a run', a
   await loginViaUi(page, tenant.tenantId, tenant.adminEmail, tenant.adminPassword)
   const projectId = await seedProject(page)
 
-  await page.goto('/reporting')
+  // ADR-191: Quality Metrics is on the Quality view of Reports.
+  await page.goto('/reporting?view=quality')
   const card = page.locator('section, div').filter({ has: page.getByRole('heading', { name: 'Quality Metrics' }) }).last()
   await expect(page.getByRole('heading', { name: 'Quality Metrics' })).toBeVisible()
   // Nothing measured yet: never a fabricated 0%.
@@ -148,7 +149,7 @@ test('Excel exports download real workbooks and report failures', async ({ page,
   await passRun(page, projectId, [caseId])
 
   // Reports: aggregate workbook for the selected metric.
-  await page.goto('/reporting')
+  await page.goto('/reporting?view=aggregate')
   const exportAggregate = page.getByRole('button', { name: 'Export Excel (aggregate report)' })
   await expect(exportAggregate).toBeEnabled()
   const [download] = await Promise.all([page.waitForEvent('download'), exportAggregate.click()])
@@ -186,7 +187,7 @@ test('Excel exports download real workbooks and report failures', async ({ page,
       json: { data: null, error: { code: 'server_error', message: 'boom' } },
     })
   })
-  await page.goto('/reporting')
+  await page.goto('/reporting?view=quality')
   await page.getByRole('button', { name: 'Export Excel (quality metrics)' }).click()
   await expect(page.getByText('Could not create the export. Please try again.')).toBeVisible()
   await expect(page).toHaveURL(/\/reporting/)

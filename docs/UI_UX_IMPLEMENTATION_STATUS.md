@@ -16,6 +16,7 @@ Live tracker for the UI/UX programme. Update after every phase.
 | F | Forms, tables, dialogs, interactions | **Done** — see "Phase F — what was built" |
 | G | Responsive, accessibility, performance | **Done** — see "Phase G — what was built" |
 | H | Regression and final verification | **Done** — see "Phase H — verification" and "Final summary" |
+| I | Navigation and surface consolidation (ADR-187 to ADR-191) | **Done** — see "Phase I — navigation and surface consolidation" |
 
 ## Issues
 
@@ -399,4 +400,22 @@ Frontend only; no backend, API, database, authentication or permission-logic cha
 
 - **UX-030:** `components/NoAccess.tsx`, `lib/routeAccess.ts` (single definition of restricted routes, read by the sidebar, the mobile More sheet, the command palette and the gate in `AppShell`), `ApiError.status` + `isForbidden()`, `ErrorState error=` (11 call sites), no retry on 403 (`main.tsx`). Tests: `e2e/no-access-and-repository.spec.ts` (Tester, Manager and Admin on a throwaway tenant; a mocked 403 on a defect page).
 - **UX-039:** `Reporting.tsx`, `QAManagerIntelligenceCard.tsx`, `ChartPanel` (`controls`, `footer` slots).
-- **UX-008:** `TestRepository.tsx` (project groups, lazy open, skip empty projects, `-created_at`, per-group Select all, selection dropped when a group closes, Project column hidden inside groups), `lib/useDebouncedValue.ts`. Test: the third case in `e2e/no-access-and-repository.spec.ts` (mocked 3-project tenant: only the open group is requested; empty project never; debounce sends one burst; Select all is per group; Load more).
+- **UX-008** (superseded by Phase I: the all-projects Test Cases list is now one tenant-wide paged list, not project groups): `TestRepository.tsx` (project groups, lazy open, skip empty projects, `-created_at`, per-group Select all, selection dropped when a group closes, Project column hidden inside groups), `lib/useDebouncedValue.ts`. Test: the third case in `e2e/no-access-and-repository.spec.ts` (mocked 3-project tenant: only the open group is requested; empty project never; debounce sends one burst; Select all is per group; Load more).
+
+## Phase I — navigation and surface consolidation
+
+Frontend only; no database schema, API, integration or permission change. Decisions and the removals are in ADR-187 to ADR-191 (`ARCHITECTURE_DECISIONS.md`). The audit that led to it, and the approvals, were given phase by phase.
+
+| Area | What changed | ADR |
+|---|---|---|
+| Sidebar | Six labelled groups (Overview, Project Management, Test Management, Defect Management, Reports & Analytics, Administration), also on the phone More sheet and in the command palette. Entry ids and the tenant order/hide configuration are unchanged; order now applies inside a group. | 187 |
+| Test runs | One paged list (`TestRunsListView`) for the sidebar page and a project's tab, with type filter, saved views, Board, Calendar and, inside a project, New Test Run. | 188 |
+| Execution Console queue | Now the **Active executions** view of Test Runs (`/test-runs?tab=executions`). `/execution` redirects and keeps `projectId` and `overdue`. The in-run Execution Console page is unchanged. | 189 |
+| Test cases | One list (`TestCasesListView`) for the sidebar page (tenant-wide `GET /test-cases`, Project column and filter) and the project tab. Shared bulk bar (priority, assignee, module, advance status; delete only on the all-projects list). Dropped: grouped-by-project layout with Load more, right-click row menu, inline Submit/Approve buttons. The Repository module stays its own page. | 190 |
+| Reports | Overview split into Execution, Defects, Quality and Aggregate views (`?view=`), each loading only its own queries. Compliance and Report builder tabs unchanged. | 191 |
+| Settings | Five tabs: General (with Branding), Fields, Rules, Integrations, Plan & data. Admin > Workspace is renamed Layout. Environments and Task Statuses stay separate (different permissions). | 191 |
+| Dashboard | The "Test case status" donut and its query were removed; the execution trend spans the row. | (Phase 1) |
+
+**Verification.** `tsc` clean; vitest for admin, reporting, execution, test cases, navigation and UI components; Playwright e2e through the isolated runner (`npm run test:e2e`, throwaway `qtesthub_e2e` database) over all 73 spec files, run in batches of at most 11 and then 5 files. Specs that asserted the old structure were updated (sidebar groups, Reports tabs, Layout, Active executions, tenant-wide test-case list, paging, bulk bar). Real defects found by the specs: unreachable `?assignee=me` and `?action=create` handling (fixed with a single navigation) and a 20px Logo file input on the phone Settings page, now on the default tab (fixed to 44px).
+
+**Not verified.** The third `a11y-sweep` test (pages x 4 widths x light/dark x every role) ran past its own 40-minute limit with no assertion failure and was not re-run. The Aggregate view overlaps the Report builder; whether to keep both is an open product decision. Table and form simplification and further responsive polish were not started.

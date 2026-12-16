@@ -25,13 +25,16 @@ and do. It is set by your Admin and is not something you change yourself.
 ### Finding your way around
 
 Everything starts from the **sidebar** on the left (a bottom bar with a **More**
-menu on a phone). It lists **Dashboard**, **My Work**, **Projects**, **Test
-Cases**, **Test Runs**, **Defects**, **Reports** and **Admin**. **User Guide** and
-**Profile** sit at the bottom. Entries your role cannot open are not shown. Two
-pages are reached from another page: the **Execution Console** from **Test Runs**
-or **My Work** (Test Runs stays highlighted while you are in it), and the
-compliance report from the **Compliance** tab of **Reports**. Search (Ctrl/Cmd+K)
-finds both. The small number beside **Defects** is your open defects and the one
+menu on a phone). It is grouped under six headings: **Overview** (Dashboard, My
+Work), **Project Management** (Projects), **Test Management** (Test Cases,
+Repository, Test Runs), **Defect Management** (Defects), **Reports & Analytics**
+(Reports) and **Administration** (Admin). **User Guide** and **Profile** sit at the
+bottom. A heading with nothing you can open under it is not shown, and neither are
+entries your role cannot open. The queue of cases waiting to be executed is the
+**Active executions** view of **Test Runs** (opened from **Test Runs** or **My
+Work**; Test Runs stays highlighted while you are in it), and the compliance
+report is the **Compliance** tab of **Reports**. Search (Ctrl/Cmd+K) finds both.
+The old `/execution` address still works and lands on Active executions. The small number beside **Defects** is your open defects and the one
 beside **My Work** is what is waiting on you (see below); both come from live
 data and are announced to screen readers when they change.
 
@@ -48,7 +51,7 @@ A quick map of where things live:
   switch above Defects, Test Cases and Test Runs (see "Views" below).
 - **Something I use often?** Star it (Favourites) or find it under Recent.
 - **Anything at all?** Ctrl/Cmd+K, the command palette.
-- **Changing the menus for everyone?** Admin > Workspace (admins only).
+- **Changing the menus for everyone?** Admin > Layout (admins only).
 
 Use the arrow button at the left of the header to shrink the sidebar to an icon
 rail. In the rail every entry has a tooltip. On a phone the sidebar becomes a
@@ -71,8 +74,8 @@ A requirement, test case, test run or defect opens **inside its project**: the
 project name and tab strip stay above it, and the tab it belongs to is marked as
 the current one. Links you saved or were sent before (a bookmark, a favourite, a
 notification) still work; they take you to the same record in its project. The
-Execution Console and the lists that span every project (Defects, Test Runs, Test
-Cases in the sidebar) are unchanged.
+lists that span every project (Defects, Test Runs, Test Cases in the sidebar) are
+unchanged.
 
 ### My Work
 
@@ -203,10 +206,16 @@ higher.
 ### Test Cases
 
 Test Cases (in the sidebar) is where tests are written and kept. The sidebar page
-covers every project, and each project also has a **Test Cases** tab; the columns
-they share come in the same order. On the sidebar page, **Views** saves your
-filters under a name (they are kept apart from a project tab's views), and
-**Export** appears once you choose one project in **Filters**. Filters you saved
+covers every project, and each project also has a **Test Cases** tab. Both are
+the same list: a **Project** column and a **Project** filter appear on the sidebar
+page, and choosing one project there switches to that project's list, with its
+modules, templates, shared steps, import, export and Board. The list is paged
+(25 to a page, with the total shown), and ticking rows opens one bar for changing
+priority, assignee, module or status (Submit for review, Approve, Deprecate) and,
+on the sidebar page only, deleting. On the sidebar page, **Views** saves your
+filters under a name (they are kept apart from a project tab's views). The old
+grouped-by-project layout, "Load more" and the right-click row menu are gone; the
+row's actions menu holds the same actions. Filters you saved
 on this page before it had Views are copied into Views the first time you open
 it in that browser; the copy in the browser is left as it was. Each test case
 has a generated ID (`TC_000001`), is versioned (editing the steps or content
@@ -316,10 +325,12 @@ different options from the defaults.
 A test run is a set of test cases to execute. A run does not record which build
 or environment was tested; if that matters, put it in the run's name. A defect
 has its own Environment and Build / Version Found fields. **Test Runs** lists
-the runs. **Execution Console** (or **Execute** on
-a run) is where you work through one. To see every case waiting to be executed,
-open the console with the **Execution Console** button on **Test Runs**, or **Open
-the Execution Console** on **My Work**.
+the runs: the sidebar page and a project's **Test Runs** tab are the same list
+(paged, with a type filter, saved views, Board and Calendar, and **New Test Run**
+when you are inside a project). **Execution Console** (or **Execute** on a run)
+is where you work through one. To see every case waiting to be executed, choose
+**Active executions** at the top of **Test Runs** (it is a view of that page, at
+`/test-runs?tab=executions`), or **Open active executions** on **My Work**.
 
 1. Open a run assigned to you and open the first case. In the console, mark each
    step **Pass**, **Fail**, **Blocked** or **Ignore**, add notes, and attach
@@ -775,9 +786,14 @@ it from lists and reports; its history is kept.
 
 ### Reports
 
-**Reports** has the tabs **Overview**, **Compliance** and **Report builder**.
-Overview holds dashboards and exportable reports: execution summaries, defect
-trends and aging, requirement coverage, release readiness and workload. **Release
+**Reports** has the tabs **Execution**, **Defects**, **Quality**, **Aggregate**,
+**Compliance** and **Report builder**. The first four split the old Overview page
+by subject (the address carries `?view=`), so each one loads only its own data:
+**Execution** (domain distribution and the execution trend), **Defects** (defect
+trend, aging and SLA, and the leakage card), **Quality** (quality metrics and the
+QA Manager Intelligence card) and **Aggregate** (the metric and group-by report).
+Together they hold execution summaries, defect trends and aging, requirement
+coverage, release readiness and workload. **Release
 readiness always covers the whole project, not one release**: it cannot yet tell
 which runs, test cases or defects belong to a release, so do not read it as one
 release's result. Filter by project and date. The **Defect Leakage & Test Effectiveness** card shows how many
@@ -788,7 +804,7 @@ effectiveness* is the rest; both read "No defects" when there is nothing to
 measure. The card lists open escaped defects by age and severity, a per-release
 table and a monthly trend, and exports to Excel.
 
-**Compliance** (a tab of **Reports**) opens print-ready
+**Compliance** (a tab of **Reports**, shown only if your role may export it) opens print-ready
 compliance exports, available to roles that hold the compliance export
 permission.
 
@@ -860,7 +876,7 @@ Hiding every widget is allowed.
 **Upcoming milestones** lists dated releases that are Planned, In Progress or
 have no status yet, and the next due date of each open run. **Overdue test
 cases** lists run cases past their due date and not yet executed; **View** opens
-the Execution Console narrowed to this project and to overdue cases.
+Test Runs > Active executions narrowed to this project and to overdue cases.
 
 ### Release freezes (view)
 
@@ -932,18 +948,29 @@ manage statuses). A release freeze can include task changes: choose the action
 
 ### Settings
 
-**Settings** has these tabs:
+**Settings** has five tabs:
 
-- **General**: organization-wide configuration.
-- **Branding**: the look of your workspace.
-- **Fields**: the organization's own option sets and fields: defect severities
-  and priorities, test case priorities, defect and test case status labels (a
-  defect has eleven statuses; their workflow and resolution rules are fixed, only
-  the names you show are yours), and custom fields for test cases, defects and
-  requirements. Users see these automatically on the matching screens. The
-  permissions that control defects are Create, Edit, Assign, Change status,
-  Close, Delete and Export (under **Access Control**); the built-in Tester role
-  cannot assign, close or export.
+- **General**: organization-wide configuration, and **Branding** (display name,
+  primary colour and logo) below it.
+- **Fields**: the organization's own option sets and fields, in three sections:
+  value lists (defect severities and priorities, test case priorities, project
+  domains), status labels (a defect has eleven statuses; their workflow and
+  resolution rules are fixed, only the names you show are yours), and custom
+  fields for test cases, defects and requirements. Users see these automatically
+  on the matching screens. The permissions that control defects are Create, Edit,
+  Assign, Change status, Close, Delete and Export (under **Access Control**); the
+  built-in Tester role cannot assign, close or export.
+- **Rules**: **Tester visibility** (limit Testers to assigned cases, hide Reports
+  from Testers), the test run rules, the defect rules and the weekly capacity.
+- **Integrations**: service tokens for connecting other systems, and the AI
+  features switch.
+- **Plan & data**: your subscription and seat usage, the data export and scheduled
+  reports. The data export is a zip of your organization's records, including
+  settings and the audit log. It leaves out passwords, keys and sign-in tokens, and
+  lists attachments without the files themselves.
+
+The rest of this list covers roles, teams and project domains:
+
 - **Roles.** Admin, Manager, Tester, **QA Lead** (works on every project:
   requirements, tests, approvals and defects, without creating, editing or
   staffing projects), **Developer** (their projects: works on tasks and updates
@@ -962,16 +989,10 @@ manage statuses). A release freeze can include task changes: choose the action
 - **Project domains** (in Settings): the choices for a project's Domain, one per
   line. Until you change it, it is the built-in insurance list. Leave it empty if
   you do not use domains. Projects keep a domain you remove.
-- **Integrations**: service tokens for connecting other systems.
-- **Data**: **Tester visibility** (limit Testers to assigned cases, hide Reports
-  from Testers), AI features, your subscription and seat usage, data export and
-  scheduled reports. The data export is a zip of your organization's records,
-  including settings and the audit log. It leaves out passwords, keys and sign-in
-  tokens, and lists attachments without the files themselves.
 
-### Workspace
+### Layout
 
-**Workspace** (Admin > Workspace, needs the Settings permission) sets the defaults
+**Layout** (Admin > Layout, formerly Workspace; needs the Settings permission) sets the defaults
 for how everyone in your organization sees the application. It has three parts
 and one **Save changes** button. Hiding only removes something from a menu: the
 page still opens from a direct link, and nobody gains or loses access to any
@@ -979,8 +1000,8 @@ data. People who may not open an area never see it, whatever you choose here.
 
 - **Sidebar**: the entries of the left sidebar, the phone menu and the command
   palette. Untick **Show** to hide an entry (Test Cases, Test Runs, Defects,
-  Reports) and use the up and down buttons to put them in
-  order. Dashboard, Projects, My Work and Admin are always shown. Each person
+  Reports) and use the up and down buttons to put them in order. The six group
+  headings are fixed, so an entry moves only within its own group. Dashboard, Projects, My Work and Admin are always shown. Each person
   keeps their own favourites and recent items.
 - **Project tabs**: the default tabs of a project (Tasks, Planning and Team can
   be hidden; Overview, Test Cases, Test Runs, Defects and Reports are always
@@ -1113,7 +1134,7 @@ In **Repository**, the **Trash** tab lists deleted test cases with who deleted t
 
 ### Keyboard shortcuts and links
 
-Press **?** anywhere for the list. **Ctrl/Cmd+K** opens search; **g** then **d**, **m**, **p**, **r**, **t** or **x** jumps to the Dashboard, My work, Projects, Repository, Test runs or Execution. Shortcuts are off while you type. The Repository list keeps its filters in the address, so Back and shared links return to the same view. On **Profile** you can end all your other sessions with **Sign out everywhere else**.
+Press **?** anywhere for the list. **Ctrl/Cmd+K** opens search; **g** then **d**, **m**, **p**, **r**, **t** or **x** jumps to the Dashboard, My work, Projects, Repository, Test runs or Active executions. Shortcuts are off while you type. The Repository list keeps its filters in the address, so Back and shared links return to the same view. On **Profile** you can end all your other sessions with **Sign out everywhere else**.
 
 ### Importing and exporting repository test cases
 

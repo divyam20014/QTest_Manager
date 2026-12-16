@@ -1,6 +1,13 @@
 import { useState } from 'react'
 
-import { assignModule, bulkUpdateTestCases, quarantineTestCase, unquarantineTestCase } from '@/api/testCases'
+import {
+  assignModule,
+  bulkUpdateTestCases,
+  deleteTestCase,
+  quarantineTestCase,
+  unquarantineTestCase,
+  type TestCaseStatus,
+} from '@/api/testCases'
 import type { TestModule } from '@/api/modules'
 import type { User } from '@/api/users'
 import { Button } from '@/components/ui/button'
@@ -11,22 +18,29 @@ import { Textarea } from '@/components/ui/textarea'
 import { failureReason, runLimited, summarizeOutcomes, type BulkItemOutcome } from '@/lib/bulkActions'
 import { useToast } from '@/lib/toast'
 
+import { NEXT_ACTION, runNextAction } from './reviewActions'
+
 // ADR-105: the Test Cases bulk action bar. Priority/assignee use the ADR-070
 // bulk endpoint; module and quarantine call the existing per-item endpoints
-// three at a time. There is deliberately no bulk delete.
+// three at a time. Advance status moves each case to its next review step. Bulk delete exists
+// only on the all-projects list (`allowDelete`), never inside a project (ADR-105).
 
 export interface BulkSelectedCase {
   title: string
   quarantined: boolean
+  status: TestCaseStatus
+  rowVersion?: number
 }
 
-type Kind = 'assign' | 'priority' | 'module' | 'quarantine'
+type Kind = 'assign' | 'priority' | 'module' | 'quarantine' | 'advance' | 'delete'
 
 const DIALOG_TITLE: Record<Kind, string> = {
   assign: 'Assign selected test cases',
   priority: 'Change priority',
   module: 'Move to module',
   quarantine: 'Quarantine selected test cases',
+  advance: 'Advance status',
+  delete: 'Delete selected test cases',
 }
 
 export function TestCaseBulkBar({
@@ -36,6 +50,8 @@ export function TestCaseBulkBar({
   modules,
   canEdit,
   canQuarantine,
+  canMoveModule = true,
+  allowDelete = false,
   onClear,
   onFinished,
 }: {
@@ -46,6 +62,10 @@ export function TestCaseBulkBar({
   modules: TestModule[]
   canEdit: boolean
   canQuarantine: boolean
+  /** Modules belong to one project, so "Move to module" is offered only when the list is in one. */
+  canMoveModule?: boolean
+  /** Bulk delete: the all-projects list only. */
+  allowDelete?: boolean
   onClear: () => void
   /** Called with the ids that failed so they stay selected for a retry. */
   onFinished: (failedIds: string[]) => void
@@ -59,6 +79,8 @@ export function TestCaseBulkBar({
   const ids = [...selected.keys()]
   const quarantinedIds = ids.filter((id) => selected.get(id)?.quarantined)
   const activeIds = ids.filter((id) => !selected.get(id)?.quarantined)
+  const advanceIds = ids.filter((id) => NEXT_ACTION[selected.get(id)!.status])
+  const deprecating = ids.filter((id) => selected.get(id)?.status === 'approved').length
 
   function open(next: Kind) {
     setValue('')
@@ -88,6 +110,12 @@ export function TestCaseBulkBar({
     try {
       if (kind === 'priority') finish(await viaBulkEndpoint({ priority: value }), 'updated')
       else if (kind === 'assign') finish(await viaBulkEndpoint({ assignee_id: value === '' ? null : value }), 'updated')
+      else if (kind === 'advance')
+        finish(
+          await runLimited(advanceIds, (id) => runNextAction({ id, status: selected.get(id)!.status, row_version: selected.get(id)!.rowVersion })),
+          'advanced',
+        )
+      else if (kind === 'delete') finish(await runLimited(ids, (id) => deleteTestCase(id)), 'deleted')
       else if (kind === 'module') finish(await runLimited(ids, (id) => assignModule(id, value || null)), 'moved')
       else finish(await runLimited(activeIds, (id) => quarantineTestCase(id, reason.trim())), 'quarantined')
     } finally {
@@ -105,7 +133,7 @@ export function TestCaseBulkBar({
   }
 
   const btn = 'max-md:min-h-11'
-  const dialogCount = kind === 'quarantine' ? activeIds.length : count
+  const dialogCount = kind === 'quarantine' ? activeIds.length : kind === 'advance' ? advanceIds.length : count
   const valid =
     kind === 'quarantine'
       ? reason.trim().length >= 3 && reason.trim().length <= 500 && activeIds.length > 0
@@ -133,7 +161,12 @@ export function TestCaseBulkBar({
             Change priority
           </Button>
         )}
-        {canEdit && (
+        {canQuarantine && advanceIds.length > 0 && (
+          <Button variant="outline" size="sm" className={btn} onClick={() => open('advance')}>
+            Advance status
+          </Button>
+        )}
+        {canEdit && canMoveModule && (
           <Button variant="outline" size="sm" className={btn} onClick={() => open('module')}>
             Move to module
           </Button>
@@ -148,6 +181,11 @@ export function TestCaseBulkBar({
             Unquarantine
           </Button>
         )}
+        {allowDelete && (
+          <Button variant="destructive" size="sm" className={btn} onClick={() => open('delete')}>
+            Delete
+          </Button>
+        )}
         <Button variant="ghost" size="sm" className={btn} onClick={onClear}>
           Clear
         </Button>
@@ -159,6 +197,19 @@ export function TestCaseBulkBar({
             Applies to {dialogCount} selected test case{dialogCount === 1 ? '' : 's'}. Each change is audited; cases you
             cannot change are reported afterwards and stay selected.
           </p>
+          {kind === 'advance' && (
+            <p>
+              Each case moves to its next review status (draft to ready for review, ready for review to approved).
+              {deprecating > 0 &&
+                ` ${deprecating} approved case${deprecating === 1 ? ' will be' : 's will be'} deprecated, which cannot be undone.`}
+            </p>
+          )}
+          {kind === 'delete' && (
+            <p>
+              The selected test cases and their steps are permanently deleted. Cases the server refuses to delete (for
+              example ones that are already in a run) are reported afterwards. This cannot be undone.
+            </p>
+          )}
           {kind === 'priority' && (
             <FormField id="bulk-priority" label="Priority" required>
               {(field) => (
@@ -220,8 +271,8 @@ export function TestCaseBulkBar({
             <Button variant="outline" size="sm" onClick={() => setKind(null)} disabled={busy}>
               Cancel
             </Button>
-            <Button size="sm" onClick={apply} disabled={!valid || busy}>
-              {busy ? 'Applying…' : 'Apply'}
+            <Button size="sm" variant={kind === 'delete' ? 'destructive' : 'default'} onClick={apply} disabled={!valid || busy}>
+              {busy ? 'Applying…' : kind === 'delete' ? `Delete ${count}` : 'Apply'}
             </Button>
           </DialogFooter>
         </div>

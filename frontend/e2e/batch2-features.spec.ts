@@ -31,7 +31,7 @@ test('the leakage card shows escaped defects linked to a released release', asyn
   })
   expect(link.ok()).toBeTruthy()
 
-  await page.goto('/reporting')
+  await page.goto('/reporting?view=defects')
   const headline = page.getByTestId('leakage-headline')
   await expect(headline).toBeVisible({ timeout: 20000 })
   await expect(headline.getByText('Escaped defects', { exact: true })).toBeVisible()

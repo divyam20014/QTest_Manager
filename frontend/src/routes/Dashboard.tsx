@@ -4,7 +4,7 @@ import { AlertTriangle, Check, X } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 
 import { listAllTestRuns } from '@/api/execution'
-import { fetchActivityStream, fetchAggregateReport, fetchDashboardSummary, fetchExecutionTrend } from '@/api/reporting'
+import { fetchActivityStream, fetchDashboardSummary, fetchExecutionTrend } from '@/api/reporting'
 import { hasPermission } from '@/api/auth'
 import { listDefectsPage } from '@/api/defects'
 import { getOnboardingChecklist, type OnboardingChecklist as OnboardingChecklistData } from '@/api/onboarding'
@@ -29,7 +29,7 @@ import { levelTone } from '@/lib/statusTones'
 import { usePrefersReducedMotion } from '@/lib/useMediaQuery'
 import { OPEN_DEFECTS_HREF, OPEN_STATUSES } from '@/lib/defectWorkflow'
 import { useThemePreference } from '@/lib/useThemePreference'
-import { capCategories, buildNeedsAttention, countTrend, rateTrend } from '@/routes/dashboardKpi'
+import { buildNeedsAttention, countTrend, rateTrend } from '@/routes/dashboardKpi'
 import { KpiCard, KpiCardSkeleton } from '@/routes/dashboardKpiCard'
 import { categoricalColor } from '@/routes/reporting/palette'
 
@@ -46,13 +46,6 @@ const ENTITY_ROUTES: Record<string, string> = {
 
 function formatPercent(value: number): string {
   return `${Math.round(value * 100)}%`
-}
-
-const STATUS_LABELS: Record<string, string> = {
-  draft: 'Draft',
-  ready_for_review: 'Ready for Review',
-  approved: 'Approved',
-  deprecated: 'Deprecated',
 }
 
 const ONBOARDING_DISMISSED_KEY = 'qtesthub:onboarding-dismissed'
@@ -130,12 +123,6 @@ function OnboardingChecklist({
   )
 }
 
-// Test case lifecycle -> palette slot. Colour follows the *entity* (a status
-// keeps its colour whichever statuses happen to exist), never its rank in the
-// current data. Slots are the first four of the validated categorical order.
-const STATUS_SLOT: Record<string, number> = { draft: 0, ready_for_review: 1, approved: 2, deprecated: 3 }
-const STATUS_ORDER = ['draft', 'ready_for_review', 'approved', 'deprecated']
-
 const TREND_RANGES = [
   { value: 7, label: '7d' },
   { value: 30, label: '30d' },
@@ -145,7 +132,6 @@ const TREND_RANGES = [
 const ACTIVITY_PREVIEW = 8
 
 // Recharts is heavy: load it only once the Dashboard has rendered its headline content.
-const StatusDonutChart = lazy(() => import('@/routes/dashboardCharts').then((m) => ({ default: m.StatusDonutChart })))
 const TrendLineChart = lazy(() => import('@/routes/dashboardCharts').then((m) => ({ default: m.TrendLineChart })))
 
 const RELATIVE_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
@@ -236,12 +222,6 @@ export function Dashboard() {
     retry: 1,
     enabled: !reportsHidden,
   })
-  const statusQuery = useQuery({
-    queryKey: ['dashboard', 'test-case-status', projectId],
-    queryFn: () => fetchAggregateReport('test_case_status', 'project', { projectId: projectFilter }),
-    retry: 1,
-    enabled: !reportsHidden,
-  })
   const defectsQuery = useQuery({
     queryKey: ['dashboard', 'defects-all', projectId],
     // "Needs attention" shows six rows: ask for the worst open Critical/High ones, not every defect.
@@ -267,31 +247,6 @@ export function Dashboard() {
   // "Needs attention": open Critical/High defects worst-first, then paused runs.
   const attention = buildNeedsAttention(defectsQuery.data ?? [], runsQuery.data?.items ?? [])
   const attentionShown = attention.slice(0, 6)
-
-  const statusTotals = new Map<string, number>()
-  for (const row of statusQuery.data?.rows ?? []) {
-    statusTotals.set(row.value, (statusTotals.get(row.value) ?? 0) + row.count)
-  }
-  const statusRows = [...statusTotals.entries()]
-    .map(([key, count]) => ({
-      key,
-      status: STATUS_LABELS[key] ?? key,
-      count,
-      color: categoricalColor(STATUS_SLOT[key] ?? STATUS_ORDER.length + 1, isDark),
-    }))
-    .sort((a, b) => {
-      const ai = STATUS_ORDER.indexOf(a.key)
-      const bi = STATUS_ORDER.indexOf(b.key)
-      return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi)
-    })
-  // Max five slices; any tail is folded into one muted "Other" so the donut stays readable.
-  const statusPieData = capCategories(statusRows, 5, (_rest, count) => ({
-    key: 'other',
-    status: 'Other',
-    count,
-    color: 'var(--muted-foreground)',
-  }))
-  const statusTotal = statusPieData.reduce((sum, d) => sum + d.count, 0)
 
   const trendPoints = trendQuery.data?.points ?? []
   const passTotal = trendPoints.reduce((sum, p) => sum + p.pass_count, 0)
@@ -410,11 +365,11 @@ export function Dashboard() {
         ))}
       </section>
 
-      {/* Row 2: execution trend (2/3) + test case status (1/3). Hidden for roles denied the report endpoints. */}
+      {/* Row 2: execution trend (the status breakdown lives in Reports and the custom dashboards). Hidden for roles denied the report endpoints. */}
       {!reportsHidden && (
         <Section>
           <ChartPanel
-            className="md:col-span-7 lg:col-span-8"
+            className="md:col-span-12"
             title="Execution trend"
             actions={<RangeControl label="Trend range" value={trendDays} options={TREND_RANGES} onChange={setTrendDays} />}
             summary={
@@ -458,54 +413,6 @@ export function Dashboard() {
                     { label: 'Pass', color: passColor, value: passTotal.toLocaleString() },
                     { label: 'Fail', color: failColor, value: failTotal.toLocaleString() },
                   ]}
-                />
-              </div>
-            )}
-          </ChartPanel>
-
-          <ChartPanel
-            className="md:col-span-5 lg:col-span-4"
-            title="Test case status"
-            summary={
-              statusPieData.length > 0
-                ? `Donut chart of ${statusTotal} test cases: ${statusPieData.map((d) => `${d.count} ${d.status}`).join(', ')}.`
-                : undefined
-            }
-            table={
-              statusPieData.length > 0
-                ? {
-                    columns: ['Status', 'Test cases', 'Share'],
-                    rows: statusPieData.map((d) => [d.status, d.count, formatPercent(d.count / statusTotal)]),
-                  }
-                : undefined
-            }
-          >
-            {statusQuery.isLoading ? (
-              <ChartSkeleton />
-            ) : statusQuery.isError ? (
-              <ErrorState error={statusQuery.error} onRetry={() => statusQuery.refetch()} />
-            ) : statusPieData.length === 0 ? (
-              <EmptyState title="No test cases yet" description="Create your first test case to see a status breakdown here." />
-            ) : (
-              <div className="flex h-full flex-col gap-2">
-                <div className="relative min-h-0 flex-1">
-                  <Suspense fallback={<ChartSkeleton />}>
-                    <StatusDonutChart data={statusPieData} reduceMotion={reduceMotion} />
-                  </Suspense>
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center"
-                  >
-                    <span className="text-xl font-semibold tabular-nums leading-none">{statusTotal}</span>
-                    <span className="text-[11px] text-[var(--muted-foreground)]">test cases</span>
-                  </div>
-                </div>
-                <ChartLegend
-                  items={statusPieData.map((d) => ({
-                    label: d.status,
-                    color: d.color,
-                    value: `${d.count} · ${formatPercent(d.count / statusTotal)}`,
-                  }))}
                 />
               </div>
             )}

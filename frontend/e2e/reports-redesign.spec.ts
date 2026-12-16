@@ -20,10 +20,10 @@ test('tabs, Export menu, filter chips and chart card actions', async ({ page }) 
   await page.goto('/reporting')
   await expect(page.getByRole('heading', { name: 'Reporting', level: 1 })).toBeVisible()
 
-  // Tabs: Overview | Compliance | Report builder.
+  // Tabs: Execution | Defects | Quality | Aggregate | Compliance | Report builder.
   const tabs = page.getByRole('navigation', { name: 'Report sections' })
-  await expect(tabs.getByRole('link')).toHaveText(['Overview', 'Compliance', 'Report builder'])
-  await expect(tabs.getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page')
+  await expect(tabs.getByRole('link')).toHaveText(['Execution', 'Defects', 'Quality', 'Aggregate', 'Compliance', 'Report builder'])
+  await expect(tabs.getByRole('link', { name: 'Execution' })).toHaveAttribute('aria-current', 'page')
 
   // One Export dropdown: PDF, CSV, Excel, Print.
   await page.getByRole('button', { name: 'Export', exact: true }).click()

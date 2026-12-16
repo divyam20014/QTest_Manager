@@ -8,9 +8,9 @@ import { ReportTabs } from './ReportTabs'
 let permissions: string[] = []
 vi.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { permissions } as MeResponse }) }))
 
-function tabNames() {
+function tabNames(path = '/reporting') {
   render(
-    <MemoryRouter initialEntries={['/reporting']}>
+    <MemoryRouter initialEntries={[path]}>
       <ReportTabs />
     </MemoryRouter>,
   )
@@ -18,13 +18,36 @@ function tabNames() {
 }
 
 describe('ReportTabs', () => {
-  it('shows Overview and Report builder without the compliance permission', () => {
+  const VIEWS = ['Execution', 'Defects', 'Quality', 'Aggregate']
+
+  it('shows the four views and the Report builder without the compliance permission', () => {
     permissions = []
-    expect(tabNames()).toEqual(['Overview', 'Report builder'])
+    expect(tabNames()).toEqual([...VIEWS, 'Report builder'])
   })
 
   it('adds Compliance for roles that can export it', () => {
     permissions = ['report.compliance_export']
-    expect(tabNames()).toEqual(['Overview', 'Compliance', 'Report builder'])
+    expect(tabNames()).toEqual([...VIEWS, 'Compliance', 'Report builder'])
+  })
+
+  it('marks the open view from the address, Execution being the default', () => {
+    permissions = []
+    tabNames('/reporting?view=defects')
+    expect(screen.getByRole('link', { name: 'Defects' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Execution' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('opens Execution when no view (or an unknown one) is asked for', () => {
+    permissions = []
+    tabNames('/reporting?view=nonsense')
+    expect(screen.getByRole('link', { name: 'Execution' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('marks no view on the Report builder page, and keeps the chosen project in the links', () => {
+    permissions = []
+    tabNames('/reporting/builder?project=p1')
+    for (const v of VIEWS) expect(screen.getByRole('link', { name: v })).not.toHaveAttribute('aria-current')
+    expect(screen.getByRole('link', { name: 'Defects' })).toHaveAttribute('href', '/reporting?view=defects&project=p1')
+    expect(screen.getByRole('link', { name: 'Execution' })).toHaveAttribute('href', '/reporting?project=p1')
   })
 })

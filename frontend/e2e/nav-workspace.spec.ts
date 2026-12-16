@@ -75,7 +75,7 @@ test.beforeAll(async ({ playwright }) => {
   t = { ...seeded, reviewCaseId: review.id }
 })
 
-test('the sidebar is one flat list of links, with one current entry at a time', async ({ browser }) => {
+test('the sidebar is six labelled groups of links, with one current entry at a time', async ({ browser }) => {
   const { ctx, page } = await newPage(browser, { width: 1280, height: 800 })
   try {
     await signIn(page, 'admin')
@@ -94,8 +94,11 @@ test('the sidebar is one flat list of links, with one current entry at a time', 
     ] as const) {
       await expect(menu.getByTestId(`nav-${id}`)).toHaveAttribute('href', href)
     }
-    // No groups, no entry for a page opened from another one, nothing without a page behind it.
-    await expect(menu.locator('[data-testid^="nav-group-"]')).toHaveCount(0)
+    // Six labelled groups, no entry for a page opened from another one, nothing without a page behind it.
+    await expect(menu.locator('[data-testid^="nav-group-"]')).toHaveCount(6)
+    for (const heading of ['Overview', 'Project Management', 'Test Management', 'Defect Management', 'Reports & Analytics', 'Administration']) {
+      await expect(menu.getByRole('heading', { level: 2, name: heading })).toBeVisible()
+    }
     for (const name of ['Execution Console', 'Compliance Reports', 'Calendar', 'Documents', 'Test Automation', 'Releases']) {
       await expect(side.getByText(name, { exact: true })).toHaveCount(0)
     }
@@ -116,13 +119,13 @@ test('the Execution Console opens from Test Runs and My Work and keeps Test Runs
   try {
     await signIn(page, 'tester')
     for (const [from, name] of [
-      ['/test-runs', 'Execution Console'],
-      ['/my-work', 'Open the Execution Console'],
+      ['/test-runs', 'Active executions'],
+      ['/my-work', 'Open active executions'],
     ] as const) {
       await page.goto(from)
       await page.getByRole('main').getByRole('link', { name }).click()
-      await expect(page).toHaveURL(/\/execution$/)
-      await expect(page.getByRole('heading', { level: 1, name: 'Execution Console' })).toBeVisible()
+      await expect(page).toHaveURL(/\/test-runs\?tab=executions$/)
+      await expect(page.getByRole('heading', { level: 1, name: 'Test Runs' })).toBeVisible()
       await expect(sidebar(page).getByTestId('nav-test-runs')).toHaveAttribute('aria-current', 'page')
     }
   } finally {
@@ -513,11 +516,11 @@ for (const theme of ['light', 'dark'] as const) {
       expect(await overflowOf(page)).toBeLessThanOrEqual(0)
       await shot(page, `mywork-375-${theme}`)
       expect(formatFindings(`phone my work ${theme}`, await axeFindings(page))).toEqual([])
-      // On a phone the console is reached through More, Test Runs, then the button there.
+      // On a phone the queue is reached through More, Test Runs, then the Active executions link.
       await bar2.getByRole('button', { name: 'More' }).click()
       await page.getByRole('dialog', { name: 'More' }).getByRole('link', { name: 'Test Runs' }).click()
-      await page.getByRole('main').getByRole('link', { name: 'Execution Console' }).click()
-      await expect(page).toHaveURL(/\/execution$/)
+      await page.getByRole('main').getByRole('link', { name: 'Active executions' }).click()
+      await expect(page).toHaveURL(/\/test-runs\?tab=executions$/)
       expect(await overflowOf(page)).toBeLessThanOrEqual(0)
     } finally {
       await ctx.close()

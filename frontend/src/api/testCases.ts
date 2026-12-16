@@ -216,7 +216,7 @@ export function listTestCases(
 // ADR-077: the same listing across every project the caller may see; each item
 // carries its `project_id`. Replaces asking each project separately when a filter is on.
 export function listAllTestCases(params: TestCaseListParams = {}): Promise<TestCaseListResponse> {
-  const qs = testCaseQuery(params, false)
+  const qs = testCaseQuery(params)
   return apiFetch<TestCaseListResponse>(`/test-cases${qs ? `?${qs}` : ''}`)
 }
 

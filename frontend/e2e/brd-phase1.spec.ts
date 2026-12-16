@@ -108,7 +108,7 @@ test('Assigned to me / My projects toggles filter the lists and survive a reload
   await page.goto('/test-repository')
   await expect(page.getByRole('link', { name: 'Reject a duplicate claim submission' })).toBeVisible()
   const listRequest = page.waitForRequest(
-    (r) => r.url().includes(`/projects/${seeded.projectId}/test-cases`) && r.url().includes(`assignee_id=${seeded.userId}`),
+    (r) => new URL(r.url()).pathname.endsWith('/test-cases') && r.url().includes(`assignee_id=${seeded.userId}`),
   )
   await page
     .getByRole('group', { name: 'Whose test cases to show' })
@@ -117,7 +117,7 @@ test('Assigned to me / My projects toggles filter the lists and survive a reload
   await listRequest
   await expect(page.getByRole('link', { name: 'Verify total loss settlement calculation' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Reject a duplicate claim submission' })).toHaveCount(0)
-  expect(new URL(page.url()).searchParams.get('assignee')).toBe('me')
+  expect(new URL(page.url()).searchParams.get('assigneeId')).toBe(seeded.userId)
   await page.reload()
   await expect(
     page.getByRole('group', { name: 'Whose test cases to show' }).getByRole('button', { name: 'Assigned to me' }),

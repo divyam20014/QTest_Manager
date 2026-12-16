@@ -38,7 +38,7 @@ test('nav consolidation: footer User Guide, Reports tab strip, phone sheet, Test
 
     // Tab strip on Reports; axe at 1280.
     const tabs = admin.getByRole('navigation', { name: 'Report sections' })
-    await expect(tabs.getByRole('link', { name: 'Overview', exact: true })).toHaveAttribute('aria-current', 'page')
+    await expect(tabs.getByRole('link', { name: 'Execution', exact: true })).toHaveAttribute('aria-current', 'page')
     expect(formatFindings('reporting-1280', await axeFindings(admin))).toEqual([])
     await admin.screenshot({ path: 'test-results/nav-consolidation-1280.png' })
 
@@ -51,7 +51,7 @@ test('nav consolidation: footer User Guide, Reports tab strip, phone sheet, Test
     await expect(admin.getByRole('navigation', { name: 'Report sections' })).toBeVisible()
     await admin
       .getByRole('navigation', { name: 'Report sections' })
-      .getByRole('link', { name: 'Overview', exact: true })
+      .getByRole('link', { name: 'Execution', exact: true })
       .click()
     await expect(admin).toHaveURL(/\/reporting$/)
 
@@ -87,7 +87,7 @@ test('nav consolidation: footer User Guide, Reports tab strip, phone sheet, Test
     // Tester with Reports hidden: no tab strip route, no Reports link.
     await admin.setViewportSize({ width: 1280, height: 800 })
     await admin.goto('/settings')
-    await admin.getByRole('tab', { name: 'Data' }).click()
+    await admin.getByRole('tab', { name: 'Rules' }).click()
     await admin.getByLabel(/Hide Reports from Testers/).click()
     await expect(admin.getByLabel(/Hide Reports from Testers/)).toBeChecked()
     await loginViaUi(tester, t.tenantId, t.tester.email, t.tester.password)

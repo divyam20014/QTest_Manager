@@ -123,17 +123,17 @@ test('mobile components: card lists, filters sheet, form sheet, pinned sign-out,
   await expect(page.locator('table')).toHaveCount(0)
   await noHorizontalOverflow(page)
   // Search stays visible beside the Filters button.
-  await expect(page.locator('#repo-search')).toBeVisible()
+  await expect(page.locator('#tc-search')).toBeVisible()
   await page
     .getByRole('checkbox', { name: 'Select Verify claim settlement calculation' })
     .check()
   await expect(page.getByText('1 selected', { exact: true })).toBeVisible()
   await page.getByRole('checkbox', { name: 'Select all' }).check()
   await expect(page.getByText('2 selected', { exact: true })).toBeVisible()
-  // The card's inline "Submit" action is a real, thumb-sized button.
-  const submit = repoCards.getByRole('listitem').first().getByRole('button', { name: 'Submit' })
-  expect((await submit.boundingBox())!.height).toBeGreaterThanOrEqual(44)
-  await page.getByRole('button', { name: 'Clear selection' }).click()
+  // The card's actions menu (Open, Submit for review, Duplicate, Delete) is a real, thumb-sized button.
+  const actions = repoCards.getByRole('listitem').first().getByRole('button', { name: /^Actions for/ })
+  expect((await actions.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  await page.getByRole('region', { name: 'Bulk actions' }).getByRole('button', { name: 'Clear', exact: true }).click()
 
   await page.getByRole('button', { name: /^Filters/ }).click()
   const repoSheet = page.getByRole('dialog', { name: 'Filters' })

@@ -239,11 +239,12 @@ export function defectsLink(projectId: string, f: DefectFilter = {}): string {
   return `/defects?${p.toString()}`
 }
 
-/** Execution Console queue narrowed to the project (and to overdue run cases). */
+/** Test Runs → Active executions narrowed to the project (and to overdue run cases). */
 export function executionLink(projectId: string, overdue = false): string {
   const p = new URLSearchParams({ projectId })
   if (overdue) p.set('overdue', '1')
-  return `/execution?${p.toString()}`
+  p.set('tab', 'executions')
+  return `/test-runs?${p.toString()}`
 }
 
 export function percentLabel(value: number | null | undefined): string {

@@ -11,7 +11,6 @@ const EXACT_TITLES: Record<string, string> = {
   '/test-repository': 'Test Cases',
   '/repository': 'Test Case Repository',
   '/test-runs': 'Test Runs',
-  '/execution': 'Execution',
   '/defects': 'Defects',
   '/defects/new': 'New Defect',
   '/dashboards': 'Manage Dashboards',

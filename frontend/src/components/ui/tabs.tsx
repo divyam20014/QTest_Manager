@@ -1,5 +1,5 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
-import { NavLink, useSearchParams } from 'react-router-dom'
+import { Link, NavLink, useLocation, useSearchParams } from 'react-router-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
@@ -185,6 +185,11 @@ export interface LinkTabItem {
   to: string
   end?: boolean
   count?: number
+  /**
+   * For tabs that share a route and differ by query string (`/reporting?view=defects`): decides from the
+   * current address whether this one is open. Without it the tab is a NavLink and follows the path.
+   */
+  isActive?: (location: { pathname: string; search: string }) => boolean
 }
 
 /**
@@ -193,28 +198,35 @@ export interface LinkTabItem {
  * Links, not role=tab, because each "tab" is a real route; Tab/Enter move
  * between them as with any link list.
  */
+const LINK_TAB_CLASS =
+  'inline-flex min-h-10 items-center border-b-2 px-3 text-sm font-medium whitespace-nowrap transition-colors duration-[var(--motion-base)] motion-reduce:transition-none max-md:min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]'
+const linkTabState = (active: boolean) =>
+  active
+    ? 'border-[var(--primary)] text-[var(--foreground)]'
+    : 'border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+
 export function LinkTabs({ items, label, className }: { items: LinkTabItem[]; label: string; className?: string }) {
+  const location = useLocation()
   return (
     <nav aria-label={label} className={cn('max-w-full overflow-x-auto border-b border-[var(--border)]', className)}>
       <ul className="flex min-w-max gap-1">
         {items.map((t) => (
           <li key={t.label}>
-            <NavLink
-              to={t.to}
-              end={t.end}
-              className={({ isActive }) =>
-                cn(
-                  'inline-flex min-h-10 items-center border-b-2 px-3 text-sm font-medium whitespace-nowrap transition-colors duration-[var(--motion-base)] motion-reduce:transition-none max-md:min-h-11',
-                  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]',
-                  isActive
-                    ? 'border-[var(--primary)] text-[var(--foreground)]'
-                    : 'border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]',
-                )
-              }
-            >
-              {t.label}
-              {t.count !== undefined && <CountBadge count={t.count} />}
-            </NavLink>
+            {t.isActive ? (
+              <Link
+                to={t.to}
+                aria-current={t.isActive(location) ? 'page' : undefined}
+                className={cn(LINK_TAB_CLASS, linkTabState(t.isActive(location)))}
+              >
+                {t.label}
+                {t.count !== undefined && <CountBadge count={t.count} />}
+              </Link>
+            ) : (
+              <NavLink to={t.to} end={t.end} className={({ isActive }) => cn(LINK_TAB_CLASS, linkTabState(isActive))}>
+                {t.label}
+                {t.count !== undefined && <CountBadge count={t.count} />}
+              </NavLink>
+            )}
           </li>
         ))}
       </ul>

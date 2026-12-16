@@ -258,7 +258,7 @@ export function WorkspaceSettings() {
   if (query.isLoading) {
     return (
       <div className="flex flex-col gap-4" aria-busy="true">
-        <PageHeader title="Workspace" description="Defaults for how your organisation's workspace is laid out." />
+        <PageHeader title="Layout" description="Defaults for how your organisation's workspace is laid out." />
         <Skeleton className="h-64 w-full" />
         <Skeleton className="h-64 w-full" />
       </div>
@@ -267,7 +267,7 @@ export function WorkspaceSettings() {
   if (query.isError) {
     return (
       <div className="flex flex-col gap-4">
-        <PageHeader title="Workspace" description="Defaults for how your organisation's workspace is laid out." />
+        <PageHeader title="Layout" description="Defaults for how your organisation's workspace is laid out." />
         <ErrorState message="Could not load the workspace defaults." error={query.error} onRetry={() => query.refetch()} />
       </div>
     )
@@ -277,7 +277,7 @@ export function WorkspaceSettings() {
     <div className="flex flex-col gap-4">
       {confirmDialog}
       <PageHeader
-        title="Workspace"
+        title="Layout"
         description="Defaults for how your organisation's workspace is laid out. Hiding only removes an item from the menu; nobody gains or loses access to anything."
         actions={
           <>

@@ -40,6 +40,7 @@ import { ChartPanel } from '@/components/ui/ChartPanel'
 import { EmbossedCard } from '@/components/ui/EmbossedCard'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { ReportTabs } from './ReportTabs'
+import { parseReportView } from './reportViews'
 import { ListFilterField, ListToolbar } from '@/components/list/ListToolbar'
 import type { FilterChip } from '@/components/list/FilterChips'
 import { DateRangePicker } from '@/components/ui/date-range-picker'
@@ -127,6 +128,8 @@ export function Reporting() {
   // dropdown -- the same one-directional-read pattern used elsewhere
   // (Pass C follow-up's ProjectsList/TestRunsOverview fix).
   const [searchParams] = useSearchParams()
+  // ADR-191: the open view; a query is made only for the view that shows its data.
+  const view = parseReportView(searchParams.get('view'))
   useEffect(() => {
     const fromUrl = searchParams.get('project')
     if (fromUrl) setProjectId(fromUrl)
@@ -147,18 +150,25 @@ export function Reporting() {
   const priorityFilterOptions: { code: string; label: string }[] = priorityOptionsQuery.data?.length
     ? priorityOptionsQuery.data.map((o) => ({ code: o.code, label: o.label }))
     : PRIORITIES.map((p) => ({ code: p, label: p }))
-  const domainQuery = useQuery({ queryKey: ['dashboard', 'domain-distribution'], queryFn: fetchDomainDistribution })
+  const domainQuery = useQuery({
+    queryKey: ['dashboard', 'domain-distribution'],
+    queryFn: fetchDomainDistribution,
+    enabled: view === 'execution',
+  })
   const trendQuery = useQuery({
     queryKey: ['reports', 'execution-trend', projectId],
     queryFn: () => fetchExecutionTrend(30, projectId || undefined),
+    enabled: view === 'execution',
   })
   const defectTrendQuery = useQuery({
     queryKey: ['reports', 'defect-trend', projectId],
     queryFn: () => fetchDefectTrend(30, projectId || undefined),
+    enabled: view === 'defects',
   })
   const defectAgingQuery = useQuery({
     queryKey: ['reports', 'defect-aging', projectId],
     queryFn: () => fetchDefectAgingSummary(projectId || undefined),
+    enabled: view === 'defects',
   })
   const filters = useMemo(
     () => ({
@@ -175,6 +185,7 @@ export function Reporting() {
   const aggregateQuery = useQuery({
     queryKey: ['reports', 'aggregate', metric, groupBy, filters],
     queryFn: () => fetchAggregateReport(metric, groupBy, filters),
+    enabled: view === 'aggregate',
   })
 
   const { data: aggregateData, valueOrder } = pivotAggregateRows(aggregateQuery.data?.rows ?? [])
@@ -323,7 +334,8 @@ export function Reporting() {
         }
       />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 [&>*]:min-w-0">
+      {view === 'execution' && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 [&>*]:min-w-0">
       <ChartPanel
         title="Project &amp; Test Case Distribution by Domain"
         bodyClassName="h-72"
@@ -445,6 +457,10 @@ export function Reporting() {
           )}
       </ChartPanel>
 
+        </div>
+      )}
+      {view === 'defects' && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 [&>*]:min-w-0">
       <ChartPanel
         title="Defect Trend (last 30 days)"
         bodyClassName="h-72 overflow-y-auto"
@@ -536,11 +552,15 @@ export function Reporting() {
       </EmbossedCard>
 
       <div className="lg:col-span-2">
-        <QualityMetricsCard projectId={projectId || undefined} />
+        <DefectLeakageCard projectId={projectId || undefined} />
       </div>
 
+        </div>
+      )}
+      {view === 'quality' && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 [&>*]:min-w-0">
       <div className="lg:col-span-2">
-        <DefectLeakageCard projectId={projectId || undefined} />
+        <QualityMetricsCard projectId={projectId || undefined} />
       </div>
 
       {projectId ? (
@@ -560,6 +580,10 @@ export function Reporting() {
         </EmbossedCard>
       )}
 
+        </div>
+      )}
+      {view === 'aggregate' && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 [&>*]:min-w-0">
       <ChartPanel
         className="lg:col-span-2"
         title="Aggregate Report"
@@ -730,7 +754,9 @@ export function Reporting() {
             </div>
           )}
       </ChartPanel>
-      </div>
+
+        </div>
+      )}
     </div>
   )
 }

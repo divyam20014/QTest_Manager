@@ -5,6 +5,7 @@ import type { MeResponse } from '@/api/auth'
 import {
   NAV_REGISTRY,
   PALETTE_EXTRA_ENTRIES,
+  groupEntries,
   isLeafActive,
   leafBadge,
   paletteEntries,
@@ -39,6 +40,26 @@ describe('nav registry', () => {
     ])
   })
 
+  it('groups every entry under one of the six areas, in a fixed order', () => {
+    const groups = groupEntries(resolveRegistry(admin))
+    expect(groups.map((g) => g.label)).toEqual([
+      'Overview',
+      'Project Management',
+      'Test Management',
+      'Defect Management',
+      'Reports & Analytics',
+      'Administration',
+    ])
+    expect(groups.find((g) => g.id === 'tests')?.items.map((i) => i.label)).toEqual(['Test Cases', 'Test Runs'])
+    // Every registry entry belongs to an area, so nothing can silently drop out of the menu.
+    expect(groupEntries(NAV_REGISTRY).flatMap((g) => g.items)).toHaveLength(NAV_REGISTRY.length)
+  })
+
+  it('keeps an area empty of entries out of the menu', () => {
+    const noDefects = resolveRegistry(tester).filter((e) => e.id !== 'defects')
+    expect(groupEntries(noDefects).map((g) => g.id)).not.toContain('defects')
+  })
+
   it('does not list modules that have no page (Calendar, Documents, Test Automation)', () => {
     const all = JSON.stringify(NAV_REGISTRY.map((e) => e.label))
     for (const missing of ['Calendar', 'Documents', 'Automation', 'Releases', 'Team']) {
@@ -67,7 +88,6 @@ describe('nav registry', () => {
 
   it('keeps the entry lit on the pages opened from it', () => {
     expect(activeIds('/test-runs/abc')).toEqual(['test-runs'])
-    expect(activeIds('/execution')).toEqual(['test-runs'])
     expect(activeIds('/test-run-cases/abc')).toEqual(['test-runs'])
     expect(activeIds('/reporting/print')).toEqual(['reports'])
     expect(activeIds('/reporting/builder')).toEqual(['reports'])
@@ -85,10 +105,17 @@ describe('nav registry', () => {
     const entries = resolveRegistry(admin)
     expect(paletteEntries(entries).map((x) => x.label)).toEqual(labels(entries))
     // The pages that left the menu are still one search away.
-    expect(PALETTE_EXTRA_ENTRIES.map((x) => x.path)).toEqual(expect.arrayContaining(['/execution', '/reporting/print']))
+    expect(PALETTE_EXTRA_ENTRIES.map((x) => x.path)).toEqual(expect.arrayContaining(['/test-runs?tab=executions', '/reporting/print']))
     const sheet = sheetSections(entries, { defects: 3, myWork: 0 })
-    expect(sheet.map((x) => x.label)).toEqual(['Workspace'])
-    const defects = sheet[0].items.find((i) => i.label === 'Defects')
+    expect(sheet.map((x) => x.label)).toEqual([
+      'Overview',
+      'Project Management',
+      'Test Management',
+      'Defect Management',
+      'Reports & Analytics',
+      'Administration',
+    ])
+    const defects = sheet.flatMap((x) => x.items).find((i) => i.label === 'Defects')
     expect(defects?.count).toBe(3)
     expect(defects?.countNoun).toBe('open')
   })

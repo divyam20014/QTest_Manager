@@ -16,10 +16,10 @@ describe('admin sections', () => {
       'Users & Roles',
       'Teams',
       'Access Control',
+      'Settings',
+      'Layout',
       'Environments',
       'Task Statuses',
-      'Settings',
-      'Workspace',
       'Audit Logs',
     ])
   })

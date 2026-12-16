@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Settings as SettingsIcon } from 'lucide-react'
 
@@ -70,55 +70,74 @@ export function Settings() {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="Settings" description="Organization-wide configuration." />
+      <PageHeader
+        title="Settings"
+        description="Organization-wide configuration: general details, fields, rules, integrations and plan."
+      />
       <Tabs
         items={[
           {
             key: 'general',
             label: 'General',
             content: (
-              <Card>
-                <CardHeader>
-                  <CardTitle>Organization Settings</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {forbidden ? (
-                    <div className="flex flex-col items-center gap-3 py-10 text-center">
-                      <SettingsIcon className="size-8 text-[var(--muted-foreground)]" />
-                      <p className="max-w-sm text-sm text-[var(--muted-foreground)]">
-                        Only an Administrator can view or change organization settings.
-                      </p>
-                    </div>
-                  ) : settingsQuery.isLoading || !settingsQuery.data ? (
-                    <div role="status" className="flex flex-col gap-2"><span className="sr-only">Loading</span><Skeleton className="h-4 w-48" /><Skeleton className="h-4 w-32" /></div>
-                  ) : (
-                    <SettingsForm initial={settingsQuery.data} />
-                  )}
-                </CardContent>
-              </Card>
+              <div className="flex flex-col gap-4">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Organization Settings</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    {forbidden ? (
+                      <div className="flex flex-col items-center gap-3 py-10 text-center">
+                        <SettingsIcon className="size-8 text-[var(--muted-foreground)]" />
+                        <p className="max-w-sm text-sm text-[var(--muted-foreground)]">
+                          Only an Administrator can view or change organization settings.
+                        </p>
+                      </div>
+                    ) : settingsQuery.isLoading || !settingsQuery.data ? (
+                      <div role="status" className="flex flex-col gap-2"><span className="sr-only">Loading</span><Skeleton className="h-4 w-48" /><Skeleton className="h-4 w-32" /></div>
+                    ) : (
+                      <SettingsForm initial={settingsQuery.data} />
+                    )}
+                  </CardContent>
+                </Card>
+                <BrandingCard />
+              </div>
             ),
-          },
-          {
-            key: 'branding',
-            label: 'Branding',
-            content: <BrandingCard />,
           },
           {
             key: 'fields',
             label: 'Fields',
             content: (
+              <div className="flex flex-col gap-8">
+                <SettingsGroup title="Value lists" description="The choices offered in dropdowns across the workspace.">
+                  <FieldOptionsCard fieldKey="defect_severity" title="Defect Severities" />
+                  <FieldOptionsCard fieldKey="defect_priority" title="Defect Priorities" />
+                  <FieldOptionsCard fieldKey="test_case_priority" title="Test Case Priorities" />
+                  <FieldOptionsCard fieldKey="task_type" title="Task Types" />
+                  <FieldOptionsCard fieldKey="requirement_type" title="Requirement Types" />
+                  <FieldOptionsCard fieldKey="requirement_priority" title="Requirement Priorities" />
+                </SettingsGroup>
+                <SettingsGroup title="Status labels" description="How each status is named. Task statuses are managed under Task Statuses.">
+                  <StatusLabelsCard entityType="defect" title="Defect Status Labels" />
+                  <StatusLabelsCard entityType="test_case" title="Test Case Status Labels" />
+                </SettingsGroup>
+                <SettingsGroup title="Custom fields" description="Extra fields recorded on each kind of record.">
+                  <CustomFieldsCard entityType="test_case" title="Test Case Custom Fields" />
+                  <CustomFieldsCard entityType="defect" title="Defect Custom Fields" />
+                  <CustomFieldsCard entityType="requirement" title="Requirement Custom Fields" />
+                </SettingsGroup>
+              </div>
+            ),
+          },
+          {
+            key: 'rules',
+            label: 'Rules',
+            content: (
               <div className="flex flex-col gap-4">
-                <FieldOptionsCard fieldKey="defect_severity" title="Defect Severities" />
-                <FieldOptionsCard fieldKey="defect_priority" title="Defect Priorities" />
-                <FieldOptionsCard fieldKey="test_case_priority" title="Test Case Priorities" />
-                <FieldOptionsCard fieldKey="task_type" title="Task Types" />
-                <FieldOptionsCard fieldKey="requirement_type" title="Requirement Types" />
-                <FieldOptionsCard fieldKey="requirement_priority" title="Requirement Priorities" />
-                <StatusLabelsCard entityType="defect" title="Defect Status Labels" />
-                <StatusLabelsCard entityType="test_case" title="Test Case Status Labels" />
-                <CustomFieldsCard entityType="test_case" title="Test Case Custom Fields" />
-                <CustomFieldsCard entityType="defect" title="Defect Custom Fields" />
-                <CustomFieldsCard entityType="requirement" title="Requirement Custom Fields" />
+                <TesterVisibilityCard />
+                <TestRunRulesCard />
+                <DefectRulesCard />
+                <CapacityCard />
               </div>
             ),
           },
@@ -128,19 +147,15 @@ export function Settings() {
             content: (
               <div className="flex flex-col gap-4">
                 <ServiceTokensCard />
+                <AISettingsCard />
               </div>
             ),
           },
           {
-            key: 'data',
-            label: 'Data',
+            key: 'plan',
+            label: 'Plan & data',
             content: (
               <div className="flex flex-col gap-4">
-                <TesterVisibilityCard />
-                <TestRunRulesCard />
-                <DefectRulesCard />
-                <CapacityCard />
-                <AISettingsCard />
                 <SubscriptionCard />
                 <ExportCard />
                 <ScheduledReportsCard />
@@ -150,6 +165,19 @@ export function Settings() {
         ]}
       />
     </div>
+  )
+}
+
+/** A titled run of related cards (ADR-191): the Fields tab is three of these instead of eleven loose cards. */
+function SettingsGroup({ title, description, children }: { title: string; description: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-3">
+      <div>
+        <h2 className="text-base font-semibold">{title}</h2>
+        <p className="text-sm text-[var(--muted-foreground)]">{description}</p>
+      </div>
+      {children}
+    </section>
   )
 }
 
@@ -1162,6 +1190,7 @@ function BrandingForm({ initial }: { initial: TenantBranding }) {
             <input
               id="brand-logo"
               type="file"
+              className="block h-11 w-full cursor-pointer text-sm file:mr-3 file:h-9 file:cursor-pointer file:rounded-md file:border file:border-input file:bg-transparent file:px-3 file:text-sm"
               accept="image/png,image/jpeg,image/svg+xml,image/webp"
               onChange={(e) => {
                 const file = e.target.files?.[0]

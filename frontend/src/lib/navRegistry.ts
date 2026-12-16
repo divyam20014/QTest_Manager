@@ -35,12 +35,29 @@ type Icon = ComponentType<{ className?: string }>
 
 export type BadgeKey = 'defects' | 'myWork'
 
+/**
+ * The six areas the sidebar is organised into. Order here is the display order; an entry belongs
+ * to exactly one. The tenant's saved order (ADR-125) still applies, but only within an area.
+ */
+export type NavGroupId = 'overview' | 'projects' | 'tests' | 'defects' | 'reports' | 'admin'
+
+export const NAV_GROUPS: { id: NavGroupId; label: string }[] = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'projects', label: 'Project Management' },
+  { id: 'tests', label: 'Test Management' },
+  { id: 'defects', label: 'Defect Management' },
+  { id: 'reports', label: 'Reports & Analytics' },
+  { id: 'admin', label: 'Administration' },
+]
+
 export interface NavLeaf {
   /** Stable id (data-testid, storage keys, tests, the workspace defaults). */
   id: string
   to: string
   label: string
   icon: Icon
+  /** The sidebar area this entry sits under. */
+  group: NavGroupId
   /** Active only on exactly `to` (the dashboard). */
   end?: boolean
   /**
@@ -53,25 +70,27 @@ export interface NavLeaf {
 }
 
 export const NAV_REGISTRY: NavLeaf[] = [
-  { id: 'home', to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { id: 'my-work', to: '/my-work', label: 'My Work', icon: ListChecks, badge: 'myWork' },
-  { id: 'projects', to: '/projects', label: 'Projects', icon: Building2 },
-  { id: 'test-cases', to: '/test-repository', label: 'Test Cases', icon: FileStack, paths: ['/test-repository', '/test-cases'] },
-  { id: 'repository', to: '/repository', label: 'Repository', icon: Library },
+  { id: 'home', group: 'overview', to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { id: 'my-work', group: 'overview', to: '/my-work', label: 'My Work', icon: ListChecks, badge: 'myWork' },
+  { id: 'projects', group: 'projects', to: '/projects', label: 'Projects', icon: Building2 },
+  { id: 'test-cases', group: 'tests', to: '/test-repository', label: 'Test Cases', icon: FileStack, paths: ['/test-repository', '/test-cases'] },
+  { id: 'repository', group: 'tests', to: '/repository', label: 'Repository', icon: Library },
   {
     id: 'test-runs',
+    group: 'tests',
     to: '/test-runs',
     label: 'Test Runs',
     icon: ClipboardList,
-    paths: ['/test-runs', '/execution', '/test-run-cases'],
+    paths: ['/test-runs', '/test-run-cases'],
   },
-  { id: 'defects', to: '/defects', label: 'Defects', icon: Bug, badge: 'defects' },
+  { id: 'defects', group: 'defects', to: '/defects', label: 'Defects', icon: Bug, badge: 'defects' },
   // Someone who may only export the compliance report still gets a link to it.
-  { id: 'reports', to: '/reporting', label: 'Reports', icon: BarChart3, paths: ['/reporting', '/reporting/print'] },
+  { id: 'reports', group: 'reports', to: '/reporting', label: 'Reports', icon: BarChart3, paths: ['/reporting', '/reporting/print'] },
   {
     // One entry for the whole area: it links to the first admin page this user may open and
     // is active on all of them. AdminLayout's sub-nav lists the sections.
     id: 'admin',
+    group: 'admin',
     to: '/admin/users',
     label: 'Admin',
     icon: UserCog,
@@ -80,12 +99,12 @@ export const NAV_REGISTRY: NavLeaf[] = [
 ]
 
 /** The User Guide is a pinned footer link above Profile (ADR-114); open to every signed-in user. */
-export const USER_GUIDE_ITEM: NavLeaf = { id: 'user-guide', to: '/user-guide', label: 'User Guide', icon: BookOpen }
-export const PROFILE_ITEM: NavLeaf = { id: 'profile', to: '/account', label: 'Profile', icon: UserCircle }
+export const USER_GUIDE_ITEM: NavLeaf = { id: 'user-guide', group: 'overview', to: '/user-guide', label: 'User Guide', icon: BookOpen }
+export const PROFILE_ITEM: NavLeaf = { id: 'profile', group: 'overview', to: '/account', label: 'Profile', icon: UserCircle }
 
 /** Destinations kept out of the sidebar but still offered by the command palette. */
 export const PALETTE_EXTRA_ENTRIES: { label: string; sublabel: string; path: string }[] = [
-  { label: 'Execution Console', sublabel: 'Test Runs', path: '/execution' },
+  { label: 'Active executions', sublabel: 'Test Runs', path: '/test-runs?tab=executions' },
   { label: 'Compliance report', sublabel: 'Reports', path: '/reporting/print' },
   { label: 'Report builder', sublabel: 'Analytics', path: '/reporting/builder' },
   { label: 'User Guide', sublabel: 'Help', path: '/user-guide' },
@@ -97,6 +116,7 @@ export const PALETTE_EXTRA_ENTRIES: { label: string; sublabel: string; path: str
   { label: 'Environments', sublabel: 'Administration', path: '/admin/environments' },
   { label: 'Task Statuses', sublabel: 'Administration', path: '/admin/task-statuses' },
   { label: 'Settings', sublabel: 'Administration', path: '/settings' },
+  { label: 'Layout', sublabel: 'Administration', path: '/admin/workspace' },
 ]
 
 // ---- tenant defaults (ADR-125) --------------------------------------------------------
@@ -195,7 +215,16 @@ export function leafBadge(item: NavLeaf, counts: BadgeCounts): { count: number; 
 
 /** Flat list for the command palette's "Navigate" group. */
 export function paletteEntries(entries: NavLeaf[]): { label: string; sublabel: string; path: string }[] {
-  return entries.map((i) => ({ label: i.label, sublabel: 'Workspace', path: i.to }))
+  return entries.map((i) => ({ label: i.label, sublabel: groupLabel(i.group), path: i.to }))
+}
+
+export function groupLabel(id: NavGroupId): string {
+  return NAV_GROUPS.find((g) => g.id === id)?.label ?? 'Workspace'
+}
+
+/** Entries bucketed into the sidebar areas, areas in display order, empty areas dropped. */
+export function groupEntries<T extends { group: NavGroupId }>(entries: T[]): { id: NavGroupId; label: string; items: T[] }[] {
+  return NAV_GROUPS.map((g) => ({ ...g, items: entries.filter((e) => e.group === g.id) })).filter((g) => g.items.length > 0)
 }
 
 export interface SheetItem {
@@ -214,8 +243,7 @@ export interface SheetSection {
 
 /** The phone "More" sheet's section of workspace links. */
 export function sheetSections(entries: NavLeaf[], counts: BadgeCounts): SheetSection[] {
-  if (entries.length === 0) return []
-  const items = entries.map((leaf): SheetItem => {
+  const toItem = (leaf: NavLeaf): SheetItem => {
     const badge = leafBadge(leaf, counts)
     return {
       to: leaf.to,
@@ -225,6 +253,6 @@ export function sheetSections(entries: NavLeaf[], counts: BadgeCounts): SheetSec
       count: badge?.count,
       countNoun: badge?.noun,
     }
-  })
-  return [{ label: 'Workspace', items }]
+  }
+  return groupEntries(entries).map((g) => ({ label: g.label, items: g.items.map(toItem) }))
 }

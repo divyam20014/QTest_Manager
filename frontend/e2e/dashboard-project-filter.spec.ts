@@ -42,7 +42,6 @@ const DASHBOARD_PATHS = [
   '/api/v1/dashboard/summary',
   '/api/v1/dashboard/activity-stream',
   '/api/v1/reports/execution-trend',
-  '/api/v1/reports/aggregate',
   '/api/v1/defects',
 ]
 
@@ -93,7 +92,7 @@ test('the Dashboard narrows to one project: every data source, the URL, reload a
   expect(beta1.projects.total).toBe(1)
   await expect(page).toHaveURL(new RegExp(`[?&]project=${beta}`))
   await expect(page.getByText('Current testing status for Beta Health Claims.')).toBeVisible()
-  // All five data sources asked for this project only.
+  // All four data sources asked for this project only.
   await expect
     .poll(() => DASHBOARD_PATHS.every((p) => dashboardRequests.some((u) => u.pathname === p)))
     .toBeTruthy()

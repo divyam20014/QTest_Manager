@@ -53,7 +53,7 @@ function routes(t: RoleTenant): string[] {
     '/admin/workspace',
     '/test-repository',
     '/test-runs',
-    '/execution',
+    '/test-runs?tab=executions',
     '/defects',
     `/projects/${p}/defects/${t.defectId}`,
     '/reporting',

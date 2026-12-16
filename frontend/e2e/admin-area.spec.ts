@@ -11,10 +11,10 @@ const SECTIONS = [
   ['Users & Roles', /\/admin\/users$/],
   ['Teams', /\/admin\/teams$/],
   ['Access Control', /\/admin\/roles$/],
+  ['Settings', /\/settings$/],
+  ['Layout', /\/admin\/workspace$/],
   ['Environments', /\/admin\/environments$/],
   ['Task Statuses', /\/admin\/task-statuses$/],
-  ['Settings', /\/settings$/],
-  ['Workspace', /\/admin\/workspace$/],
   ['Audit Logs', /\/admin\/audit-logs$/],
 ] as const
 

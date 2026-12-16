@@ -2478,3 +2478,43 @@ The importer's project check used the role's name, so only the role code `tester
 **Decision - interface.** `?` opens a shortcut help and `g` then d, m, p, r, t or x jumps to a main page; shortcuts are off while typing or when a pop-up is open. The repository list keeps its scope, search, filters and page in the address (`useUrlState`), so Back, reload and a shared link return to the same list; the repository tabs use `?tab=`.
 
 **Consequences.** Passkeys stay out (GAP-93). Restoring scroll position on Back is not done. The malware scan has been tested against a fake scanner only. The sensitive-event list is a constant in `core/audit.py`.
+
+## ADR-187: The sidebar is grouped into six areas
+
+**Context.** ADR-130 flattened the sidebar into nine links, which stopped scaling once Repository was added: the list mixed project work, test management, defects and reporting with nothing to say what belonged together.
+
+**Decision.** Every sidebar entry belongs to one of six areas, shown as small headings (a divider in the collapsed icon rail): Overview (Dashboard, My Work), Project Management (Projects), Test Management (Test Cases, Repository, Test Runs), Defect Management (Defects), Reports & Analytics (Reports), Administration (Admin). The area is `group` on `NavLeaf` in `lib/navRegistry.ts`; `NAV_GROUPS` fixes the display order. No entry id, route or permission changed, so saved workspace layouts (ADR-125) stay valid. A tenant's saved order now applies within an area, since areas keep their fixed order. The phone "More" sheet and the command palette read the same groups.
+
+**Consequences.** A new sidebar entry must name its area. Nothing is moved or merged yet: merging the test-case surfaces and the two test-run lists is a later step.
+
+## ADR-188: One test run list for the Test Runs page and a project's tab
+
+**Context.** `TestRunsOverview` (all projects, server-paged, saved views) and `TestRunsList` (one project, loaded whole and filtered in the browser) were two copies of the same screen that had drifted: only one had saved views and paging, only the other had a type filter, environment and build columns and the New Test Run dialog.
+
+**Decision.** `routes/execution/TestRunsListView.tsx` is the only list. With no `projectId` it is the Test Runs page; with one it is that project's tab (the same endpoint, `GET /test-runs?project_id=`). Both get status tabs with counts, search, a type filter, saved views, columns, board and calendar, and server paging. Inside a project the Project filter and column are dropped, Environment and Build are on by default, and a New Test Run button (and the top bar's `?action=create` link) opens `NewTestRunDialog`, the form extracted unchanged from the old project list. `TestRunsOverview` and `TestRunsList` remain as two-line entry points, so no route changed.
+
+**Consequences.** A project's run list is now paged (50 a page) instead of loaded whole. Its query key is `['test-runs', 'list', ...]`, so the existing `['test-runs']` invalidations refresh it. Saved views are shared between the two scopes (`test_runs`); a view's project filter is ignored inside a project. The Execution Console queue became a view of this page (ADR-189).
+
+## ADR-189: The Execution Console queue is a view of Test Runs
+
+**Context.** `/execution` was a second landing page next to Test Runs, with no sidebar entry of its own, reached by a button on Test Runs, a link on My Work, the `g x` shortcut and the project dashboard's overdue widget. It was a list of run cases, not a console, which made its name misleading.
+
+**Decision.** Test Runs has two views, switched by a small link pair under the title: All runs (`/test-runs`) and Active executions (`/test-runs?tab=executions`). The queue is `ExecutionQueue`, the former `ExecutionOverview` unchanged apart from its title and the "Show everything" reset, which keeps the view. `/execution` redirects, keeping `projectId` and `overdue`, so bookmarks and old links work. Every internal link, the shortcut and the palette entry point at the new URL. The single-run-case Execution Console (`/test-run-cases/:id`) is untouched and still highlights Test Runs in the sidebar.
+
+**Consequences.** Test Runs no longer has a separate "Execution Console" button; the queue's own link and heading say Active executions. The redirect can be removed once old links no longer matter.
+
+## ADR-190: One test case list for the Test Cases page and a project's tab
+
+**Context.** The all-projects Test Cases page (`TestRepository`, 1,200 lines) and a project's Test Cases tab (`TestCasesList`) were two lists of the same records. The first fanned out one request per project, showed projects as collapsible groups with "Load more", and had review actions and bulk delete; the second was server-paged with the 22-field column picker, modules, import, export, templates, board and saved views. Features reached only one of them.
+
+**Decision.** `routes/testcases/TestCasesListView.tsx` is the only list. With a `projectId` it is that project's tab. Without one it is the sidebar page, reading the tenant-wide `GET /test-cases` (ADR-077), with a Project column and a Project filter (`?projectId=`). Choosing a project there switches to that project's listing and turns on everything that belongs to one project: module filter, modules, templates, shared steps, import, export, the board and quick add. Both get the review actions the old page had (Submit for review, Approve, Deprecate, in the row menu and as bulk "Advance status", via `reviewActions.ts`). Bulk delete stays on the all-projects list only, so ADR-105's "no bulk delete" still holds inside a project. The all-projects list keeps its own saved views (`test_repository`); a view saved by the old page ("assignee=me", "showDeprecated") is translated on apply, and `?assignee=me` and `?action=create` links still work. `GET /test-cases` already accepted every filter; the client helper no longer drops `quarantined`. No API or schema change.
+
+**Consequences.** The project-grouped view, its "Load more" and the per-group select-all are gone: the all-projects list pages like every other list (25 a page). The old bulk priority/assignee dialog is replaced by the shared bulk bar's Assign and Change priority, which call the same endpoint. The right-click row menu is gone; the row's action menu has the same items. Repository (the organisation library, allocation, workload) is a different page and is unchanged.
+
+## ADR-191: Reports in four views, Settings in five tabs, "Workspace" renamed Layout
+
+**Context.** The Reports page stacked eight panels (domain distribution, execution trend, defect trend, aging and SLA, quality metrics, defect leakage, QA Manager Intelligence, the aggregate report) on one scroll and fetched all of them on every visit. Settings had a "Fields" tab of eleven loose cards and a "Data" tab that mixed tester rules, run and defect rules, capacity, AI, subscription and export. In the admin menu, "Settings" and "Workspace" (menu order, project tabs and list views) read as the same thing.
+
+**Decision.** Reports: `/reporting` has four views chosen by `?view=` (`reportViews.ts`): Execution (default; domain distribution and execution trend), Defects (defect trend, aging and SLA, leakage), Quality (quality metrics, QA Manager Intelligence) and Aggregate. They share the filter bar and the project; only the open view's data is requested. `ReportTabs` is now the one strip for the area: the four views, Compliance (permission-gated, unchanged) and Report builder. `LinkTabItem.isActive` lets tabs that share a route differ by query string. Settings: General (organization details and branding), Fields (three titled groups: value lists, status labels, custom fields), Rules (tester visibility, test run rules, defect rules, capacity), Integrations (service tokens, AI) and Plan & data (subscription, export, scheduled reports). Cards moved unchanged. The admin menu's configuration pages are grouped as Configuration and ordered Settings, Layout, Environments, Task Statuses; the former "Workspace" page is titled "Layout" (its route `/admin/workspace`, permission and behaviour are unchanged).
+
+**Consequences.** Environments and Task Statuses stay separate pages: their permissions (`environment.manage` for managers, `task_status.manage`) differ from Settings' admin-only gate, and merging them would change who can reach them. The aggregate panel and the Report builder still overlap; neither was removed. A saved link to `/reporting` opens the Execution view, and the old "Overview" tab no longer exists.

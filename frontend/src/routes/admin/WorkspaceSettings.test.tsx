@@ -49,7 +49,7 @@ describe('WorkspaceSettings', () => {
   it('shows a loading state, then the defaults with nothing to save or reset', async () => {
     setup()
     expect(document.querySelector('[aria-busy="true"]')).not.toBeNull()
-    expect(await screen.findByRole('heading', { name: 'Workspace' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Layout' })).toBeInTheDocument()
     expect(await screen.findByRole('list', { name: 'Sidebar entry order' })).toBeInTheDocument()
     expect(rows('Sidebar entry order')[0]).toBe('nav-row-home')
     expect(rows('Sidebar entry order')).toHaveLength(9)
