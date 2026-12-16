@@ -173,7 +173,7 @@ const BREAKPOINTS = [
   { width: 375, height: 812, theme: 'light' },
 ] as const
 
-test('workspace pages: axe and overflow (tap targets reported) at 1440 / 1280 / 768 / 375, light and dark, every role', async ({
+test('workspace pages: axe, overflow and 24px click targets at 1440 / 1280 / 768 / 375, light and dark, every role', async ({
   browser,
   request,
 }, testInfo) => {
@@ -181,7 +181,6 @@ test('workspace pages: axe and overflow (tap targets reported) at 1440 / 1280 / 
   const t = await seedRoleTenant(request, 'WsA11y', { withData: true })
   const problems: string[] = []
   const phoneSmall: string[] = []
-  const small24: string[] = []
   const people = [
     { label: 'admin', email: t.adminEmail, password: t.adminPassword },
     { label: 'manager', email: t.manager.email, password: t.manager.password },
@@ -209,7 +208,8 @@ test('workspace pages: axe and overflow (tap targets reported) at 1440 / 1280 / 
         problems.push(...formatFindings(label, await axeFindings(page)))
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
         if (overflow > 0) problems.push(`${label}: horizontal overflow ${overflow}px`)
-        for (const s of await smallTargets(page, 24)) small24.push(`${route.replace(/[0-9a-f-]{36}/g, ':id')} @${bp.width}: ${s.label} ${s.width}x${s.height}`)
+        // WCAG 2.2 target size (2.5.8), ADR-197: fails the sweep. The 44px phone size below is reported only.
+        for (const s of await smallTargets(page, 24)) problems.push(`${label}: click target under 24px: ${s.label} ${s.width}x${s.height}`)
         if (bp.width <= 375 && bp.theme === 'light') {
           for (const s of await smallTargets(page, 44)) phoneSmall.push(`${label}: ${s.label} ${s.width}x${s.height}`)
         }
@@ -218,9 +218,6 @@ test('workspace pages: axe and overflow (tap targets reported) at 1440 / 1280 / 
     }
   }
   await testInfo.attach('phone-targets-under-44', { body: [...new Set(phoneSmall)].join('\n'), contentType: 'text/plain' })
-  // WCAG 2.2 target size (2.5.8) is beyond the WCAG 2.1 AA gate this suite enforces: reported, not failed.
-  await testInfo.attach('targets-under-24', { body: [...new Set(small24)].join('\n'), contentType: 'text/plain' })
-  console.log(`TARGETS UNDER 24PX (${small24.length}):\n${[...new Set(small24)].join('\n')}`)
   console.log(`PHONE TARGETS UNDER 44PX (${phoneSmall.length}):\n${[...new Set(phoneSmall)].join('\n')}`)
   expect(problems, problems.join('\n')).toEqual([])
 })
