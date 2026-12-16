@@ -173,14 +173,13 @@ const BREAKPOINTS = [
   { width: 375, height: 812, theme: 'light' },
 ] as const
 
-test('workspace pages: axe, overflow and 24px click targets at 1440 / 1280 / 768 / 375, light and dark, every role', async ({
+test('workspace pages: axe, overflow and click targets (24px, 44px on phones) at 1440 / 1280 / 768 / 375, light and dark, every role', async ({
   browser,
   request,
-}, testInfo) => {
+}) => {
   test.setTimeout(2_400_000)
   const t = await seedRoleTenant(request, 'WsA11y', { withData: true })
   const problems: string[] = []
-  const phoneSmall: string[] = []
   const people = [
     { label: 'admin', email: t.adminEmail, password: t.adminPassword },
     { label: 'manager', email: t.manager.email, password: t.manager.password },
@@ -208,16 +207,14 @@ test('workspace pages: axe, overflow and 24px click targets at 1440 / 1280 / 768
         problems.push(...formatFindings(label, await axeFindings(page)))
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
         if (overflow > 0) problems.push(`${label}: horizontal overflow ${overflow}px`)
-        // WCAG 2.2 target size (2.5.8), ADR-197: fails the sweep. The 44px phone size below is reported only.
+        // WCAG 2.2 target size (2.5.8), ADR-197: and 44px on phones: both fail the sweep.
         for (const s of await smallTargets(page, 24)) problems.push(`${label}: click target under 24px: ${s.label} ${s.width}x${s.height}`)
         if (bp.width <= 375 && bp.theme === 'light') {
-          for (const s of await smallTargets(page, 44)) phoneSmall.push(`${label}: ${s.label} ${s.width}x${s.height}`)
+          for (const s of await smallTargets(page, 44)) problems.push(`${label}: phone click target under 44px: ${s.label} ${s.width}x${s.height}`)
         }
       }
       await ctx.close()
     }
   }
-  await testInfo.attach('phone-targets-under-44', { body: [...new Set(phoneSmall)].join('\n'), contentType: 'text/plain' })
-  console.log(`PHONE TARGETS UNDER 44PX (${phoneSmall.length}):\n${[...new Set(phoneSmall)].join('\n')}`)
   expect(problems, problems.join('\n')).toEqual([])
 })

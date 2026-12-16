@@ -424,6 +424,6 @@ Frontend only; no database schema, API, integration or permission change. Decisi
 
 **Verification.** `tsc` clean; vitest for admin, reporting, execution, test cases, navigation and UI components; Playwright e2e through the isolated runner (`npm run test:e2e`, throwaway `qtesthub_e2e` database) over all 73 spec files, run in batches of at most 11 and then 5 files. Specs that asserted the old structure were updated (sidebar groups, Reports tabs, Layout, Active executions, tenant-wide test-case list, paging, bulk bar). Real defects found by the specs: unreachable `?assignee=me` and `?action=create` handling (fixed with a single navigation) and a 20px Logo file input on the phone Settings page, now on the default tab (fixed to 44px).
 
-**Since then.** Table and form simplification is done (ADR-192 to ADR-196). The full `a11y-sweep` was run to completion and passed, and its workspace test now fails on click targets under 24px (ADR-197).
+**Since then.** Table and form simplification is done (ADR-192 to ADR-196). The full `a11y-sweep` was run to completion and passed, and its workspace test now fails on click targets under 24px, and under 44px on phones (ADR-197).
 
 **Open.** The Aggregate view overlaps the Report builder; whether to keep both is a product decision.
