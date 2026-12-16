@@ -24,6 +24,7 @@ import { listUsers } from '@/api/users'
 import { type FilterChip } from '@/components/list/FilterChips'
 import { CommitTextFilter } from '@/components/list/CommitTextFilter'
 import { ListFilterField, ListToolbar } from '@/components/list/ListToolbar'
+import { MoreFilters } from '@/components/list/MoreFilters'
 import { MoreActionsMenu } from '@/components/list/MoreActionsMenu'
 import { MultiCheckFilter } from '@/components/list/MultiCheckFilter'
 import { RowDetailDrawer, type RowDetailConfig } from '@/components/list/RowDetailDrawer'
@@ -599,85 +600,89 @@ export function DefectsList() {
                 </Select>
               </ListFilterField>
             )}
-            {canListUsers && (
-              <ListFilterField label="Reporter">
-                <Select id="defect-filter-reporter" aria-label="Filter by reporter" value={v.reportedBy} onChange={(e) => setFilter('reportedBy', e.target.value)}>
-                  <option value="">Anyone</option>
-                  {(usersQuery.data ?? []).map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.name}
+            <MoreFilters
+              activeCount={[v.reportedBy, v.moduleId, v.taskId, v.labels, v.testCaseId, v.createdFrom || v.createdTo, v.fixVersion, v.environment, v.resolution].filter(Boolean).length}
+            >
+              {canListUsers && (
+                <ListFilterField label="Reporter">
+                  <Select id="defect-filter-reporter" aria-label="Filter by reporter" value={v.reportedBy} onChange={(e) => setFilter('reportedBy', e.target.value)}>
+                    <option value="">Anyone</option>
+                    {(usersQuery.data ?? []).map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.name}
+                      </option>
+                    ))}
+                  </Select>
+                </ListFilterField>
+              )}
+              <ListFilterField label="Module">
+                <Select
+                  id="defect-filter-module"
+                  aria-label="Filter by module"
+                  value={v.moduleId}
+                  disabled={!v.projectId}
+                  onChange={(e) => setFilter('moduleId', e.target.value)}
+                >
+                  <option value="">{v.projectId ? 'All modules' : 'Choose a project first'}</option>
+                  {(modulesQuery.data ?? []).map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.parent_id ? `↳ ${m.name}` : m.name}
                     </option>
                   ))}
                 </Select>
               </ListFilterField>
-            )}
-            <ListFilterField label="Module">
-              <Select
-                id="defect-filter-module"
-                aria-label="Filter by module"
-                value={v.moduleId}
-                disabled={!v.projectId}
-                onChange={(e) => setFilter('moduleId', e.target.value)}
-              >
-                <option value="">{v.projectId ? 'All modules' : 'Choose a project first'}</option>
-                {(modulesQuery.data ?? []).map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.parent_id ? `↳ ${m.name}` : m.name}
-                  </option>
-                ))}
-              </Select>
-            </ListFilterField>
-            <ListFilterField label="Task">
-              <TaskPicker
-                id="defect-filter-task"
-                aria-label="Filter by task"
-                projectId={v.projectId}
-                value={v.taskId}
-                placeholder={v.projectId ? 'All tasks' : 'Choose a project first'}
-                onChange={(id) => setFilter('taskId', id)}
-              />
-            </ListFilterField>
-            <ListFilterField label="Labels (all of, comma separated)">
-              <CommitTextFilter key={`l-${v.labels}`} id="defect-filter-labels" label="Labels" placeholder="e.g. regression, checkout" value={v.labels} onCommit={(value) => setFilter('labels', value)} />
-            </ListFilterField>
-            <ListFilterField label="Linked test case">
-              {v.projectId ? (
-                <div className="flex flex-col gap-1.5">
-                  <TestCasePicker id="defect-filter-case" label="Filter by linked test case" projectId={v.projectId} onPick={(item) => setFilter('testCaseId', item.id)} />
-                  {v.testCaseId && (
-                    <p className="text-xs text-[var(--muted-foreground)]">
-                      Showing defects linked to {linkedCaseQuery.data?.display_id ?? 'the chosen test case'}.
-                    </p>
-                  )}
-                </div>
-              ) : (
-                <p className="text-xs text-[var(--muted-foreground)]">Choose a project to filter by a test case.</p>
-              )}
-            </ListFilterField>
-            <ListFilterField label="Reported date">
-              <DateRangePicker
-                idPrefix="defect-reported"
-                fromValue={v.createdFrom}
-                toValue={v.createdTo}
-                onChange={(from, to) => urlFilters.setFilters({ createdFrom: from, createdTo: to, page: '1' })}
-              />
-            </ListFilterField>
-            <ListFilterField label="Fix version">
-              <CommitTextFilter key={`f-${v.fixVersion}`} id="defect-filter-fix" label="Fix version" placeholder="e.g. 2.5.0" value={v.fixVersion} onCommit={(value) => setFilter('fixVersion', value)} />
-            </ListFilterField>
-            <ListFilterField label="Environment contains">
-              <CommitTextFilter key={`e-${v.environment}`} id="defect-filter-environment" label="Environment" placeholder="e.g. Staging" value={v.environment} onCommit={(value) => setFilter('environment', value)} />
-            </ListFilterField>
-            <ListFilterField label="Resolution">
-              <Select id="defect-filter-resolution" aria-label="Filter by resolution" value={v.resolution} onChange={(e) => setFilter('resolution', e.target.value)}>
-                <option value="">Any resolution</option>
-                {(catalog?.resolutions ?? []).map((r) => (
-                  <option key={r} value={r}>
-                    {r}
-                  </option>
-                ))}
-              </Select>
-            </ListFilterField>
+              <ListFilterField label="Task">
+                <TaskPicker
+                  id="defect-filter-task"
+                  aria-label="Filter by task"
+                  projectId={v.projectId}
+                  value={v.taskId}
+                  placeholder={v.projectId ? 'All tasks' : 'Choose a project first'}
+                  onChange={(id) => setFilter('taskId', id)}
+                />
+              </ListFilterField>
+              <ListFilterField label="Labels (all of, comma separated)">
+                <CommitTextFilter key={`l-${v.labels}`} id="defect-filter-labels" label="Labels" placeholder="e.g. regression, checkout" value={v.labels} onCommit={(value) => setFilter('labels', value)} />
+              </ListFilterField>
+              <ListFilterField label="Linked test case">
+                {v.projectId ? (
+                  <div className="flex flex-col gap-1.5">
+                    <TestCasePicker id="defect-filter-case" label="Filter by linked test case" projectId={v.projectId} onPick={(item) => setFilter('testCaseId', item.id)} />
+                    {v.testCaseId && (
+                      <p className="text-xs text-[var(--muted-foreground)]">
+                        Showing defects linked to {linkedCaseQuery.data?.display_id ?? 'the chosen test case'}.
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-xs text-[var(--muted-foreground)]">Choose a project to filter by a test case.</p>
+                )}
+              </ListFilterField>
+              <ListFilterField label="Reported date">
+                <DateRangePicker
+                  idPrefix="defect-reported"
+                  fromValue={v.createdFrom}
+                  toValue={v.createdTo}
+                  onChange={(from, to) => urlFilters.setFilters({ createdFrom: from, createdTo: to, page: '1' })}
+                />
+              </ListFilterField>
+              <ListFilterField label="Fix version">
+                <CommitTextFilter key={`f-${v.fixVersion}`} id="defect-filter-fix" label="Fix version" placeholder="e.g. 2.5.0" value={v.fixVersion} onCommit={(value) => setFilter('fixVersion', value)} />
+              </ListFilterField>
+              <ListFilterField label="Environment contains">
+                <CommitTextFilter key={`e-${v.environment}`} id="defect-filter-environment" label="Environment" placeholder="e.g. Staging" value={v.environment} onCommit={(value) => setFilter('environment', value)} />
+              </ListFilterField>
+              <ListFilterField label="Resolution">
+                <Select id="defect-filter-resolution" aria-label="Filter by resolution" value={v.resolution} onChange={(e) => setFilter('resolution', e.target.value)}>
+                  <option value="">Any resolution</option>
+                  {(catalog?.resolutions ?? []).map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </Select>
+              </ListFilterField>
+            </MoreFilters>
             {isMobile && (
               <ListFilterField label="Sort by">
                 <Select id="defect-sort" aria-label="Sort by" value={v.sort} onChange={(e) => urlFilters.setFilters({ sort: e.target.value, page: '1' })}>

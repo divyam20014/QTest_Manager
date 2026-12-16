@@ -478,6 +478,9 @@ test('list: filters (status multi, severity, labels), advanced search by Bug ID,
   await panel.getByRole('checkbox', { name: 'Reopened', exact: true }).click()
   await expect(panel.getByRole('checkbox', { name: 'Reopened', exact: true })).toBeChecked()
   await expect(page.getByRole('list', { name: 'Active filters' }).getByText(/^Status: /)).toBeVisible()
+  // Labels is one of the less common filters, behind More filters.
+  await expect(panel.getByLabel('Labels', { exact: true })).toBeHidden()
+  await panel.getByRole('button', { name: /^More filters/ }).click()
   await panel.getByLabel('Labels', { exact: true }).fill('regression')
   await panel.getByLabel('Labels', { exact: true }).press('Enter')
   await expect(page.getByRole('list', { name: 'Active filters' }).getByText('Labels: regression')).toBeVisible()

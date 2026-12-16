@@ -2539,3 +2539,13 @@ The importer's project check used the role's name, so only the role code `tester
 
 **Consequences.** Frontend only: fields, validation and the request bodies are unchanged. A person who closes a section that has data sees it open again the next time the record is loaded, so nothing filled in stays hidden.
 
+## ADR-194: Less common Defects filters sit behind "More filters"
+
+**Status:** Accepted
+
+**Context.** The Defects Filters panel showed fourteen controls at once, most of them rarely used.
+
+**Decision.** Project, Status, Severity, Priority and Assignee stay at the top of the panel. Reporter, Module, Task, Labels, Linked test case, Reported date, Fix version, Environment and Resolution move into a `MoreFilters` disclosure in the same panel (desktop popover and phone sheet). It starts closed, starts open when any of those nine is set, and shows how many are set. The phone's Sort by control stays outside it.
+
+**Consequences.** Frontend only. No filter was removed; URL parameters, saved views, chips, export and the Filters count are unchanged. `MoreFilters` is a shared component, so another list can use it later.
+

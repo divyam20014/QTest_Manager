@@ -366,6 +366,11 @@ browser remembers which of the optional sections you leave open. **Expand all** 
 **Collapse all** are not remembered, and saving with errors opens the sections that
 need fixing.
 
+**Filtering defects.** **Filters** on the Defects list opens with Project, Status,
+Severity, Priority and Assignee. Reporter, Module, Task, Labels, Linked test case,
+Reported date, Fix version, Environment and Resolution are under **More filters**,
+which shows how many of them are set and is already open when one is.
+
 ### Views: List, Board and Calendar
 
 Defects, test cases and test runs can be shown in more than one way. The
