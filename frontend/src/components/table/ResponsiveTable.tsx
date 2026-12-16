@@ -1,4 +1,4 @@
-import { type HTMLAttributes, type MouseEvent, type ReactNode, useEffect, useRef, useState } from 'react'
+import { Fragment, type HTMLAttributes, type MouseEvent, type ReactNode, useEffect, useRef, useState } from 'react'
 
 import { ResizableTh } from '@/components/table/ResizableTh'
 import { Skeleton, TableSkeleton } from '@/components/ui/skeleton'
@@ -75,6 +75,9 @@ interface ResponsiveTableProps<T> {
   selection?: RowSelection<T>
   /** Trailing per-row actions: a desktop column, a button row on a phone card. */
   rowActions?: (row: T) => ReactNode
+  /** Content shown under a row (a full-width row on a desktop, inside the card on a phone) while it
+   * returns something; return null for a collapsed row. The page owns the toggle, usually in `rowActions`. */
+  rowDetail?: (row: T) => ReactNode
   /** Desktop right-click menu. */
   onRowContextMenu?: (event: MouseEvent, row: T) => void
   /** Desktop-only extra <tr> props (e.g. keyboard activation, cursor). */
@@ -106,6 +109,7 @@ function DesktopTable<T>({
   prefs,
   selection,
   rowActions,
+  rowDetail,
   onRowContextMenu,
   rowProps,
   state,
@@ -201,9 +205,10 @@ function DesktopTable<T>({
             rows.map((row) => {
               const id = rowKey(row)
               const extra = rowProps?.(row)
+              const detail = rowDetail?.(row)
               return (
+                <Fragment key={id}>
                 <tr
-                  key={id}
                   {...extra}
                   className={cn('group/row border-t border-[var(--border)] hover:bg-[var(--muted)]', extra?.className)}
                   onContextMenu={onRowContextMenu ? (e) => onRowContextMenu(e, row) : undefined}
@@ -241,6 +246,14 @@ function DesktopTable<T>({
                     </td>
                   )}
                 </tr>
+                {detail != null && detail !== false && (
+                  <tr className="border-t border-[var(--border)] bg-[var(--muted)]">
+                    <td colSpan={colCount} className={cn('py-3', px)}>
+                      {detail}
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
               )
             })
           )}
@@ -256,6 +269,7 @@ function CardList<T>({
   columns,
   selection,
   rowActions,
+  rowDetail,
   state,
   loading,
   label,
@@ -310,6 +324,7 @@ function CardList<T>({
           const id = rowKey(row)
           const isSelected = selection?.selected.has(id) ?? false
           const actions = rowActions?.(row)
+          const detail = rowDetail?.(row)
           return (
             <li
               key={id}
@@ -357,6 +372,10 @@ function CardList<T>({
                 <div className="relative z-10 mt-3 flex border-t border-[var(--border)] pt-3 [&>div]:w-full [&>div]:justify-stretch [&_button]:flex-1">
                   {actions}
                 </div>
+              )}
+
+              {detail != null && detail !== false && (
+                <div className="relative z-10 mt-3 border-t border-[var(--border)] pt-3">{detail}</div>
               )}
             </li>
           )

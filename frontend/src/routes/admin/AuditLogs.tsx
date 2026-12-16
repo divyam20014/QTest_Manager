@@ -12,7 +12,10 @@ import {
 } from '@/api/audit'
 import { downloadFile } from '@/api/client'
 import { listUsers } from '@/api/users'
+import { ColumnVisibilityMenu } from '@/components/table/ColumnVisibilityMenu'
 import { FilterBar, FilterField } from '@/components/table/FilterBar'
+import { ResponsiveTable, type ResponsiveColumn } from '@/components/table/ResponsiveTable'
+import { useColumnPrefs, type TableColumnDef } from '@/components/table/tablePrefs'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Tooltip } from '@/components/ui/tooltip'
@@ -28,12 +31,50 @@ import { useIsMobile } from '@/lib/useMediaQuery'
 import { useUrlFilters } from '@/lib/useUrlFilters'
 import { useCanListUsers } from '@/lib/useCanListUsers'
 
+const AUDIT_COLUMNS: ResponsiveColumn<AuditLogEntry>[] = [
+  {
+    key: 'when',
+    header: 'When',
+    tdClassName: 'text-xs text-[var(--muted-foreground)]',
+    cell: (e) => new Date(e.created_at).toLocaleString(),
+  },
+  { key: 'user', header: 'User', cell: (e) => e.user_name ?? 'System' },
+  {
+    key: 'action',
+    header: 'Action',
+    card: 'title',
+    cell: (e) => (
+      <Tooltip content={e.action} side="bottom">
+        <Badge>{humanizeActionCode(e.action)}</Badge>
+      </Tooltip>
+    ),
+    cardCell: (e) => <Badge className="max-w-full break-all">{humanizeActionCode(e.action)}</Badge>,
+  },
+  {
+    key: 'entity',
+    header: 'Entity',
+    tdClassName: 'text-xs text-[var(--muted-foreground)]',
+    cell: (e) => `${humanizeKey(e.entity_type)} · ${e.entity_id.slice(0, 8)}`,
+  },
+  {
+    key: 'hash',
+    header: 'Record Hash',
+    card: 'none',
+    tdClassName: 'font-mono text-xs text-[var(--muted-foreground)]',
+    cell: (e) => `${e.record_hash.slice(0, 12)}…`,
+  },
+]
+const AUDIT_COLUMN_DEFS: TableColumnDef[] = AUDIT_COLUMNS.map((c) => ({
+  key: c.key,
+  label: c.header,
+  alwaysVisible: c.key === 'action',
+}))
+
 // GAP-91 item 2: URL-persisted filters + chips, same pattern as
 // Test Cases/Defects. `GET /audit-logs` is limit/offset paginated
 // (default 50, max 200), so the list loads 50 at a time with a "Load more"
 // button instead of silently stopping at the first page. No bulk actions apply (a read-only
-// log) and no column-picker (the audit schema's columns are fixed), so
-// neither is added here. Sort is already fixed (newest first) server-side.
+// log). Sort is fixed (newest first) server-side.
 export function AuditLogs() {
   const filterDefaults = { action: '', entityType: '', entityId: '', userId: '', dateFrom: '', dateTo: '' }
   const urlFilters = useUrlFilters(filterDefaults)
@@ -46,6 +87,7 @@ export function AuditLogs() {
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [verifyRequested, setVerifyRequested] = useState(false)
   const isMobile = useIsMobile()
+  const columnPrefs = useColumnPrefs('audit-logs', AUDIT_COLUMN_DEFS)
 
   const canListUsers = useCanListUsers()
   const usersQuery = useQuery({ queryKey: ['users'], queryFn: listUsers, enabled: canListUsers })
@@ -187,6 +229,17 @@ export function AuditLogs() {
         activeCount={urlFilters.active.length}
         onClear={urlFilters.clearAll}
         desktopClear={false}
+        toolbar={
+          <ColumnVisibilityMenu
+            columns={AUDIT_COLUMN_DEFS}
+            isVisible={columnPrefs.isVisible}
+            toggleVisible={columnPrefs.toggleVisible}
+            showAll={columnPrefs.showAll}
+            reset={columnPrefs.resetColumns}
+            density={columnPrefs.density}
+            setDensity={columnPrefs.setDensity}
+          />
+        }
       >
         <FilterField label="Action">
           <Input
@@ -278,56 +331,34 @@ export function AuditLogs() {
         <div className="rounded-lg border border-[var(--border)] bg-[var(--background)]">
           <ErrorState message="The audit log could not be loaded." error={logsQuery.error} onRetry={() => logsQuery.refetch()} />
         </div>
-      ) : isMobile ? (
-        <ul aria-label="Audit log entries" className="flex flex-col gap-3">
-          {entries?.length === 0 && (
-            <li className="rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-6 text-center text-sm text-[var(--muted-foreground)]">
-              No audit entries found.
-            </li>
-          )}
-          {entries?.map((entry) => (
-            <AuditCard
-              key={entry.id}
-              entry={entry}
-              expanded={expandedId === entry.id}
-              onToggle={() => setExpandedId(expandedId === entry.id ? null : entry.id)}
-            />
-          ))}
-        </ul>
       ) : (
-        <div className="relative overflow-x-auto rounded-lg border border-[var(--border)]">
-          <table aria-label="Audit log events" className="w-full text-sm">
-            <thead className="bg-[var(--muted)] text-left text-xs text-[var(--muted-foreground)]">
-              <tr>
-                <th className="px-4 py-2 font-medium">When</th>
-                <th className="px-4 py-2 font-medium">User</th>
-                <th className="px-4 py-2 font-medium">Action</th>
-                <th className="px-4 py-2 font-medium">Entity</th>
-                <th className="px-4 py-2 font-medium">Record Hash</th>
-                <th className="px-4 py-2 font-medium">
-                  <span className="sr-only">Actions</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {entries?.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="px-4 py-6 text-center text-[var(--muted-foreground)]">
-                    No audit entries found.
-                  </td>
-                </tr>
-              )}
-              {entries?.map((entry) => (
-                <AuditRow
-                  key={entry.id}
-                  entry={entry}
-                  expanded={expandedId === entry.id}
-                  onToggle={() => setExpandedId(expandedId === entry.id ? null : entry.id)}
-                />
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ResponsiveTable
+          label={isMobile ? 'Audit log entries' : 'Audit log events'}
+          rows={entries ?? []}
+          rowKey={(entry) => entry.id}
+          columns={AUDIT_COLUMNS}
+          prefs={columnPrefs}
+          state={
+            entries?.length === 0 ? (
+              <p className="py-6 text-center text-sm text-[var(--muted-foreground)]">No audit entries found.</p>
+            ) : undefined
+          }
+          rowActions={(entry) => {
+            const expanded = expandedId === entry.id
+            // aria-expanded belongs on the control: it is not valid on a plain <tr> (axe).
+            return (
+              <button
+                type="button"
+                onClick={() => setExpandedId(expanded ? null : entry.id)}
+                aria-expanded={expanded}
+                className="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:underline max-md:min-h-11 max-md:min-w-11 max-md:text-sm"
+              >
+                {expanded ? (isMobile ? 'Hide details' : 'Hide') : 'Details'}
+              </button>
+            )
+          }}
+          rowDetail={(entry) => (expandedId === entry.id ? <AuditDetails entry={entry} /> : null)}
+        />
       )}
 
       {logsQuery.hasNextPage && (
@@ -385,105 +416,5 @@ function AuditDetails({ entry }: { entry: AuditLogEntry }) {
           </dd>
         </div>
       </dl>
-  )
-}
-
-function AuditCard({
-  entry,
-  expanded,
-  onToggle,
-}: {
-  entry: AuditLogEntry
-  expanded: boolean
-  onToggle: () => void
-}) {
-  return (
-    <li className="qth-raised-sm rounded-xl border border-[var(--border)] bg-[var(--background)] p-3">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <Badge className="max-w-full break-all">{humanizeActionCode(entry.action)}</Badge>
-        <span className="text-xs text-[var(--muted-foreground)]">
-          {new Date(entry.created_at).toLocaleString()}
-        </span>
-      </div>
-      <dl className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
-        <div className="min-w-0">
-          <dt className="text-[var(--muted-foreground)]">User</dt>
-          <dd className="mt-0.5 break-words">{entry.user_name ?? 'System'}</dd>
-        </div>
-        <div className="min-w-0">
-          <dt className="text-[var(--muted-foreground)]">Entity</dt>
-          <dd className="mt-0.5 break-words">
-            {humanizeKey(entry.entity_type)} · {entry.entity_id.slice(0, 8)}
-          </dd>
-        </div>
-      </dl>
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={expanded}
-        className="mt-2 inline-flex min-h-11 min-w-11 items-center text-sm text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:underline"
-      >
-        {expanded ? 'Hide details' : 'Details'}
-      </button>
-      {expanded && (
-        <div className="mt-1 border-t border-[var(--border)] pt-3">
-          <AuditDetails entry={entry} />
-        </div>
-      )}
-    </li>
-  )
-}
-
-function AuditRow({
-  entry,
-  expanded,
-  onToggle,
-}: {
-  entry: AuditLogEntry
-  expanded: boolean
-  onToggle: () => void
-}) {
-  return (
-    <>
-      <tr className="border-t border-[var(--border)] hover:bg-[var(--muted)]">
-        <td className="px-4 py-2 text-xs text-[var(--muted-foreground)]">
-          {new Date(entry.created_at).toLocaleString()}
-        </td>
-        <td className="px-4 py-2">{entry.user_name ?? 'System'}</td>
-        <td className="px-4 py-2">
-          <Tooltip content={entry.action} side="bottom">
-            <Badge>{humanizeActionCode(entry.action)}</Badge>
-          </Tooltip>
-        </td>
-        <td className="px-4 py-2 text-xs text-[var(--muted-foreground)]">
-          {humanizeKey(entry.entity_type)} · {entry.entity_id.slice(0, 8)}
-        </td>
-        <td className="px-4 py-2 font-mono text-xs text-[var(--muted-foreground)]">
-          {entry.record_hash.slice(0, 12)}…
-        </td>
-        <td className="px-4 py-2 text-right text-xs">
-          {/* aria-expanded is only valid on treegrid rows, not plain
-              <tr> (axe: aria-conditional-attr) -- it belongs on the
-              actual interactive control, which also makes this
-              keyboard-operable where the old click-anywhere-on-the-row
-              pattern was not. */}
-          <button
-            type="button"
-            onClick={onToggle}
-            aria-expanded={expanded}
-            className="text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:underline"
-          >
-            {expanded ? 'Hide' : 'Details'}
-          </button>
-        </td>
-      </tr>
-      {expanded && (
-        <tr className="border-t border-[var(--border)] bg-[var(--muted)]">
-          <td colSpan={6} className="px-4 py-3">
-            <AuditDetails entry={entry} />
-          </td>
-        </tr>
-      )}
-    </>
   )
 }

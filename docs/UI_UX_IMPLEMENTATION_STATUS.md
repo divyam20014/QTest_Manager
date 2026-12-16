@@ -419,6 +419,7 @@ Frontend only; no database schema, API, integration or permission change. Decisi
 | Long forms | Defect and Test Case forms open on the sections with required fields; optional sections start closed, open when they hold data, and remember each user's choice. | 193 |
 | Defects filters | Five common filters stay in the panel; the other nine are behind a More filters disclosure that opens by itself when one is set. | 194 |
 | Saved views | Projects gained the Views menu. Fixed the API allowlist that stopped views being saved on the all-projects Test Cases page and on Test Runs with a status or type filter. | 195 |
+| Raw tables | Audit Logs and the two tables in the allocation dialogs use `ResponsiveTable` (cards on a phone). The permission matrix is not a list and stays as it is. | 196 |
 
 **Verification.** `tsc` clean; vitest for admin, reporting, execution, test cases, navigation and UI components; Playwright e2e through the isolated runner (`npm run test:e2e`, throwaway `qtesthub_e2e` database) over all 73 spec files, run in batches of at most 11 and then 5 files. Specs that asserted the old structure were updated (sidebar groups, Reports tabs, Layout, Active executions, tenant-wide test-case list, paging, bulk bar). Real defects found by the specs: unreachable `?assignee=me` and `?action=create` handling (fixed with a single navigation) and a 20px Logo file input on the phone Settings page, now on the default tab (fixed to 44px).
 

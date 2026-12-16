@@ -275,34 +275,21 @@ function GroupDialog({ id, onClose, onOpenMember }: { id: string; onClose: () =>
             {g.progress.total} done in all
           </span>
         </div>
-        <table className="w-full text-left text-xs" aria-label="Testers in this group">
-          <thead>
-            <tr className="border-b border-[var(--border)]">
-              <th className="px-2 py-1">Tester</th>
-              <th className="px-2 py-1">Progress</th>
-              <th className="px-2 py-1">Status</th>
-              <th className="px-2 py-1" />
-            </tr>
-          </thead>
-          <tbody>
-            {g.members.map((m) => (
-              <tr key={m.id} className="border-b border-[var(--border)]">
-                <td className="px-2 py-1">{m.testers.join(', ') || 'Nobody'}</td>
-                <td className="px-2 py-1">
-                  <ProgressBar a={m} />
-                </td>
-                <td className="px-2 py-1">
-                  <Badge tone={m.status === 'active' ? 'info' : 'neutral'}>{m.status}</Badge>
-                </td>
-                <td className="px-2 py-1">
-                  <Button variant="ghost" size="sm" aria-label={`Open ${m.name}`} onClick={() => onOpenMember(m.id)}>
-                    Open
-                  </Button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ResponsiveTable
+          label="Testers in this group"
+          rows={g.members}
+          rowKey={(m) => m.id}
+          columns={[
+            { key: 'tester', header: 'Tester', card: 'title', cell: (m) => m.testers.join(', ') || 'Nobody' },
+            { key: 'progress', header: 'Progress', cardFull: true, cell: (m) => <ProgressBar a={m} /> },
+            { key: 'status', header: 'Status', card: 'badge', cell: (m) => <Badge tone={m.status === 'active' ? 'info' : 'neutral'}>{m.status}</Badge> },
+          ]}
+          rowActions={(m) => (
+            <Button variant="ghost" size="sm" className="max-md:min-h-11" aria-label={`Open ${m.name}`} onClick={() => onOpenMember(m.id)}>
+              Open
+            </Button>
+          )}
+        />
         {canEdit && g.status === 'active' && (
           <div>
             <Button variant="outline" size="sm" className="max-md:min-h-11" onClick={() => setCancelling(true)}>
@@ -448,25 +435,23 @@ function AllocationDialog({ id, onClose }: { id: string; onClose: () => void }) 
           </p>
         )}
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs" aria-label="Allocated test cases">
-            <thead>
-              <tr className="border-b border-[var(--border)]">
-                {active && (canAssign || canReassign) && <th className="px-2 py-1" aria-label="Select" />}
-                <th className="px-2 py-1">Test case</th>
-                <th className="px-2 py-1">Version</th>
-                <th className="px-2 py-1">Tester</th>
-                <th className="px-2 py-1">Status</th>
-                <th className="px-2 py-1">Due</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((i) => (
-                <ItemRow key={i.id} i={i} selectable={active && (canAssign || canReassign)} checked={selected.has(i.id)} onToggle={() => toggle(i.id)} />
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ResponsiveTable
+          label="Allocated test cases"
+          rows={items}
+          rowKey={(i) => i.id}
+          columns={ITEM_COLUMNS}
+          selection={
+            active && (canAssign || canReassign)
+              ? {
+                  selected,
+                  onToggle: toggle,
+                  onToggleAll: () =>
+                    setSelected(items.every((i) => selected.has(i.id)) ? new Set() : new Set(items.map((i) => i.id))),
+                  label: (i) => `Select ${i.title ?? i.repo_display_id}`,
+                }
+              : undefined
+          }
+        />
         {history && <HistoryList id={id} />}
       </div>
       <DialogFooter>
@@ -502,32 +487,44 @@ function AllocationDialog({ id, onClose }: { id: string; onClose: () => void }) 
   )
 }
 
-function ItemRow({ i, selectable, checked, onToggle }: { i: AllocationItem; selectable: boolean; checked: boolean; onToggle: () => void }) {
-  const newer = i.repo_current_version !== null && i.repo_current_version > i.repo_case_version
-  return (
-    <tr className="border-b border-[var(--border)] align-top">
-      {selectable && (
-        <td className="px-2 py-1">
-          <input type="checkbox" className="size-4 accent-[var(--brand)]" aria-label={`Select ${i.title ?? i.repo_display_id}`} checked={checked} onChange={onToggle} />
-        </td>
-      )}
-      <td className="px-2 py-1">
+const ITEM_COLUMNS: ResponsiveColumn<AllocationItem>[] = [
+  {
+    key: 'case',
+    header: 'Test case',
+    card: 'title',
+    cell: (i) => (
+      <>
         <span className="font-mono">{i.repo_display_id}</span> {i.title}
-        {i.suite_name && <div className="text-[var(--muted-foreground)]">from {i.suite_name} v{i.suite_version}</div>}
-      </td>
-      <td className="px-2 py-1">
+        {i.suite_name && <div className="text-xs text-[var(--muted-foreground)]">from {i.suite_name} v{i.suite_version}</div>}
+      </>
+    ),
+  },
+  {
+    key: 'version',
+    header: 'Version',
+    cell: (i) => (
+      <>
         v{i.repo_case_version}
-        {newer && <div className="text-[var(--status-warning)]">v{i.repo_current_version} available</div>}
-      </td>
-      <td className="px-2 py-1">{i.assignee_name ?? 'Nobody'}</td>
-      <td className="px-2 py-1">
+        {i.repo_current_version !== null && i.repo_current_version > i.repo_case_version && (
+          <div className="text-xs text-[var(--status-warning)]">v{i.repo_current_version} available</div>
+        )}
+      </>
+    ),
+  },
+  { key: 'tester', header: 'Tester', cell: (i) => i.assignee_name ?? 'Nobody' },
+  {
+    key: 'status',
+    header: 'Status',
+    card: 'badge',
+    cell: (i) => (
+      <>
         <Badge tone={STATUS_TONE[i.status] ?? 'neutral'}>{i.status.replace(/_/g, ' ')}</Badge>
         {i.overdue && <Badge tone="critical" className="ml-1">overdue</Badge>}
-      </td>
-      <td className="px-2 py-1">{date(i.due_date)}</td>
-    </tr>
-  )
-}
+      </>
+    ),
+  },
+  { key: 'due', header: 'Due', cell: (i) => date(i.due_date) },
+]
 
 function HistoryList({ id }: { id: string }) {
   const history = useQuery({ queryKey: ['repo-allocation-history', id], queryFn: () => getAllocationHistory(id) })

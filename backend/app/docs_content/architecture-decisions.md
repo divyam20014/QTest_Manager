@@ -2559,3 +2559,13 @@ The importer's project check used the role's name, so only the role code `tester
 
 **Consequences.** Additive validation change: every view that could be saved before still can. No migration (the `list_key` check constraint already included `projects`). The API must be deployed with the frontend for the three fixes to take effect. A new filter on a list with a Views menu has to be added to that list's allowlist.
 
+## ADR-196: Audit Logs and the allocation dialogs use the shared table
+
+**Status:** Accepted
+
+**Context.** Most lists render through `ResponsiveTable` (a table on a desktop, cards on a phone). Audit Logs wrote its table twice by hand, once per layout, and the two tables in the allocation dialogs (testers in a group, allocated test cases) had no phone layout at all.
+
+**Decision.** All three render through `ResponsiveTable`. It gained one optional prop, `rowDetail`, for the audit log's expandable Details (a full-width row on a desktop, a block inside the card on a phone). Audit Logs also gets the shared Columns menu with row density. The allocated test cases table uses the shared row selection, which adds "Select all".
+
+**Consequences.** Frontend only; queries, filters, export and actions are unchanged. The permission matrix on Roles & Permissions is deliberately not converted: it is a roles-by-permissions grid with grouped rows and a sticky column, not a list of records, and it has its own phone layout.
+

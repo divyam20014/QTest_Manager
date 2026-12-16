@@ -1042,7 +1042,9 @@ Audit Logs.
 
 ### Audit Logs
 
-**Audit Logs** records who changed what and when across the organization. Filter
+**Audit Logs** records who changed what and when across the organization. **Details**
+on an entry shows its IDs, hashes and metadata, and **Columns** chooses which columns
+the table shows. Filter
 to investigate a change or prepare for a review. Each person can also see their
 own history under Profile.
 
