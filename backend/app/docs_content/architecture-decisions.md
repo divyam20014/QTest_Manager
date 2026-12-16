@@ -2598,3 +2598,14 @@ The importer's project check used the role's name, so only the role code `tester
 **Decision.** Use `Defect.assigned_to`. Defects with no assignee are counted under Unassigned. Reports that are labelled as defects *reported* by a person (workload, tester performance) keep `reported_by`.
 
 **Consequences.** Backend only; no schema, API shape or permission change. Existing charts and their Excel exports by assignee, or filtered by assignee, will show different numbers once the API is deployed.
+
+## ADR-200: Expandable sidebar menu and submenus
+
+**Status:** Accepted
+
+**Context.** The sidebar's six groups were static headings, and the pages inside Reports and Admin could only be reached by opening the area first and then using its tabs or sub-navigation.
+
+**Decision.** Group headings are disclosure buttons, open by default. A closed group keeps showing the entry for the current page and shows the badge count of what it hides. Reports and Admin keep their link and get a separate chevron that opens a submenu, closed by default; the submenu lists only the pages the user may open and is not offered when there is just one. Open and closed state is stored in the browser per tenant and user, with the existing Favourites and Recent state. When a submenu row is the current page it takes `aria-current="page"` and its parent `aria-current="true"`.
+
+**Consequences.** Frontend only. No route, permission or workspace-setting change. The icon rail ignores closed groups and has no submenus; the phone More sheet is unchanged.
+

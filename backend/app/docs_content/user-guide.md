@@ -53,6 +53,12 @@ A quick map of where things live:
 - **Anything at all?** Ctrl/Cmd+K, the command palette.
 - **Changing the menus for everyone?** Admin > Layout (admins only).
 
+Select a heading in the sidebar (for example **Test Management**) to collapse or
+expand that part of the menu. The page you are on stays visible, and a collapsed
+heading shows the count of anything waiting inside it. **Reports** and **Admin**
+also have an arrow on the right that opens a submenu of their pages. The sidebar
+remembers what you left open.
+
 Use the arrow button at the left of the header to shrink the sidebar to an icon
 rail. In the rail every entry has a tooltip. On a phone the sidebar becomes a
 bottom bar with **Dashboard**, **My Work**, **Projects**, **Defects** and

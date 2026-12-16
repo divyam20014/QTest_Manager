@@ -13,9 +13,10 @@ import {
 } from 'lucide-react'
 import type { ComponentType } from 'react'
 
-import type { MeResponse } from '@/api/auth'
-import { ADMIN_SECTIONS } from '@/lib/adminSections'
+import { type MeResponse, hasPermission } from '@/api/auth'
+import { ADMIN_SECTIONS, sectionContains, visibleAdminSections } from '@/lib/adminSections'
 import { canAccessPath } from '@/lib/routeAccess'
+import { REPORT_VIEWS, DEFAULT_REPORT_VIEW, parseReportView } from '@/routes/reporting/reportViews'
 
 /**
  * The sidebar's single definition (ADR-121, flattened by ADR-130): one ordered list of links.
@@ -195,6 +196,40 @@ function matches(pathname: string, path: string): boolean {
 export function isLeafActive(item: NavLeaf, pathname: string): boolean {
   if (item.paths) return item.paths.some((p) => matches(pathname, p))
   return item.end ? pathname === item.to : matches(pathname, item.to)
+}
+
+// ---- submenus -------------------------------------------------------------------
+
+export interface NavChild {
+  label: string
+  to: string
+  isActive: (loc: { pathname: string; search: string }) => boolean
+}
+
+/** The pages listed under an entry's expandable submenu, for this user. Empty when there is no choice to offer. */
+export function leafChildren(user: MeResponse | null, id: string): NavChild[] {
+  let children: NavChild[] = []
+  if (id === 'admin') {
+    children = visibleAdminSections(user).map((s) => ({
+      label: s.label,
+      to: s.target,
+      isActive: (loc) => sectionContains(s, loc.pathname),
+    }))
+  } else if (id === 'reports' && canAccessPath(user, '/reporting')) {
+    children = [
+      ...REPORT_VIEWS.map((v) => ({
+        label: v.label,
+        to: v.key === DEFAULT_REPORT_VIEW ? '/reporting' : `/reporting?view=${v.key}`,
+        isActive: (loc: { pathname: string; search: string }) =>
+          loc.pathname === '/reporting' && parseReportView(new URLSearchParams(loc.search).get('view')) === v.key,
+      })),
+      ...(hasPermission(user, 'report.compliance_export')
+        ? [{ label: 'Compliance', to: '/reporting/print', isActive: (loc: { pathname: string }) => loc.pathname === '/reporting/print' }]
+        : []),
+      { label: 'Report builder', to: '/reporting/builder', isActive: (loc) => matches(loc.pathname, '/reporting/builder') },
+    ]
+  }
+  return children.length > 1 ? children : []
 }
 
 // ---- badges ---------------------------------------------------------------------

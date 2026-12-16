@@ -15,7 +15,15 @@ import { Link, useLocation } from 'react-router-dom'
 import { PIN_ICON } from '@/components/pinIcons'
 import { useAuth } from '@/lib/auth'
 import { navBadgeLabel, navBadgeText } from '@/lib/navBadges'
-import { type BadgeCounts, type NavLeaf, groupEntries, isLeafActive, leafBadge } from '@/lib/navRegistry'
+import {
+  type BadgeCounts,
+  type NavChild,
+  type NavLeaf,
+  groupEntries,
+  isLeafActive,
+  leafBadge,
+  leafChildren,
+} from '@/lib/navRegistry'
 import { PIN_TYPE_LABEL, type PinnedItem, pinKey } from '@/lib/pinnedItems'
 import { useFavourites } from '@/lib/useFavourites'
 import { useRecents } from '@/lib/useRecents'
@@ -52,8 +60,8 @@ function readOpenState(key: string | null): Record<string, boolean> {
 }
 
 /**
- * Open/closed state of the Favourites / Recent sections, remembered per tenant and user.
- * Both are open until the user closes them. Storage failures just mean the state is not
+ * Open/closed state of the menu groups, their submenus and the Favourites / Recent sections,
+ * remembered per tenant and user. Everything but a submenu is open until the user closes it. Storage failures just mean the state is not
  * remembered across reloads.
  */
 function useOpenState() {
@@ -67,7 +75,7 @@ function useOpenState() {
     (id: string, value: boolean) => {
       setStore((prev) => {
         const base = prev.key === key ? prev.data : readOpenState(key)
-        if ((base[id] !== false) === value) return prev.key === key ? prev : { key, data: base }
+        if (base[id] === value) return prev.key === key ? prev : { key, data: base }
         const next = { ...base, [id]: value }
         if (key) {
           try {
@@ -82,7 +90,31 @@ function useOpenState() {
     [key],
   )
 
-  return { isOpen: (id: string) => data[id] !== false, setOpen }
+  return { isOpen: (id: string, byDefault = true) => data[id] ?? byDefault, setOpen }
+}
+
+/** Animated show / hide. `invisible` also takes the closed content out of the tab order and the accessibility tree. */
+function Collapsible({ open, id, children }: { open: boolean; id?: string; children: ReactNode }) {
+  return (
+    <div
+      id={id}
+      className={cn(
+        'grid transition-[grid-template-rows,visibility] duration-200 motion-reduce:transition-none',
+        open ? 'visible grid-rows-[1fr]' : 'invisible grid-rows-[0fr]',
+      )}
+    >
+      <div className="min-h-0 overflow-hidden">{children}</div>
+    </div>
+  )
+}
+
+function Chevron({ open }: { open: boolean }) {
+  return (
+    <ChevronDown
+      aria-hidden="true"
+      className={cn('size-3.5 shrink-0 transition-transform duration-200 motion-reduce:transition-none', !open && '-rotate-90')}
+    />
+  )
 }
 
 // ---- collapsed-rail tooltip --------------------------------------------------------
@@ -130,12 +162,15 @@ export function SidebarLink({
   collapsed,
   counts,
   className,
+  childCurrent,
 }: {
   item: NavLeaf
   /** Icon-rail rendering: icon only, with tooltip. */
   collapsed: boolean
   counts?: BadgeCounts
   className?: string
+  /** A visible submenu row is the current page, so this row only marks the current section. */
+  childCurrent?: boolean
 }) {
   const { pathname } = useLocation()
   const { ref, tip, events } = useRailTip(collapsed)
@@ -186,7 +221,7 @@ export function SidebarLink({
         ref={ref as Ref<HTMLAnchorElement>}
         to={item.to}
         aria-label={collapsed ? badgedLabel : undefined}
-        aria-current={active ? 'page' : undefined}
+        aria-current={active ? (childCurrent ? 'true' : 'page') : undefined}
         data-testid={`nav-${item.id}`}
         className={cls}
         {...events}
@@ -195,6 +230,70 @@ export function SidebarLink({
       </Link>
       {collapsed && <RailTooltip tip={tip} label={badgedLabel} />}
     </>
+  )
+}
+
+// ---- a link with an expandable submenu ----------------------------------------------
+
+function SidebarSubmenu({
+  item,
+  items,
+  counts,
+  open,
+  onToggle,
+}: {
+  item: NavLeaf
+  items: NavChild[]
+  counts: BadgeCounts
+  open: boolean
+  onToggle: (open: boolean) => void
+}) {
+  const location = useLocation()
+  const panelId = useId()
+  const childCurrent = open && items.some((c) => c.isActive(location))
+  return (
+    <div>
+      <div className="relative">
+        <SidebarLink item={item} collapsed={false} counts={counts} childCurrent={childCurrent} className="pr-10" />
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={panelId}
+          aria-label={`${item.label} submenu`}
+          data-testid={`nav-submenu-${item.id}`}
+          onClick={() => onToggle(!open)}
+          className={cn(
+            'absolute right-1 top-1 flex size-7 items-center justify-center rounded-md text-[var(--sidebar-foreground-muted)] transition-colors hover:bg-[var(--sidebar-bg)] hover:text-white motion-reduce:transition-none',
+            FOCUS,
+          )}
+        >
+          <Chevron open={open} />
+        </button>
+      </div>
+      <Collapsible open={open} id={panelId}>
+        <ul className="ml-[1.125rem] mt-0.5 flex flex-col gap-0.5 border-l border-[var(--sidebar-border)] pl-2">
+          {items.map((child) => {
+            const active = child.isActive(location)
+            return (
+              <li key={child.label}>
+                <Link
+                  to={child.to}
+                  aria-current={active ? 'page' : undefined}
+                  className={rowClass({
+                    className: cn(
+                      'h-8 text-[13px]',
+                      active && 'bg-[var(--sidebar-bg-raised)] font-medium text-[var(--sidebar-active-foreground)]',
+                    ),
+                  })}
+                >
+                  <span className="truncate">{child.label}</span>
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      </Collapsible>
+    </div>
   )
 }
 
@@ -411,6 +510,8 @@ export function SidebarNav({
   announcement: string
 }) {
   const { isOpen, setOpen } = useOpenState()
+  const { user } = useAuth()
+  const { pathname } = useLocation()
   const favourites = useFavourites()
   const recents = useRecents()
 
@@ -422,7 +523,14 @@ export function SidebarNav({
       <div aria-live="polite" aria-atomic="true" className="sr-only">
         {announcement}
       </div>
-      {groupEntries(entries).map((group, index) => (
+      {groupEntries(entries).map((group, index) => {
+        const open = collapsed || isOpen(`group:${group.id}`)
+        // A closed group still shows the page you are on, and the counts of what it hides.
+        const hiddenCount = open
+          ? 0
+          : group.items.reduce((sum, i) => sum + (isLeafActive(i, pathname) ? 0 : (leafBadge(i, counts)?.count ?? 0)), 0)
+        const hiddenBadge = navBadgeText(hiddenCount)
+        return (
         <section
           key={group.id}
           aria-labelledby={collapsed ? undefined : `nav-group-${group.id}`}
@@ -433,21 +541,52 @@ export function SidebarNav({
           {collapsed ? (
             index > 0 && <hr aria-hidden="true" className="mx-2 my-1.5 border-0 border-t border-[var(--sidebar-border)]" />
           ) : (
-            <h2
-              id={`nav-group-${group.id}`}
-              className={cn(
-                'px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--sidebar-foreground-muted)]',
-                index === 0 ? 'pt-1' : 'pt-4',
-              )}
-            >
-              {group.label}
+            <h2 className={index === 0 ? undefined : 'pt-2'}>
+              <button
+                type="button"
+                aria-expanded={open}
+                onClick={() => setOpen(`group:${group.id}`, !open)}
+                className={cn(
+                  ROW,
+                  FOCUS,
+                  'h-8 gap-1.5 text-left text-[11px] font-semibold uppercase tracking-wider text-[var(--sidebar-foreground-muted)]',
+                )}
+              >
+                <span id={`nav-group-${group.id}`} className="min-w-0 truncate">
+                  {group.label}
+                </span>
+                <span className="ml-auto flex items-center gap-1.5">
+                  {hiddenBadge && (
+                    <span className="rounded-full bg-[var(--sidebar-bg-raised)] px-1.5 font-medium leading-5 tracking-normal text-[var(--sidebar-foreground)]">
+                      {hiddenBadge}
+                    </span>
+                  )}
+                  <Chevron open={open} />
+                </span>
+              </button>
             </h2>
           )}
-          {group.items.map((item) => (
-            <SidebarLink key={item.id} item={item} collapsed={collapsed} counts={counts} />
-          ))}
+          {group.items.map((item) => {
+            const children = collapsed ? [] : leafChildren(user, item.id)
+            return (
+              <Collapsible key={item.id} open={open || isLeafActive(item, pathname)}>
+                {children.length > 0 ? (
+                  <SidebarSubmenu
+                    item={item}
+                    items={children}
+                    counts={counts}
+                    open={isOpen(`submenu:${item.id}`, false)}
+                    onToggle={(v) => setOpen(`submenu:${item.id}`, v)}
+                  />
+                ) : (
+                  <SidebarLink item={item} collapsed={collapsed} counts={counts} />
+                )}
+              </Collapsible>
+            )
+          })}
         </section>
-      ))}
+        )
+      })}
       {(favourites.items.length > 0 || recents.items.length > 0) && (
         <hr aria-hidden="true" className="mx-2 my-2 border-0 border-t border-[var(--sidebar-border)]" />
       )}
