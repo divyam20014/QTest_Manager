@@ -759,7 +759,7 @@ def get_aggregate_report(
         base = (
             select(
                 value_col.label("value"),
-                Defect.reported_by.label("assignee_id"),
+                Defect.assigned_to.label("assignee_id"),
                 Project.id.label("project_id"),
                 Project.name.label("project_name"),
                 func.coalesce(Project.domain, NO_DOMAIN).label("domain"),

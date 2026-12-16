@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 
 
@@ -291,6 +292,38 @@ def test_aggregate_report_by_assignee_unassigned_fallback(
         "/api/v1/reports/aggregate", params={"metric": "priority", "group_by": "assignee"}
     ).json()["data"]
     assert any(row["group_label"] == "Unassigned" for row in by_assignee["rows"])
+
+
+@pytest.mark.parametrize("metric", ["defect_severity", "defect_status", "defect_root_cause"])
+def test_aggregate_report_defect_assignee_is_the_assignee_not_the_reporter(
+    client: TestClient, platform_admin: dict, metric: str
+) -> None:
+    _, project = _full_scenario(client, platform_admin)
+    admin_id = client.get("/api/v1/auth/me").json()["data"]["user_id"]
+
+    def report(**filters: str) -> list[dict]:
+        response = client.get(
+            "/api/v1/reports/aggregate",
+            params={"metric": metric, "group_by": "assignee", **filters},
+        )
+        assert response.status_code == 200, response.text
+        return response.json()["data"]["rows"]
+
+    # Reported by the admin and assigned to nobody.
+    assert [(r["group_label"], r["count"]) for r in report()] == [("Unassigned", 1)]
+
+    tester_id = _create_user(
+        client, "tester@horizon.com", "Tester One", "tester", "TesterPassw0rd!"
+    )
+    client.post(f"/api/v1/projects/{project['id']}/members", json={"user_id": tester_id})
+    defects = client.get("/api/v1/defects").json()["data"]
+    defect = (defects["items"] if isinstance(defects, dict) else defects)[0]
+    assigned = client.patch(f"/api/v1/defects/{defect['id']}", json={"assigned_to": tester_id})
+    assert assigned.status_code == 200, assigned.text
+
+    assert [(r["group_label"], r["count"]) for r in report()] == [("Tester One", 1)]
+    assert sum(r["count"] for r in report(assignee_id=tester_id)) == 1
+    assert report(assignee_id=admin_id) == []
 
 
 def test_tester_scoped_to_assigned_projects_for_dashboard_and_reports(
