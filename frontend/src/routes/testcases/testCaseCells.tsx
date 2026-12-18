@@ -84,7 +84,7 @@ export function buildTestCaseColumn(key: string, label: string, ctx: CellContext
     case 'executed_by':
       return { ...base, card: 'meta', cell: (tc) => tc.last_executed_by ?? dash }
     case 'last_executed_at':
-      return { ...base, card: 'meta', cell: (tc) => formatWhen(tc.last_executed_at) }
+      return { ...base, card: 'meta', cell: (tc) => <span className="whitespace-nowrap">{formatWhen(tc.last_executed_at)}</span> }
     case 'review_status':
       return {
         ...base,

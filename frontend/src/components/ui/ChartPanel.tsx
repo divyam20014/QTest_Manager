@@ -1,5 +1,6 @@
 import { useId, useRef, useState, type ReactNode } from 'react'
 
+import { ResponsiveTable } from '@/components/table/ResponsiveTable'
 import { ChartActions } from '@/components/ui/ChartActions'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
@@ -91,35 +92,19 @@ export function ChartPanel({
         {summary && <p className="sr-only">{summary}</p>}
         <div ref={bodyRef} id={tableId} className={cn(bodyClassName, showTable && 'overflow-auto')}>
           {showTable ? (
-            <table className="w-full text-left text-xs">
-              <caption className="sr-only">{typeof title === 'string' ? title : 'Chart data'}</caption>
-              <thead className="sticky top-0 bg-[var(--surface-raised)]">
-                <tr>
-                  {table.columns.map((c) => (
-                    <th key={c} scope="col" className="px-2 py-1.5 font-medium text-[var(--muted-foreground)]">
-                      {c}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {table.rows.map((row, i) => (
-                  <tr key={i} className="border-t border-[var(--border)]">
-                    {row.map((cell, j) =>
-                      j === 0 ? (
-                        <th key={j} scope="row" className="px-2 py-1.5 font-normal">
-                          {cell}
-                        </th>
-                      ) : (
-                        <td key={j} className="px-2 py-1.5 tabular-nums">
-                          {cell}
-                        </td>
-                      ),
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <ResponsiveTable
+              label={typeof title === 'string' ? title : 'Chart data'}
+              dense
+              rows={table.rows.map((cells, i) => ({ i, cells }))}
+              rowKey={(r) => String(r.i)}
+              columns={table.columns.map((c, j) => ({
+                key: `c${j}`,
+                header: c,
+                card: j === 0 ? ('title' as const) : ('meta' as const),
+                tdClassName: j === 0 ? 'text-xs' : 'text-xs tabular-nums',
+                cell: (row: { i: number; cells: (string | number)[] }) => row.cells[j],
+              }))}
+            />
           ) : (
             children
           )}

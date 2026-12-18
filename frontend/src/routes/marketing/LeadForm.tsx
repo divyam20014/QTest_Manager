@@ -206,7 +206,7 @@ export function LeadForm({
       className="lp-card relative grid gap-5 p-6 sm:p-8"
       aria-label={variant === "demo" ? "Request a demo" : "Contact us"}
     >
-      <p className="text-[13px] text-[var(--lp-ink-3)]">
+      <p className="text-[14px] text-[var(--lp-ink-3)]">
         Fields marked{" "}
         <span className="lp-req" aria-hidden="true">
           *
@@ -408,7 +408,7 @@ export function LeadForm({
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <p className="max-w-sm text-[13px] text-[var(--lp-ink-3)]">
+        <p className="max-w-sm text-[14px] text-[var(--lp-ink-3)]">
           We use these details only to respond to your request.
         </p>
         <button

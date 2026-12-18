@@ -31,7 +31,7 @@ export default function SecurityPage() {
                 <span className="lp-icon">
                   <Icon className="size-5" aria-hidden="true" />
                 </span>
-                <h3 className="mt-4 text-[16px] font-semibold tracking-tight">{title}</h3>
+                <h3 className="mt-4 text-[15px] font-semibold tracking-tight">{title}</h3>
                 <p className="mt-1.5 text-[14px] leading-relaxed text-[var(--lp-ink-3)]">{body}</p>
               </li>
             ))}

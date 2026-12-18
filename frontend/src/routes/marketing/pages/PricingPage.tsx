@@ -60,7 +60,7 @@ export function PricingTiers() {
           style={delay(i * 80)}
         >
           <div className="flex min-h-7 items-center justify-between gap-3">
-            <h3 className="text-[13px] font-bold uppercase tracking-[0.1em] text-[var(--lp-indigo-strong)]">
+            <h3 className="text-[14px] font-bold uppercase tracking-[0.1em] text-[var(--lp-indigo-strong)]">
               {tier.name}
             </h3>
             {tier.featured && (
@@ -70,7 +70,7 @@ export function PricingTiers() {
             )}
           </div>
           <p className="mt-4 text-[28px] font-bold tracking-tight text-[var(--lp-ink)]">{tier.price}</p>
-          <p className="text-[13px] text-[var(--lp-ink-3)]">{tier.priceNote}</p>
+          <p className="text-[14px] text-[var(--lp-ink-3)]">{tier.priceNote}</p>
           <p className="mt-4 text-[15px] text-[var(--lp-ink-2)]">{tier.tagline}</p>
           <ul className="mt-6 grid gap-3 border-t border-[var(--lp-border)] pt-6">
             {tier.points.map((point) => (

@@ -33,12 +33,12 @@ export function ProblemSection() {
               <span className="lp-icon">
                 <Icon className="size-5" aria-hidden="true" />
               </span>
-              <h3 className="mt-4 text-[16px] font-semibold tracking-tight">{title}</h3>
+              <h3 className="mt-4 text-[15px] font-semibold tracking-tight">{title}</h3>
               <p className="mt-1.5 text-[14px] leading-relaxed text-[var(--lp-ink-3)]">{body}</p>
             </li>
           ))}
         </ul>
-        <p className="lp-reveal mt-10 text-center text-[17px] font-semibold text-[var(--lp-ink)]">
+        <p className="lp-reveal mt-10 text-center text-[15px] font-semibold text-[var(--lp-ink)]">
           Your QA team deserves a better way to manage quality.
         </p>
       </div>
@@ -65,7 +65,7 @@ export function PillarStrip() {
               </span>
               <div>
                 <h3 className="text-[20px] font-bold leading-tight tracking-tight text-[var(--lp-ink)]">{verb}</h3>
-                <p className="mt-0.5 text-[13px] font-semibold uppercase tracking-[0.06em] text-[var(--lp-indigo-strong)]">
+                <p className="mt-0.5 text-[14px] font-semibold uppercase tracking-[0.06em] text-[var(--lp-indigo-strong)]">
                   {title}
                 </p>
                 <p className="mt-2 text-[15px] leading-relaxed text-[var(--lp-ink-2)]">{body}</p>
@@ -99,7 +99,7 @@ export function SolutionSection({
           <h2 id="lp-solution-title" className="lp-h2 mt-3">
             One Platform. Complete Quality Visibility.
           </h2>
-          <div className="mt-5 grid gap-4 text-[17px] leading-relaxed text-[var(--lp-ink-2)]">
+          <div className="mt-5 grid gap-4 text-[15px] leading-relaxed text-[var(--lp-ink-2)]">
             <p>
               Introducing QTestHub: a unified Quality Engineering and Test Management platform that brings your
               testing operations, teams and quality insights together.
@@ -127,7 +127,7 @@ export function SolutionSection({
                   <Icon className="size-5" aria-hidden="true" />
                 </span>
                 <div>
-                  <h3 className="text-[16px] font-semibold tracking-tight">
+                  <h3 className="text-[15px] font-semibold tracking-tight">
                     {verb} <span className="font-medium text-[var(--lp-ink-3)]">· {title}</span>
                   </h3>
                   <p className="mt-1 text-[14px] leading-relaxed text-[var(--lp-ink-3)]">{body}</p>
@@ -158,7 +158,7 @@ export function CapabilitiesSection({ withLink = true }: { withLink?: boolean })
                 <span className="lp-icon">
                   <Icon className="size-5" aria-hidden="true" />
                 </span>
-                <h3 className="mt-4 text-[16px] font-semibold tracking-tight">{title}</h3>
+                <h3 className="mt-4 text-[15px] font-semibold tracking-tight">{title}</h3>
                 <p className="mt-1.5 text-[14px] leading-relaxed text-[var(--lp-ink-3)]">{body}</p>
               </Link>
             </li>
@@ -204,7 +204,7 @@ export function LifecycleSection({ soft = false }: { soft?: boolean }) {
             >
               <span className="lp-step-num">{i + 1}</span>
               <div className="lg:mt-5">
-                <h3 className="text-[13px] font-bold uppercase tracking-[0.08em] text-[var(--lp-indigo-strong)]">
+                <h3 className="text-[14px] font-bold uppercase tracking-[0.08em] text-[var(--lp-indigo-strong)]">
                   {title}
                 </h3>
                 <p className="mt-1.5 text-[14px] leading-relaxed text-[var(--lp-ink-2)]">{body}</p>
@@ -212,7 +212,7 @@ export function LifecycleSection({ soft = false }: { soft?: boolean }) {
             </li>
           ))}
         </ol>
-        <p className="lp-reveal mt-12 text-center text-[16px] font-semibold text-[var(--lp-ink)]">
+        <p className="lp-reveal mt-12 text-center text-[15px] font-semibold text-[var(--lp-ink)]">
           One connected lifecycle. Better visibility at every stage.
         </p>
       </div>
@@ -258,13 +258,13 @@ export function IntelligenceSection({ detailed = false }: { detailed?: boolean }
                 </span>
                 <AvailabilityBadge status={status} />
               </div>
-              <h3 className="mt-5 text-[17px] font-semibold tracking-tight text-[var(--lp-on-dark)]">{title}</h3>
+              <h3 className="mt-5 text-[15px] font-semibold tracking-tight text-[var(--lp-on-dark)]">{title}</h3>
               <p className="mt-2 text-[14px] leading-relaxed text-[var(--lp-on-dark-2)]">{detailed ? detail : body}</p>
               {note && <p className="mt-auto pt-4 text-[12px] font-medium text-[var(--lp-accent-on-dark)]">{note}</p>}
             </li>
           ))}
         </ul>
-        <p className="lp-reveal mt-8 text-center text-[13px] text-[var(--lp-on-dark-3)]">
+        <p className="lp-reveal mt-8 text-center text-[14px] text-[var(--lp-on-dark-3)]">
           Capabilities marked &ldquo;Planned&rdquo; are on the product roadmap and are not available yet.
         </p>
         {!detailed && <QualityIntelligenceLinks />}
@@ -297,13 +297,13 @@ export function DifferentiatorsSection() {
                 </span>
                 <AvailabilityBadge status={status} />
               </div>
-              <h3 className="mt-5 text-[17px] font-semibold tracking-tight text-[var(--lp-on-dark)]">{title}</h3>
+              <h3 className="mt-5 text-[15px] font-semibold tracking-tight text-[var(--lp-on-dark)]">{title}</h3>
               <p className="mt-2 text-[14px] leading-relaxed text-[var(--lp-on-dark-2)]">{body}</p>
               {note && <p className="mt-auto pt-4 text-[12px] font-medium text-[var(--lp-accent-on-dark)]">{note}</p>}
             </li>
           ))}
         </ul>
-        <p className="lp-reveal mx-auto mt-8 max-w-2xl text-center text-[13px] text-[var(--lp-on-dark-3)]">
+        <p className="lp-reveal mx-auto mt-8 max-w-2xl text-center text-[14px] text-[var(--lp-on-dark-3)]">
           &ldquo;Partly available&rdquo; means some of the capability exists today and the rest is planned.
           &ldquo;Planned&rdquo; capabilities are on the roadmap and are not available yet.
         </p>
@@ -330,7 +330,7 @@ export function RolesSection({ withLink = true }: { withLink?: boolean }) {
                   <Icon className="size-5" aria-hidden="true" />
                 </span>
                 <span>
-                  <span className="block text-[16px] font-semibold tracking-tight">{title}</span>
+                  <span className="block text-[15px] font-semibold tracking-tight">{title}</span>
                   <span className="mt-1 block text-[14px] leading-relaxed text-[var(--lp-ink-3)]">{body}</span>
                 </span>
               </Link>

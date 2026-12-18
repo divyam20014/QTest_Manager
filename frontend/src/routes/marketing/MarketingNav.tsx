@@ -188,7 +188,7 @@ export function MarketingNav() {
       <nav aria-label="Primary" className="lp-container lp-nav-bar flex items-center justify-between gap-4">
         <Link to="/" className="flex shrink-0 items-center gap-2.5 text-[var(--lp-on-dark)]" aria-label="QTestHub home">
           <LogoMark />
-          <span className="text-[17px] font-semibold tracking-tight">QTestHub</span>
+          <span className="text-[15px] font-semibold tracking-tight">QTestHub</span>
         </Link>
 
         <ul className="hidden items-center gap-1 lg:flex">
@@ -222,7 +222,7 @@ export function MarketingNav() {
                             </span>
                             <span>
                               <span className="block text-[14px] font-semibold">{label}</span>
-                              <span className="block text-[13px] text-[var(--lp-ink-3)]">{description}</span>
+                              <span className="block text-[14px] text-[var(--lp-ink-3)]">{description}</span>
                             </span>
                           </Link>
                         </li>

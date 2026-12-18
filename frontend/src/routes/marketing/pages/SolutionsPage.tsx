@@ -68,7 +68,7 @@ export default function SolutionsPage() {
                   <Icon className="size-5" aria-hidden="true" />
                 </span>
                 <div>
-                  <h2 className="text-[16px] font-semibold tracking-tight">{title}</h2>
+                  <h2 className="text-[15px] font-semibold tracking-tight">{title}</h2>
                   <p className="mt-1 text-[14px] leading-relaxed text-[var(--lp-ink-3)]">{body}</p>
                 </div>
               </li>

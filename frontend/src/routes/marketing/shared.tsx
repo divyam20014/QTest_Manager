@@ -143,7 +143,7 @@ export function CtaPanel({
             <h2 id="lp-cta-title" className="lp-h2 !text-[var(--lp-on-dark)]">
               {title}
             </h2>
-            <p className="mx-auto mt-4 max-w-xl text-[17px] text-[var(--lp-on-dark-2)]">{body}</p>
+            <p className="mx-auto mt-4 max-w-xl text-[15px] text-[var(--lp-on-dark-2)]">{body}</p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <Link to="/request-demo" className="lp-btn lp-btn-light min-h-12">
                 Request a Personalized Demo

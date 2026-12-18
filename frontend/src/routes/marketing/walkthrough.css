@@ -60,7 +60,7 @@
 }
 @media (min-width: 768px) { .lp-wt-head { padding: 16px 20px; align-items: center; } }
 .lp-wt-heading {
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: -0.02em;
@@ -220,7 +220,7 @@
   color: var(--lp-on-dark);
   text-wrap: balance;
 }
-.lp-wt-end .lp-wt-text { font-size: 16px; }
+.lp-wt-end .lp-wt-text { font-size: 15px; }
 .lp-wt-end-actions {
   display: flex;
   flex-wrap: wrap;

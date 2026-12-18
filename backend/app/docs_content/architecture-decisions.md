@@ -2700,3 +2700,13 @@ The importer's project check used the role's name, so only the role code `tester
 **Decision.** Those values now use `color-mix()` over `--status-good`, `--status-warning`, `--destructive` and the always-dark `--band-accent`. The `--lp-*` names stay as aliases of the app and `--band-*` tokens, because renaming their 350 uses would change no look and add risk. White overlays on the dark bands and neutral drop-shadow scrims stay literal. The marketing layout is unchanged.
 
 **Consequences.** Marketing follows the app's themes and contrast tests (`marketingContrast.test.ts`). `outline-none` remains only on containers that code focuses (the `main` landmark, the lead form's success message).
+
+## ADR-210: Finish the screen splits, chart table and marketing type scale
+
+**Status:** Accepted
+
+**Context.** ADR-206 left `DefectFormPage` and the console's main function as single large functions, the chart data table as a hand-built table, and the marketing site on its own type sizes.
+
+**Decision.** `DefectFormPage` keeps its form state in a hook (`defects/form/useDefectForm`) and renders six section components (`Section1` to `Section6`); it went from 941 to 142 lines. The execution console moves its cases rail, header and details rail into `execution/console/` (690 to 505 lines). The `ChartPanel` data table uses `ResponsiveTable`. Marketing text moves onto the app scale (13px to 14px, 16 and 17px to 15px, 11 and 12.5px to 12px); hero and display sizes stay. `SortHeader` shows its arrow only on the sorted column, because a neutral arrow on every column made the ten-column Defects list overflow its container at 1280px. The permission matrix (a checkbox grid with group rows) and the compliance print sheet (a styled document that must stay plain tables) are deliberately not on `ResponsiveTable`.
+
+**Consequences.** No behaviour, route or API change. Section components read the form through one context object, so a new field means touching its section and the hook only.

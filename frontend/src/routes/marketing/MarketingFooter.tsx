@@ -55,7 +55,7 @@ export function MarketingFooter() {
         <div className="sm:col-span-2 lg:col-span-1">
           <Link to="/" className="inline-flex items-center gap-2.5 text-[var(--lp-ink)]" aria-label="QTestHub home">
             <LogoMark />
-            <span className="text-[17px] font-semibold tracking-tight">QTestHub</span>
+            <span className="text-[15px] font-semibold tracking-tight">QTestHub</span>
           </Link>
           <p className="mt-3 max-w-xs text-[15px] font-medium text-[var(--lp-ink)]">
             Quality Isn&rsquo;t Just Tested. It&rsquo;s Engineered.
@@ -77,7 +77,7 @@ export function MarketingFooter() {
         ))}
       </div>
       <nav aria-label="Home page sections" className="border-t border-[var(--lp-border)]">
-        <ul className="lp-container flex flex-wrap gap-x-5 gap-y-1 py-5 text-[13px]">
+        <ul className="lp-container flex flex-wrap gap-x-5 gap-y-1 py-5 text-[14px]">
           {HOME_SECTIONS.slice(1).map(({ id, label }) => (
             <li key={id}>
               <Link to={`/#${id}`} className="lp-footer-link inline-flex min-h-8 items-center">
@@ -88,7 +88,7 @@ export function MarketingFooter() {
         </ul>
       </nav>
       <div className="border-t border-[var(--lp-border)]">
-        <div className="lp-container flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-4 text-[13px] text-[var(--lp-ink-3)]">
+        <div className="lp-container flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-4 text-[14px] text-[var(--lp-ink-3)]">
           <p>Copyright © {CURRENT_YEAR} QTestHub. All rights reserved.</p>
           <nav aria-label="Legal" className="flex gap-2">
             <Link to="/privacy" className="lp-footer-link inline-flex min-h-11 items-center px-2">
@@ -107,7 +107,7 @@ export function MarketingFooter() {
 function FooterColumn({ title, children }: { title: string; children: ReactNode }) {
   return (
     <nav aria-label={title}>
-      <h2 className="text-[13px] font-semibold uppercase tracking-wider text-[var(--lp-ink)]">{title}</h2>
+      <h2 className="text-[14px] font-semibold uppercase tracking-wider text-[var(--lp-ink)]">{title}</h2>
       <ul className="mt-4 grid gap-2.5 text-[14px]">{children}</ul>
     </nav>
   )

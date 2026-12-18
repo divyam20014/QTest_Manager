@@ -23,7 +23,7 @@
   font-size: 14px;
   color: var(--lp-on-dark-2);
 }
-.lp-qc-key { display: flex; gap: 18px; font-size: 13px; color: var(--lp-on-dark-3); }
+.lp-qc-key { display: flex; gap: 18px; font-size: 14px; color: var(--lp-on-dark-3); }
 .lp-qc-key li { display: inline-flex; align-items: center; gap: 8px; }
 .lp-qc-key i { display: inline-block; width: 22px; height: 0; border-top: 2px solid var(--lp-accent-on-dark); }
 .lp-qc-key .lp-qc-key-dashed { border-top: 2px dashed var(--status-warning); }
@@ -82,7 +82,7 @@
 .lp-qc-elabel[data-state="dim"] { opacity: 0.4; }
 .lp-qc-elabel[data-planned="true"] { fill: #fbbf24; font-style: italic; }
 /* The map is drawn smaller here, so its labels are set larger in map units. */
-@media (max-width: 1023px) { .lp-qc-elabel { font-size: 16px; } }
+@media (max-width: 1023px) { .lp-qc-elabel { font-size: 15px; } }
 
 .lp-qc-node {
   display: flex;
@@ -133,7 +133,7 @@
 .lp-qc-node[data-planned="true"] .lp-qc-node-icon { background: color-mix(in srgb, var(--status-warning) 16%, transparent); color: var(--lp-on-dark-2); }
 .lp-qc-node-label { font-size: 14px; font-weight: 600; line-height: 1.2; }
 .lp-qc-node-tag {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -177,7 +177,7 @@
   letter-spacing: -0.02em;
   color: var(--lp-on-dark);
 }
-.lp-qc-detail-note { margin-top: 6px; font-size: 13px; font-weight: 500; color: var(--lp-accent-on-dark); }
+.lp-qc-detail-note { margin-top: 6px; font-size: 14px; font-weight: 500; color: var(--lp-accent-on-dark); }
 .lp-qc-facts { display: grid; gap: 14px; margin-top: 16px; }
 .lp-qc-facts dt {
   font-size: 12px;
@@ -215,7 +215,7 @@
   color: var(--lp-on-dark);
 }
 .lp-qc-link-head b { font-weight: 700; color: var(--lp-on-dark); }
-.lp-qc-link-text { display: block; margin-top: 2px; font-size: 13px; line-height: 1.5; color: var(--lp-on-dark-3); }
+.lp-qc-link-text { display: block; margin-top: 2px; font-size: 14px; line-height: 1.5; color: var(--lp-on-dark-3); }
 
 .lp-qc-crop {
   position: relative;
@@ -259,4 +259,4 @@
   color: var(--lp-on-dark);
   font-variant-numeric: tabular-nums;
 }
-.lp-qc-stats dt { margin-top: 2px; font-size: 12.5px; line-height: 1.35; color: var(--lp-on-dark-3); }
+.lp-qc-stats dt { margin-top: 2px; font-size: 12px; line-height: 1.35; color: var(--lp-on-dark-3); }

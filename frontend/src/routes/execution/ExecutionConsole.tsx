@@ -1,32 +1,27 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Ban, ChevronDown, Gauge, PauseCircle } from 'lucide-react'
+import { Ban } from 'lucide-react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 
 import { ApiError } from '@/api/client'
 import { getDefectDraft, listDefects, type Defect } from '@/api/defects'
 import { blockRunCase, getRunCaseContext, getTestRun, listRunCaseSteps, openStep, recordVerdict, unblockRunCase, type ExecutionStep, type Verdict } from '@/api/execution'
-import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ErrorState } from '@/components/ui/empty-state'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/lib/auth'
 import { useCockpitMode } from '@/lib/cockpitMode'
-import { isOverdue } from '@/lib/dueDate'
-import { humanizeKey } from '@/lib/labels'
-import { levelTone, RUN_CASE_STATUS_TONE } from '@/lib/statusTones'
 import { useToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { BlockCaseDialog } from './BlockCaseDialog'
 import { DefectQuickCreateDialog, type FailedStepContext } from './DefectQuickCreateDialog'
 import { DefectQuickViewDialog } from './DefectQuickViewDialog'
-import { DefectStatusBadge } from '@/routes/defects/DefectStatusBadge'
-import { LiveElapsed } from '@/routes/execution/console/LiveElapsed'
+import { ConsoleHeader } from '@/routes/execution/console/ConsoleHeader'
+import { ExecutionDetailsRail } from '@/routes/execution/console/ExecutionDetailsRail'
+import { RunCasesPanel } from '@/routes/execution/console/RunCasesPanel'
 import { RunSummary } from '@/routes/execution/console/RunSummary'
 import { StepCard } from '@/routes/execution/console/StepParts'
-import { InfoRow } from '@/routes/execution/console/consoleShared'
 
 export function ExecutionConsole() {
   const { runCaseId } = useParams<{ runCaseId: string }>()
@@ -303,110 +298,30 @@ export function ExecutionConsole() {
 
   return (
     <div className={cn('flex flex-col gap-4 xl:h-[calc(100vh-7.5rem)] xl:flex-row', cockpit && 'cockpit gap-2')}>
-      {/* Left panel: test case navigation within this run. On a phone it is a
-          collapsed "cases in this run" header so the steps come first. */}
-      <aside aria-label="Test cases in this run" className={cn('flex shrink-0 flex-col overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)] xl:w-64', cockpit && 'cockpit-panel')}>
-        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--border)] p-3 max-xl:border-b-0 max-xl:py-1">
-          <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Test Run</p>
-            <p className="truncate text-sm font-medium">{runQuery.data?.name ?? context?.run_name ?? '—'}</p>
-          </div>
-          {runQuery.data && (
-            <button
-              type="button"
-              onClick={() => setCasesOpen((o) => !o)}
-              aria-expanded={casesOpen}
-              aria-controls="run-cases-list"
-              className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md px-2 text-sm text-[var(--muted-foreground)] xl:hidden"
-            >
-              {runQuery.data.cases.length} cases
-              <ChevronDown className={cn('size-4 transition-transform motion-reduce:transition-none', casesOpen && 'rotate-180')} aria-hidden="true" />
-            </button>
-          )}
-        </div>
-        <div
-          id="run-cases-list"
-          className={cn('flex-1 overflow-y-auto p-2 max-xl:max-h-72 max-xl:border-t max-xl:border-[var(--border)]', !casesOpen && 'max-xl:hidden')}
-        >
-          {!runQuery.data && (
-            <p className="p-2 text-xs text-[var(--muted-foreground)]">
-              No run context — opened outside a test run.
-            </p>
-          )}
-          {runQuery.data?.cases.map((c) => (
-            <Link
-              key={c.id}
-              to={`/test-run-cases/${c.id}?runId=${runId}`}
-              className={cn(
-                'flex flex-col gap-1 rounded-md px-2.5 py-2 text-sm hover:bg-[var(--muted)] max-md:min-h-11 max-md:justify-center',
-                c.id === runCaseId && 'bg-[var(--muted)] font-medium',
-              )}
-            >
-              <span className="truncate">{c.title}</span>
-              <span className="flex items-center justify-between gap-2">
-                <Badge tone={RUN_CASE_STATUS_TONE[c.status]} className="text-xs">
-                  {humanizeKey(c.status)}
-                </Badge>
-                <span className="text-xs text-[var(--muted-foreground)]">
-                  {c.passed_count}/{c.step_count}
-                </span>
-              </span>
-            </Link>
-          ))}
-        </div>
-      </aside>
+      <RunCasesPanel
+        cockpit={cockpit}
+        run={runQuery.data}
+        runName={runQuery.data?.name ?? context?.run_name}
+        runId={runId}
+        runCaseId={runCaseId}
+        open={casesOpen}
+        onToggle={() => setCasesOpen((o) => !o)}
+      />
 
       {/* Main panel: step execution */}
       <div className={cn('flex min-w-0 flex-1 flex-col rounded-lg border border-[var(--border)] bg-[var(--surface)] xl:overflow-hidden', cockpit && 'cockpit-panel')}>
-        <div className={cn('shrink-0 border-b border-[var(--border)] p-4', cockpit && 'cockpit-header cockpit-dense')}>
-          <div className="flex items-start justify-between gap-2">
-            <h1 className="min-w-0 break-words text-lg font-semibold">{context?.test_case_title ?? 'Execution Console'}</h1>
-            <button
-              type="button"
-              aria-pressed={cockpit}
-              onClick={() => setCockpit(!cockpit)}
-              className={cn(
-                'inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md border border-[var(--border)] px-2.5 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ring)]',
-                cockpit ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--foreground)] hover:bg-[var(--muted)]',
-              )}
-            >
-              <Gauge className="size-4" aria-hidden="true" />
-              Cockpit mode
-            </button>
-          </div>
-          <div className={cn('mt-2 h-2 w-full overflow-hidden rounded-full bg-[var(--muted)]', cockpit && 'cockpit-track')}>
-            <div className="h-full bg-[var(--primary)] transition-all" style={{ width: `${progressPercent}%` }} />
-          </div>
-          <p className="mt-1 text-xs text-[var(--muted-foreground)]">
-            {answeredCount}/{steps.length} steps complete
-          </p>
-          {cockpit && (
-            <div className="cockpit-statusbar mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-              {blocked ? (
-                <span className="inline-flex items-center gap-1.5 text-[var(--status-critical)]">
-                  <Ban className="size-4" aria-hidden="true" />
-                  Blocked
-                </span>
-              ) : context?.run_paused ? (
-                <span className="inline-flex items-center gap-1.5 text-[var(--status-warning)]">
-                  <PauseCircle className="size-4" aria-hidden="true" />
-                  Run paused
-                </span>
-              ) : null}
-              {currentStep && currentStep.opened_at && blocked && (
-                <span className="text-[var(--muted-foreground)]">Timer paused while blocked</span>
-              )}
-              {currentStep && currentStep.opened_at && !blocked && !runLocked && (
-                <LiveElapsed openedAt={currentStep.opened_at} cockpit />
-              )}
-              {currentStep && (
-                <span className="text-[var(--muted-foreground)]">
-                  Step {currentStep.step_number} of {steps.length}
-                </span>
-              )}
-            </div>
-          )}
-        </div>
+        <ConsoleHeader
+          cockpit={cockpit}
+          onToggleCockpit={() => setCockpit(!cockpit)}
+          title={context?.test_case_title ?? 'Execution Console'}
+          progressPercent={progressPercent}
+          answeredCount={answeredCount}
+          stepCount={steps.length}
+          blocked={blocked}
+          runPaused={!!context?.run_paused}
+          runLocked={!!runLocked}
+          currentStep={currentStep}
+        />
 
         <div className="flex-1 p-4 xl:overflow-y-auto">
           {blocked && (
@@ -570,107 +485,7 @@ export function ExecutionConsole() {
         )}
       </div>
 
-      {/* Right panel: execution info + defect details */}
-      <aside aria-label="Execution details" className="flex shrink-0 flex-col gap-3 xl:w-72 xl:overflow-y-auto">
-        <Card>
-          <CardHeader>
-            <CardTitle>Execution Info</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {context ? (
-              <dl className="flex flex-col gap-2 text-xs">
-                <InfoRow label="Run" value={context.run_name} />
-                <InfoRow label="Project" value={context.project_name} />
-                <div className="flex items-center justify-between gap-2">
-                  <dt className="text-[var(--muted-foreground)]">Priority</dt>
-                  <dd>
-                    <Badge tone={levelTone(context.priority)}>{context.priority}</Badge>
-                  </dd>
-                </div>
-                <InfoRow label="Version" value={`v${context.version_number}`} />
-                {context.allocation_name && <InfoRow label="Allocation" value={context.allocation_name} />}
-                {context.source_repo_version != null && (
-                  <InfoRow
-                    label="Repository version"
-                    value={`v${context.source_repo_version}${
-                      context.repo_current_version != null && context.repo_current_version > context.source_repo_version
-                        ? ` (v${context.repo_current_version} available)`
-                        : ''
-                    }`}
-                  />
-                )}
-                <InfoRow label="Assignee" value={context.assignee_name ?? 'Unassigned'} />
-                {context.due_date && (
-                  <InfoRow
-                    label="Due"
-                    value={`${context.due_date}${isOverdue(context.due_date, context.status) ? ' (overdue)' : ''}`}
-                  />
-                )}
-                {context.data_row_id && (
-                  <div className="rounded-md border border-[var(--border)] bg-[var(--muted)] p-2">
-                    <p className="mb-1 font-medium text-[var(--foreground)]">
-                      Data row: {context.data_row_name}
-                    </p>
-                    <ul className="flex flex-col gap-0.5">
-                      {Object.entries(context.data_row_values ?? {}).map(([key, value]) => (
-                        <li key={key} className="flex justify-between gap-2">
-                          <span className="text-[var(--muted-foreground)]">{key}</span>
-                          <span className="font-mono">{String(value)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-                {context.run_paused && (
-                  <div className="pt-1">
-                    <Badge tone="warning">Run Paused</Badge>
-                  </div>
-                )}
-                {context.run_finished && (
-                  <div className="pt-1">
-                    <Badge tone="neutral">Run Finished</Badge>
-                  </div>
-                )}
-              </dl>
-            ) : (
-              <div role="status" className="flex flex-col gap-2"><span className="sr-only">Loading</span><Skeleton className="h-4 w-48" /><Skeleton className="h-4 w-32" /></div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Defects</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {caseDefects.length === 0 ? (
-              <p className="text-xs text-[var(--muted-foreground)]">No defects reported or linked for this test case yet.</p>
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {caseDefects.map((d) => (
-                  <li key={d.id}>
-                    <Link
-                      to={`/defects/${d.id}`}
-                      className="flex flex-col gap-1 rounded-md border border-[var(--border)] px-2.5 py-2 text-xs hover:bg-[var(--muted)]"
-                    >
-                      <span className="flex items-center gap-1.5">
-                        <span className="font-mono">{d.display_id ?? ''}</span>
-                        <span className="truncate font-medium">{d.title}</span>
-                      </span>
-                      <span className="flex items-center gap-1.5">
-                        <Badge tone={d.severity === 'Critical' || d.severity === 'High' ? 'critical' : 'neutral'}>
-                          {d.severity}
-                        </Badge>
-                        <DefectStatusBadge status={d.status} />
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-      </aside>
+      <ExecutionDetailsRail context={context} caseDefects={caseDefects} />
 
       <DefectQuickCreateDialog
         open={failedStepContext !== null}

@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react'
+import { ArrowDown, ArrowUp } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 
@@ -12,7 +12,8 @@ export function sortLabel(label: string, state: SortState): string {
 /**
  * The one sortable column header (ADR-202). Pair it with `sort` on the
  * ResponsiveColumn, which puts `aria-sort` on the <th>: the button toggles, the
- * icon shows the current direction (an unsorted column shows the neutral arrows).
+ * arrow shows the current direction on the sorted column only: a neutral arrow on every
+ * column made wide lists (Defects, ten columns) overflow their container at 1280px.
  */
 export function SortHeader({
   label,
@@ -25,20 +26,20 @@ export function SortHeader({
   onSort: () => void
   className?: string
 }) {
-  const Icon = state === 'ascending' ? ArrowUp : state === 'descending' ? ArrowDown : ChevronsUpDown
+  const Icon = state === 'ascending' ? ArrowUp : state === 'descending' ? ArrowDown : null
   return (
     <button
       type="button"
       onClick={onSort}
       aria-label={sortLabel(label, state)}
       className={cn(
-        'inline-flex items-center gap-1 rounded-md hover:text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]',
+        'inline-flex items-center gap-1 rounded-md hover:text-[var(--foreground)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]',
         state !== 'none' && 'text-[var(--foreground)]',
         className,
       )}
     >
       {label}
-      <Icon aria-hidden="true" className={cn('size-3.5', state === 'none' && 'text-[var(--muted-foreground)]')} />
+      {Icon && <Icon aria-hidden="true" className="size-3.5" />}
     </button>
   )
 }

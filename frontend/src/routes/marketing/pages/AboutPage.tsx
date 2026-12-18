@@ -44,7 +44,7 @@ export default function AboutPage() {
 
       <section className="lp-section bg-[var(--lp-surface)]" aria-labelledby="lp-about-story">
         <div className="lp-container grid gap-12 lg:grid-cols-2 lg:gap-16">
-          <div className="lp-reveal grid gap-4 text-[17px] leading-relaxed text-[var(--lp-ink-2)]">
+          <div className="lp-reveal grid gap-4 text-[15px] leading-relaxed text-[var(--lp-ink-2)]">
             <h2 id="lp-about-story" className="sr-only">
               Our story
             </h2>
@@ -58,7 +58,7 @@ export default function AboutPage() {
               for delivering better software.
             </p>
           </div>
-          <div className="lp-reveal grid gap-4 text-[17px] leading-relaxed text-[var(--lp-ink-2)]" style={delay(80)}>
+          <div className="lp-reveal grid gap-4 text-[15px] leading-relaxed text-[var(--lp-ink-2)]" style={delay(80)}>
             <p className="lp-eyebrow">Our purpose</p>
             <h3 className="lp-h3">Making Quality Management Simpler for the People Who Build Software.</h3>
             <p>
@@ -119,7 +119,7 @@ export default function AboutPage() {
           <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {BELIEFS.map(({ title, body }, i) => (
               <li key={title} className="lp-card lp-reveal p-5" style={delay(i * 60)}>
-                <h3 className="text-[16px] font-semibold tracking-tight">{title}</h3>
+                <h3 className="text-[15px] font-semibold tracking-tight">{title}</h3>
                 <p className="mt-2 text-[14px] leading-relaxed text-[var(--lp-ink-3)]">{body}</p>
               </li>
             ))}
