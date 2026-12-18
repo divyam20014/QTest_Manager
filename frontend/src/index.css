@@ -660,3 +660,12 @@ body {
     color: #0a0a0a;
   }
 }
+
+/* Chart tooltips: Recharts colours each entry with its series colour, which fails 4.5:1 on the tooltip
+   surface for light series. Name and value use the foreground instead; the chart itself keeps the series colour. */
+.recharts-tooltip-item,
+.recharts-tooltip-item-name,
+.recharts-tooltip-item-separator,
+.recharts-tooltip-item-value {
+  color: var(--foreground) !important;
+}
