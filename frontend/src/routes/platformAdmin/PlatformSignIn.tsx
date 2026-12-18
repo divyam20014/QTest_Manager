@@ -528,7 +528,7 @@ function EnrolStep({
         <div className="flex flex-col gap-4">
           <ul
             aria-label="Recovery codes"
-            className="grid grid-cols-1 gap-2 rounded-md border border-[var(--border)] bg-[var(--muted)] p-3 font-mono text-sm sm:grid-cols-2"
+            className="grid grid-cols-1 gap-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--muted)] p-3 font-mono text-sm sm:grid-cols-2"
           >
             {codes.map((c) => (
               <li key={c}>{c}</li>

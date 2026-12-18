@@ -107,7 +107,7 @@ function OrderList({
   onToggle: (key: string, shown: boolean) => void
 }) {
   return (
-    <ol aria-label={label} className="flex flex-col divide-y divide-[var(--border)] rounded-lg border border-[var(--border)]">
+    <ol aria-label={label} className="flex flex-col divide-y divide-[var(--border)] rounded-[var(--radius-card)] border border-[var(--border)]">
       {order.map((key, index) => {
         const row = rows[key]
         if (!row) return null
@@ -355,7 +355,7 @@ export function WorkspaceSettings() {
           </p>
         </CardHeader>
         <CardContent>
-          <ul aria-label="List views" className="flex flex-col divide-y divide-[var(--border)] rounded-lg border border-[var(--border)]">
+          <ul aria-label="List views" className="flex flex-col divide-y divide-[var(--border)] rounded-[var(--radius-card)] border border-[var(--border)]">
             {Object.entries(LIST_VIEW_MODES).map(([listKey, builtIn]) => (
               <li key={listKey} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2" data-testid={`modes-row-${listKey}`}>
                 <p className="min-w-0 flex-1 basis-40 text-sm font-medium">{LIST_VIEW_LABELS[listKey]}</p>

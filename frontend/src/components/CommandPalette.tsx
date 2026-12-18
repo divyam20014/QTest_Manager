@@ -258,7 +258,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
-        className="qth-animate-in flex w-full max-w-lg flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] shadow-2xl"
+        className="qth-animate-in flex w-full max-w-lg flex-col overflow-hidden rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--surface-raised)] shadow-2xl"
         style={{ animation: 'qth-scale-in 0.14s ease-out' }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -274,7 +274,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             autoComplete="off"
             className="w-full bg-transparent text-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ring)] placeholder:text-[var(--muted-foreground)]"
           />
-          <kbd className="shrink-0 rounded-md border border-[var(--border)] bg-[var(--muted)] px-1.5 py-0.5 font-mono text-xs text-[var(--muted-foreground)]">
+          <kbd className="shrink-0 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--muted)] px-1.5 py-0.5 font-mono text-xs text-[var(--muted-foreground)]">
             Esc
           </kbd>
         </div>
@@ -303,7 +303,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                       onMouseEnter={() => setActiveIndex(index)}
                       onClick={() => item.onSelect()}
                       className={cn(
-                        'flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm',
+                        'flex w-full items-center gap-2 rounded-[var(--radius-control)] px-3 py-2 text-left text-sm',
                         index === activeIndex ? 'bg-[var(--muted)]' : 'hover:bg-[var(--muted)]',
                       )}
                     >

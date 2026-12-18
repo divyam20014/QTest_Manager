@@ -13,9 +13,9 @@ export const Card = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement> & 
       ref={ref}
       data-interactive={interactive ? '' : undefined}
       className={cn(
-        'rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)]',
+        'rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]',
         interactive &&
-          'flex cursor-pointer flex-col gap-2 p-4 transition-colors hover:border-[var(--border-strong)] active:bg-[var(--muted)] motion-reduce:transition-none sm:p-5',
+          'flex cursor-pointer flex-col gap-2 p-4 qth-lift active:translate-y-0 active:bg-[var(--muted)] motion-reduce:transition-none sm:p-5',
         className,
       )}
       {...props}
@@ -39,7 +39,7 @@ export const CardTitle = forwardRef<
   HTMLHeadingElement,
   HTMLAttributes<HTMLHeadingElement> & { as?: 'h1' | 'h2' | 'h3' | 'h4' }
 >(({ className, as: Tag = 'h2', ...props }, ref) => (
-  <Tag ref={ref} className={cn('text-sm font-medium text-[var(--muted-foreground)]', className)} {...props} />
+  <Tag ref={ref} className={cn('text-sm font-semibold text-[var(--muted-foreground)]', className)} {...props} />
 ))
 CardTitle.displayName = 'CardTitle'
 

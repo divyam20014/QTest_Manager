@@ -217,7 +217,7 @@ export function RepositoryImportWizard({ open, onClose }: { open: boolean; onClo
               row would do.
             </p>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border)] bg-[var(--muted)]/40 px-3 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--muted)]/40 px-3 py-2.5">
               <div className="flex items-center gap-2">
                 <Download className="size-4 text-[var(--muted-foreground)]" aria-hidden="true" />
                 <span>Don&apos;t have a file yet?</span>
@@ -252,7 +252,7 @@ export function RepositoryImportWizard({ open, onClose }: { open: boolean; onClo
               </Label>
               <div
                 className={
-                  fileProblem || error ? 'rounded-lg ring-2 ring-[var(--destructive)] ring-offset-2 ring-offset-[var(--background)]' : undefined
+                  fileProblem || error ? 'rounded-[var(--radius-card)] ring-2 ring-[var(--destructive)] ring-offset-2 ring-offset-[var(--background)]' : undefined
                 }
               >
                 <CsvDropZone
@@ -288,7 +288,7 @@ export function RepositoryImportWizard({ open, onClose }: { open: boolean; onClo
               )}
             </div>
 
-            <div className="rounded-lg border border-[var(--border)] p-3 text-xs">
+            <div className="rounded-[var(--radius-card)] border border-[var(--border)] p-3 text-xs">
               <p className="mb-1 font-semibold">How the file is read</p>
               <ul className="list-disc space-y-0.5 pl-5 text-[var(--muted-foreground)]">
                 <li>
@@ -512,7 +512,7 @@ export function RepositoryImportWizard({ open, onClose }: { open: boolean; onClo
               </Button>
             )}
 
-            <fieldset className="flex flex-col gap-2 rounded-md border border-[var(--border)] p-3">
+            <fieldset className="flex flex-col gap-2 rounded-[var(--radius-control)] border border-[var(--border)] p-3">
               <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
                 How to import
               </legend>

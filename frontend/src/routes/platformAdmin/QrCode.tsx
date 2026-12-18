@@ -31,7 +31,7 @@ export function QrCode({ value, label }: { value: string; label: string }) {
       role="img"
       aria-label={label}
       viewBox={`0 0 ${total} ${total}`}
-      className="h-48 w-48 shrink-0 rounded-md border border-[var(--border)] bg-white"
+      className="h-48 w-48 shrink-0 rounded-[var(--radius-control)] border border-[var(--border)] bg-white"
       shapeRendering="crispEdges"
     >
       <rect width={total} height={total} fill="#ffffff" />

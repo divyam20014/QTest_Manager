@@ -51,7 +51,7 @@ export function TaskDependencies({ task, canManage }: { task: TaskDetail; canMan
       </CardHeader>
       <CardContent className="flex flex-col gap-3 text-sm">
         {warning && (
-          <p role="note" className="rounded-md bg-[var(--status-warning-bg)] px-3 py-2">
+          <p role="note" className="rounded-[var(--radius-control)] bg-[var(--status-warning-bg)] px-3 py-2">
             {warning}
           </p>
         )}

@@ -199,7 +199,7 @@ export function StepBuilder({
               }}
               onDrop={(e) => onDrop(e, index)}
               className={cn(
-                'flex flex-col gap-2 rounded-lg border border-[var(--border)] bg-[var(--card)] p-3',
+                'flex flex-col gap-2 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--card)] p-3',
                 dragKey === step.key && 'opacity-50',
                 overKey === step.key && dragKey !== step.key && 'border-[var(--primary)] ring-1 ring-[var(--primary)]',
               )}
@@ -217,7 +217,7 @@ export function StepBuilder({
                     setDragKey(null)
                     setOverKey(null)
                   }}
-                  className="inline-flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] active:cursor-grabbing disabled:opacity-50 max-md:size-11"
+                  className="inline-flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-[var(--radius-control)] text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] active:cursor-grabbing disabled:opacity-50 max-md:size-11"
                 >
                   <GripVertical className="size-4" aria-hidden="true" />
                 </button>

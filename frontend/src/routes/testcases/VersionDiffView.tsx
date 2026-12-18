@@ -20,7 +20,7 @@ function WordDiff({ before, after }: { before?: string | null; after?: string | 
           return (
             <ins
               key={i}
-              className="rounded-md bg-[color-mix(in_srgb,var(--status-good)_22%,transparent)] px-0.5 underline decoration-[var(--status-good)] decoration-2 underline-offset-2"
+              className="rounded-[var(--radius-control)] bg-[color-mix(in_srgb,var(--status-good)_22%,transparent)] px-0.5 underline decoration-[var(--status-good)] decoration-2 underline-offset-2"
             >
               <span className="sr-only">added: </span>
               {seg.text}
@@ -30,7 +30,7 @@ function WordDiff({ before, after }: { before?: string | null; after?: string | 
         return (
           <del
             key={i}
-            className="rounded-md bg-[color-mix(in_srgb,var(--status-serious)_22%,transparent)] px-0.5 line-through decoration-[var(--status-serious)] decoration-2"
+            className="rounded-[var(--radius-control)] bg-[color-mix(in_srgb,var(--status-serious)_22%,transparent)] px-0.5 line-through decoration-[var(--status-serious)] decoration-2"
           >
             <span className="sr-only">removed: </span>
             {seg.text}
@@ -65,7 +65,7 @@ function StepCard({ step }: { step: StepDiff }) {
     <li
       data-testid="version-diff-step"
       data-change={step.change}
-      className="flex flex-col gap-1.5 rounded-md border border-[var(--border)] p-2"
+      className="flex flex-col gap-1.5 rounded-[var(--radius-control)] border border-[var(--border)] p-2"
     >
       <div className="flex items-center gap-2 font-medium">
         <span>Step {step.step_number}</span>
@@ -134,7 +134,7 @@ export function VersionDiffView({ compare }: { compare: VersionCompare }) {
           type="button"
           onClick={() => setShowUnchanged((v) => !v)}
           aria-expanded={showUnchanged}
-          className="self-start rounded-md border border-[var(--border)] px-3 py-1.5 text-xs hover:bg-[var(--muted)] max-md:min-h-11"
+          className="self-start rounded-[var(--radius-control)] border border-[var(--border)] px-3 py-1.5 text-xs hover:bg-[var(--muted)] max-md:min-h-11"
         >
           {showUnchanged ? 'Hide' : 'Show'} {counts.unchanged} unchanged {counts.unchanged === 1 ? 'step' : 'steps'}
         </button>

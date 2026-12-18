@@ -33,7 +33,7 @@ export function FormSection({
     <section
       ref={sectionRef}
       aria-labelledby={`${bodyId}-title`}
-      className="scroll-mt-24 rounded-xl border border-[var(--border)] bg-[var(--card)]"
+      className="scroll-mt-24 rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--card)]"
     >
       <h2 className="m-0">
         <button
@@ -42,7 +42,7 @@ export function FormSection({
           aria-expanded={open}
           aria-controls={bodyId}
           onClick={onToggle}
-          className="flex min-h-12 w-full items-center gap-2 rounded-xl px-4 py-3 text-left text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--ring)]"
+          className="flex min-h-12 w-full items-center gap-2 rounded-[var(--radius-panel)] px-4 py-3 text-left text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--ring)]"
         >
           {open ? <ChevronDown className="size-4 shrink-0" aria-hidden="true" /> : <ChevronRight className="size-4 shrink-0" aria-hidden="true" />}
           <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[var(--muted)] text-xs tabular-nums">{number}</span>

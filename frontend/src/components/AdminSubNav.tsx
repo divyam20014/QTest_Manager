@@ -35,7 +35,7 @@ export function AdminSubNav({ sections }: { sections: VisibleAdminSection[] }) {
           searchable={false}
         />
       </div>
-      <nav aria-label="Admin sections" className="hidden lg:sticky lg:top-6 lg:block lg:w-44 lg:shrink-0 lg:self-start">
+      <nav aria-label="Admin sections" className="hidden lg:sticky lg:top-24 lg:block lg:w-52 lg:shrink-0 lg:self-start lg:rounded-[var(--radius-card)] lg:border lg:border-[var(--border)] lg:bg-[var(--surface)] lg:p-3 lg:shadow-[var(--shadow-card)]">
         {groups.map((g) => (
           <div key={g.label} className="mb-4 last:mb-0">
             <p className="mb-1 px-3 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
@@ -50,10 +50,10 @@ export function AdminSubNav({ sections }: { sections: VisibleAdminSection[] }) {
                       to={s.target}
                       aria-current={isActive ? 'page' : undefined}
                       className={cn(
-                        'relative flex min-h-9 items-center gap-2.5 rounded-[var(--radius-control)] px-3 text-sm transition-colors',
+                        'relative flex min-h-10 items-center gap-2.5 rounded-[var(--radius-control)] px-3 text-sm transition-[background-color,color,transform] duration-[var(--motion-base)] hover:translate-x-0.5',
                         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]',
                         isActive
-                          ? 'bg-[var(--primary)]/10 font-medium text-[var(--foreground)] before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-[var(--primary)]'
+                          ? 'bg-[var(--brand-muted)] font-semibold text-[var(--primary)] before:absolute before:inset-y-2 before:-left-1 before:w-1 before:rounded-full before:bg-[image:var(--gradient-brand)]'
                           : 'text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)]',
                       )}
                     >

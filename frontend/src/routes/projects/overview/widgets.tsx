@@ -339,7 +339,7 @@ function RequirementTraceabilityWidget({ projectId }: WidgetProps) {
                 aria-valuenow={Math.round(r.coverage_percentage)}
                 className="h-2 overflow-hidden rounded-full bg-[var(--muted)]"
               >
-                <span className="block h-full bg-[var(--primary)]" style={{ width: `${r.coverage_percentage}%` }} />
+                <span className="qth-grow block h-full bg-[var(--primary)]" style={{ width: `${r.coverage_percentage}%` }} />
               </span>
               <p className="text-xs text-[var(--muted-foreground)]">
                 {percentLabel(r.coverage_percentage)} covered by a test case.{' '}
@@ -380,7 +380,7 @@ function TaskProgressWidget({ projectId }: WidgetProps) {
                 aria-valuenow={s.progress_percent}
                 className="h-2 overflow-hidden rounded-full bg-[var(--muted)]"
               >
-                <span className="block h-full bg-[var(--primary)]" style={{ width: `${s.progress_percent}%` }} />
+                <span className="qth-grow block h-full bg-[var(--primary)]" style={{ width: `${s.progress_percent}%` }} />
               </span>
               <BarRows
                 unit="Tasks by status"
@@ -630,7 +630,7 @@ function UpcomingMilestonesWidget({ projectId }: WidgetProps) {
                 <li key={`${m.kind}-${m.id}`}>
                   <Link
                     to={m.kind === 'release' ? projectReleasesPath(projectId) : testRunPath(projectId, m.id)}
-                    className="flex flex-col rounded-md px-1 py-0.5 text-sm hover:bg-[var(--muted)] focus-visible:outline-2 focus-visible:outline-[var(--ring)]"
+                    className="flex flex-col rounded-[var(--radius-control)] px-1 py-0.5 text-sm hover:bg-[var(--muted)] focus-visible:outline-2 focus-visible:outline-[var(--ring)]"
                   >
                     <span className="truncate font-medium">{m.name}</span>
                     <span className="truncate text-xs text-[var(--muted-foreground)]">
@@ -670,7 +670,7 @@ function OverdueCasesWidget({ projectId }: WidgetProps) {
                   <li key={i.run_case_id}>
                     <Link
                       to={`/test-run-cases/${i.run_case_id}?runId=${i.run_id}`}
-                      className="flex items-center justify-between gap-2 rounded-md px-1 py-0.5 text-sm hover:bg-[var(--muted)] focus-visible:outline-2 focus-visible:outline-[var(--ring)]"
+                      className="flex items-center justify-between gap-2 rounded-[var(--radius-control)] px-1 py-0.5 text-sm hover:bg-[var(--muted)] focus-visible:outline-2 focus-visible:outline-[var(--ring)]"
                     >
                       <span className="flex min-w-0 flex-col">
                         <span className="truncate font-medium">
@@ -719,7 +719,7 @@ function RecentDefectsWidget({ projectId }: WidgetProps) {
                 <li key={d.id}>
                   <Link
                     to={defectPath(projectId, d.id)}
-                    className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-md px-1 py-1 text-sm hover:bg-[var(--muted)] focus-visible:outline-2 focus-visible:outline-[var(--ring)]"
+                    className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-[var(--radius-control)] px-1 py-1 text-sm hover:bg-[var(--muted)] focus-visible:outline-2 focus-visible:outline-[var(--ring)]"
                   >
                     <span className="flex min-w-0 flex-col">
                       <span className="truncate font-medium">
@@ -771,7 +771,7 @@ function MyPendingWidget({ projectId }: WidgetProps) {
                 <li key={i.id}>
                   <Link
                     to={`/test-run-cases/${i.id}?runId=${i.run_id}`}
-                    className="flex items-center justify-between gap-2 rounded-md px-1 py-0.5 text-sm hover:bg-[var(--muted)] focus-visible:outline-2 focus-visible:outline-[var(--ring)]"
+                    className="flex items-center justify-between gap-2 rounded-[var(--radius-control)] px-1 py-0.5 text-sm hover:bg-[var(--muted)] focus-visible:outline-2 focus-visible:outline-[var(--ring)]"
                   >
                     <span className="flex min-w-0 flex-col">
                       <span className="truncate font-medium">{i.title}</span>

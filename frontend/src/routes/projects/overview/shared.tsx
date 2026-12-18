@@ -35,7 +35,7 @@ export function ViewLink({ to, title, label = 'View' }: { to: string; title: str
     <Link
       to={to}
       aria-label={`${label} ${title}`}
-      className="inline-flex min-h-6 items-center rounded-md px-1.5 text-xs font-medium text-[var(--link)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] max-md:min-h-11 max-md:text-sm"
+      className="inline-flex min-h-6 items-center rounded-[var(--radius-control)] px-1.5 text-xs font-medium text-[var(--link)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] max-md:min-h-11 max-md:text-sm"
     >
       {label}
     </Link>
@@ -118,7 +118,7 @@ export function WidgetFrame({
 
 export function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="rounded-lg bg-[var(--muted)] px-3 py-2">
+    <div className="rounded-[var(--radius-card)] bg-[var(--muted)] px-3 py-2">
       <p className="text-xs text-[var(--muted-foreground)]">{label}</p>
       <p className="text-lg font-semibold tabular-nums">{value}</p>
       {hint && <p className="text-xs text-[var(--muted-foreground)]">{hint}</p>}

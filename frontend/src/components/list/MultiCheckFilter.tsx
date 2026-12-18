@@ -30,7 +30,7 @@ export function MultiCheckFilter({
       </legend>
       <div className={cn('grid gap-x-3 gap-y-0.5', columns === 2 ? 'grid-cols-2' : 'grid-cols-1')}>
         {options.map((o) => (
-          <label key={o.value} className="flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-1 text-sm hover:bg-[var(--muted)] max-md:min-h-11">
+          <label key={o.value} className="flex min-h-8 cursor-pointer items-center gap-2 rounded-[var(--radius-control)] px-1 text-sm hover:bg-[var(--muted)] max-md:min-h-11">
             <input type="checkbox" checked={value.includes(o.value)} onChange={() => toggle(o.value)} />
             <span className="min-w-0 break-words">{o.label}</span>
           </label>

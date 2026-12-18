@@ -47,9 +47,9 @@ function EventLink({ event, tabIndex, compact }: { event: CalendarEvent; tabInde
       tabIndex={tabIndex}
       title={`${KIND_LABEL[event.kind]}: ${event.label}${event.detail ? ` (${event.detail})` : ''}`}
       aria-label={`${KIND_LABEL[event.kind]}: ${event.label}${TONE_WORD[event.tone] ? `, ${TONE_WORD[event.tone]}` : ''}`}
-      className="block min-h-6 min-w-0 rounded-md max-md:flex max-md:min-h-11 max-md:items-center focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ring)]"
+      className="block min-h-6 min-w-0 rounded-[var(--radius-control)] max-md:flex max-md:min-h-11 max-md:items-center focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ring)]"
     >
-      <Badge tone={event.tone} className={cn('w-full min-w-0 gap-1 rounded-md', compact ? 'px-1.5 py-0.5' : 'px-2 py-1 text-sm')}>
+      <Badge tone={event.tone} className={cn('w-full min-w-0 gap-1 rounded-[var(--radius-control)]', compact ? 'px-1.5 py-0.5' : 'px-2 py-1 text-sm')}>
         <Icon className="size-3 shrink-0" aria-hidden="true" />
         <span className="truncate">{event.label}</span>
       </Badge>
@@ -166,7 +166,7 @@ export function CalendarView({
       </ul>
 
       {error ? (
-        <div className="flex flex-col items-start gap-2 rounded-md border border-[var(--border)] p-4 text-sm">
+        <div className="flex flex-col items-start gap-2 rounded-[var(--radius-control)] border border-[var(--border)] p-4 text-sm">
           <p className="text-[var(--status-serious)]">Could not load the calendar.</p>
           {onRetry && (
             <Button size="sm" variant="outline" onClick={onRetry}>
@@ -182,7 +182,7 @@ export function CalendarView({
       ) : isMobile ? (
         <div className="flex flex-col gap-3">
           {days.length === 0 ? (
-            <p className="rounded-md border border-dashed border-[var(--border)] px-3 py-8 text-center text-sm text-[var(--muted-foreground)]">
+            <p className="rounded-[var(--radius-control)] border border-dashed border-[var(--border)] px-3 py-8 text-center text-sm text-[var(--muted-foreground)]">
               Nothing is scheduled in {monthLabel(month)}.
             </p>
           ) : (
@@ -206,7 +206,7 @@ export function CalendarView({
         </div>
       ) : (
         <>
-          <div role="grid" aria-label={`${label}, ${monthLabel(month)}`} className="overflow-hidden rounded-lg border border-[var(--border)]">
+          <div role="grid" aria-label={`${label}, ${monthLabel(month)}`} className="overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)]">
             <div role="row" className="grid grid-cols-7 border-b border-[var(--border)] bg-[var(--muted)]">
               {WEEKDAYS.map((w) => (
                 <div key={w} role="columnheader" className="px-2 py-1.5 text-xs font-medium text-[var(--muted-foreground)]">
@@ -253,7 +253,7 @@ export function CalendarView({
                           type="button"
                           tabIndex={-1}
                           onClick={() => setActive(d)}
-                          className="self-start rounded-md px-1 text-xs font-medium text-[var(--foreground)] underline underline-offset-2"
+                          className="self-start rounded-[var(--radius-control)] px-1 text-xs font-medium text-[var(--foreground)] underline underline-offset-2"
                         >
                           +{items.length - 2} more
                         </button>
@@ -264,7 +264,7 @@ export function CalendarView({
               </div>
             ))}
           </div>
-          <section aria-label={`Agenda for ${dayLabel(active)}`} className="flex flex-col gap-1.5 rounded-lg border border-[var(--border)] p-3">
+          <section aria-label={`Agenda for ${dayLabel(active)}`} className="flex flex-col gap-1.5 rounded-[var(--radius-card)] border border-[var(--border)] p-3">
             <h3 className="text-sm font-semibold">{dayLabel(active)}</h3>
             {selected.length === 0 ? (
               <p className="text-sm text-[var(--muted-foreground)]">Nothing scheduled.</p>

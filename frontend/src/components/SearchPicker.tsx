@@ -129,7 +129,7 @@ export function SearchPicker({
           id={listId}
           role="listbox"
           aria-label={typeof label === 'string' ? `${label} results` : 'Results'}
-          className="absolute left-0 right-0 top-full z-30 mt-1 max-h-64 overflow-y-auto rounded-md border border-[var(--border)] bg-[var(--background)] p-1 shadow-lg"
+          className="absolute left-0 right-0 top-full z-30 mt-1 max-h-64 overflow-y-auto rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--background)] p-1 shadow-lg"
         >
           {query.isLoading && <li className="px-2 py-1.5 text-xs text-[var(--muted-foreground)]">Searching…</li>}
           {query.isError && <li className="px-2 py-1.5 text-xs text-[var(--destructive)]">Could not search. Try again.</li>}
@@ -149,7 +149,7 @@ export function SearchPicker({
               }}
               onMouseEnter={() => setActive(index)}
               className={cn(
-                'flex min-h-9 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm max-md:min-h-11',
+                'flex min-h-9 cursor-pointer items-center gap-2 rounded-[var(--radius-control)] px-2 py-1.5 text-sm max-md:min-h-11',
                 index === active && 'bg-[var(--muted)]',
               )}
             >

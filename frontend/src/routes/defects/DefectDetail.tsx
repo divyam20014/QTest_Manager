@@ -330,7 +330,7 @@ export function DefectDetail() {
       {confirmDialog}
 
       {locked && (
-        <p className="rounded-md border border-[var(--border)] bg-[var(--muted)] px-3 py-2 text-sm">
+        <p className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--muted)] px-3 py-2 text-sm">
           This defect is Closed, so its fields are locked. Reopen it to change them; its history and retests are kept.
         </p>
       )}
@@ -348,7 +348,7 @@ export function DefectDetail() {
       <FormError>{resultMutation.error instanceof ApiError ? resultMutation.error.message : null}</FormError>
 
       {(duplicatesQuery.data ?? []).length > 0 && (
-        <div className="rounded-md border border-[var(--border)] bg-[var(--muted)] p-3 text-sm">
+        <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--muted)] p-3 text-sm">
           <p className="font-medium">Possible duplicates found</p>
           <p className="text-xs text-[var(--muted-foreground)]">This is a suggestion only — nothing is linked or merged automatically.</p>
           <ul className="mt-2 flex flex-col gap-1">

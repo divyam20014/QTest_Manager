@@ -65,7 +65,7 @@ export function RunSummary({
     <section
       ref={ref}
       aria-labelledby="run-summary-title"
-      className=" shadow-md mt-4 flex flex-col gap-4 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4"
+      className=" shadow-md mt-4 flex flex-col gap-4 rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--surface-raised)] p-4"
     >
       <div>
         <h2 id="run-summary-title" className="text-base font-semibold">
@@ -85,7 +85,7 @@ export function RunSummary({
           return (
             <div
               key={t.label}
-              className=" flex min-w-0 items-center justify-between gap-3 rounded-lg border border-[var(--border)] bg-[var(--muted)] px-3 py-2.5"
+              className=" flex min-w-0 items-center justify-between gap-3 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--muted)] px-3 py-2.5"
             >
               <dt className="flex min-w-0 items-center gap-1.5 text-sm text-[var(--muted-foreground)]">
                 <Icon

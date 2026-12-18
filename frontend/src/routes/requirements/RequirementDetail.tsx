@@ -223,7 +223,7 @@ export function RequirementDetail() {
         </CardHeader>
         <CardContent>
           {req.review_count > 0 && (
-            <p role="note" className="mb-3 rounded-md bg-[var(--status-warning-bg)] px-3 py-2 text-sm">
+            <p role="note" className="mb-3 rounded-[var(--radius-control)] bg-[var(--status-warning-bg)] px-3 py-2 text-sm">
               The wording has changed since {req.review_count === 1 ? 'a linked test case was' : `${req.review_count} linked test cases were`}{' '}
               last agreed to cover it. Check {req.review_count === 1 ? 'it' : 'them'} against version {req.version_number}.
             </p>
@@ -379,7 +379,7 @@ function AnalyzeChangeDialog({
                 {result.findings.map((f) => (
                   <li
                     key={f.test_case_id}
-                    className="rounded-md border border-[var(--border)] p-2 text-xs"
+                    className="rounded-[var(--radius-control)] border border-[var(--border)] p-2 text-xs"
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-medium">{f.test_case_title}</span>
@@ -636,7 +636,7 @@ function VersionHistoryDialog({
     <Dialog open={open} onClose={onClose} title="Version History">
       <div className="flex max-h-96 flex-col gap-3 overflow-y-auto text-sm">
         {versionsQuery.data?.map((v) => (
-          <div key={v.version_number} className="rounded-md border border-[var(--border)] p-3">
+          <div key={v.version_number} className="rounded-[var(--radius-control)] border border-[var(--border)] p-3">
             <div className="flex items-center justify-between">
               <span className="font-medium">v{v.version_number}</span>
               <span className="text-xs text-[var(--muted-foreground)]">

@@ -97,7 +97,7 @@ export function CaseHistoryDialog({ id, onClose }: { id: string; onClose: () => 
             </ul>
           )}
           {list.length > 1 && (
-            <div className="flex flex-col gap-3 rounded-md border border-[var(--border)] p-3">
+            <div className="flex flex-col gap-3 rounded-[var(--radius-control)] border border-[var(--border)] p-3">
               <div className="flex flex-wrap items-end gap-3">
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="cmp-from">Compare</Label>
@@ -202,13 +202,13 @@ function Change({ label, oldValue, newValue }: { label: string; oldValue: string
     <div>
       <div className="text-xs font-semibold">{label}</div>
       {oldValue !== null && (
-        <p className="whitespace-pre-line rounded-md bg-[var(--status-serious-bg)] px-2 py-1 text-[var(--status-serious)]">
+        <p className="whitespace-pre-line rounded-[var(--radius-control)] bg-[var(--status-serious-bg)] px-2 py-1 text-[var(--status-serious)]">
           <span className="sr-only">Before: </span>
           {oldValue}
         </p>
       )}
       {newValue !== null && (
-        <p className="mt-1 whitespace-pre-line rounded-md bg-[var(--status-good-bg)] px-2 py-1 text-[var(--status-good)]">
+        <p className="mt-1 whitespace-pre-line rounded-[var(--radius-control)] bg-[var(--status-good-bg)] px-2 py-1 text-[var(--status-good)]">
           <span className="sr-only">After: </span>
           {newValue}
         </p>
@@ -219,7 +219,7 @@ function Change({ label, oldValue, newValue }: { label: string; oldValue: string
 
 function ReviewItem({ a }: { a: Approval }) {
   return (
-    <li className="rounded-md border border-[var(--border)] p-3">
+    <li className="rounded-[var(--radius-control)] border border-[var(--border)] p-3">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium">Version {a.version_number}</span>
         <Badge tone={a.status === 'approved' ? 'positive' : a.status === 'pending' ? 'warning' : 'neutral'}>

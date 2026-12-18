@@ -175,7 +175,7 @@ function EditForm({ requirement, onClose, onSaved }: { requirement: Requirement;
         </FormField>
       </div>
       {approvalWillBeLost(opened.values, values) && (
-        <p role="note" className="rounded-md bg-[var(--status-warning-bg)] px-3 py-2">
+        <p role="note" className="rounded-[var(--radius-control)] bg-[var(--status-warning-bg)] px-3 py-2">
           This requirement is approved. Saving new wording returns it to Draft.
         </p>
       )}

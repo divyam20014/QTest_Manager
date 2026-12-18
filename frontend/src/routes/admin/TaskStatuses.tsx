@@ -221,7 +221,7 @@ function StatusDialog({
           )}
         </FormField>
         <FormField id="status-color" label="Colour" error={error?.fields?.color}>
-          {(f) => <input {...f} type="color" value={color} onChange={(e) => setColor(e.target.value)} className="h-10 w-16 rounded-md border border-[var(--border)] bg-transparent p-1" />}
+          {(f) => <input {...f} type="color" value={color} onChange={(e) => setColor(e.target.value)} className="h-10 w-16 rounded-[var(--radius-control)] border border-[var(--border)] bg-transparent p-1" />}
         </FormField>
         <label className="flex items-center gap-2">
           <input

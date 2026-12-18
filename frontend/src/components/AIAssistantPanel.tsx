@@ -97,7 +97,7 @@ export function AIAssistantPanel({
             before relying on it.
           </p>
           {aiDisabled && (
-            <div className="rounded-md border border-[var(--border)] bg-[var(--muted)] p-3 text-xs text-[var(--muted-foreground)]">
+            <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--muted)] p-3 text-xs text-[var(--muted-foreground)]">
               AI features are disabled for your organization.
               {user?.permissions.includes('tenant.settings.manage') && (
                 <>
@@ -130,17 +130,17 @@ export function AIAssistantPanel({
                 key={i}
                 className={
                   m.role === 'user'
-                    ? 'self-end rounded-md bg-[var(--primary)] px-3 py-2 text-xs text-[var(--primary-foreground)]'
+                    ? 'self-end rounded-[var(--radius-control)] bg-[var(--primary)] px-3 py-2 text-xs text-[var(--primary-foreground)]'
                     : m.role === 'error'
-                      ? 'self-start rounded-md bg-[var(--destructive)]/10 px-3 py-2 text-xs text-[var(--destructive)]'
-                      : 'self-start rounded-md bg-[var(--muted)] px-3 py-2 text-xs text-[var(--foreground)]'
+                      ? 'self-start rounded-[var(--radius-control)] bg-[var(--destructive)]/10 px-3 py-2 text-xs text-[var(--destructive)]'
+                      : 'self-start rounded-[var(--radius-control)] bg-[var(--muted)] px-3 py-2 text-xs text-[var(--foreground)]'
                 }
               >
                 {m.text}
               </div>
             ))}
             {queryMutation.isPending && (
-              <div className="self-start rounded-md bg-[var(--muted)] px-3 py-2 text-xs text-[var(--muted-foreground)]">
+              <div className="self-start rounded-[var(--radius-control)] bg-[var(--muted)] px-3 py-2 text-xs text-[var(--muted-foreground)]">
                 Thinking…
               </div>
             )}

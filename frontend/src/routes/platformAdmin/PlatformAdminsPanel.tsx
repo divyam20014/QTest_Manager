@@ -449,7 +449,7 @@ export function EnrolmentCodeDialog({
           <output
             aria-label={label}
             data-testid={isReset ? 'password-reset-code' : 'enrolment-code'}
-            className="min-h-11 flex-1 select-all break-all rounded-md border border-[var(--border)] bg-[var(--muted)] px-3 py-2.5 font-mono text-base tracking-wider"
+            className="min-h-11 flex-1 select-all break-all rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--muted)] px-3 py-2.5 font-mono text-base tracking-wider"
           >
             {code}
           </output>

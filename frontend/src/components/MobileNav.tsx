@@ -157,7 +157,7 @@ export function MobileTabBar({ moreOpen, onMore }: { moreOpen: boolean; onMore: 
 
   const itemClass = (active: boolean) =>
     cn(
-      'relative z-10 flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-xs font-medium leading-tight transition-colors motion-reduce:transition-none',
+      'relative z-10 flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-[var(--radius-panel)] px-1 text-xs font-medium leading-tight transition-colors motion-reduce:transition-none',
       'outline-offset-[-2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ring)]',
       active ? 'text-[var(--foreground)]' : 'text-[var(--muted-foreground)] active:bg-[var(--muted)]',
     )
@@ -184,7 +184,7 @@ export function MobileTabBar({ moreOpen, onMore }: { moreOpen: boolean; onMore: 
           aria-hidden="true"
           data-testid="tab-indicator"
           data-index={activeIndex}
-          className=" pointer-events-none absolute inset-y-1.5 left-2 rounded-xl bg-[var(--surface)] transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none"
+          className=" pointer-events-none absolute inset-y-1.5 left-2 rounded-[var(--radius-panel)] bg-[var(--surface)] transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none"
           style={{
             width: `calc((100% - 1rem - ${(columns - 1) * 0.25}rem) / ${columns})`,
             transform: `translateX(calc(${Math.max(activeIndex, 0)} * (100% + 0.25rem)))`,
@@ -278,13 +278,13 @@ export function MoreSheet({
 
   const rowClass = ({ isActive }: { isActive: boolean }) =>
     cn(
-      'flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm text-[var(--foreground)] hover:bg-[var(--muted)]',
+      'flex min-h-11 items-center gap-3 rounded-[var(--radius-card)] px-3 text-sm text-[var(--foreground)] hover:bg-[var(--muted)]',
       'outline-offset-[-2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ring)]',
       isActive && ' bg-[var(--surface)] font-medium',
     )
 
   const plainRow =
-    'flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm text-[var(--foreground)] hover:bg-[var(--muted)] outline-offset-[-2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ring)]'
+    'flex min-h-11 w-full items-center gap-3 rounded-[var(--radius-card)] px-3 text-left text-sm text-[var(--foreground)] hover:bg-[var(--muted)] outline-offset-[-2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ring)]'
 
   const visible = sections
     .map((s) => ({ ...s, items: s.items.filter((i) => !PRIMARY_PATHS.has(i.to)) }))
@@ -318,7 +318,7 @@ export function MoreSheet({
                 type="button"
                 onClick={onClose}
                 aria-label="Close menu"
-                className="flex size-11 shrink-0 items-center justify-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--muted)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ring)]"
+                className="flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-card)] text-[var(--muted-foreground)] hover:bg-[var(--muted)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ring)]"
               >
                 <X className="size-5" />
               </button>

@@ -96,7 +96,7 @@ export function MySessionsDialog({
             return (
               <li
                 key={row.id}
-                className="flex flex-col gap-2 rounded-lg border border-[var(--border)] p-3 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-2 rounded-[var(--radius-card)] border border-[var(--border)] p-3 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="flex min-w-0 flex-col gap-0.5">
                   <div className="flex flex-wrap items-center gap-2">

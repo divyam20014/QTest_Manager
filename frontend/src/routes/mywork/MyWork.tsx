@@ -51,7 +51,7 @@ function ListSkeleton({ label }: { label: string }) {
 }
 
 const ROW =
-  'flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-md border border-[var(--border)] px-3 py-2 text-sm hover:bg-[var(--muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] max-md:min-h-11'
+  'flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-sm shadow-[var(--shadow-sm)] transition-[background-color,border-color,transform] duration-[var(--motion-base)] hover:-translate-y-px hover:border-[var(--primary)] hover:bg-[var(--brand-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] max-md:min-h-11'
 
 function RunCaseRow({ item }: { item: MyRunCase }) {
   return (
@@ -114,7 +114,7 @@ function RunCasesPanel({ query }: { query: ReturnType<typeof useRunCasesQuery> }
     )
   }
   return (
-    <div className="flex flex-col gap-5">
+    <div className="qth-stagger flex flex-col gap-5">
       {groups.map((g) => (
         <section key={g.status} aria-labelledby={`mw-run-${g.status}`} className="flex flex-col gap-2">
           <h2 id={`mw-run-${g.status}`} className="text-sm font-semibold">
@@ -180,7 +180,7 @@ function TasksPanel({ query }: { query: ReturnType<typeof useTasksQuery> }) {
     )
   }
   return (
-    <div className="flex flex-col gap-5">
+    <div className="qth-stagger flex flex-col gap-5">
       {groups.map((g) => (
         <section key={g.key} aria-labelledby={`mw-task-${g.key}`} className="flex flex-col gap-2">
           <h2 id={`mw-task-${g.key}`} className="text-sm font-semibold">

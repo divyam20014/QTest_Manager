@@ -65,9 +65,9 @@ function ProgressBar({ a }: { a: AllocationSummary }) {
         aria-valuenow={pct}
         aria-valuemin={0}
         aria-valuemax={100}
-        className="h-2 w-full overflow-hidden rounded-md bg-[var(--muted)]"
+        className="h-2 w-full overflow-hidden rounded-[var(--radius-control)] bg-[var(--muted)]"
       >
-        <div className="h-full bg-[var(--brand)]" style={{ width: `${pct}%` }} />
+        <div className="qth-grow h-full bg-[var(--brand)]" style={{ width: `${pct}%` }} />
       </div>
       <p className="mt-1 text-xs text-[var(--muted-foreground)]">
         {done}/{p.total} done
@@ -120,7 +120,7 @@ export function AllocationsTab() {
         </>
       ),
       cardCell: (r) => (
-        <button type="button" className="min-h-11 rounded-md text-left text-base font-medium hover:underline" onClick={() => setOpenId(r.id)}>
+        <button type="button" className="min-h-11 rounded-[var(--radius-control)] text-left text-base font-medium hover:underline" onClick={() => setOpenId(r.id)}>
           {r.name}
         </button>
       ),

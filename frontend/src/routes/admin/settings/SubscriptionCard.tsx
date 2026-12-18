@@ -126,7 +126,7 @@ export function SubscriptionCard() {
                   return (
                     <div
                       key={plan.id}
-                      className={`flex flex-col gap-2 rounded-lg border p-3 ${
+                      className={`flex flex-col gap-2 rounded-[var(--radius-card)] border p-3 ${
                         isCurrent
                           ? 'border-[var(--primary)] bg-[var(--muted)]'
                           : 'border-[var(--border)]'

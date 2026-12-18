@@ -216,7 +216,7 @@ export function TasksList() {
                 type="button"
                 aria-expanded={!collapsed.has(t.id)}
                 aria-label={`${collapsed.has(t.id) ? 'Expand' : 'Collapse'} sub-tasks of ${t.title}`}
-                className="inline-flex size-6 shrink-0 items-center justify-center rounded-md hover:bg-[var(--muted)]"
+                className="inline-flex size-6 shrink-0 items-center justify-center rounded-[var(--radius-control)] hover:bg-[var(--muted)]"
                 onClick={() => toggle(t.id)}
               >
                 {collapsed.has(t.id) ? <ChevronRight className="size-4" /> : <ChevronDown className="size-4" />}

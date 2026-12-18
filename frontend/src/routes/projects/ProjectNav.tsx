@@ -15,7 +15,7 @@ const MORE_WIDTH = 84
 
 const tabClass = (active: boolean) =>
   cn(
-    'inline-flex min-h-10 items-center gap-1.5 border-b-2 px-2.5 text-sm font-medium whitespace-nowrap transition-colors duration-[var(--motion-base)] motion-reduce:transition-none max-md:min-h-11',
+    'inline-flex min-h-10 items-center gap-1.5 border-b-[3px] px-3 text-sm font-semibold rounded-t-[var(--radius-control)] hover:bg-[var(--muted)] whitespace-nowrap transition-colors duration-[var(--motion-base)] motion-reduce:transition-none max-md:min-h-11',
     'focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--ring)]',
     active
       ? 'border-[var(--primary)] text-[var(--foreground)]'

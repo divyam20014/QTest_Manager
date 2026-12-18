@@ -30,15 +30,15 @@ export function ConsoleHeader({
   currentStep: ExecutionStep | null
 }) {
   return (
-  <div className={cn('shrink-0 border-b border-[var(--border)] p-4', cockpit && 'cockpit-header cockpit-dense')}>
+  <div className={cn('shrink-0 border-b border-[var(--border)] bg-[image:linear-gradient(180deg,var(--brand-muted),transparent)] p-5', cockpit && 'cockpit-header cockpit-dense')}>
     <div className="flex items-start justify-between gap-2">
-      <h1 className="min-w-0 break-words text-lg font-semibold">{title}</h1>
+      <h1 className="min-w-0 break-words text-xl font-bold tracking-tight">{title}</h1>
       <button
         type="button"
         aria-pressed={cockpit}
         onClick={() => onToggleCockpit()}
         className={cn(
-          'inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md border border-[var(--border)] px-2.5 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ring)]',
+          'inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-[var(--border)] px-3.5 text-sm font-semibold transition-[background-color,transform] active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ring)]',
           cockpit ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--foreground)] hover:bg-[var(--muted)]',
         )}
       >
@@ -46,8 +46,8 @@ export function ConsoleHeader({
         Cockpit mode
       </button>
     </div>
-    <div className={cn('mt-2 h-2 w-full overflow-hidden rounded-full bg-[var(--muted)]', cockpit && 'cockpit-track')}>
-      <div className="h-full bg-[var(--primary)] transition-all" style={{ width: `${progressPercent}%` }} />
+    <div className={cn('mt-3 h-2.5 w-full overflow-hidden rounded-full bg-[var(--muted)]', cockpit && 'cockpit-track')}>
+      <div className="qth-grow h-full rounded-full bg-[image:var(--gradient-brand)] transition-all duration-500" style={{ width: `${progressPercent}%` }} />
     </div>
     <p className="mt-1 text-xs text-[var(--muted-foreground)]">
       {answeredCount}/{stepCount} steps complete

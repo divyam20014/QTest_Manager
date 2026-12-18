@@ -178,7 +178,7 @@ function QuickForm({ draft, context, onClose }: { draft: DefectDraft; context: F
 
   return (
     <div className="flex flex-col gap-3 text-sm">
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-md bg-[var(--muted)] p-3 text-xs">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-[var(--radius-control)] bg-[var(--muted)] p-3 text-xs">
         <dt className="text-[var(--muted-foreground)]">Project</dt>
         <dd className="font-medium">{context.projectName}</dd>
         <dt className="text-[var(--muted-foreground)]">Run</dt>
@@ -196,7 +196,7 @@ function QuickForm({ draft, context, onClose }: { draft: DefectDraft; context: F
       </dl>
 
       {draft.existing_defects.length > 0 && (
-        <p className="rounded-md border border-[var(--border)] px-3 py-2 text-xs">
+        <p className="rounded-[var(--radius-control)] border border-[var(--border)] px-3 py-2 text-xs">
           Already linked to this case in this run:{' '}
           {draft.existing_defects.map((d, i) => (
             <span key={d.id}>
@@ -276,7 +276,7 @@ function QuickForm({ draft, context, onClose }: { draft: DefectDraft; context: F
               <Textarea {...f} rows={2} value={values.description} onChange={(e) => set('description', e.target.value)} onBlur={() => blur('description')} />
             )}
           </FormField>
-          <details open={stepsBad} className="rounded-md border border-[var(--border)]">
+          <details open={stepsBad} className="rounded-[var(--radius-control)] border border-[var(--border)]">
             <summary className="cursor-pointer px-3 py-2 text-sm font-medium max-md:min-h-11 max-md:leading-8">
               Steps to reproduce ({stepCount}, failed at step {failedStep})
               {stepsBad && <span className="ml-2 text-xs text-[var(--destructive)]">needs attention</span>}
@@ -359,7 +359,7 @@ function QuickForm({ draft, context, onClose }: { draft: DefectDraft; context: F
             }}
           />
           {existing && (
-            <p className="rounded-md border border-[var(--border)] px-3 py-2 text-sm" aria-live="polite">
+            <p className="rounded-[var(--radius-control)] border border-[var(--border)] px-3 py-2 text-sm" aria-live="polite">
               Selected: <span className="font-mono text-xs">{existing.primary}</span> {existing.secondary}
             </p>
           )}

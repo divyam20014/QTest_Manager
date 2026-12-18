@@ -24,33 +24,33 @@
      fails if they drift. public/theme-init.js always sets data-theme (OS
      preference included), so there is no separate OS-dark block.
      ------------------------------------------------------------------ */
-  --font-sans: "Inter Variable", "Inter Fallback", system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Plus Jakarta Sans Variable", "Inter Variable", "Inter Fallback", system-ui, "Segoe UI", Roboto, sans-serif;
   color-scheme: light;
 
   /* Surfaces: --background is the page, --surface the card, --surface-raised
      a popover or dialog, --muted a hover or tinted well. */
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --background: #f5f6fb;
+  --foreground: #12142b;
   --surface: #ffffff;
   --surface-raised: #ffffff;
-  --muted: #f1f5f9;
+  --muted: #eef0f8;
   --muted-foreground: #475569;
 
   /* --border is for cards and dividers (decorative). --border-strong / --control-border
      is for the edge of an input, select or checkbox: 3:1 on every surface. */
-  --border: #e2e8f0;
+  --border: #e4e6f1;
   --border-strong: #74829a;
   --control-border: #74829a;
 
   /* Primary action = brand blue. White on it is 8.7:1. --ring is the focus ring
      (8.3:1 on the page, 7.2:1 on the tinted active row). */
-  --primary: #1e40af;
+  --primary: #4338ca;
   --primary-foreground: #ffffff;
-  --brand: #1e40af;
+  --brand: #4338ca;
   --brand-foreground: #ffffff;
-  --brand-muted: #e0e9fb;
-  --link: #1e40af;
-  --ring: #1e40af;
+  --brand-muted: #ebeafd;
+  --link: #4338ca;
+  --ring: #4338ca;
 
   /* Accent amber: a rare highlight, always paired with --accent-foreground, never text. */
   --accent: #f59e0b;
@@ -65,13 +65,13 @@
 
   /* Sidebar follows the theme (it used to be a fixed navy panel). */
   --sidebar-bg: #ffffff;
-  --sidebar-bg-raised: #f1f5f9;
+  --sidebar-bg-raised: #eef0f8;
   --sidebar-foreground: #334155;
   --sidebar-foreground-muted: #526074;
-  --sidebar-border: #e2e8f0;
-  --sidebar-active-bg: #e0e9fb;
-  --sidebar-active-foreground: #1e40af;
-  --sidebar-accent: #1e40af;
+  --sidebar-border: #e4e6f1;
+  --sidebar-active-bg: #ebeafd;
+  --sidebar-active-foreground: #4338ca;
+  --sidebar-accent: #4338ca;
 
   /* Inverse bands (marketing sections): a dark panel in every theme. */
   --band-bg: #11182b;
@@ -105,15 +105,18 @@
   --chart-tooltip-border: #74829a;
 
   /* Elevation: flat. Cards have none; only things that float get a shadow. */
-  --shadow-sm: 0 1px 2px rgb(15 23 42 / 0.06);
+  --shadow-sm: 0 1px 2px rgb(18 20 43 / 0.05), 0 1px 3px rgb(18 20 43 / 0.04);
+  --shadow-card: 0 1px 2px rgb(18 20 43 / 0.04), 0 4px 16px -4px rgb(18 20 43 / 0.08);
+  --shadow-card-hover: 0 2px 4px rgb(18 20 43 / 0.05), 0 10px 28px -6px rgb(67 56 202 / 0.18);
+  --gradient-brand: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
   --shadow-md: 0 4px 12px rgb(15 23 42 / 0.1);
   --shadow-lg: 0 12px 28px rgb(15 23 42 / 0.16);
 
   /* Radius scale. */
-  --radius: 0.5rem;
-  --radius-control: 0.375rem; /* buttons, inputs, selects, tabs (rounded-md) */
-  --radius-card: 0.5rem; /* cards, tables, dropdown menus (rounded-lg) */
-  --radius-panel: 0.75rem; /* dialogs (rounded-xl) */
+  --radius: 0.75rem;
+  --radius-control: 0.5rem; /* buttons, inputs, selects, tabs (rounded-md) */
+  --radius-card: 0.875rem; /* cards, tables, dropdown menus (rounded-lg) */
+  --radius-panel: 1.125rem; /* dialogs (rounded-xl) */
   --radius-sheet: 1rem; /* phone bottom sheets (rounded-t-2xl) */
   --radius-pill: 9999px; /* badges, chips */
 
@@ -133,8 +136,8 @@
   --control-height-touch: 2.75rem;
 
   /* Type scale: 12 / 14 / 15 / 22 (px). 12px is the floor: no text-[9|10|11px]. */
-  --type-page-title-size: 1.375rem; /* 22px font-semibold */
-  --type-page-title-line: 1.75rem;
+  --type-page-title-size: 1.625rem; /* 22px font-semibold */
+  --type-page-title-line: 2rem;
   --type-section-title-size: 0.9375rem; /* 15px font-semibold */
   --type-section-title-line: 1.375rem;
   --type-card-heading-size: 0.875rem; /* 14px font-semibold */
@@ -162,9 +165,11 @@
 
   /* Motion: transform and opacity only. All durations collapse under reduced motion. */
   --motion-fast: 120ms;
-  --motion-base: 150ms;
-  --motion-slow: 200ms;
+  --motion-base: 180ms;
+  --motion-slow: 320ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
 
   /* Breakpoints (documentation; Tailwind owns the real ones):
      sm 640 / md 768 (phone <-> tablet; bottom nav and sheets switch here) /
@@ -173,23 +178,23 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --background: #09090b;
+  --background: #0a0b15;
   --foreground: #f4f4f5;
-  --surface: #111113;
-  --surface-raised: #18181b;
-  --muted: #18181b;
+  --surface: #12131f;
+  --surface-raised: #1a1c2e;
+  --muted: #1a1c2e;
   --muted-foreground: #a1a1aa;
-  --border: #27272a;
+  --border: #2a2c45;
   --border-strong: #71717a;
   --control-border: #71717a;
 
-  --primary: #6ea8f7;
-  --primary-foreground: #09090b;
-  --brand: #6ea8f7;
-  --brand-foreground: #09090b;
-  --brand-muted: #16263f;
-  --link: #8ab8f5;
-  --ring: #6ea8f7;
+  --primary: #9a9bf9;
+  --primary-foreground: #0a0b15;
+  --brand: #9a9bf9;
+  --brand-foreground: #0a0b15;
+  --brand-muted: #25264f;
+  --link: #b3b4fb;
+  --ring: #9a9bf9;
 
   --accent: #f5a623;
   --accent-foreground: #09090b;
@@ -199,23 +204,23 @@
   --success-solid: #3dd68c;
   --success-solid-foreground: #0a0a0a;
 
-  --sidebar-bg: #0d0d10;
-  --sidebar-bg-raised: #18181b;
+  --sidebar-bg: #0d0e19;
+  --sidebar-bg-raised: #1a1c2e;
   --sidebar-foreground: #d4d4d8;
   --sidebar-foreground-muted: #a1a1aa;
-  --sidebar-border: #27272a;
-  --sidebar-active-bg: #16263f;
-  --sidebar-active-foreground: #8ab8f5;
-  --sidebar-accent: #6ea8f7;
+  --sidebar-border: #2a2c45;
+  --sidebar-active-bg: #25264f;
+  --sidebar-active-foreground: #b3b4fb;
+  --sidebar-accent: #9a9bf9;
 
   --band-bg: #0a0a0d;
   --band-bg-raised: #131318;
   --band-foreground: #cbd5e1;
   --band-foreground-muted: #8b95a8;
   --band-border: #27272a;
-  --band-active-bg: #16263f;
+  --band-active-bg: #25264f;
   --band-active-foreground: #ffffff;
-  --band-accent: #6ea8f7;
+  --band-accent: #9a9bf9;
 
   --status-good: #3dd68c;
   --status-good-bg: #0f2a20;
@@ -227,7 +232,7 @@
   --status-critical-bg: #321830;
   --status-neutral: #a1a1aa;
   --status-neutral-bg: #232326;
-  --status-info: #8ab8f5;
+  --status-info: #b3b4fb;
   --status-info-bg: #12233d;
 
   --chart-grid: #2c2c2a;
@@ -237,6 +242,8 @@
   --chart-tooltip-border: #71717a;
 
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 20px -6px rgb(0 0 0 / 0.5);
+  --shadow-card-hover: 0 2px 4px rgb(0 0 0 / 0.4), 0 12px 32px -6px rgb(154 155 249 / 0.22);
   --shadow-md: 0 4px 12px rgb(0 0 0 / 0.5);
   --shadow-lg: 0 12px 28px rgb(0 0 0 / 0.6);
 }
@@ -536,7 +543,7 @@ body {
    utility on the same element (e.g. text-sm) still wins when a one-off is
    genuinely needed. */
 @layer components {
-  .qth-type-page-title { font-size: var(--type-page-title-size); line-height: var(--type-page-title-line); font-weight: 600; }
+  .qth-type-page-title { font-size: var(--type-page-title-size); line-height: var(--type-page-title-line); font-weight: 700; letter-spacing: -0.02em; }
   .qth-type-section-title { font-size: var(--type-section-title-size); line-height: var(--type-section-title-line); font-weight: 600; }
   .qth-type-card-heading { font-size: var(--type-card-heading-size); line-height: var(--type-card-heading-line); font-weight: 600; }
   .qth-type-body { font-size: var(--type-body-size); line-height: var(--type-body-line); }
@@ -609,6 +616,8 @@ body {
   --surface: #121a27;
   --surface-raised: #1a2333;
   --shadow-sm: none;
+  --shadow-card: none;
+  --shadow-card-hover: none;
   --shadow-md: none;
   --shadow-lg: none;
   color: var(--foreground);
@@ -669,3 +678,129 @@ body {
 .recharts-tooltip-item-value {
   color: var(--foreground) !important;
 }
+
+/* ------------------------------------------------------------------
+   Redesign motion layer. Transform-only entrances (no opacity ramp, so
+   axe never scans half-transparent text). Every rule below collapses
+   under prefers-reduced-motion via the catch-all above.
+   ------------------------------------------------------------------ */
+@keyframes qth-page-in {
+  from { transform: translateY(10px); }
+  to { transform: translateY(0); }
+}
+@keyframes qth-rise {
+  from { transform: translateY(14px) scale(0.985); }
+  to { transform: translateY(0) scale(1); }
+}
+@keyframes qth-grow-x {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes qth-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+@keyframes qth-pop {
+  0% { transform: scale(0.8); }
+  60% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+/* Route content: slides up on every navigation (AppShell keys it by pathname). */
+.qth-page-enter { animation: qth-page-in var(--motion-slow) var(--ease-out) backwards; }
+
+/* Children rise in sequence. Cap at 12 so long lists do not feel slow. */
+.qth-stagger > * { animation: qth-rise 420ms var(--ease-out) backwards; }
+.qth-stagger > *:nth-child(1) { animation-delay: 0ms; }
+.qth-stagger > *:nth-child(2) { animation-delay: 45ms; }
+.qth-stagger > *:nth-child(3) { animation-delay: 90ms; }
+.qth-stagger > *:nth-child(4) { animation-delay: 135ms; }
+.qth-stagger > *:nth-child(5) { animation-delay: 180ms; }
+.qth-stagger > *:nth-child(6) { animation-delay: 225ms; }
+.qth-stagger > *:nth-child(7) { animation-delay: 270ms; }
+.qth-stagger > *:nth-child(8) { animation-delay: 315ms; }
+.qth-stagger > *:nth-child(9) { animation-delay: 360ms; }
+.qth-stagger > *:nth-child(10) { animation-delay: 405ms; }
+.qth-stagger > *:nth-child(11) { animation-delay: 450ms; }
+.qth-stagger > *:nth-child(12) { animation-delay: 495ms; }
+
+/* Table rows glide in too (first 12). */
+tbody.qth-rows > tr { animation: qth-page-in 360ms var(--ease-out) backwards; }
+tbody.qth-rows > tr:nth-child(2) { animation-delay: 30ms; }
+tbody.qth-rows > tr:nth-child(3) { animation-delay: 60ms; }
+tbody.qth-rows > tr:nth-child(4) { animation-delay: 90ms; }
+tbody.qth-rows > tr:nth-child(5) { animation-delay: 120ms; }
+tbody.qth-rows > tr:nth-child(6) { animation-delay: 150ms; }
+tbody.qth-rows > tr:nth-child(n+7) { animation-delay: 180ms; }
+
+/* Progress / bar fills grow from the left. */
+.qth-grow { transform-origin: left center; animation: qth-grow-x 700ms var(--ease-out) backwards; }
+
+/* Skeleton shimmer. */
+.qth-shimmer {
+  background: linear-gradient(90deg, var(--muted) 25%, var(--surface-raised) 50%, var(--muted) 75%);
+  background-size: 200% 100%;
+  animation: qth-shimmer 1.6s linear infinite;
+}
+
+/* Lift-on-hover for interactive surfaces. Shadow + translate, no layout shift. */
+.qth-lift {
+  transition: transform var(--motion-base) var(--ease-out), box-shadow var(--motion-base) var(--ease-out), border-color var(--motion-base);
+}
+.qth-lift:hover { transform: translateY(-2px); box-shadow: var(--shadow-card-hover); border-color: var(--brand-muted); }
+
+/* Brand-gradient helpers. */
+.qth-gradient-brand { background-image: var(--gradient-brand); color: #ffffff; }
+.qth-gradient-text {
+  background-image: var(--gradient-brand);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Soft ambient wash behind the whole signed-in app. */
+.qth-app-bg {
+  background-image:
+    radial-gradient(60rem 28rem at 85% -8rem, rgb(99 102 241 / 0.09), transparent 70%),
+    radial-gradient(40rem 22rem at -5% 0, rgb(139 92 246 / 0.06), transparent 70%);
+  background-repeat: no-repeat;
+}
+:root[data-theme="dark"] .qth-app-bg {
+  background-image:
+    radial-gradient(60rem 28rem at 85% -8rem, rgb(129 140 248 / 0.12), transparent 70%),
+    radial-gradient(40rem 22rem at -5% 0, rgb(167 139 250 / 0.07), transparent 70%);
+}
+
+/* Sticky glass header. */
+.qth-glass {
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  backdrop-filter: saturate(1.4) blur(14px);
+}
+
+/* Nicer scrollbars and selection. */
+::selection { background: var(--brand-muted); color: var(--foreground); }
+html { scroll-behavior: smooth; }
+
+/* Sign-in / sign-up / invite screens: drifting brand orbs behind a lifted card. */
+@keyframes qth-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(3rem, -2rem, 0) scale(1.12); }
+}
+.qth-auth-bg { position: relative; isolation: isolate; overflow: hidden; background: var(--background); }
+.qth-auth-bg::before,
+.qth-auth-bg::after {
+  content: ''; position: absolute; z-index: -1; border-radius: 9999px; filter: blur(70px); pointer-events: none;
+  animation: qth-drift 14s ease-in-out infinite;
+}
+.qth-auth-bg::before { width: 34rem; height: 34rem; top: -10rem; right: -8rem; background: rgb(99 102 241 / 0.32); }
+.qth-auth-bg::after { width: 28rem; height: 28rem; bottom: -9rem; left: -7rem; background: rgb(168 85 247 / 0.26); animation-delay: -7s; }
+.qth-auth-card { animation: qth-rise 560ms var(--ease-out) backwards; box-shadow: 0 24px 60px -20px rgb(67 56 202 / 0.35); }
+
+/* Dark gradient override lives outside the themed token block (themes.test.ts requires every theme to set each token in that block). */
+:root[data-theme="dark"] {
+  --gradient-brand: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+}
+
+/* Execution step cards settle in when the step list renders. */
+.qth-rise-in { animation: qth-rise 380ms var(--ease-out) backwards; }
+.qth-pop { animation: qth-pop 420ms var(--ease-spring) backwards; }

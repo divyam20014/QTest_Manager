@@ -235,7 +235,7 @@ function Stat({
   bar?: number | null
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1 rounded-lg border border-[var(--border)] px-4 py-3">
+    <div className="flex min-w-0 flex-col gap-1 rounded-[var(--radius-card)] border border-[var(--border)] px-4 py-3">
       <p className="text-xs font-medium text-[var(--muted-foreground)]">{label}</p>
       <p className="text-2xl font-semibold tabular-nums">{value}</p>
       {bar != null && (
@@ -247,7 +247,7 @@ function Stat({
           aria-valuenow={bar}
           className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--muted)]"
         >
-          <div className="h-full rounded-full bg-[var(--primary)]" style={{ width: `${bar}%` }} />
+          <div className="qth-grow h-full rounded-full bg-[var(--primary)]" style={{ width: `${bar}%` }} />
         </div>
       )}
       {detail && <p className="text-xs text-[var(--muted-foreground)]">{detail}</p>}

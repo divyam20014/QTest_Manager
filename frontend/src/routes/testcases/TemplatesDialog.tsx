@@ -67,7 +67,7 @@ export function TemplatesDialog({
             <div key={category} className="flex flex-col gap-1.5">
               <p className="text-xs font-medium text-[var(--muted-foreground)]">{category}</p>
               {templates?.map((t) => (
-                <label key={t.id} className="flex items-start gap-2 rounded-lg border border-[var(--border)] p-2">
+                <label key={t.id} className="flex items-start gap-2 rounded-[var(--radius-card)] border border-[var(--border)] p-2">
                   <input
                     type="checkbox"
                     className="mt-1"

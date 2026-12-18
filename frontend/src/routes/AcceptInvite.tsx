@@ -33,8 +33,8 @@ export function AcceptInvite() {
   }, [acceptMutation.isSuccess, navigate])
 
   return (
-    <main id="main-content" className="flex min-h-svh items-center justify-center p-4">
-      <Card className="w-full max-w-sm">
+    <main id="main-content" className="qth-auth-bg flex min-h-svh items-center justify-center p-4">
+      <Card className="qth-auth-card w-full max-w-sm">
         <CardHeader>
           <CardTitle as="h1" className="text-base text-[var(--foreground)]">
             Accept Invite

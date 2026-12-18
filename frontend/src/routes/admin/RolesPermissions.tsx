@@ -115,7 +115,7 @@ export function RolesPermissions() {
             {roles.map((r) => (
               <div
                 key={r.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border)] px-4 py-3 transition-colors hover:bg-[var(--muted)]/40"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-[var(--border)] px-4 py-3 transition-colors hover:bg-[var(--muted)]/40"
               >
                 <div>
                   <div className="flex items-center gap-2 font-medium">
@@ -373,7 +373,7 @@ function PermissionMatrix({
               const allOn = codes.every((c) => current.has(c))
               const allOff = codes.every((c) => !current.has(c))
               return (
-                <section key={group} className="rounded-lg border border-[var(--border)]">
+                <section key={group} className="rounded-[var(--radius-card)] border border-[var(--border)]">
                   <div className="flex items-center justify-between gap-2 bg-[var(--muted)]/40 pr-2">
                     <button
                       type="button"
@@ -430,7 +430,7 @@ function PermissionMatrix({
                                 className="flex min-h-11 w-full items-start gap-3 px-3 py-2.5 text-left"
                               >
                                 <span
-                                  className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md border transition-colors ${
+                                  className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-[var(--radius-control)] border transition-colors ${
                                     checked
                                       ? 'border-[var(--status-good)] bg-[var(--status-good-bg)] text-[var(--status-good)]'
                                       : 'border-[var(--border)] text-transparent'
@@ -537,7 +537,7 @@ function PermissionMatrix({
                                     type="button"
                                     disabled={allOn}
                                     onClick={() => setGroupAll(r, codes, true)}
-                                    className="rounded-md px-1 text-[var(--link)] hover:underline disabled:opacity-40 disabled:no-underline"
+                                    className="rounded-[var(--radius-control)] px-1 text-[var(--link)] hover:underline disabled:opacity-40 disabled:no-underline"
                                   >
                                     All
                                   </button>
@@ -546,7 +546,7 @@ function PermissionMatrix({
                                     type="button"
                                     disabled={allOff}
                                     onClick={() => setGroupAll(r, codes, false)}
-                                    className="rounded-md px-1 text-[var(--link)] hover:underline disabled:opacity-40 disabled:no-underline"
+                                    className="rounded-[var(--radius-control)] px-1 text-[var(--link)] hover:underline disabled:opacity-40 disabled:no-underline"
                                   >
                                     None
                                   </button>
@@ -588,7 +588,7 @@ function PermissionMatrix({
                                   aria-checked={checked}
                                   aria-label={`${checked ? 'Disable' : 'Enable'} ${p.code} for ${r.name}`}
                                   onClick={() => toggleCell(r, p.code)}
-                                  className={`mx-auto flex size-6 items-center justify-center rounded-md border transition-colors ${
+                                  className={`mx-auto flex size-6 items-center justify-center rounded-[var(--radius-control)] border transition-colors ${
                                     checked
                                       ? 'border-[var(--status-good)] bg-[var(--status-good-bg)] text-[var(--status-good)]'
                                       : 'border-[var(--border)] text-transparent hover:bg-[var(--muted)]'

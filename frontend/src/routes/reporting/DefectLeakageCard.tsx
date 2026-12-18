@@ -44,7 +44,7 @@ const COLUMNS: ResponsiveColumn<LeakageReleaseRow>[] = [
 
 function Stat({ label, value, detail }: { label: string; value: string; detail?: string }) {
   return (
-    <div className="rounded-md border border-[var(--border)] p-3">
+    <div className="rounded-[var(--radius-control)] border border-[var(--border)] p-3">
       <dt className="text-xs font-medium text-[var(--muted-foreground)]">{label}</dt>
       <dd className="mt-1 text-2xl font-semibold tabular-nums">{value}</dd>
       {detail && <dd className="mt-1 text-xs text-[var(--muted-foreground)]">{detail}</dd>}

@@ -46,7 +46,7 @@ export function DetailsCard({ testCase, usersById }: { testCase: TestCase; users
         </Field>
         <Field label="Test Data" wide>
           {testCase.test_data ? (
-            <pre className="overflow-x-auto whitespace-pre-wrap break-words rounded-md bg-[var(--muted)] p-2 font-mono text-xs">
+            <pre className="overflow-x-auto whitespace-pre-wrap break-words rounded-[var(--radius-control)] bg-[var(--muted)] p-2 font-mono text-xs">
               {testCase.test_data}
             </pre>
           ) : (

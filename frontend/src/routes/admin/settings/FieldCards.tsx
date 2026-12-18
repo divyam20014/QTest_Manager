@@ -79,7 +79,7 @@ export function FieldOptionsCard({ fieldKey, title }: { fieldKey: FieldKey; titl
             {optionsQuery.data?.map((option) => (
               <li
                 key={option.id}
-                className="flex items-center justify-between rounded-lg border border-[var(--border)] px-2 py-1"
+                className="flex items-center justify-between rounded-[var(--radius-card)] border border-[var(--border)] px-2 py-1"
               >
                 <span>{option.label}</span>
                 <Button
@@ -279,7 +279,7 @@ export function CustomFieldsCard({
             {definitionsQuery.data?.map((def) => (
               <li
                 key={def.id}
-                className="flex items-center justify-between rounded-lg border border-[var(--border)] px-2 py-1"
+                className="flex items-center justify-between rounded-[var(--radius-card)] border border-[var(--border)] px-2 py-1"
               >
                 <span>
                   {def.label} <span className="text-xs text-[var(--muted-foreground)]">({def.field_type}{def.required ? ', required' : ''})</span>

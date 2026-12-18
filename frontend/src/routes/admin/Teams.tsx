@@ -165,7 +165,7 @@ export function TeamForm({ team, onDone }: { team: Team | null; onDone: () => vo
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 font-medium">Members ({members.size} chosen)</legend>
         <Input aria-label="Search people" placeholder="Search people" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <ul className="max-h-56 overflow-y-auto rounded-md border border-[var(--border)] p-2">
+        <ul className="max-h-56 overflow-y-auto rounded-[var(--radius-control)] border border-[var(--border)] p-2">
           {shown.map((u) => (
             <li key={u.id}>
               <label className="flex items-center gap-2 py-1 max-md:min-h-11">

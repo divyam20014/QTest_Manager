@@ -118,7 +118,7 @@ export function ProjectNavSettings({ project }: { project: Project }) {
         </p>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        <ol aria-label="Project tab order" className="flex flex-col divide-y divide-[var(--border)] rounded-lg border border-[var(--border)]">
+        <ol aria-label="Project tab order" className="flex flex-col divide-y divide-[var(--border)] rounded-[var(--radius-card)] border border-[var(--border)]">
           {order.map((key, index) => {
             const def = tabDef(key)!
             const isHidden = hidden.has(key)

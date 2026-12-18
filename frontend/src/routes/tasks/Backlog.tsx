@@ -79,7 +79,7 @@ export function Backlog({ projectId, canReorder, canPlan = false }: { projectId:
       <p role="status" className="sr-only">
         {announcement}
       </p>
-      <ol aria-label="Backlog" className="flex flex-col divide-y divide-[var(--border)] rounded-xl border border-[var(--border)]">
+      <ol aria-label="Backlog" className="flex flex-col divide-y divide-[var(--border)] rounded-[var(--radius-panel)] border border-[var(--border)]">
         {items.map((t, index) => (
           <li key={t.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
             <span className="w-8 shrink-0 text-right tabular-nums text-[var(--muted-foreground)]">{index + 1}</span>

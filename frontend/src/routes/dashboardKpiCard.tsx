@@ -2,6 +2,7 @@ import { Card } from '@/components/ui/card'
 import { Minus, TrendingDown, TrendingUp } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
+import { CountUp } from '@/components/ui/count-up'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { kpiAriaLabel, TREND_ARROW, type Trend } from '@/routes/dashboardKpi'
@@ -58,8 +59,8 @@ export function KpiCard({
   return (
     <Card
       interactive
-      className="qth-animate-in relative h-full min-h-[104px] p-4"
-      style={{ animation: `qth-slide-in 0.25s ease-out ${index * 30}ms backwards` }}
+      className="qth-animate-in relative h-full min-h-[116px] overflow-hidden p-5 before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-[image:var(--gradient-brand)] before:opacity-80"
+      style={{ animation: `qth-rise 0.45s var(--ease-out) ${index * 60}ms backwards` }}
       data-testid="kpi-card"
     >
       <div className="flex items-start justify-between gap-3">
@@ -67,12 +68,12 @@ export function KpiCard({
           <Link
             to={href}
             aria-label={kpiAriaLabel(label, value, trend)}
-            className="text-xs font-medium text-[var(--muted-foreground)] after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[var(--ring)]"
+            className="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)] after:absolute after:inset-0 after:rounded-[var(--radius-panel)] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[var(--ring)]"
           >
             {label}
           </Link>
-          <p className="text-3xl font-semibold leading-none tabular-nums" aria-hidden="true">
-            {value}
+          <p className="text-4xl font-bold leading-none tracking-tight tabular-nums" aria-hidden="true">
+            <CountUp value={value} />
           </p>
         </div>
         {ringPercent !== undefined && <PassRing percent={ringPercent} />}

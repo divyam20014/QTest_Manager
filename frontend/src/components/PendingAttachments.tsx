@@ -66,7 +66,7 @@ export function PendingAttachments({
         onDragLeave={() => setOver(false)}
         onDrop={onDrop}
         className={cn(
-          'flex cursor-pointer flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed px-4 py-5 text-center text-sm transition-colors focus-visible:outline-2 focus-visible:outline-[var(--ring)]',
+          'flex cursor-pointer flex-col items-center justify-center gap-1 rounded-[var(--radius-control)] border-2 border-dashed px-4 py-5 text-center text-sm transition-colors focus-visible:outline-2 focus-visible:outline-[var(--ring)]',
           over ? 'border-[var(--primary)] bg-[var(--muted)]' : 'border-[var(--border)] hover:bg-[var(--muted)]',
           disabled && 'cursor-not-allowed opacity-50',
         )}
@@ -91,7 +91,7 @@ export function PendingAttachments({
           {files.map((file) => (
             <li
               key={`${file.name}-${file.size}`}
-              className="flex items-center justify-between gap-2 rounded-md border border-[var(--border)] px-3 py-1.5"
+              className="flex items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--border)] px-3 py-1.5"
             >
               <span className="min-w-0 truncate">
                 {file.name} <span className="text-xs text-[var(--muted-foreground)]">{formatBytes(file.size)}</span>

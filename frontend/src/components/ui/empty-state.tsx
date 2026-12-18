@@ -26,8 +26,8 @@ export function EmptyState({
   const Icon = variant === 'filtered' ? SearchX : Inbox
   return (
     <div className="flex flex-col items-center gap-2 px-4 py-10 text-center" data-state={variant}>
-      <Icon className="size-7 text-[var(--muted-foreground)]" aria-hidden="true" />
-      <p className="text-sm font-medium">{title}</p>
+      <span className="grid size-14 place-items-center rounded-full bg-[var(--brand-muted)] text-[var(--primary)] qth-pop"><Icon className="size-7" aria-hidden="true" /></span>
+      <p className="text-base font-semibold">{title}</p>
       {description && <p className="max-w-sm text-sm text-[var(--muted-foreground)]">{description}</p>}
       {action}
     </div>

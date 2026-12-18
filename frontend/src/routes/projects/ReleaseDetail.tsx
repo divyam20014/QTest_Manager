@@ -87,7 +87,7 @@ export function ReleaseDetail() {
         }
       />
       {r.last_sign_off?.scope_changed_since && (
-        <p role="note" className="rounded-md bg-[var(--status-warning-bg)] px-3 py-2 text-sm">
+        <p role="note" className="rounded-[var(--radius-control)] bg-[var(--status-warning-bg)] px-3 py-2 text-sm">
           What is in this release has changed since it was signed off on {new Date(r.last_sign_off.signed_at).toLocaleDateString()}.
         </p>
       )}
@@ -99,7 +99,7 @@ export function ReleaseDetail() {
             type="button"
             aria-expanded={open === fig.kind}
             aria-label={`${fig.label}: ${fig.value}. Show the records`}
-            className="rounded-xl border border-[var(--border)] p-3 text-left hover:bg-[var(--muted)] aria-expanded:border-[var(--ring)]"
+            className="rounded-[var(--radius-panel)] border border-[var(--border)] p-3 text-left hover:bg-[var(--muted)] aria-expanded:border-[var(--ring)]"
             onClick={() => setOpen(open === fig.kind ? null : fig.kind)}
           >
             <span className="block text-xs text-[var(--muted-foreground)]">{fig.label}</span>
@@ -119,7 +119,7 @@ export function ReleaseDetail() {
         <CardContent className="flex flex-col gap-3 text-sm">
           {(history.data ?? []).length === 0 && <p className="text-[var(--muted-foreground)]">Not signed off yet.</p>}
           {history.data?.map((s) => (
-            <div key={s.id} className="rounded-lg border border-[var(--border)] p-3">
+            <div key={s.id} className="rounded-[var(--radius-card)] border border-[var(--border)] p-3">
               <p className="font-medium">
                 {s.signed_by_name ?? 'Someone'} · {new Date(s.signed_at).toLocaleString()}
                 {s.scope_changed_since && <Badge tone="warning" className="ml-2">Changed since</Badge>}
@@ -273,7 +273,7 @@ function SignOffDialog({ open, onClose, releaseId, readiness }: { open: boolean;
           afterwards.
         </p>
         {problems.length > 0 && (
-          <p role="note" className="rounded-md bg-[var(--status-warning-bg)] px-3 py-2">
+          <p role="note" className="rounded-[var(--radius-control)] bg-[var(--status-warning-bg)] px-3 py-2">
             {problems.join('; ')}. You can still sign off, with a reason.
           </p>
         )}

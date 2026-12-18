@@ -124,7 +124,7 @@ function SettingsForm({ initial }: { initial: Workflow }) {
             </p>
           )}
           {steps.map((step, i) => (
-            <div key={i} className="grid gap-2 rounded-md border border-[var(--border)] p-3 md:grid-cols-[1fr_1fr_auto] md:items-end">
+            <div key={i} className="grid gap-2 rounded-[var(--radius-control)] border border-[var(--border)] p-3 md:grid-cols-[1fr_1fr_auto] md:items-end">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor={`step-name-${i}`}>Step {i + 1} name</Label>
                 <Input

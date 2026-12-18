@@ -13,7 +13,7 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
         // Dashboard treatment) plus an outline-based focus state instead
         // of the old ring, since a box-shadow ring would visually fight
         // the new inset shadow (both animate the same CSS property).
-        ' flex h-9 w-full rounded-md border border-[var(--control-border,var(--border))] bg-transparent px-3 py-1 text-sm',
+        ' flex h-10 w-full rounded-[var(--radius-control)] border border-[var(--control-border,var(--border))] bg-[var(--surface)] px-3 py-1 text-sm transition-[border-color,box-shadow] duration-[var(--motion-base)] hover:border-[var(--primary)]',
         'placeholder:text-[var(--muted-foreground)] focus-visible:outline-2 focus-visible:outline-offset-1',
         'focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50',
         // Mobile redesign Phase 2: phone-size fields are 44px tall with 16px

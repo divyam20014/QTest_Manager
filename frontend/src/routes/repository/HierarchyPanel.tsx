@@ -217,7 +217,7 @@ export function HierarchyPanel({
       <li key={'id' in target ? target.id : target.kind}>
         <div
           className={cn(
-            'group relative flex min-h-9 items-center gap-0.5 rounded-md pr-1 text-sm max-md:flex-wrap',
+            'group relative flex min-h-9 items-center gap-0.5 rounded-[var(--radius-control)] pr-1 text-sm max-md:flex-wrap',
             active ? 'bg-[var(--muted)] font-medium' : 'hover:bg-[var(--muted)]/60',
           )}
           style={{ paddingLeft: `${Math.min(depth, MAX_INDENT_LEVELS) * 12 + 2}px` }}
@@ -228,7 +228,7 @@ export function HierarchyPanel({
               aria-label={`${isOpen ? 'Collapse' : 'Expand'} ${label}`}
               aria-expanded={isOpen}
               disabled={shown !== null}
-              className="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-[var(--muted-foreground)] hover:bg-[var(--muted)] disabled:opacity-40 max-md:size-9"
+              className="inline-flex size-6 shrink-0 items-center justify-center rounded-[var(--radius-control)] text-[var(--muted-foreground)] hover:bg-[var(--muted)] disabled:opacity-40 max-md:size-9"
               onClick={() => toggle(foldable.id)}
             >
               {isOpen ? (
@@ -243,7 +243,7 @@ export function HierarchyPanel({
           <button
             type="button"
             title={label}
-            className="flex min-h-9 min-w-0 flex-1 items-center gap-2 py-1 text-left hover:underline max-md:min-h-11"
+            className="flex min-h-9 min-w-0 flex-1 items-center gap-2 py-1 text-left transition-colors hover:text-[var(--primary)] aria-[current=true]:font-semibold aria-[current=true]:text-[var(--primary)] max-md:min-h-11"
             aria-current={active ? 'true' : undefined}
             onClick={() => onScope(target)}
           >
@@ -257,7 +257,7 @@ export function HierarchyPanel({
               className={cn(
                 'flex shrink-0 items-center gap-0.5',
                 'max-md:w-full max-md:justify-end',
-                'md:absolute md:right-1 md:top-1/2 md:-translate-y-1/2 md:rounded-md md:bg-[var(--muted)] md:shadow-sm',
+                'md:absolute md:right-1 md:top-1/2 md:-translate-y-1/2 md:rounded-[var(--radius-control)] md:bg-[var(--muted)] md:shadow-sm',
                 active ? 'md:opacity-100' : 'md:opacity-0',
                 'md:group-focus-within:opacity-100 md:group-hover:opacity-100',
               )}
@@ -275,7 +275,7 @@ export function HierarchyPanel({
       type="button"
       aria-label={label}
       title={label}
-      className="inline-flex size-7 items-center justify-center rounded-md text-[var(--muted-foreground)] hover:bg-[var(--background)] hover:text-[var(--foreground)] max-md:size-11"
+      className="inline-flex size-7 items-center justify-center rounded-[var(--radius-control)] text-[var(--muted-foreground)] hover:bg-[var(--background)] hover:text-[var(--foreground)] max-md:size-11"
       onClick={onClick}
     >
       {icon}

@@ -189,7 +189,7 @@ export function TestCaseDetail() {
                 url={testCasePath(testCase.project_id, testCase.id)}
               />
               {testCase.display_id && (
-                <span className="rounded-md bg-[var(--muted)] px-1.5 py-0.5 font-mono text-xs">
+                <span className="rounded-[var(--radius-control)] bg-[var(--muted)] px-1.5 py-0.5 font-mono text-xs">
                   {testCase.display_id}
                 </span>
               )}

@@ -27,7 +27,7 @@ const TINT_LABELS: Array<[Tint, string]> = [
 ]
 
 const fieldClass =
-  ' h-11 rounded-md border border-[var(--control-border,var(--border))] bg-transparent px-3 text-sm text-[var(--foreground)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ring)]'
+  ' h-11 rounded-[var(--radius-control)] border border-[var(--control-border,var(--border))] bg-transparent px-3 text-sm text-[var(--foreground)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ring)]'
 
 function ColourField({ label, value, onChange }: { label: string; value: string; onChange: (hex: string) => void }) {
   const [text, setText] = useState(value)
@@ -45,7 +45,7 @@ function ColourField({ label, value, onChange }: { label: string; value: string;
           aria-label={`${label} colour picker`}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="h-11 w-14 cursor-pointer rounded-md border border-[var(--control-border,var(--border))] bg-transparent p-1"
+          className="h-11 w-14 cursor-pointer rounded-[var(--radius-control)] border border-[var(--control-border,var(--border))] bg-transparent p-1"
         />
         <input
           type="text"
@@ -116,17 +116,17 @@ function Preview({ theme }: { theme: CustomTheme }) {
       aria-label="Theme preview"
       role="group"
       style={{ ...(d.tokens as CSSProperties), colorScheme: d.scheme }}
-      className="flex flex-col gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 text-[var(--foreground)]"
+      className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)] p-4 text-[var(--foreground)]"
     >
       <p className="text-sm font-semibold">Preview</p>
       <p className="text-sm text-[var(--muted-foreground)]">
         Body text with a <a href="#preview" onClick={(e) => e.preventDefault()} className="text-[var(--link)] underline">link</a>.
       </p>
       <div className="flex flex-wrap gap-2">
-        <span className="inline-flex min-h-9 items-center rounded-md bg-[var(--primary)] px-3 text-sm font-medium text-[var(--primary-foreground)]">
+        <span className="inline-flex min-h-9 items-center rounded-[var(--radius-control)] bg-[var(--primary)] px-3 text-sm font-medium text-[var(--primary-foreground)]">
           Primary
         </span>
-        <span className="inline-flex min-h-9 items-center rounded-md bg-[var(--accent)] px-3 text-sm font-medium text-[var(--accent-foreground)]">
+        <span className="inline-flex min-h-9 items-center rounded-[var(--radius-control)] bg-[var(--accent)] px-3 text-sm font-medium text-[var(--accent-foreground)]">
           Accent
         </span>
         <span className="inline-flex min-h-9 items-center rounded-full bg-[var(--brand-muted)] px-3 text-xs font-medium text-[var(--link)]">
@@ -135,7 +135,7 @@ function Preview({ theme }: { theme: CustomTheme }) {
       </div>
       <div
         aria-hidden="true"
-        className="flex h-11 items-center rounded-md border border-[var(--control-border)] bg-[var(--surface-raised)] px-3 text-sm text-[var(--muted-foreground)]"
+        className="flex h-11 items-center rounded-[var(--radius-control)] border border-[var(--control-border)] bg-[var(--surface-raised)] px-3 text-sm text-[var(--muted-foreground)]"
       >
         Input field
       </div>
@@ -183,7 +183,7 @@ export function CustomThemeEditor() {
   const lowest = derived.checks.reduce((m, c) => (c.ratio < m.ratio ? c : m))
 
   return (
-    <section aria-labelledby="qth-custom-title" className="flex flex-col gap-4 rounded-xl border border-[var(--border)] p-4">
+    <section aria-labelledby="qth-custom-title" className="flex flex-col gap-4 rounded-[var(--radius-panel)] border border-[var(--border)] p-4">
       <h3 id="qth-custom-title" className="text-sm font-semibold">
         Create your theme
       </h3>
@@ -197,7 +197,7 @@ export function CustomThemeEditor() {
             aria-checked={t.id === active.id}
             onClick={() => commit({ ...state, activeId: t.id })}
             className={cn(
-              'min-h-11 rounded-md border px-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ring)]',
+              'min-h-11 rounded-[var(--radius-control)] border px-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ring)]',
               t.id === active.id
                 ? 'border-[var(--primary)] bg-[var(--brand-muted)] font-medium'
                 : 'border-[var(--control-border,var(--border))] hover:bg-[var(--muted)]',
@@ -229,7 +229,7 @@ export function CustomThemeEditor() {
             <label
               key={mode}
               className={cn(
-                'flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-md border px-3 text-sm capitalize has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--ring)]',
+                'flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-[var(--radius-control)] border px-3 text-sm capitalize has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--ring)]',
                 active.base === mode ? 'border-[var(--primary)] bg-[var(--brand-muted)] font-medium' : 'border-[var(--control-border,var(--border))]',
               )}
             >

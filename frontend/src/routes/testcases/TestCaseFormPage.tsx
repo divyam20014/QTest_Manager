@@ -337,12 +337,12 @@ function TestCaseFormPage({
       />}
 
       {autoStatus && (
-        <p className="rounded-md border border-[var(--status-warning)]/30 bg-[var(--status-warning-bg)] px-3 py-2 text-sm">
+        <p className="rounded-[var(--radius-control)] border border-[var(--status-warning)]/30 bg-[var(--status-warning-bg)] px-3 py-2 text-sm">
           This test case is Approved. Saving changes to its steps or content returns it to Draft for a new review.
         </p>
       )}
       {testCase?.status === 'deprecated' && (
-        <p className="rounded-md border border-[var(--status-warning)]/30 bg-[var(--status-warning-bg)] px-3 py-2 text-sm">
+        <p className="rounded-[var(--radius-control)] border border-[var(--status-warning)]/30 bg-[var(--status-warning-bg)] px-3 py-2 text-sm">
           This test case is Deprecated. Its steps and content can&apos;t be changed, so past results keep the text they were
           run against. You can still change details such as priority and module. To change the content, duplicate the test
           case.
@@ -655,7 +655,7 @@ function TestCaseFormPage({
               <AttachmentsCard ownerType="test_case" ownerId={testCase.id} />
             </div>
           ) : (
-            <p className="rounded-md border border-dashed border-[var(--border)] p-3 text-sm text-[var(--muted-foreground)]">
+            <p className="rounded-[var(--radius-control)] border border-dashed border-[var(--border)] p-3 text-sm text-[var(--muted-foreground)]">
               Comments and attachments can be added as soon as the test case is saved.
             </p>
           )}
@@ -843,7 +843,7 @@ function TestDataField({
         {json && !problem && (
           <button
             type="button"
-            className="rounded-md underline underline-offset-2 hover:text-[var(--foreground)] max-md:min-h-9"
+            className="rounded-[var(--radius-control)] underline underline-offset-2 hover:text-[var(--foreground)] max-md:min-h-9"
             onClick={() => {
               const pretty = prettyJson(value)
               if (pretty) onChange(pretty)
@@ -869,7 +869,7 @@ function TestDataField({
 function ExecutionDetails({ testCase }: { testCase?: TestCase }) {
   return (
     <div className="flex flex-col gap-3 text-sm">
-      <p className="rounded-md bg-[var(--status-info-bg)] px-3 py-2 text-[var(--foreground)]">
+      <p className="rounded-[var(--radius-control)] bg-[var(--status-info-bg)] px-3 py-2 text-[var(--foreground)]">
         Execution happens in a test run, never on this form. Results are recorded against the run, so the test case
         definition is not overwritten when it is executed.
       </p>

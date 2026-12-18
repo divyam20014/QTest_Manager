@@ -57,7 +57,7 @@ export function AppearancePanel() {
                 onClick={() => pick(id)}
                 onKeyDown={(e) => onKeyDown(e, index)}
                 className={cn(
-                  'flex min-h-11 items-center gap-3 rounded-lg border px-3 py-2 text-left text-sm text-[var(--foreground)] transition-colors',
+                  'flex min-h-11 items-center gap-3 rounded-[var(--radius-card)] border px-3 py-2 text-left text-sm text-[var(--foreground)] transition-colors',
                   'hover:bg-[var(--muted)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]',
                   selected ? 'border-[var(--primary)] bg-[var(--brand-muted)]' : 'border-[var(--control-border,var(--border))]',
                 )}

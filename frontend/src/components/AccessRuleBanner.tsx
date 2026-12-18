@@ -35,7 +35,7 @@ export function AccessRuleBanner() {
         <div
           key={rule.id}
           role="status"
-          className="flex items-start gap-3 rounded-lg border border-[var(--status-warning)] bg-[var(--status-warning-bg)] px-4 py-3 text-sm text-[var(--status-warning)]"
+          className="flex items-start gap-3 rounded-[var(--radius-card)] border border-[var(--status-warning)] bg-[var(--status-warning-bg)] px-4 py-3 text-sm text-[var(--status-warning)]"
         >
           <Snowflake className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <div className="min-w-0">

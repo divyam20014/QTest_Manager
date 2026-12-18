@@ -121,7 +121,7 @@ export function GlobalLibraryTab() {
       ),
       cardCell: (r) => (
         <>
-          <button type="button" className="min-h-11 rounded-md text-left text-base font-medium hover:underline" onClick={() => setOpenId(r.id)}>
+          <button type="button" className="min-h-11 rounded-[var(--radius-control)] text-left text-base font-medium hover:underline" onClick={() => setOpenId(r.id)}>
             {r.title}
           </button>
           <p className="text-sm text-[var(--muted-foreground)]">{position(r)}</p>
@@ -236,7 +236,7 @@ export function GlobalLibraryTab() {
         <div
           role="region"
           aria-label="Copy selected"
-          className="flex shrink-0 flex-wrap items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--muted)] p-2 text-sm"
+          className="flex shrink-0 flex-wrap items-center gap-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--muted)] p-2 text-sm"
         >
           <span className="font-medium">{selected.size} selected</span>
           <Button size="sm" className="max-md:min-h-11" disabled={copy.isPending} onClick={() => copy.mutate([...selected])}>
@@ -368,7 +368,7 @@ function LibraryCaseDialog({
             </h3>
             <ol className="flex flex-col gap-2">
               {v.steps.map((s) => (
-                <li key={s.step_number} className="rounded-md border border-[var(--border)] p-3">
+                <li key={s.step_number} className="rounded-[var(--radius-control)] border border-[var(--border)] p-3">
                   <p>
                     <span className="font-medium">{s.step_number}. </span>
                     {s.action}

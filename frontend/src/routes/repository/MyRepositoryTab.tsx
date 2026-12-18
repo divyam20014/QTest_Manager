@@ -256,7 +256,7 @@ export function MyRepositoryTab() {
         <>
           <button
             type="button"
-            className="min-h-11 rounded-md text-left text-base font-medium hover:underline"
+            className="min-h-11 rounded-[var(--radius-control)] text-left text-base font-medium hover:underline"
             onClick={() => setDialog({ id: r.id })}
           >
             {r.title}
@@ -499,7 +499,7 @@ export function MyRepositoryTab() {
           <div
             role="region"
             aria-label="Bulk actions"
-            className="flex shrink-0 flex-wrap items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--muted)] p-2 text-sm"
+            className="flex shrink-0 flex-wrap items-center gap-2 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--muted)] p-2 text-sm"
           >
             <span className="font-medium">{selected.size} selected</span>
             <Select

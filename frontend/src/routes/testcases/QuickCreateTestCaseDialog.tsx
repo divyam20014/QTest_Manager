@@ -290,7 +290,7 @@ function QuickForm({
           <span className="sr-only"> (required)</span>
         </legend>
         {draft.steps.map((s, i) => (
-          <div key={i} className="flex items-start gap-2 rounded-md border border-[var(--border)] p-2">
+          <div key={i} className="flex items-start gap-2 rounded-[var(--radius-control)] border border-[var(--border)] p-2">
             <span className="mt-2 w-5 shrink-0 text-xs text-[var(--muted-foreground)]">{i + 1}.</span>
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
               <Input

@@ -297,7 +297,7 @@ export function ExecutionConsole() {
   const progressPercent = steps.length ? Math.round((answeredCount / steps.length) * 100) : 0
 
   return (
-    <div className={cn('flex flex-col gap-4 xl:h-[calc(100vh-7.5rem)] xl:flex-row', cockpit && 'cockpit gap-2')}>
+    <div className={cn('flex flex-col gap-4 xl:h-[calc(100vh-8.5rem)] xl:flex-row', cockpit && 'cockpit gap-2')}>
       <RunCasesPanel
         cockpit={cockpit}
         run={runQuery.data}
@@ -309,7 +309,7 @@ export function ExecutionConsole() {
       />
 
       {/* Main panel: step execution */}
-      <div className={cn('flex min-w-0 flex-1 flex-col rounded-lg border border-[var(--border)] bg-[var(--surface)] xl:overflow-hidden', cockpit && 'cockpit-panel')}>
+      <div className={cn('flex min-w-0 flex-1 flex-col rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)] xl:overflow-hidden', cockpit && 'cockpit-panel')}>
         <ConsoleHeader
           cockpit={cockpit}
           onToggleCockpit={() => setCockpit(!cockpit)}
@@ -327,7 +327,7 @@ export function ExecutionConsole() {
           {blocked && (
             <div
               role="status"
-              className="mb-3 flex flex-col gap-3 rounded-lg border border-[var(--status-critical)] bg-[var(--muted)] p-3 sm:flex-row sm:items-center sm:justify-between"
+              className="mb-3 flex flex-col gap-3 rounded-[var(--radius-card)] border border-[var(--status-critical)] bg-[var(--muted)] p-3 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="flex min-w-0 items-start gap-2">
                 <Ban className="mt-0.5 size-4 shrink-0 text-[var(--status-critical)]" aria-hidden="true" />

@@ -29,7 +29,7 @@ export function RepositoryPage() {
   // ADR-205: the cross-project case list is a separate page; say so, and link to it.
   const heading = (
     <div className="flex shrink-0 items-baseline gap-3 pb-1.5">
-      <h1 className="qth-type-page-title">Test Case Repository</h1>
+      <h1 className="qth-type-page-title qth-gradient-text">Test Case Repository</h1>
       {canAccessPath(user, '/test-repository') && (
         <Link to="/test-repository" className="text-xs text-[var(--link)] underline hover:no-underline max-md:hidden">
           Test cases across projects
@@ -41,7 +41,7 @@ export function RepositoryPage() {
   const ownOnly = canRepo && !hasPermission(user, 'repository.edit') && !isManagerOrAbove(user)
   if (ownOnly) {
     return (
-      <div className="mx-auto flex w-full max-w-[100rem] flex-col gap-3 md:h-[calc(100svh-6.5rem)]">
+      <div className="mx-auto flex w-full max-w-[100rem] flex-col gap-3 md:h-[calc(100svh-7.5rem)]">
         <UrlTabs
           fill
           items={[{ key: 'mine', label: 'My Repository', content: <MyRepositoryTab /> }]}
@@ -80,7 +80,7 @@ export function RepositoryPage() {
   // The page fits the window (top bar 3.5rem + page padding 3rem): the title shares the tab row, and only
   // the case list and the structure tree scroll, each inside its own pane.
   return (
-    <div className="mx-auto flex w-full max-w-[100rem] flex-col gap-3 md:h-[calc(100svh-6.5rem)]">
+    <div className="mx-auto flex w-full max-w-[100rem] flex-col gap-3 md:h-[calc(100svh-7.5rem)]">
       <UrlTabs
         fill
         items={items}

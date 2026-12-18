@@ -3,18 +3,19 @@ import { useQuery } from '@tanstack/react-query'
 
 import { getRepositoryAnalytics } from '@/api/repositoryAllocation'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { CountUp } from '@/components/ui/count-up'
 import { EmptyState } from '@/components/ui/empty-state'
 
 function Tile({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
   return (
-    <Card>
+    <Card className="qth-lift relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:bg-[image:var(--gradient-brand)]">
       <CardHeader className="pb-1">
         <CardTitle as="h3" className="text-xs font-medium">
           {label}
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <p className="text-xl font-semibold leading-tight">{value}</p>
+        <p className="text-2xl font-bold leading-tight tracking-tight tabular-nums"><CountUp value={String(value)} /></p>
         {hint && <p className="truncate text-xs text-[var(--muted-foreground)]" title={hint}>{hint}</p>}
       </CardContent>
     </Card>
@@ -34,8 +35,8 @@ function Bars({ rows, label }: { rows: { name: string; value: number }[]; label:
           <span className="truncate" title={r.name}>
             {r.name}
           </span>
-          <span className="h-2 rounded-md bg-[var(--muted)]" aria-hidden>
-            <span className="block h-2 rounded-md bg-[var(--primary)]" style={{ width: `${(r.value / max) * 100}%` }} />
+          <span className="h-2 rounded-[var(--radius-control)] bg-[var(--muted)]" aria-hidden>
+            <span className="qth-grow block h-2 rounded-[var(--radius-control)] bg-[image:var(--gradient-brand)]" style={{ width: `${(r.value / max) * 100}%` }} />
           </span>
           <span className="text-right tabular-nums">{r.value}</span>
         </li>
@@ -77,7 +78,7 @@ export function OverviewTab() {
   const h = repo.health
   return (
     <div className="flex flex-col gap-3">
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-8">
+      <div className="qth-stagger grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
         <Tile label="Test cases" value={repo.total} hint={repo.archived ? `${repo.archived} archived` : undefined} />
         <Tile label="Pending approvals" value={repo.pending_approvals} />
         <Tile label="Repository health" value={`${h.score}%`} hint="Cases with steps, an expected result and a domain" />
@@ -99,7 +100,7 @@ export function OverviewTab() {
           </>
         )}
       </div>
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <div className="qth-stagger grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Card>
           <CardHeader>
             <CardTitle as="h3">By status</CardTitle>
@@ -165,7 +166,7 @@ export function OverviewTab() {
       {alloc && (
         <>
           <h2 className="sr-only">Allocated work</h2>
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <div className="qth-stagger grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             <Card>
               <CardHeader>
                 <CardTitle as="h3">Execution progress</CardTitle>

@@ -30,7 +30,7 @@ export function SegmentedToggle<T extends string>({
       role="group"
       aria-label={label}
       className={cn(
-        ' inline-flex shrink-0 gap-0.5 rounded-md border border-[var(--border)] bg-[var(--muted)] p-0.5 max-w-full flex-wrap max-md:flex max-md:w-full',
+        ' inline-flex shrink-0 gap-0.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--muted)] p-1 max-w-full flex-wrap max-md:flex max-md:w-full',
         className,
       )}
     >
@@ -43,9 +43,9 @@ export function SegmentedToggle<T extends string>({
             aria-pressed={pressed}
             onClick={() => onChange(option.value)}
             className={cn(
-              'inline-flex h-8 items-center justify-center whitespace-nowrap rounded-[5px] px-3 text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ring)] max-md:h-11 max-md:grow max-md:text-base',
+              'inline-flex h-8 items-center justify-center whitespace-nowrap rounded-[calc(var(--radius-control)-2px)] px-3 text-sm font-semibold transition-[color,background-color,box-shadow] motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ring)] max-md:h-11 max-md:grow max-md:text-base',
               pressed
-                ? ' bg-[var(--surface-raised)] text-[var(--foreground)]'
+                ? ' bg-[var(--surface-raised)] text-[var(--primary)] shadow-[var(--shadow-sm)]'
                 : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]',
             )}
           >

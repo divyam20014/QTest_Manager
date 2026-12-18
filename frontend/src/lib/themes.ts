@@ -32,8 +32,8 @@ export function swatchFor(input: ThemeInput): [string, string, string] {
 }
 
 export const BASE_SWATCHES: Record<'system' | 'light' | 'dark', [string, string, string]> = {
-  system: ['#ffffff', '#09090b', '#1e40af'],
-  light: ['#ffffff', '#1e40af', '#f59e0b'],
+  system: ['#ffffff', '#09090b', '#4338ca'],
+  light: ['#ffffff', '#4338ca', '#f59e0b'],
   dark: ['#111113', '#6ea8f7', '#f5a623'],
 }
 

@@ -199,7 +199,7 @@ function WidgetDialog({
             {WIDGET_CATALOGUE.map((d) => (
               <label
                 key={d.type}
-                className="flex min-h-11 cursor-pointer items-start gap-2 rounded-md border border-[var(--border)] p-2 text-sm has-[:checked]:border-[var(--ring)]"
+                className="flex min-h-11 cursor-pointer items-start gap-2 rounded-[var(--radius-control)] border border-[var(--border)] p-2 text-sm has-[:checked]:border-[var(--ring)]"
               >
                 <input
                   type="radio"

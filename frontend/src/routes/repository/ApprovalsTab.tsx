@@ -41,7 +41,7 @@ export function ApprovalsTab() {
         </>
       ),
       cardCell: (r) => (
-        <button type="button" className="min-h-11 rounded-md text-left text-base font-medium hover:underline" onClick={() => setOpenId(r.test_case_id)}>
+        <button type="button" className="min-h-11 rounded-[var(--radius-control)] text-left text-base font-medium hover:underline" onClick={() => setOpenId(r.test_case_id)}>
           {r.title}
         </button>
       ),

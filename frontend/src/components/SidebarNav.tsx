@@ -36,10 +36,10 @@ type Icon = ComponentType<{ className?: string }>
 const FOCUS =
   'outline-offset-[-2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--sidebar-accent)]'
 const ROW =
-  'relative flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-sm text-[var(--sidebar-foreground)] transition-colors hover:bg-[var(--sidebar-bg-raised)] hover:text-[var(--sidebar-active-foreground)] motion-reduce:transition-none'
+  'relative flex h-10 w-full items-center gap-3 rounded-[var(--radius-control)] px-3 text-sm text-[var(--sidebar-foreground)] transition-[background-color,color,transform] duration-[var(--motion-base)] ease-[var(--ease-out)] hover:translate-x-0.5 hover:bg-[var(--sidebar-bg-raised)] hover:text-[var(--sidebar-active-foreground)] motion-reduce:transition-none'
 // Active page: tinted fill + a 3px accent bar, so the state is not carried by colour alone.
 const ACTIVE =
-  'bg-[var(--sidebar-active-bg)] font-medium text-[var(--sidebar-active-foreground)] before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-r-full before:bg-[var(--sidebar-accent)]'
+  'bg-[var(--sidebar-active-bg)] font-semibold text-[var(--sidebar-active-foreground)] shadow-[inset_0_0_0_1px_var(--brand-muted)] before:absolute before:inset-y-2 before:-left-1 before:w-1 before:rounded-full before:bg-[image:var(--gradient-brand)] before:animate-[qth-grow-x_300ms_var(--ease-spring)]'
 
 function rowClass(opts: { rail?: boolean; active?: boolean; className?: string }) {
   return cn(ROW, FOCUS, opts.rail && 'justify-center', opts.active && ACTIVE, opts.className)
@@ -263,7 +263,7 @@ function SidebarSubmenu({
           data-testid={`nav-submenu-${item.id}`}
           onClick={() => onToggle(!open)}
           className={cn(
-            'absolute right-1 top-1 flex size-7 items-center justify-center rounded-md text-[var(--sidebar-foreground-muted)] transition-colors hover:bg-[var(--sidebar-bg)] hover:text-[var(--sidebar-active-foreground)] motion-reduce:transition-none',
+            'absolute right-1 top-1 flex size-7 items-center justify-center rounded-[var(--radius-control)] text-[var(--sidebar-foreground-muted)] transition-colors hover:bg-[var(--sidebar-bg)] hover:text-[var(--sidebar-active-foreground)] motion-reduce:transition-none',
             FOCUS,
           )}
         >
@@ -377,7 +377,7 @@ function RailFlyout({
           role="group"
           aria-label={label}
           style={{ top: pos.top, left: pos.left, maxHeight: `calc(100vh - ${pos.top}px - 16px)` }}
-          className="fixed z-[var(--z-overlay)] flex w-60 flex-col gap-0.5 overflow-y-auto rounded-lg border border-[var(--sidebar-border)] bg-[var(--sidebar-bg)] p-1.5 shadow-lg"
+          className="fixed z-[var(--z-overlay)] flex w-60 flex-col gap-0.5 overflow-y-auto rounded-[var(--radius-card)] border border-[var(--sidebar-border)] bg-[var(--sidebar-bg)] p-1.5 shadow-lg"
         >
           <p className="px-2.5 pb-1 pt-1 text-xs font-semibold uppercase tracking-wider text-[var(--sidebar-foreground-muted)]">
             {label}
@@ -421,7 +421,7 @@ function PinnedRow({
         aria-label={noun === 'favourites' ? 'Unpin favourite' : 'Clear from recent'}
         aria-describedby={titleId}
         onClick={onRemove}
-        className="absolute right-1 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-[var(--sidebar-foreground-muted)] opacity-0 hover:bg-[var(--sidebar-bg)] hover:text-[var(--sidebar-active-foreground)] focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--sidebar-accent)] group-focus-within/pin:opacity-100 group-hover/pin:opacity-100 pointer-coarse:opacity-100"
+        className="absolute right-1 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-[var(--radius-control)] text-[var(--sidebar-foreground-muted)] opacity-0 hover:bg-[var(--sidebar-bg)] hover:text-[var(--sidebar-active-foreground)] focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--sidebar-accent)] group-focus-within/pin:opacity-100 group-hover/pin:opacity-100 pointer-coarse:opacity-100"
       >
         <X className="size-3.5" aria-hidden="true" />
       </button>

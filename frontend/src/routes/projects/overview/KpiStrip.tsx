@@ -47,7 +47,7 @@ function KpiTile({ spec }: { spec: TileSpec }) {
         to={spec.to}
         data-value={spec.value ?? ''}
         aria-label={`${spec.label}: ${shown}${trend ? `, ${trend.text}` : ''}`}
-        className="flex items-center gap-1.5 text-xs font-medium text-[var(--muted-foreground)] after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[var(--ring)]"
+        className="flex items-center gap-1.5 text-xs font-medium text-[var(--muted-foreground)] after:absolute after:inset-0 after:rounded-[var(--radius-panel)] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[var(--ring)]"
       >
         {spec.dot && <span aria-hidden="true" className={cn('size-2 shrink-0 rounded-full', DOT[spec.dot])} />}
         <span className="truncate">{spec.label}</span>

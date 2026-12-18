@@ -59,7 +59,7 @@ export function SuiteCasePicker({
   })
 
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-[var(--border)] p-3">
+    <div className="flex flex-col gap-2 rounded-[var(--radius-control)] border border-[var(--border)] p-3">
       <div className="flex flex-wrap items-end gap-2">
         <div className="flex min-w-48 flex-1 flex-col gap-1.5">
           <Label htmlFor="suite-picker">Add repository test cases</Label>
@@ -199,7 +199,7 @@ export function SelectedCaseList({
   return (
     <ol className="flex max-h-64 flex-col gap-1 overflow-y-auto">
       {members.map((m, i) => (
-        <li key={m.id} className="flex items-center gap-2 rounded-md border border-[var(--border)] px-2 py-1">
+        <li key={m.id} className="flex items-center gap-2 rounded-[var(--radius-control)] border border-[var(--border)] px-2 py-1">
           <span className="w-6 text-right text-xs text-[var(--muted-foreground)]">{i + 1}</span>
           <span className="min-w-0 flex-1 truncate">{m.label}</span>
           {m.problem && <Badge tone="warning">{m.problem}</Badge>}

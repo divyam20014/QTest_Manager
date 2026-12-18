@@ -146,7 +146,7 @@ export function Dialog({
           // via a real E2E failure during this pass, not anticipated
           // up front.
           // Flat dialog panel: 1px border, shadow-lg (ADR-201).
-          'qth-animate-in shadow-lg relative flex max-h-[90vh] w-full max-w-lg flex-col rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]',
+          'qth-animate-in shadow-2xl relative flex max-h-[90vh] w-full max-w-lg flex-col rounded-[var(--radius-panel)] border border-[var(--border)] bg-[var(--surface-raised)]',
           // Phone: bottom sheet.
           'max-md:max-h-[92svh] max-md:max-w-none max-md:rounded-b-none max-md:rounded-t-2xl max-md:border-b-0 max-md:pb-[env(safe-area-inset-bottom)]',
           className,

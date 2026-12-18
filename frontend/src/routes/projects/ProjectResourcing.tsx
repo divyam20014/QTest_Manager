@@ -126,7 +126,7 @@ export function ProjectResourcing({ projectId }: { projectId: string }) {
             ))}
           </ul>
           {warnings.length > 0 && (
-            <div role="note" className="rounded-md bg-[var(--status-warning-bg)] px-3 py-2">
+            <div role="note" className="rounded-[var(--radius-control)] bg-[var(--status-warning-bg)] px-3 py-2">
               <p>Saved, but this person is allocated more than their capacity:</p>
               <ul className="list-disc pl-5">
                 {warnings.map((w) => (

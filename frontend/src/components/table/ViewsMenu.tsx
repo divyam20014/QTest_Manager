@@ -19,7 +19,7 @@ import { type ViewState, viewsKey } from './viewsHelpers'
 // back onto whatever URL/filter state the page already uses.
 
 const ICON_BTN =
-  'inline-flex size-9 shrink-0 items-center justify-center rounded-md text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] max-md:size-11'
+  'inline-flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-control)] text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] max-md:size-11'
 
 export function ViewsMenu({
   listKey,
@@ -111,7 +111,7 @@ export function ViewsMenu({
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="true"
         aria-expanded={open}
-        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border)] px-2.5 text-xs text-[var(--muted-foreground)] transition-colors hover:bg-[var(--muted)] hover:text-[var(--foreground)] max-md:min-h-11"
+        className="inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--border)] px-2.5 text-xs text-[var(--muted-foreground)] transition-colors hover:bg-[var(--muted)] hover:text-[var(--foreground)] max-md:min-h-11"
       >
         <Bookmark className="size-3.5" aria-hidden="true" />
         Views
@@ -120,7 +120,7 @@ export function ViewsMenu({
         <div
           role="menu"
           aria-label="Saved views"
-          className="absolute right-0 top-full z-30 mt-1 w-80 max-w-[calc(100vw-2rem)] rounded-md border border-[var(--border)] bg-[var(--background)] p-2 shadow-lg"
+          className="absolute right-0 top-full z-30 mt-1 w-80 max-w-[calc(100vw-2rem)] rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--background)] p-2 shadow-lg"
         >
           {query.isLoading && <LoadingBlock label="Loading views…" />}
           {!query.isLoading && views.length === 0 && (
@@ -130,7 +130,7 @@ export function ViewsMenu({
           )}
           <ul className="flex max-h-72 flex-col gap-0.5 overflow-y-auto">
             {views.map((v) => (
-              <li key={v.id} className="flex items-center gap-0.5 rounded-md hover:bg-[var(--muted)]">
+              <li key={v.id} className="flex items-center gap-0.5 rounded-[var(--radius-control)] hover:bg-[var(--muted)]">
                 {renaming === v.id ? (
                   <form
                     className="flex min-w-0 flex-1 items-center gap-0.5"
@@ -146,7 +146,7 @@ export function ViewsMenu({
                       value={renameValue}
                       onChange={(e) => setRenameValue(e.target.value)}
                       aria-label={`New name for view ${v.name}`}
-                      className="min-w-0 flex-1 rounded-md border border-[var(--border)] bg-[var(--background)] px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-[var(--ring)] max-md:min-h-11"
+                      className="min-w-0 flex-1 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--background)] px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-[var(--ring)] max-md:min-h-11"
                     />
                     <button type="submit" aria-label="Save new name" className={ICON_BTN}>
                       <Check className="size-4" aria-hidden="true" />
@@ -164,7 +164,7 @@ export function ViewsMenu({
                         onApply({ filters: v.filters, sort: v.sort, columns: v.columns })
                         setOpen(false)
                       }}
-                      className="flex min-h-9 min-w-0 flex-1 items-center gap-1.5 truncate rounded-md px-2 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] max-md:min-h-11"
+                      className="flex min-h-9 min-w-0 flex-1 items-center gap-1.5 truncate rounded-[var(--radius-control)] px-2 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] max-md:min-h-11"
                     >
                       <span className="truncate">{v.name}</span>
                       {v.is_default && (
@@ -220,12 +220,12 @@ export function ViewsMenu({
               onChange={(e) => setName(e.target.value)}
               placeholder="Name this view…"
               aria-label="Name for the new view"
-              className="min-w-0 flex-1 rounded-md border border-[var(--border)] bg-[var(--background)] px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-[var(--ring)] max-md:min-h-11"
+              className="min-w-0 flex-1 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--background)] px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-[var(--ring)] max-md:min-h-11"
             />
             <button
               type="submit"
               disabled={!name.trim() || save.isPending}
-              className="shrink-0 rounded-md bg-[var(--primary)] px-3 text-xs font-medium text-[var(--primary-foreground)] disabled:opacity-50 max-md:min-h-11"
+              className="shrink-0 rounded-[var(--radius-control)] bg-[var(--primary)] px-3 text-xs font-medium text-[var(--primary-foreground)] disabled:opacity-50 max-md:min-h-11"
             >
               Save current
             </button>

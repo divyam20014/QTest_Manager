@@ -38,7 +38,7 @@ export function ReviewWithAIDialog({ open, onClose, testCaseId }: { open: boolea
             ) : (
               <ul className="flex flex-col gap-2">
                 {result.suggestions.map((s, i) => (
-                  <li key={i} className="rounded-md border border-[var(--border)] p-2 text-xs">
+                  <li key={i} className="rounded-[var(--radius-control)] border border-[var(--border)] p-2 text-xs">
                     <Badge tone="neutral">{CATEGORY_LABEL[s.category] ?? s.category}</Badge>
                     <p className="mt-1">{s.message}</p>
                   </li>

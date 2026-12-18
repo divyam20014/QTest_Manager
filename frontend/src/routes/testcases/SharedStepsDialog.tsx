@@ -133,7 +133,7 @@ export function SharedStepsDialog({
           {(stepsQuery.data ?? []).map((step) => (
             <div
               key={step.id}
-              className="flex items-start justify-between gap-2 rounded-lg border border-[var(--border)] p-2"
+              className="flex items-start justify-between gap-2 rounded-[var(--radius-card)] border border-[var(--border)] p-2"
             >
               <div>
                 <p className="font-medium">
@@ -171,7 +171,7 @@ export function SharedStepsDialog({
         </div>
 
         {showForm ? (
-          <div className="flex flex-col gap-2 rounded-lg border border-[var(--border)] p-3">
+          <div className="flex flex-col gap-2 rounded-[var(--radius-card)] border border-[var(--border)] p-3">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="ss-name">Name</Label>
               <Input

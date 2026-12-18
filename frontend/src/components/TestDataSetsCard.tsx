@@ -103,7 +103,7 @@ export function TestDataSetsCard({ testCaseId }: { testCaseId: string }) {
         </div>
 
         {dataSetsQuery.data?.map((ds) => (
-          <div key={ds.id} className="rounded-md border border-[var(--border)] p-3">
+          <div key={ds.id} className="rounded-[var(--radius-control)] border border-[var(--border)] p-3">
             <div className="mb-2 flex items-center justify-between">
               <span className="font-medium">{ds.name}</span>
               <Button
@@ -125,7 +125,7 @@ export function TestDataSetsCard({ testCaseId }: { testCaseId: string }) {
               {ds.rows.map((row) => (
                 <li
                   key={row.id}
-                  className="flex items-center justify-between gap-2 rounded-md bg-[var(--muted)] px-2 py-1"
+                  className="flex items-center justify-between gap-2 rounded-[var(--radius-control)] bg-[var(--muted)] px-2 py-1"
                 >
                   <span className="font-mono text-xs">
                     {row.name}: {JSON.stringify(row.data)}

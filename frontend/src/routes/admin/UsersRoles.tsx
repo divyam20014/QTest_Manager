@@ -691,7 +691,7 @@ function InviteUserDialog({ open, onClose }: { open: boolean; onClose: () => voi
               Invite created. No email provider is configured in this environment, so share this
               link with the invitee directly — it expires after a few days:
             </p>
-            <p className="break-all rounded-md bg-[var(--muted)] p-2 font-mono text-xs">{sentLink}</p>
+            <p className="break-all rounded-[var(--radius-control)] bg-[var(--muted)] p-2 font-mono text-xs">{sentLink}</p>
             <DialogFooter>
               <Button size="sm" onClick={handleClose}>
                 Done

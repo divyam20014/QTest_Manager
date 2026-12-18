@@ -144,7 +144,7 @@ function BarChartWidget({
 
 function Tile({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg bg-[var(--muted)] p-3">
+    <div className="rounded-[var(--radius-card)] bg-[var(--muted)] p-3">
       <p className="text-xs text-[var(--muted-foreground)]">{label}</p>
       <p className="text-xl font-semibold tabular-nums">{value}</p>
     </div>

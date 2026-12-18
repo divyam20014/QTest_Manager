@@ -157,7 +157,7 @@ export function NotificationBell() {
                     type="button"
                     onClick={() => handleClick(n)}
                     className={cn(
-                      'w-full rounded-md p-2 text-left text-sm hover:bg-[var(--muted)]',
+                      'w-full rounded-[var(--radius-control)] p-2 text-left text-sm hover:bg-[var(--muted)]',
                       'focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--ring)]',
                       n.read_at === null && 'bg-[var(--muted)]/50',
                     )}

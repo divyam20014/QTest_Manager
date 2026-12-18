@@ -51,7 +51,7 @@ export function VersionHistoryCard({
                 {v.approved_at && ` · Approved ${new Date(v.approved_at).toLocaleDateString()}`}
               </p>
               {expanded === v.version_number && (
-                <div className="mt-2 rounded-md bg-[var(--muted)] p-2 text-xs">
+                <div className="mt-2 rounded-[var(--radius-control)] bg-[var(--muted)] p-2 text-xs">
                   <p className="font-medium">{v.title}</p>
                   {v.description && <p className="mt-1 text-[var(--muted-foreground)]">{v.description}</p>}
                   <ol className="mt-2 flex flex-col gap-1">

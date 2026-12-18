@@ -67,7 +67,7 @@ export function ManageModulesDialog({
           <ul className="flex flex-col gap-1">
             {modules.length === 0 && <li className="text-xs text-[var(--muted-foreground)]">No modules yet.</li>}
             {modules.map((m) => (
-              <li key={m.id} className="flex items-center justify-between rounded-md border border-[var(--border)] px-3 py-2">
+              <li key={m.id} className="flex items-center justify-between rounded-[var(--radius-control)] border border-[var(--border)] px-3 py-2">
                 <span>
                   {m.name}{' '}
                   <span className="text-xs text-[var(--muted-foreground)]">

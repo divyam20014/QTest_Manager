@@ -7,7 +7,7 @@ import { AppearanceDialog } from '@/components/ThemeToggle'
 import { initialsOf } from '@/lib/initials'
 
 const ITEM =
-  'flex min-h-9 w-full items-center gap-2 rounded-md px-2 text-left text-sm hover:bg-[var(--muted)] focus-visible:bg-[var(--muted)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--ring)]'
+  'flex min-h-9 w-full items-center gap-2 rounded-[var(--radius-control)] px-2 text-left text-sm hover:bg-[var(--muted)] focus-visible:bg-[var(--muted)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--ring)]'
 
 /**
  * The one account control in the top bar (ADR-121): profile, appearance, the AI assistant
@@ -92,7 +92,7 @@ export function UserMenu({
           id={menuId}
           ref={panelRef}
           onKeyDown={onPanelKeyDown}
-          className="absolute right-0 top-full z-[var(--z-dropdown)] mt-2 w-56 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] p-1.5 shadow-md"
+          className="absolute right-0 top-full z-[var(--z-dropdown)] mt-2 w-56 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface-raised)] p-1.5 shadow-md"
         >
           <div className="px-2 py-1.5 text-xs text-[var(--muted-foreground)]">
             Signed in as <span className="font-medium text-[var(--foreground)]">{name}</span>

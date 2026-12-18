@@ -2710,3 +2710,13 @@ The importer's project check used the role's name, so only the role code `tester
 **Decision.** `DefectFormPage` keeps its form state in a hook (`defects/form/useDefectForm`) and renders six section components (`Section1` to `Section6`); it went from 941 to 142 lines. The execution console moves its cases rail, header and details rail into `execution/console/` (690 to 505 lines). The `ChartPanel` data table uses `ResponsiveTable`. Marketing text moves onto the app scale (13px to 14px, 16 and 17px to 15px, 11 and 12.5px to 12px); hero and display sizes stay. `SortHeader` shows its arrow only on the sorted column, because a neutral arrow on every column made the ten-column Defects list overflow its container at 1280px. The permission matrix (a checkbox grid with group rows) and the compliance print sheet (a styled document that must stay plain tables) are deliberately not on `ResponsiveTable`.
 
 **Consequences.** No behaviour, route or API change. Section components read the form through one context object, so a new field means touching its section and the hook only.
+
+## ADR-211: Refined modern SaaS redesign and motion layer
+
+**Status:** Accepted
+
+**Context.** The flat Swiss look of ADR-201 to ADR-210 was accessible but uniform: one bordered box everywhere, no depth, no brand personality and almost no motion (hover colour changes only).
+
+**Decision.** Keep the token architecture and change the values. Indigo brand (`#4338CA`, dark `#9A9BF9`) with a violet gradient token (`--gradient-brand`) for the primary button, logo, active navigation bar and progress fills; tinted page background; Plus Jakarta Sans with Inter as the fallback; radii control 8px, card 14px, dialog 18px; two-layer card shadows (`--shadow-card`, `--shadow-card-hover`). A motion layer in `index.css`: `.qth-page-enter` (route content, keyed by pathname), `.qth-stagger`, `tbody.qth-rows`, `.qth-grow`, `.qth-shimmer`, `.qth-lift`, `.qth-pop`, `.qth-auth-bg`, plus a `CountUp` component for KPI numbers. All entrances are transform-only and use fill-mode `backwards`, so no transform stays on a page wrapper (it would trap fixed-position descendants) and axe never scans half-transparent text. Reduced motion collapses all of it through the existing catch-all.
+
+**Consequences.** No route, API or behaviour change. The cockpit token set zeroes the new shadows. `--gradient-brand` has its dark value in a second `:root[data-theme="dark"]` block because `themes.test.ts` requires every theme to set each token in the first one. Page-height calculations in the Repository and Execution Console were adjusted for the larger main padding (`md:p-8`).

@@ -30,7 +30,7 @@ export function ThemeToggle() {
         onClick={() => setOpen(true)}
         aria-label="Appearance"
         aria-haspopup="dialog"
-        className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-sm text-[var(--foreground)] hover:bg-[var(--muted)]"
+        className="flex min-h-11 w-full items-center gap-3 rounded-[var(--radius-card)] px-3 text-sm text-[var(--foreground)] hover:bg-[var(--muted)]"
       >
         <Palette className="size-4" />
         Appearance

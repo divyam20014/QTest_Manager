@@ -123,7 +123,7 @@ export function ClaimPanel({ query }: { query: ReturnType<typeof useClaimableQue
       {rows.map((r) => (
         <li
           key={r.run_case_id}
-          className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-md border border-[var(--border)] px-3 py-2 text-sm max-md:min-h-11"
+          className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-[var(--radius-control)] border border-[var(--border)] px-3 py-2 text-sm max-md:min-h-11"
         >
           <span className="flex min-w-0 flex-col">
             <span className="truncate font-medium">

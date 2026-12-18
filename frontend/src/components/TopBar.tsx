@@ -37,7 +37,7 @@ export function TopBar({
   return (
     <header
       data-testid="top-bar"
-      className="qth-shell-chrome flex min-h-14 items-center gap-3 overflow-x-clip border-b border-[var(--border)] bg-[var(--surface)] px-4 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))] md:h-14 md:px-6 md:py-0 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)_auto]"
+      className="qth-shell-chrome flex min-h-14 items-center gap-3 overflow-x-clip sticky top-0 z-[var(--z-sticky)] qth-glass border-b border-[var(--border)] px-4 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))] md:h-14 md:px-6 md:py-0 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)_auto]"
     >
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <IconButton
@@ -55,11 +55,11 @@ export function TopBar({
         <button
           type="button"
           onClick={onOpenPalette}
-          className="flex h-9 w-full items-center gap-2 rounded-[var(--radius-control)] border border-[var(--control-border)] bg-[var(--surface)] px-3 text-sm text-[var(--muted-foreground)] transition-colors hover:bg-[var(--muted)] hover:text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] motion-reduce:transition-none"
+          className="flex h-10 w-full items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--muted)] px-4 text-sm text-[var(--muted-foreground)] transition-colors hover:border-[var(--primary)] hover:bg-[var(--surface)] hover:shadow-[var(--shadow-sm)] hover:text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] motion-reduce:transition-none"
         >
           <Search className="size-4 shrink-0" aria-hidden="true" />
           <span className="truncate">Search cases, defects, projects, runs…</span>
-          <kbd className="ml-auto shrink-0 rounded-md border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 font-mono text-xs text-[var(--muted-foreground)]">
+          <kbd className="ml-auto shrink-0 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 font-mono text-xs text-[var(--muted-foreground)]">
             {shortcutHint()}
           </kbd>
         </button>

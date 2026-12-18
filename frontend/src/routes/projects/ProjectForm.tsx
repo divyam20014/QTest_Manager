@@ -150,7 +150,7 @@ export function ProjectForm({
       <details
         open={moreOpen}
         onToggle={(e) => setMoreOpen(e.currentTarget.open)}
-        className="rounded-md border border-[var(--border)] px-3"
+        className="rounded-[var(--radius-control)] border border-[var(--border)] px-3"
       >
         <summary className="cursor-pointer py-2 text-sm font-medium max-md:py-3">More details (optional)</summary>
         <div className="flex flex-col gap-3 pb-3">

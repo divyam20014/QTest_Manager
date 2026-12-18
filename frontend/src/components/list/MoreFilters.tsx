@@ -18,7 +18,7 @@ export function MoreFilters({ activeCount, children }: { activeCount: number; ch
         aria-expanded={open}
         aria-controls={bodyId}
         onClick={() => setOpen((v) => !v)}
-        className="flex min-h-9 w-full items-center gap-2 rounded-md text-left text-sm font-medium hover:bg-[var(--muted)] focus-visible:outline-2 focus-visible:outline-[var(--ring)] max-md:min-h-11"
+        className="flex min-h-9 w-full items-center gap-2 rounded-[var(--radius-control)] text-left text-sm font-medium hover:bg-[var(--muted)] focus-visible:outline-2 focus-visible:outline-[var(--ring)] max-md:min-h-11"
       >
         <Chevron className="size-4 shrink-0" aria-hidden="true" />
         More filters

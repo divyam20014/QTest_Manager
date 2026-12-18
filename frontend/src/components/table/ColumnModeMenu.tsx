@@ -71,7 +71,7 @@ export function ColumnModeMenu({
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="true"
         aria-expanded={open}
-        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border)] px-2.5 text-xs text-[var(--muted-foreground)] transition-colors hover:bg-[var(--muted)] hover:text-[var(--foreground)] max-md:min-h-11"
+        className="inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--border)] px-2.5 text-xs text-[var(--muted-foreground)] transition-colors hover:bg-[var(--muted)] hover:text-[var(--foreground)] max-md:min-h-11"
       >
         <Columns3 className="size-3.5" aria-hidden="true" />
         Columns
@@ -81,7 +81,7 @@ export function ColumnModeMenu({
         <div
           role="dialog"
           aria-label="Choose columns"
-          className="absolute right-0 top-full z-30 mt-1 w-72 max-w-[calc(100vw-2rem)] rounded-md border border-[var(--border)] bg-[var(--background)] p-2 shadow-lg"
+          className="absolute right-0 top-full z-30 mt-1 w-72 max-w-[calc(100vw-2rem)] rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--background)] p-2 shadow-lg"
         >
           <fieldset className="border-b border-[var(--border)] pb-2">
             <legend className="mb-1 px-0.5 text-xs text-[var(--muted-foreground)]">Column set</legend>
@@ -90,7 +90,7 @@ export function ColumnModeMenu({
                 <label
                   key={m.value}
                   className={cn(
-                    'flex flex-1 cursor-pointer items-center justify-center rounded-md border border-[var(--border)] px-2 py-1.5 text-xs has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--ring)] max-md:min-h-11',
+                    'flex flex-1 cursor-pointer items-center justify-center rounded-[var(--radius-control)] border border-[var(--border)] px-2 py-1.5 text-xs has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--ring)] max-md:min-h-11',
                     mode === m.value ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'hover:bg-[var(--muted)]',
                   )}
                 >
@@ -111,7 +111,7 @@ export function ColumnModeMenu({
           <ul className="mt-1 flex max-h-64 flex-col overflow-y-auto" aria-label="Columns">
             {columns.map((col) => (
               <li key={col.key}>
-                <label className="flex min-h-9 cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-sm hover:bg-[var(--muted)] max-md:min-h-11">
+                <label className="flex min-h-9 cursor-pointer items-center gap-2 rounded-[var(--radius-control)] px-2 py-1 text-sm hover:bg-[var(--muted)] max-md:min-h-11">
                   <input type="checkbox" checked={keys.includes(col.key)} onChange={() => onToggle(col.key)} />
                   {col.label}
                 </label>
@@ -126,7 +126,7 @@ export function ColumnModeMenu({
                   <label
                     key={value}
                     className={cn(
-                      'flex flex-1 cursor-pointer items-center justify-center rounded-md border border-[var(--border)] px-2 py-1 text-xs capitalize has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--ring)]',
+                      'flex flex-1 cursor-pointer items-center justify-center rounded-[var(--radius-control)] border border-[var(--border)] px-2 py-1 text-xs capitalize has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--ring)]',
                       density === value ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'hover:bg-[var(--muted)]',
                     )}
                   >

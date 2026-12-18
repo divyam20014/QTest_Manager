@@ -76,7 +76,7 @@ export function SuitesTab() {
         </>
       ),
       cardCell: (r) => (
-        <button type="button" className="min-h-11 rounded-md text-left text-base font-medium hover:underline" onClick={() => setOpenId(r.id)}>
+        <button type="button" className="min-h-11 rounded-[var(--radius-control)] text-left text-base font-medium hover:underline" onClick={() => setOpenId(r.id)}>
           {r.name}
         </button>
       ),
@@ -344,7 +344,7 @@ function SuiteForm({
           if (!readOnly && dirty) save.mutate()
         }}
       >
-        {suite.archived_at && <p className="rounded-md bg-[var(--muted)] p-2 text-xs">This suite is archived. Restore it to change it.</p>}
+        {suite.archived_at && <p className="rounded-[var(--radius-control)] bg-[var(--muted)] p-2 text-xs">This suite is archived. Restore it to change it.</p>}
         <div className="grid gap-3 md:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="suite-name">Name</Label>
@@ -439,7 +439,7 @@ function SuiteAllocations({ suiteId }: { suiteId: string }) {
   return (
     <ul aria-label="Suite allocations" className="flex max-h-72 flex-col gap-1 overflow-y-auto">
       {rows.map((a) => (
-        <li key={a.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-[var(--border)] px-2 py-1.5">
+        <li key={a.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[var(--radius-control)] border border-[var(--border)] px-2 py-1.5">
           <span className="font-medium">{a.name}</span>
           <Badge tone={a.status === 'active' ? 'info' : a.status === 'completed' ? 'positive' : 'neutral'}>{a.status}</Badge>
           <span className="text-xs text-[var(--muted-foreground)]">
@@ -472,7 +472,7 @@ function VersionHistory({ suite, canRestore, onRestored }: { suite: SuiteDetail;
     onError: (err) => show('error', err instanceof ApiError ? err.message : 'Could not restore'),
   })
   return (
-    <div className="mt-2 flex flex-col gap-3 rounded-md border border-[var(--border)] p-3">
+    <div className="mt-2 flex flex-col gap-3 rounded-[var(--radius-control)] border border-[var(--border)] p-3">
       <ul className="flex flex-col gap-1">
         {list.map((v) => (
           <li key={v.version_number} className="flex flex-wrap items-center gap-2">
@@ -509,12 +509,12 @@ function VersionHistory({ suite, canRestore, onRestored }: { suite: SuiteDetail;
           {compare.data && (
             <div aria-label="Suite version comparison" className="flex flex-col gap-1 text-xs">
               {compare.data.added.map((c) => (
-                <p key={c.test_case_id} className="rounded-md bg-[var(--status-good-bg)] px-2 py-1 text-[var(--status-good)]">
+                <p key={c.test_case_id} className="rounded-[var(--radius-control)] bg-[var(--status-good-bg)] px-2 py-1 text-[var(--status-good)]">
                   Added: {c.display_id} {c.title}
                 </p>
               ))}
               {compare.data.removed.map((c) => (
-                <p key={c.test_case_id} className="rounded-md bg-[var(--status-serious-bg)] px-2 py-1 text-[var(--status-serious)]">
+                <p key={c.test_case_id} className="rounded-[var(--radius-control)] bg-[var(--status-serious-bg)] px-2 py-1 text-[var(--status-serious)]">
                   Removed: {c.display_id} {c.title}
                 </p>
               ))}

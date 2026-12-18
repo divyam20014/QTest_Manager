@@ -62,7 +62,7 @@ export function LinkedRequirementsCard({
           />
         )}
         {linked.some((r) => r.needs_review) && (
-          <div role="note" className="rounded-md bg-[var(--status-warning-bg)] px-3 py-2">
+          <div role="note" className="rounded-[var(--radius-control)] bg-[var(--status-warning-bg)] px-3 py-2">
             <p>Reworded since this test case was last agreed to cover them:</p>
             <ul className="list-disc pl-5">
               {linked

@@ -147,7 +147,7 @@ export function ExecutionQueue() {
               <li key={runCase.id}>
                 <Link
                   to={`/test-run-cases/${runCase.id}?runId=${runId}`}
-                  className="flex items-center justify-between gap-4 rounded-md border border-[var(--border)] px-3 py-2 text-sm hover:bg-[var(--muted)]"
+                  className="flex items-center justify-between gap-4 rounded-[var(--radius-control)] border border-[var(--border)] px-3 py-2 text-sm hover:bg-[var(--muted)]"
                 >
                   <span className="flex min-w-0 flex-col">
                     <span className="truncate font-medium">{runCase.title}</span>

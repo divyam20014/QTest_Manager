@@ -1,23 +1,23 @@
 # QTestHub design system: MASTER
 
-Source of truth for UI work. Style: **Minimalism & Swiss, enterprise clean** (Linear / Vercel / Jira feel). Light first, dark supported. Existing themes (ADR-100) stay selectable; **Minimal** is the default look. Per-page overrides go in `design-system/pages/<page>.md` and win over this file.
+Source of truth for UI work. Style: **Refined modern SaaS** (ADR-211): indigo brand with a violet gradient, soft layered depth, larger radii, Plus Jakarta Sans, motion on every route, list and KPI. Light first, dark supported. Existing themes (ADR-100) stay selectable; **Minimal** is the default look. Per-page overrides go in `design-system/pages/<page>.md` and win over this file.
 
 ## 1. Tokens (defined in `frontend/src/index.css`; never hard-code values in components)
 | Role | Light | Notes |
 |---|---|---|
-| Page background | `#F8FAFC` | cards `--surface` `#FFFFFF`; popovers and dialogs `--surface-raised` |
+| Page background | `#F5F6FB` | cards `--surface` `#FFFFFF`; popovers and dialogs `--surface-raised` |
 | Border | `#E2E8F0` | 1px; cards have no shadow. Control edges (input, select, checkbox) use `--border-strong` `#74829A` (3:1) |
 | Text | slate-900 | muted `#475569` (>= 4.5:1) |
-| Primary | `#1E40AF` (dark `#6EA8F7`) | the brand blue is the primary action colour; focus ring 2px `--ring`, at least 3:1 on every surface |
+| Primary | `#4338CA` (dark `#9A9BF9`), gradient `#4F46E5 → #7C3AED` for the primary button, logo and active-nav bar | the brand indigo is the primary action colour; focus ring 2px `--ring`, at least 3:1 on every surface |
 | Accent | amber `#F59E0B` | rare highlight only, never text |
 | Status | success / warning / danger / info | status only, always with icon + label |
 - Dark mode: own tonal steps from the same ramps (desaturated, not inverted); contrast checked separately.
-- Spacing: 4px base (4 8 12 16 24 32 48). Radius 6-8px. Type scale 12 / 14 / 15 / 22.
-- Font: **Inter** (variable, already bundled), tabular numbers for data (`font-variant-numeric: tabular-nums`). Page title 22 semibold, section title 15 semibold, body 14, meta 12 muted. 12px is the floor: no `text-[9|10|11px]`. Mono only for IDs/code.
-- Elevation: flat. Only floating layers (menus, dialogs) get `--shadow-md` or `--shadow-lg`. The raised/pressed/texture (tactile) look was retired in ADR-201.
+- Spacing: 4px base (4 8 12 16 24 32 48). Radius control 8px, card 14px, dialog 18px. Type scale 12 / 14 / 15 / 22.
+- Font: **Plus Jakarta Sans** (variable; Inter is the fallback), tabular numbers for data (`font-variant-numeric: tabular-nums`). Page title 26 bold, section title 15 semibold, body 14, meta 12 muted. 12px is the floor: no `text-[9|10|11px]`. Mono only for IDs/code.
+- Elevation: cards use `--shadow-card` (soft, two-layer), interactive cards lift to `--shadow-card-hover` (`.qth-lift`). Menus and dialogs use `--shadow-md` / `--shadow-lg`. The raised/pressed/texture (tactile) look was retired in ADR-201.
 - Layers: `--z-sticky` 10, `--z-dropdown` 30, `--z-overlay` 50, `--z-popover` 60 (combobox/menus inside dialogs), `--z-tooltip` 70, `--z-toast` 100. No arbitrary `z-[n]`.
 - Sidebar follows the theme (`--sidebar-*`); marketing dark bands use `--band-*`.
-- Motion: 150-200ms, transform and opacity only, exit faster than enter, honour `prefers-reduced-motion`.
+- Motion (ADR-211): transform-only entrances so axe never scans half-transparent text. `.qth-page-enter` (route content, keyed by pathname), `.qth-stagger` (children rise in sequence, max 12), `tbody.qth-rows` (rows glide in), `.qth-grow` (bar fills), `.qth-shimmer` (skeletons), `.qth-lift` (hover lift), `CountUp` (KPI numbers), `.qth-auth-bg` (sign-in orbs). Buttons press to 0.97. All collapse under `prefers-reduced-motion`.
 - Icons: Lucide only, one stroke weight, 16px inline / 20px nav. No emoji icons. Decorative icons `aria-hidden`.
 
 ## 2. Component rules

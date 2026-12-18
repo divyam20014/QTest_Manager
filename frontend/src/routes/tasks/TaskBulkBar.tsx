@@ -89,7 +89,7 @@ export function TaskBulkBar({
       <div
         role="region"
         aria-label="Bulk actions"
-        className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 flex flex-wrap items-center gap-2 border-t border-[var(--border)] bg-[var(--background)] px-4 py-2 shadow-lg md:sticky md:inset-x-auto md:bottom-4 md:rounded-lg md:border"
+        className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 flex flex-wrap items-center gap-2 border-t border-[var(--border)] bg-[var(--background)] px-4 py-2 shadow-lg md:sticky md:inset-x-auto md:bottom-4 md:rounded-[var(--radius-card)] md:border"
       >
         <span role="status" aria-live="polite" className="mr-auto text-sm font-medium">
           {ids.length} selected

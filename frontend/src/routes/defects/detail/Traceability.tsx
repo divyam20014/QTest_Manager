@@ -104,7 +104,7 @@ export function RootCauseCard({
           </Button>
           {error && <p className="text-xs text-[var(--destructive)]">{error}</p>}
           {suggestion && (
-            <div className="flex flex-col gap-2 rounded-lg border border-[var(--border)] p-3">
+            <div className="flex flex-col gap-2 rounded-[var(--radius-card)] border border-[var(--border)] p-3">
               <p className="text-xs">
                 <span className="font-medium">Suggested category:</span>{' '}
                 {ROOT_CAUSE_LABEL[suggestion.category as keyof typeof ROOT_CAUSE_LABEL] ?? suggestion.category}
@@ -148,7 +148,7 @@ export function TraceNode({
   const content = (
     <div
       className={cn(
-        'flex min-w-0 flex-1 items-center gap-2.5 rounded-md border px-3 py-2 md:flex-none md:basis-44',
+        'flex min-w-0 flex-1 items-center gap-2.5 rounded-[var(--radius-control)] border px-3 py-2 md:flex-none md:basis-44',
         current ? 'border-[var(--brand)] bg-[var(--brand-muted)]' : 'border-[var(--border)]',
         to && 'hover:bg-[var(--muted)]',
       )}

@@ -152,7 +152,7 @@ export function CustomisePanel({
             return (
               <li
                 key={w.widget_type}
-                className="flex items-center gap-3 rounded-md border border-[var(--border)] px-3 py-2"
+                className="flex items-center gap-3 rounded-[var(--radius-control)] border border-[var(--border)] px-3 py-2"
                 data-testid={`customise-row-${w.widget_type}`}
               >
                 <input
@@ -196,7 +196,7 @@ export function CustomisePanel({
           {announcement}
         </p>
         {layout.can_set_default && (
-          <div className="flex flex-col gap-2 rounded-md bg-[var(--muted)] p-3" data-testid="customise-default">
+          <div className="flex flex-col gap-2 rounded-[var(--radius-control)] bg-[var(--muted)] p-3" data-testid="customise-default">
             <p className="font-medium">Project default</p>
             <p className="text-xs text-[var(--muted-foreground)]">
               {layout.has_project_default

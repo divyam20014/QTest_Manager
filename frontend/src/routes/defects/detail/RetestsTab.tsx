@@ -25,7 +25,7 @@ export function RetestResultBanner({
   onRecord: (result: 'pass' | 'fail', runCaseId: string) => void
 }) {
   return (
-    <section aria-label="Retest result" className="flex flex-col gap-3 rounded-xl border border-[var(--status-info)] bg-[var(--status-info-bg)] p-4">
+    <section aria-label="Retest result" className="flex flex-col gap-3 rounded-[var(--radius-panel)] border border-[var(--status-info)] bg-[var(--status-info-bg)] p-4">
       <div>
         <h2 className="text-sm font-semibold">A retest has been executed</h2>
         <p className="text-xs text-[var(--muted-foreground)]">
@@ -103,7 +103,7 @@ export function RetestsTab({
             {[...retests]
               .sort((a, b) => a.created_at.localeCompare(b.created_at))
               .map((r) => (
-                <li key={r.test_run_case_id} className="flex flex-col gap-1 rounded-lg border border-[var(--border)] p-3 text-sm">
+                <li key={r.test_run_case_id} className="flex flex-col gap-1 rounded-[var(--radius-card)] border border-[var(--border)] p-3 text-sm">
                   <div className="flex flex-wrap items-center gap-2">
                     <Link to={testRunPath(defect.project_id, r.test_run_id)} className="font-medium underline-offset-2 hover:underline">
                       {r.test_run_name}

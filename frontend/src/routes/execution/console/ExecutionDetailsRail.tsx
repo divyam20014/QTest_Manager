@@ -57,7 +57,7 @@ export function ExecutionDetailsRail({ context, caseDefects }: { context: RunCas
               />
             )}
             {context.data_row_id && (
-              <div className="rounded-md border border-[var(--border)] bg-[var(--muted)] p-2">
+              <div className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--muted)] p-2">
                 <p className="mb-1 font-medium text-[var(--foreground)]">
                   Data row: {context.data_row_name}
                 </p>
@@ -101,7 +101,7 @@ export function ExecutionDetailsRail({ context, caseDefects }: { context: RunCas
               <li key={d.id}>
                 <Link
                   to={`/defects/${d.id}`}
-                  className="flex flex-col gap-1 rounded-md border border-[var(--border)] px-2.5 py-2 text-xs hover:bg-[var(--muted)]"
+                  className="flex flex-col gap-1 rounded-[var(--radius-control)] border border-[var(--border)] px-2.5 py-2 text-xs hover:bg-[var(--muted)]"
                 >
                   <span className="flex items-center gap-1.5">
                     <span className="font-mono">{d.display_id ?? ''}</span>

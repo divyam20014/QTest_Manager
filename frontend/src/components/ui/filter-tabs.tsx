@@ -70,7 +70,7 @@ export function FilterTabs({
             onKeyDown={(e) => handleKeyDown(e, index)}
             onClick={() => onChange(item.key)}
             className={cn(
-              'inline-flex h-10 shrink-0 items-center gap-1.5 rounded-t-md border-b-2 px-3 text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] max-md:min-h-11',
+              'inline-flex h-10 shrink-0 items-center gap-1.5 rounded-t-[var(--radius-control)] border-b-[3px] px-3.5 text-sm font-semibold transition-[color,background-color,border-color] hover:bg-[var(--muted)] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] max-md:min-h-11',
               isActive
                 ? ' border-[var(--primary)] bg-[var(--surface-raised)] text-[var(--foreground)]'
                 : 'border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]',

@@ -215,7 +215,7 @@ export function TestSuitesCard({ projectId, canManage }: { projectId: string; ca
               value={suiteName}
               onChange={(e) => setSuiteName(e.target.value)}
             />
-            <div className="max-h-32 overflow-y-auto rounded-lg border border-[var(--border)] p-2">
+            <div className="max-h-32 overflow-y-auto rounded-[var(--radius-card)] border border-[var(--border)] p-2">
               {casesQuery.data?.items.map((c) => (
                 <label key={c.id} className="flex items-center gap-2 py-0.5 text-xs">
                   <input
@@ -325,7 +325,7 @@ export function TestPlansCard({ projectId, canManage }: { projectId: string; can
               value={planName}
               onChange={(e) => setPlanName(e.target.value)}
             />
-            <div className="max-h-32 overflow-y-auto rounded-lg border border-[var(--border)] p-2">
+            <div className="max-h-32 overflow-y-auto rounded-[var(--radius-card)] border border-[var(--border)] p-2">
               {runsQuery.data?.map((r) => (
                 <label key={r.id} className="flex items-center gap-2 py-0.5 text-xs">
                   <input
@@ -372,7 +372,7 @@ function PlanRow({
   })
 
   return (
-    <li className="rounded-lg border border-[var(--border)] p-2">
+    <li className="rounded-[var(--radius-card)] border border-[var(--border)] p-2">
       <div className="flex items-center justify-between">
         <span className="font-medium">
           {plan.name}{' '}

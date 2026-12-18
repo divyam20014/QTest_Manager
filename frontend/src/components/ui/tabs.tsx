@@ -136,7 +136,7 @@ export function Tabs({
               // this is a navigation strip inside otherwise-dense admin
               // pages, not a hero widget. Also added a focus-visible
               // outline -- there wasn't one before.
-              className={`inline-flex h-10 shrink-0 items-center rounded-t-md border-b-2 px-3 max-md:min-h-11 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] ${
+              className={`inline-flex h-10 shrink-0 items-center rounded-t-[var(--radius-control)] border-b-[3px] px-3.5 max-md:min-h-11 text-sm font-semibold transition-[color,background-color,border-color] duration-[var(--motion-base)] hover:bg-[var(--muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] ${
                 isActive
                   ? ' border-[var(--primary)] bg-[var(--surface-raised)] text-[var(--foreground)]'
                   : 'border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
@@ -199,7 +199,7 @@ export interface LinkTabItem {
  * between them as with any link list.
  */
 const LINK_TAB_CLASS =
-  'inline-flex min-h-10 items-center border-b-2 px-3 text-sm font-medium whitespace-nowrap transition-colors duration-[var(--motion-base)] motion-reduce:transition-none max-md:min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]'
+  'inline-flex min-h-10 items-center border-b-[3px] px-3.5 text-sm font-semibold hover:bg-[var(--muted)] rounded-t-[var(--radius-control)] whitespace-nowrap transition-colors duration-[var(--motion-base)] motion-reduce:transition-none max-md:min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]'
 const linkTabState = (active: boolean) =>
   active
     ? 'border-[var(--primary)] text-[var(--foreground)]'

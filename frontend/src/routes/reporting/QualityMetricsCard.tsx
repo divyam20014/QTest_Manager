@@ -157,7 +157,7 @@ export function QualityMetricsCard({ projectId }: { projectId?: string }) {
             </p>
             <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {metrics.map((m) => (
-                <div key={m.key} className="rounded-md border border-[var(--border)] p-3">
+                <div key={m.key} className="rounded-[var(--radius-control)] border border-[var(--border)] p-3">
                   <dt className="text-xs font-medium text-[var(--muted-foreground)]">{m.label}</dt>
                   <dd
                     className={

@@ -216,7 +216,7 @@ function ReportingViews() {
           domainQuery.data?.length ? (
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-2 2xl:grid-cols-3">
               {domainQuery.data.map((d) => (
-                <div key={d.domain} className="rounded-md border border-[var(--border)] p-3 text-sm">
+                <div key={d.domain} className="rounded-[var(--radius-control)] border border-[var(--border)] p-3 text-sm">
                   <p className="font-medium">{d.domain}</p>
                   <p className="text-xs text-[var(--muted-foreground)]">
                     {d.test_case_count} test cases · {Math.round(d.approved_percentage)}% approved
@@ -363,10 +363,10 @@ function ReportingViews() {
         <CardContent>
           {defectAgingQuery.isLoading ? (
             <div className="flex flex-col gap-2">
-              <div className="h-4 w-40 animate-pulse rounded-md bg-[var(--muted)]" />
+              <div className="h-4 w-40 animate-pulse rounded-[var(--radius-control)] bg-[var(--muted)]" />
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="h-16 animate-pulse rounded-md bg-[var(--muted)]" />
+                  <div key={i} className="h-16 animate-pulse rounded-[var(--radius-control)] bg-[var(--muted)]" />
                 ))}
               </div>
             </div>
@@ -386,7 +386,7 @@ function ReportingViews() {
                 {defectAgingQuery.data.buckets
                   .filter((b) => b.open_count > 0)
                   .map((b) => (
-                    <div key={b.severity} className="rounded-md border border-[var(--border)] p-3 text-sm">
+                    <div key={b.severity} className="rounded-[var(--radius-control)] border border-[var(--border)] p-3 text-sm">
                       <p className="font-medium">{b.severity}</p>
                       <p className="text-xs text-[var(--muted-foreground)]">
                         {b.open_count} open ·{' '}

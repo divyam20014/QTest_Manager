@@ -43,7 +43,7 @@ function downloadErrorReport(report: ImportReport) {
 
 export function ImportResultPanel({ report }: { report: ImportReport }) {
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-[var(--border)] p-3">
+    <div className="flex flex-col gap-2 rounded-[var(--radius-control)] border border-[var(--border)] p-3">
       <div className="flex gap-3 text-xs">
         <span>Total: {report.total_rows}</span>
         <Badge tone="positive">Created: {report.created_count}</Badge>

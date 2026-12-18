@@ -104,7 +104,7 @@ export function StepsCard({ defect }: { defect: Defect }) {
             {steps.map((s, i) => (
               <li
                 key={`${i}-${s.action}`}
-                className={cn('flex flex-col gap-1 rounded-lg border p-3', s.failed ? 'border-[var(--status-serious)]' : 'border-[var(--border)]')}
+                className={cn('flex flex-col gap-1 rounded-[var(--radius-card)] border p-3', s.failed ? 'border-[var(--status-serious)]' : 'border-[var(--border)]')}
               >
                 <p className="flex flex-wrap items-center gap-2 font-semibold">
                   Step {s.step_no ?? i + 1}

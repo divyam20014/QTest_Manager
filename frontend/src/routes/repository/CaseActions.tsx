@@ -145,7 +145,7 @@ export function CaseActions({ c, onChanged }: { c: RepoCase; onChanged: () => vo
   })()
 
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-[var(--border)] p-3">
+    <div className="flex flex-col gap-2 rounded-[var(--radius-control)] border border-[var(--border)] p-3">
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone={STATUS_TONE[c.status] ?? 'neutral'}>{c.status.replace(/_/g, ' ')}</Badge>
         {archived && <Badge>archived</Badge>}

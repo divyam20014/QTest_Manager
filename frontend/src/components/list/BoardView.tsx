@@ -123,7 +123,7 @@ export function BoardView({
     <section aria-label={label} className="flex flex-col gap-2" data-testid="board">
       {note && <p className="text-xs text-[var(--muted-foreground)]">{note}</p>}
       {failure && (
-        <p role="alert" className="rounded-md border border-[var(--status-serious)] bg-[var(--status-serious-bg)] px-3 py-2 text-sm text-[var(--status-serious)]">
+        <p role="alert" className="rounded-[var(--radius-control)] border border-[var(--status-serious)] bg-[var(--status-serious-bg)] px-3 py-2 text-sm text-[var(--status-serious)]">
           {failure}
         </p>
       )}
@@ -157,7 +157,7 @@ export function BoardView({
                 if (dragged) void move(dragged.card, dragged.from, column.id)
               }}
               className={cn(
-                'flex w-72 shrink-0 flex-col max-md:snap-start gap-2 rounded-lg border border-[var(--border)] bg-[var(--muted)] p-2 max-md:w-[82vw]',
+                'qth-rise-in flex w-72 shrink-0 flex-col max-md:snap-start gap-2 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--muted)] p-2.5 max-md:w-[82vw]',
                 drag && canDropOn(column.id) && 'border-dashed border-[var(--ring)]',
                 drag && !canDropOn(column.id) && drag.from !== column.id && 'opacity-60',
                 dropping && 'bg-[var(--accent)]',
@@ -176,7 +176,7 @@ export function BoardView({
               </header>
 
               {state?.error ? (
-                <div className="flex flex-col items-start gap-2 rounded-md bg-[var(--card)] p-3 text-sm">
+                <div className="flex flex-col items-start gap-2 rounded-[var(--radius-control)] bg-[var(--card)] p-3 text-sm">
                   <p className="text-[var(--status-serious)]">Could not load {column.label}.</p>
                   <Button size="sm" variant="outline" onClick={state.retry}>
                     Try again
@@ -188,7 +188,7 @@ export function BoardView({
                   <Skeleton className="h-20" />
                 </div>
               ) : state && state.items.length === 0 ? (
-                <p className="rounded-md border border-dashed border-[var(--border)] px-3 py-6 text-center text-xs text-[var(--muted-foreground)]">
+                <p className="rounded-[var(--radius-control)] border border-dashed border-[var(--border)] px-3 py-6 text-center text-xs text-[var(--muted-foreground)]">
                   {emptyText?.(column) ?? `No ${noun}s here.`}
                 </p>
               ) : (
@@ -266,7 +266,7 @@ function BoardCard({
       aria-busy={pendingTo ? true : undefined}
       data-card={card.id}
       className={cn(
-        'flex flex-col gap-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] p-2.5 text-sm shadow-sm transition-opacity motion-reduce:transition-none',
+        'flex flex-col gap-1.5 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] p-3 text-sm shadow-[var(--shadow-card)] transition-[opacity,transform,box-shadow] duration-[var(--motion-base)] hover:-translate-y-0.5 hover:shadow-[var(--shadow-card-hover)] motion-reduce:transition-none',
         canMove && 'cursor-grab active:cursor-grabbing',
         (dragging || pendingTo) && 'opacity-50',
       )}

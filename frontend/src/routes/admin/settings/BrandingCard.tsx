@@ -77,7 +77,7 @@ export function BrandingForm({ initial }: { initial: TenantBranding }) {
             <input
               id="brand-logo"
               type="file"
-              className="block h-11 w-full cursor-pointer text-sm file:mr-3 file:h-9 file:cursor-pointer file:rounded-md file:border file:border-input file:bg-transparent file:px-3 file:text-sm"
+              className="block h-11 w-full cursor-pointer text-sm file:mr-3 file:h-9 file:cursor-pointer file:rounded-[var(--radius-control)] file:border file:border-input file:bg-transparent file:px-3 file:text-sm"
               accept="image/png,image/jpeg,image/svg+xml,image/webp"
               onChange={(e) => {
                 const file = e.target.files?.[0]

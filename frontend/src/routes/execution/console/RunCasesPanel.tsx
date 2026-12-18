@@ -27,7 +27,7 @@ export function RunCasesPanel({
   onToggle: () => void
 }) {
   return (
-  <aside aria-label="Test cases in this run" className={cn('flex shrink-0 flex-col overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)] xl:w-64', cockpit && 'cockpit-panel')}>
+  <aside aria-label="Test cases in this run" className={cn('flex shrink-0 flex-col overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)] xl:w-64', cockpit && 'cockpit-panel')}>
     <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--border)] p-3 max-xl:border-b-0 max-xl:py-1">
       <div className="min-w-0">
         <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Test Run</p>
@@ -39,7 +39,7 @@ export function RunCasesPanel({
           onClick={() => onToggle()}
           aria-expanded={casesOpen}
           aria-controls="run-cases-list"
-          className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md px-2 text-sm text-[var(--muted-foreground)] xl:hidden"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-[var(--radius-control)] px-2 text-sm text-[var(--muted-foreground)] xl:hidden"
         >
           {run.cases.length} cases
           <ChevronDown className={cn('size-4 transition-transform motion-reduce:transition-none', casesOpen && 'rotate-180')} aria-hidden="true" />
@@ -60,8 +60,8 @@ export function RunCasesPanel({
           key={c.id}
           to={`/test-run-cases/${c.id}?runId=${runId}`}
           className={cn(
-            'flex flex-col gap-1 rounded-md px-2.5 py-2 text-sm hover:bg-[var(--muted)] max-md:min-h-11 max-md:justify-center',
-            c.id === runCaseId && 'bg-[var(--muted)] font-medium',
+            'flex flex-col gap-1 rounded-[var(--radius-control)] px-2.5 py-2 text-sm relative transition-[background-color,transform] duration-[var(--motion-base)] hover:bg-[var(--muted)] hover:translate-x-0.5 max-md:min-h-11 max-md:justify-center',
+            c.id === runCaseId && 'bg-[var(--brand-muted)] font-semibold before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-full before:bg-[image:var(--gradient-brand)]',
           )}
         >
           <span className="truncate">{c.title}</span>

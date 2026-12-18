@@ -37,7 +37,7 @@ export function StepCard({
 }) {
   return (
     <div
-      className={`rounded-lg border p-4 ${isCurrent ? 'border-[var(--primary)]' : 'border-[var(--border)]'}`}
+      className={`qth-rise-in rounded-[var(--radius-card)] border bg-[var(--surface)] p-5 transition-[border-color,box-shadow] duration-[var(--motion-base)] ${isCurrent ? 'border-[var(--primary)] shadow-[0_0_0_3px_var(--brand-muted),var(--shadow-card)]' : 'border-[var(--border)] shadow-[var(--shadow-sm)]'}`}
     >
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
@@ -47,7 +47,7 @@ export function StepCard({
           <p className="break-words text-sm text-[var(--muted-foreground)] max-md:text-base">Expected: {step.expected}</p>
           {defects.length > 0 && (
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-              <Badge tone="critical">🐞 Defect reported</Badge>
+              <Badge tone="critical" className="gap-1"><Bug className="size-3" aria-hidden="true" />Defect reported</Badge>
               {defects.map((d) => (
                 <button
                   key={d.id}

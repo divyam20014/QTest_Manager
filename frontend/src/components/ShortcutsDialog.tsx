@@ -1,7 +1,7 @@
 import { Dialog } from '@/components/ui/dialog'
 import { GO_SHORTCUTS } from '@/lib/shortcuts'
 
-const KEY = 'rounded-md border border-[var(--border)] bg-[var(--muted)] px-1.5 py-0.5 font-mono text-xs'
+const KEY = 'rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--muted)] px-1.5 py-0.5 font-mono text-xs'
 
 function Row({ keys, label }: { keys: string[]; label: string }) {
   return (

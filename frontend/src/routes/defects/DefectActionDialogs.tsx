@@ -118,7 +118,7 @@ function StatusChangeForm({ defect, initialTarget, onClose }: { defect: ActionDe
         <span className="font-mono">{defect.display_id ?? ''}</span> {defect.title}
       </p>
       {options.length === 0 ? (
-        <p className="rounded-md bg-[var(--muted)] px-3 py-2">You do not have permission to change the status of this defect.</p>
+        <p className="rounded-[var(--radius-control)] bg-[var(--muted)] px-3 py-2">You do not have permission to change the status of this defect.</p>
       ) : (
         <>
           <FormField

@@ -86,7 +86,7 @@ function DefectFormPage({ mode, defect }: { mode: 'create' | 'edit'; defect?: De
       />}
 
       {mode === 'edit' && defect?.status === 'Closed' && (
-        <p className="rounded-md border border-[var(--status-warning)]/30 bg-[var(--status-warning-bg)] px-3 py-2 text-sm">
+        <p className="rounded-[var(--radius-control)] border border-[var(--status-warning)]/30 bg-[var(--status-warning-bg)] px-3 py-2 text-sm">
           This defect is Closed. Its fields are locked; reopen it first to change them.
         </p>
       )}

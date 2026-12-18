@@ -89,14 +89,14 @@ function OnboardingChecklist({
           aria-valuenow={pct}
           className="h-1.5 overflow-hidden rounded-full bg-[var(--muted)]"
         >
-          <div className="h-full bg-[var(--status-good)] transition-[width]" style={{ width: `${pct}%` }} />
+          <div className="qth-grow h-full bg-[var(--status-good)] transition-[width]" style={{ width: `${pct}%` }} />
         </div>
         <ul className="flex flex-col gap-1 text-sm">
           {checklist.steps.map((step) => (
             <li key={step.key}>
               <Link
                 to={step.path}
-                className="flex items-start gap-2 rounded-md px-2 py-1.5 transition-colors hover:bg-[var(--muted)] max-md:min-h-11"
+                className="flex items-start gap-2 rounded-[var(--radius-control)] px-2 py-1.5 transition-colors hover:bg-[var(--muted)] max-md:min-h-11"
               >
                 <span
                   className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border ${
@@ -151,7 +151,7 @@ function relativeTime(iso: string): string {
 }
 
 function Section({ children }: { children: ReactNode }) {
-  return <div className="grid grid-cols-1 gap-4 md:grid-cols-12">{children}</div>
+  return <div className="qth-stagger grid grid-cols-1 gap-5 md:grid-cols-12">{children}</div>
 }
 
 function initialsOf(name: string | null): string {
@@ -452,7 +452,7 @@ export function Dashboard() {
                 <li key={`${item.kind}-${item.id}`}>
                   <Link
                     to={item.href}
-                    className="flex items-center justify-between gap-3 rounded-md border border-[var(--border)] px-3 py-2 text-sm transition-colors hover:bg-[var(--muted)] max-md:min-h-11"
+                    className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border)] px-3 py-2 text-sm transition-colors hover:bg-[var(--muted)] max-md:min-h-11"
                   >
                     <span className="min-w-0 truncate">{item.title}</span>
                     <Badge tone={item.kind === 'defect' ? levelTone(item.badge) : 'warning'} className="shrink-0">

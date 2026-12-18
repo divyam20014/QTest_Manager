@@ -175,8 +175,8 @@ export function Login() {
   const codeError = verifyMutation.error instanceof ApiError ? verifyMutation.error.message : null
 
   return (
-    <main id="main-content" className="flex min-h-svh flex-col items-center justify-center p-4">
-      <Card className="w-full max-w-sm">
+    <main id="main-content" className="qth-auth-bg flex min-h-svh flex-col items-center justify-center p-4">
+      <Card className="qth-auth-card w-full max-w-sm">
         <CardHeader>
           <CardTitle as="h1" className="text-base text-[var(--foreground)]">
             QTestHub
@@ -291,7 +291,7 @@ export function Login() {
               onSubmit={codeForm.handleSubmit((values) => verifyMutation.mutate(values.code))}
             >
               {debugCode && (
-                <p className="rounded-md bg-[var(--muted)] p-2 text-xs text-[var(--muted-foreground)]">
+                <p className="rounded-[var(--radius-control)] bg-[var(--muted)] p-2 text-xs text-[var(--muted-foreground)]">
                   Dev mode code: <span className="font-mono">{debugCode}</span>
                 </p>
               )}

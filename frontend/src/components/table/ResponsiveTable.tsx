@@ -66,7 +66,7 @@ export interface RowSelection<T> {
  * whole card so the entire card is one big tap target, while the selection
  * checkbox and action buttons (z-10) stay independently tappable. */
 export const CARD_LINK_CLASS =
-  'flex min-h-11 items-center break-words py-1 text-base font-medium leading-snug after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none after:focus-visible:outline after:focus-visible:outline-2 after:focus-visible:outline-[var(--ring)]'
+  'flex min-h-11 items-center break-words py-1 text-base font-medium leading-snug after:absolute after:inset-0 after:rounded-[var(--radius-panel)] focus-visible:outline-none after:focus-visible:outline after:focus-visible:outline-2 after:focus-visible:outline-[var(--ring)]'
 
 interface ResponsiveTableProps<T> {
   rows: T[]
@@ -149,7 +149,7 @@ function DesktopTable<T>({
     <div
       ref={wrapperRef}
       className={cn(
-        'overflow-x-auto rounded-lg border border-[var(--border)]',
+        'overflow-x-auto rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]',
         // Long tables scroll inside their own box so the header row stays
         // visible (sticky only works against the scrolling ancestor). A
         // scrollable region must be reachable by keyboard.
@@ -164,7 +164,7 @@ function DesktopTable<T>({
         data-density={prefs?.density ?? 'comfortable'}
         className="w-full text-sm md:data-[density=compact]:[&_td]:py-1.5 md:data-[density=compact]:[&_th]:py-1.5"
       >
-        <thead className="sticky top-0 z-10 bg-[var(--muted)] text-left text-xs text-[var(--muted-foreground)]">
+        <thead className="sticky top-0 z-10 bg-[var(--muted)] text-left text-xs uppercase tracking-wider text-[var(--muted-foreground)]">
           <tr>
             {selection && (
               <th className={cn('w-10 py-2', px)}>
@@ -184,7 +184,7 @@ function DesktopTable<T>({
                   {c.headerCell ?? c.header}
                 </ResizableTh>
               ) : (
-                <th key={c.key} aria-sort={c.sort} className={cn('py-2 font-medium', px)}>
+                <th key={c.key} aria-sort={c.sort} className={cn('py-3 font-semibold', px)}>
                   {c.headerCell ?? c.header}
                 </th>
               ),
@@ -196,7 +196,7 @@ function DesktopTable<T>({
             )}
           </tr>
         </thead>
-        <tbody>
+        <tbody className="qth-rows">
           {state ? (
             <tr>
               <td colSpan={colCount} className={stateCellClassName ?? 'px-4'}>
@@ -214,7 +214,7 @@ function DesktopTable<T>({
                 <Fragment key={id}>
                 <tr
                   {...extra}
-                  className={cn('group/row border-t border-[var(--border)] hover:bg-[var(--muted)]', extra?.className)}
+                  className={cn('group/row border-t border-[var(--border)] transition-colors duration-[var(--motion-fast)] hover:bg-[var(--brand-muted)]', extra?.className)}
                   onContextMenu={onRowContextMenu ? (e) => onRowContextMenu(e, row) : undefined}
                 >
                   {selection && (
@@ -291,7 +291,7 @@ function CardList<T>({
 
   if (state) {
     return (
-      <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3">{state}</div>
+      <div className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)] px-3">{state}</div>
     )
   }
   if (loading) {
@@ -299,7 +299,7 @@ function CardList<T>({
       <div className="flex flex-col gap-3" role="status" aria-busy="true">
         <span className="sr-only">Loading {label}</span>
         {[0, 1, 2].map((i) => (
-          <div key={i} className="flex flex-col gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
+          <div key={i} className="flex flex-col gap-2 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)] p-4">
             <Skeleton className="h-5 w-3/4" />
             <Skeleton className="h-4 w-1/3" />
             <Skeleton className="h-3 w-2/3" />
@@ -335,7 +335,7 @@ function CardList<T>({
             <li
               key={id}
               className={cn(
-                'qth-card relative rounded-lg border bg-[var(--surface)] p-3',
+                'qth-card relative rounded-[var(--radius-card)] border bg-[var(--surface)] p-3',
                 isSelected ? 'border-[var(--ring)]' : 'border-[var(--border)]',
               )}
             >

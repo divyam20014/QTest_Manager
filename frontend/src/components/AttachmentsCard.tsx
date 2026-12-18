@@ -56,7 +56,7 @@ function AttachmentThumbnail({ attachment }: { attachment: Attachment }) {
 
   if (!objectUrl) {
     return (
-      <div className="flex size-10 shrink-0 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--muted)] text-xs text-[var(--muted-foreground)]">
+      <div className="flex size-10 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--muted)] text-xs text-[var(--muted-foreground)]">
         …
       </div>
     )
@@ -69,7 +69,7 @@ function AttachmentThumbnail({ attachment }: { attachment: Attachment }) {
       height={40}
       loading="lazy"
       decoding="async"
-      className="size-10 shrink-0 rounded-md border border-[var(--border)] object-cover"
+      className="size-10 shrink-0 rounded-[var(--radius-control)] border border-[var(--border)] object-cover"
     />
   )
 }
@@ -202,7 +202,7 @@ export function AttachmentsPanel({
         }}
         onDragLeave={() => setIsDraggingOver(false)}
         onDrop={handleDrop}
-        className={`mb-3 flex cursor-pointer flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed px-4 py-5 text-center text-sm transition-colors ${
+        className={`mb-3 flex cursor-pointer flex-col items-center justify-center gap-1 rounded-[var(--radius-control)] border-2 border-dashed px-4 py-5 text-center text-sm transition-colors ${
           isDraggingOver
             ? 'border-[var(--primary)] bg-[var(--muted)]'
             : 'border-[var(--border)] hover:bg-[var(--muted)]'
@@ -264,7 +264,7 @@ export function AttachmentsPanel({
               {a.mime_type.startsWith('image/') ? (
                 <AttachmentThumbnail attachment={a} />
               ) : (
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--muted)] text-xs font-medium uppercase text-[var(--muted-foreground)]">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--muted)] text-xs font-medium uppercase text-[var(--muted-foreground)]">
                   {a.file_name.split('.').pop()?.slice(0, 4) ?? 'file'}
                 </div>
               )}

@@ -209,7 +209,7 @@ export function AuditLogs() {
         <div
           role={verifyQuery.data.valid ? 'status' : 'alert'}
           data-testid="audit-verify-result"
-          className={`rounded-md border p-3 text-xs ${
+          className={`rounded-[var(--radius-control)] border p-3 text-xs ${
             verifyQuery.data.valid
               ? 'border-[var(--status-good)] bg-[var(--status-good-bg)] text-[var(--status-good)]'
               : 'border-[var(--status-serious)] bg-[var(--status-serious-bg)] text-[var(--status-serious)]'
@@ -329,7 +329,7 @@ export function AuditLogs() {
           ))}
         </div>
       ) : logsQuery.isError ? (
-        <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)]">
+        <div className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
           <ErrorState message="The audit log could not be loaded." error={logsQuery.error} onRetry={() => logsQuery.refetch()} />
         </div>
       ) : (
@@ -408,7 +408,7 @@ function AuditDetails({ entry }: { entry: AuditLogEntry }) {
           <dt className="text-[var(--muted-foreground)]">Metadata</dt>
           <dd>
             {entry.metadata ? (
-              <pre className="mt-1 overflow-x-auto rounded-md border border-[var(--border)] bg-[var(--background)] p-2 font-mono">
+              <pre className="mt-1 overflow-x-auto rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--background)] p-2 font-mono">
                 {JSON.stringify(entry.metadata, null, 2)}
               </pre>
             ) : (

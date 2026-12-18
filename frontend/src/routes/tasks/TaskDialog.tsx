@@ -298,7 +298,7 @@ export function TaskDialog({
         )}
 
         {editing && task?.is_requirements_home && (
-          <p role="note" className="rounded-md bg-[var(--muted)] px-3 py-2 text-xs">
+          <p role="note" className="rounded-[var(--radius-control)] bg-[var(--muted)] px-3 py-2 text-xs">
             Requirements that are not in another task are kept here. Open a requirement and move it to the
             task it belongs to. This task cannot be deleted or moved and takes no sub-tasks.
           </p>

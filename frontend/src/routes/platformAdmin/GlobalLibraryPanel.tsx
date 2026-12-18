@@ -442,7 +442,7 @@ function PlanAccessCard() {
   return (
     <section
       aria-labelledby="library-plans-heading"
-      className="rounded-lg border border-[var(--border)] p-4"
+      className="rounded-[var(--radius-card)] border border-[var(--border)] p-4"
     >
       <h2 id="library-plans-heading" className="text-sm font-semibold">
         Plans that include the library
@@ -614,7 +614,7 @@ function CaseForm({
         }}
       >
         {detail?.status === 'published' && !detail.draft_version && (
-          <p className="rounded-md bg-[var(--status-info-bg)] p-3 text-xs text-[var(--status-info)]">
+          <p className="rounded-[var(--radius-control)] bg-[var(--status-info-bg)] p-3 text-xs text-[var(--status-info)]">
             This case is published and cannot change. Saving prepares version{' '}
             {(detail.current_version?.version_number ?? 0) + 1} as a draft; tenants keep seeing
             version {detail.current_version?.version_number} until you publish it.
@@ -697,7 +697,7 @@ function CaseForm({
             Steps
           </legend>
           {form.steps.map((step, index) => (
-            <div key={index} className="flex flex-col gap-2 rounded-md border border-[var(--border)] p-3">
+            <div key={index} className="flex flex-col gap-2 rounded-[var(--radius-control)] border border-[var(--border)] p-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium">Step {index + 1}</span>
                 <Button

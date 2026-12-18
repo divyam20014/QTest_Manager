@@ -240,7 +240,7 @@ export function AllocationWizard({
                 {(suites.data?.items ?? []).map((s) => {
                   const chosen = chosenSuites[s.id]
                   return (
-                    <li key={s.id} className="rounded-md border border-[var(--border)] p-2">
+                    <li key={s.id} className="rounded-[var(--radius-control)] border border-[var(--border)] p-2">
                       <label className="flex min-h-11 items-center gap-2 md:min-h-6">
                         <input
                           type="checkbox"
@@ -617,7 +617,7 @@ function ScopePicker({
   return (
     <ul
       aria-label="Repository structure"
-      className="flex max-h-48 flex-col gap-0.5 overflow-y-auto rounded-md border border-[var(--border)] p-2"
+      className="flex max-h-48 flex-col gap-0.5 overflow-y-auto rounded-[var(--radius-control)] border border-[var(--border)] p-2"
     >
       {rows.map(({ scope, depth, count, ancestors }) => {
         // A chosen parent already covers everything under it, so its children show as ticked and locked.

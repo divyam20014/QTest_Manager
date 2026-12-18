@@ -123,7 +123,7 @@ function SprintReportCard({ sprintId }: { sprintId: string }) {
   const r = q.data
   const change = scopeChange(r)
   const cell = (label: string, a: { count: number; hours: string }) => (
-    <div className="rounded-lg bg-[var(--muted)] px-3 py-2">
+    <div className="rounded-[var(--radius-card)] bg-[var(--muted)] px-3 py-2">
       <p className="text-xs text-[var(--muted-foreground)]">{label}</p>
       <p className="text-sm font-semibold tabular-nums">
         {a.count} · {formatHours(a.hours)}
@@ -131,7 +131,7 @@ function SprintReportCard({ sprintId }: { sprintId: string }) {
     </div>
   )
   return (
-    <section aria-label="Sprint report" className="flex flex-col gap-2 rounded-lg border border-[var(--border)] p-3">
+    <section aria-label="Sprint report" className="flex flex-col gap-2 rounded-[var(--radius-card)] border border-[var(--border)] p-3">
       <h3 className="text-sm font-semibold">Sprint report</h3>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         {cell('Planned at start', r.planned)}
@@ -260,7 +260,7 @@ function SprintPanel({ projectId, sprint, sprints, canPlan }: { projectId: strin
               }
             />
           ) : (
-            <ul aria-label="Sprint tasks" className="flex flex-col divide-y divide-[var(--border)] rounded-xl border border-[var(--border)]">
+            <ul aria-label="Sprint tasks" className="flex flex-col divide-y divide-[var(--border)] rounded-[var(--radius-panel)] border border-[var(--border)]">
               {detail.data.tasks.map((t) => (
                 <SprintTaskRow
                   key={t.task_id}
@@ -322,7 +322,7 @@ function Totals({ sprint }: { sprint: SprintDetail }) {
   return (
     <dl aria-label="Sprint totals" className="flex flex-wrap gap-2">
       {shown.map(([label, total]) => (
-        <div key={label} className="min-w-28 rounded-xl border border-[var(--border)] px-3 py-2">
+        <div key={label} className="min-w-28 rounded-[var(--radius-panel)] border border-[var(--border)] px-3 py-2">
           <dt className="text-xs text-[var(--muted-foreground)]">{label}</dt>
           <dd className="text-sm font-medium tabular-nums">
             {total.count} task{total.count === 1 ? '' : 's'} · {formatHours(total.hours)}

@@ -125,7 +125,7 @@ export function FilterPopover({
               left: pos.left,
               width: Math.min(PANEL_WIDTH, window.innerWidth - 16),
             }}
-            className="qth-animate-in z-40 flex flex-col gap-4 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] p-4 shadow-lg [&_[data-combobox-root]]:w-full [&_input:not([type=checkbox]):not([type=radio])]:w-full"
+            className="qth-animate-in z-40 flex flex-col gap-4 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface-raised)] p-4 shadow-lg [&_[data-combobox-root]]:w-full [&_input:not([type=checkbox]):not([type=radio])]:w-full"
           >
             {children}
             <div className="flex justify-end gap-2 border-t border-[var(--border)] pt-3">

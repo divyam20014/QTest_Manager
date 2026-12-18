@@ -22,10 +22,10 @@ const COMPONENTS: Components = {
     <blockquote className="border-l-2 border-[var(--border)] pl-3 text-[var(--muted-foreground)]">{children}</blockquote>
   ),
   code: ({ children, className }) => (
-    <code className={cn('rounded-md bg-[var(--muted)] px-1 py-0.5 font-mono text-[0.85em]', className)}>{children}</code>
+    <code className={cn('rounded-[var(--radius-control)] bg-[var(--muted)] px-1 py-0.5 font-mono text-[0.85em]', className)}>{children}</code>
   ),
   pre: ({ children }) => (
-    <pre tabIndex={0} className="overflow-x-auto rounded-md bg-[var(--muted)] p-2 font-mono text-xs [&_code]:bg-transparent [&_code]:p-0">
+    <pre tabIndex={0} className="overflow-x-auto rounded-[var(--radius-control)] bg-[var(--muted)] p-2 font-mono text-xs [&_code]:bg-transparent [&_code]:p-0">
       {children}
     </pre>
   ),
@@ -97,7 +97,7 @@ export function MarkdownEditor({
         <Label htmlFor={id} required={required}>
           {label}
         </Label>
-        <div role="tablist" aria-label={`${label} mode`} className="inline-flex rounded-md border border-[var(--border)] p-0.5 text-xs">
+        <div role="tablist" aria-label={`${label} mode`} className="inline-flex rounded-[var(--radius-control)] border border-[var(--border)] p-0.5 text-xs">
           {(['write', 'preview'] as const).map((mode) => (
             <button
               key={mode}
@@ -108,7 +108,7 @@ export function MarkdownEditor({
               aria-controls={`${panelId}-panel`}
               onClick={() => setTab(mode)}
               className={cn(
-                'rounded-md px-2 py-1 capitalize focus-visible:outline-2 focus-visible:outline-[var(--ring)] max-md:min-h-9',
+                'rounded-[var(--radius-control)] px-2 py-1 capitalize focus-visible:outline-2 focus-visible:outline-[var(--ring)] max-md:min-h-9',
                 tab === mode
                   ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
                   : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]',
@@ -133,7 +133,7 @@ export function MarkdownEditor({
             onBlur={onBlur}
           />
         ) : (
-          <div className="min-h-16 rounded-md border border-[var(--border)] bg-[var(--muted)]/30 p-3">
+          <div className="min-h-16 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--muted)]/30 p-3">
             <MarkdownText source={value} empty="Nothing to preview yet." />
           </div>
         )}

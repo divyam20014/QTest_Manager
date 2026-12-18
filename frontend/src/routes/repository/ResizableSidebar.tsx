@@ -104,7 +104,7 @@ export function ResizableSidebar({ api, children }: { api: Api; children: React.
   return (
     <aside
       className={cn(
-        'relative min-h-0 min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-2',
+        'relative min-h-0 min-w-0 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)] p-2',
         dock === 'right' && 'md:order-2',
       )}
     >
@@ -114,7 +114,7 @@ export function ResizableSidebar({ api, children }: { api: Api; children: React.
           aria-label={collapsed ? 'Expand structure panel' : 'Collapse structure panel'}
           title={collapsed ? 'Expand' : 'Collapse'}
           aria-expanded={!collapsed}
-          className="inline-flex size-7 items-center justify-center rounded-md text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)]"
+          className="inline-flex size-7 items-center justify-center rounded-[var(--radius-control)] text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)]"
           onClick={toggleCollapsed}
         >
           {collapsed === (dock === 'left') ? (
@@ -128,7 +128,7 @@ export function ResizableSidebar({ api, children }: { api: Api; children: React.
             type="button"
             aria-label={`Move structure panel to the ${dock === 'left' ? 'right' : 'left'}`}
             title={`Move to the ${dock === 'left' ? 'right' : 'left'}`}
-            className="inline-flex size-7 items-center justify-center rounded-md text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)]"
+            className="inline-flex size-7 items-center justify-center rounded-[var(--radius-control)] text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)]"
             onClick={toggleDock}
           >
             <ArrowLeftRight className="size-4" aria-hidden="true" />
@@ -157,7 +157,7 @@ export function ResizableSidebar({ api, children }: { api: Api; children: React.
           onDoubleClick={reset}
           onKeyDown={onKeyDown}
         >
-          <span className="absolute inset-y-2 left-1/2 w-0.5 -translate-x-1/2 rounded-md bg-transparent transition-colors group-hover:bg-[var(--brand)] group-focus-visible:bg-[var(--brand)]" />
+          <span className="absolute inset-y-2 left-1/2 w-0.5 -translate-x-1/2 rounded-[var(--radius-control)] bg-transparent transition-colors group-hover:bg-[var(--brand)] group-focus-visible:bg-[var(--brand)]" />
         </div>
       )}
     </aside>

@@ -3,7 +3,7 @@ import { fieldLabel } from '@/lib/staleWrite'
 /** Shown by an edit form after it has moved the user's entries onto the latest saved copy. */
 export function StaleWriteNotice({ bothChanged, savedUrl }: { bothChanged: string[]; savedUrl: string }) {
   return (
-    <div role="alert" className="rounded-md border border-[var(--status-warning)]/30 bg-[var(--status-warning-bg)] px-3 py-2 text-sm">
+    <div role="alert" className="rounded-[var(--radius-control)] border border-[var(--status-warning)]/30 bg-[var(--status-warning-bg)] px-3 py-2 text-sm">
       <p className="font-medium">Someone else saved this while you were editing. Your entries were not saved.</p>
       <p>
         {bothChanged.length > 0

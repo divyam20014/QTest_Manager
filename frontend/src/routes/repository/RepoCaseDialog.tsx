@@ -364,7 +364,7 @@ function CaseForm({
       >
         {existing && <CaseActions c={existing} onChanged={onClose} />}
         {!existing && (
-          <p className="rounded-md border border-[var(--border)] bg-[var(--muted)]/40 px-3 py-2 text-xs text-[var(--muted-foreground)]">
+          <p className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--muted)]/40 px-3 py-2 text-xs text-[var(--muted-foreground)]">
             Fields marked <span className="text-[var(--destructive)]">*</span> are needed to save a draft. The location,
             preconditions, test data and expected result can be added later, but are needed before the test case can be
             submitted for review.
@@ -383,7 +383,7 @@ function CaseForm({
                 type="button"
                 aria-current={isActive ? 'true' : undefined}
                 className={cn(
-                  'flex shrink-0 items-center gap-2 rounded-full border px-3 py-1 text-xs transition-colors max-md:min-h-11 md:min-h-11 md:w-full md:rounded-md md:border-transparent md:px-2.5 md:text-sm',
+                  'flex shrink-0 items-center gap-2 rounded-full border px-3 py-1 text-xs transition-colors max-md:min-h-11 md:min-h-11 md:w-full md:rounded-[var(--radius-control)] md:border-transparent md:px-2.5 md:text-sm',
                   isActive
                     ? 'border-[var(--primary)] bg-[var(--muted)] font-medium text-[var(--foreground)]'
                     : 'border-[var(--border)] text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)]',
@@ -527,7 +527,7 @@ function CaseForm({
             Steps ({form.steps.length})
           </legend>
           {form.steps.map((step, i) => (
-            <div key={i} className="flex flex-col gap-2 rounded-md border border-[var(--border)] p-3">
+            <div key={i} className="flex flex-col gap-2 rounded-[var(--radius-control)] border border-[var(--border)] p-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium">Step {i + 1}</span>
                 {!readOnly && (

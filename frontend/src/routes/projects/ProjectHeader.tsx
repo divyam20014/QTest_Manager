@@ -36,7 +36,7 @@ function ProjectProgress({ project }: { project: Project }) {
           aria-valuetext={`${s.executed} of ${s.total} test cases executed`}
           className="h-1.5 w-24 overflow-hidden rounded-full bg-[var(--muted)]"
         >
-          <span className="block h-full bg-[var(--primary)]" style={{ width: `${percent}%` }} />
+          <span className="qth-grow block h-full bg-[image:var(--gradient-brand)]" style={{ width: `${percent}%` }} />
         </span>
         <span className="tabular-nums">
           {percent}% executed ({s.executed}/{s.total})
@@ -58,7 +58,7 @@ function ProjectProgress({ project }: { project: Project }) {
         aria-valuetext={`${project.approved_test_case_count} of ${project.test_case_count} test cases approved`}
         className="h-1.5 w-24 overflow-hidden rounded-full bg-[var(--muted)]"
       >
-        <span className="block h-full bg-[var(--primary)]" style={{ width: `${progress}%` }} />
+        <span className="qth-grow block h-full bg-[var(--primary)]" style={{ width: `${progress}%` }} />
       </span>
       <span className="tabular-nums">
         {progress}% approved ({project.approved_test_case_count}/{project.test_case_count})

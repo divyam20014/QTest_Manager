@@ -222,7 +222,7 @@ export function ImportExportTab() {
   return (
     <div className="grid gap-4 lg:h-full lg:min-h-0 lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)]">
       {canImport && (
-        <section aria-labelledby="repo-import-heading" className="flex min-h-0 min-w-0 flex-col gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3">
+        <section aria-labelledby="repo-import-heading" className="flex min-h-0 min-w-0 flex-col gap-2 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)] p-3">
           <h2 id="repo-import-heading" className="text-sm font-semibold">
             Import
           </h2>
@@ -251,7 +251,7 @@ export function ImportExportTab() {
       )}
 
       {canExport && (
-        <section aria-labelledby="repo-export-heading" className="flex min-h-0 min-w-0 flex-col gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3">
+        <section aria-labelledby="repo-export-heading" className="flex min-h-0 min-w-0 flex-col gap-2 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)] p-3">
           <h2 id="repo-export-heading" className="text-sm font-semibold">
             Export
           </h2>

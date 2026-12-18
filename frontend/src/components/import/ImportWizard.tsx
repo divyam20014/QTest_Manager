@@ -329,7 +329,7 @@ export function ImportWizard({
             />
             <FormError>{fileProblem}</FormError>
             {previewError && (
-              <div role="alert" className="flex flex-col gap-1 rounded-md border border-[var(--destructive)] p-3 text-xs">
+              <div role="alert" className="flex flex-col gap-1 rounded-[var(--radius-control)] border border-[var(--destructive)] p-3 text-xs">
                 <p className="font-medium text-[var(--destructive)]">{previewError}</p>
                 {missingColumns.length > 0 && (
                   <ul className="list-disc pl-4">
@@ -385,7 +385,7 @@ export function ImportWizard({
               </p>
             )}
             {preview.modules_to_create.length > 0 && (
-              <div className="rounded-md border border-[var(--border)] p-3 text-xs">
+              <div className="rounded-[var(--radius-control)] border border-[var(--border)] p-3 text-xs">
                 <p className="font-medium">
                   {plural(preview.modules_to_create.length, 'module')} will be created
                 </p>
@@ -424,7 +424,7 @@ export function ImportWizard({
                 The report lists the first {preview.issues.length.toLocaleString('en-US')} problems.
               </p>
             )}
-            <div className="max-h-72 overflow-auto rounded-md border border-[var(--border)]">
+            <div className="max-h-72 overflow-auto rounded-[var(--radius-control)] border border-[var(--border)]">
               {rowsQuery.isLoading ? (
                 <p className="flex items-center gap-2 p-4 text-xs text-[var(--muted-foreground)]">
                   <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> Loading rows…
@@ -500,7 +500,7 @@ export function ImportWizard({
             <h3 ref={headingRef} tabIndex={-1} className="text-sm font-semibold outline-none">{headings.confirm}</h3>
             <fieldset className="flex flex-col gap-2">
               <legend className="mb-1 text-xs font-medium">What should happen to rows with errors?</legend>
-              <label className="flex min-h-11 items-start gap-2 rounded-md border border-[var(--border)] p-3 md:min-h-0">
+              <label className="flex min-h-11 items-start gap-2 rounded-[var(--radius-control)] border border-[var(--border)] p-3 md:min-h-0">
                 <input
                   type="radio"
                   name="import-mode"
@@ -515,7 +515,7 @@ export function ImportWizard({
                   </span>
                 </span>
               </label>
-              <label className="flex min-h-11 items-start gap-2 rounded-md border border-[var(--border)] p-3 md:min-h-0">
+              <label className="flex min-h-11 items-start gap-2 rounded-[var(--radius-control)] border border-[var(--border)] p-3 md:min-h-0">
                 <input
                   type="radio"
                   name="import-mode"
@@ -531,7 +531,7 @@ export function ImportWizard({
                 </span>
               </label>
             </fieldset>
-            <p aria-live="polite" className="rounded-md bg-[var(--muted)] p-3 text-xs">
+            <p aria-live="polite" className="rounded-[var(--radius-control)] bg-[var(--muted)] p-3 text-xs">
               {plan.allowed || plan.willImport > 0 ? (
                 <>
                   <strong>{plural(plan.willImport, noun)}</strong> will be imported

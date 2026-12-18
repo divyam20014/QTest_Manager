@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 
 export const buttonVariants = cva(
   [
-    'inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50',
+    'inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] text-sm font-semibold transition-[background-color,box-shadow,transform,filter] duration-[var(--motion-base)] ease-[var(--ease-out)] active:scale-[0.97] motion-reduce:active:scale-100 disabled:pointer-events-none disabled:opacity-50',
     // Visible focus-visible outline on every variant.
     'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]',
     // Mobile redesign Phase 2: 44px minimum touch target on phones, whatever
@@ -19,9 +19,9 @@ export const buttonVariants = cva(
         // Phone primary: 48px (min-h-12) -- the one primary action per screen is the
         // biggest target; every other variant stays at the shared 44px floor.
         default:
-          ' bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 max-md:min-h-12',
+          'bg-[image:var(--gradient-brand)] text-white shadow-[0_1px_2px_rgb(18_20_43/0.2),inset_0_1px_0_rgb(255_255_255/0.18)] hover:brightness-110 hover:shadow-[0_6px_18px_-4px_rgb(79_70_229/0.55)] max-md:min-h-12',
         outline:
-          'border border-[var(--border)] bg-transparent hover:bg-[var(--muted)] active:bg-[var(--muted)]',
+          'border border-[var(--border-strong)]/40 bg-[var(--surface)] shadow-[var(--shadow-sm)] hover:border-[var(--primary)] hover:text-[var(--primary)] active:bg-[var(--muted)]',
         destructive: 'bg-[var(--destructive)] text-[var(--destructive-foreground)] hover:brightness-110 active:brightness-95',
         // Solid positive action (Execution Console "Pass"), AA text on the green in both themes.
         success:

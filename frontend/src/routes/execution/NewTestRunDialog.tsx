@@ -140,7 +140,7 @@ export function NewTestRunDialog({
               No approved test cases in this project yet — only approved cases can be bundled into a run.
             </p>
           )}
-          <ul className="flex max-h-48 flex-col gap-1 overflow-y-auto rounded-md border border-[var(--border)] p-2 max-md:max-h-[40svh]">
+          <ul className="flex max-h-48 flex-col gap-1 overflow-y-auto rounded-[var(--radius-control)] border border-[var(--border)] p-2 max-md:max-h-[40svh]">
             {approvedCases.map((tc) => (
               <li key={tc.id}>
                 <label className="flex items-center gap-2 max-md:min-h-11">

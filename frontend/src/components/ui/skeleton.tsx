@@ -16,7 +16,7 @@ export function Skeleton({
     <div
       aria-hidden="true"
       style={style}
-      className={cn('animate-pulse rounded-md bg-[var(--muted)]', className)}
+      className={cn('qth-shimmer rounded-[var(--radius-control)]', className)}
     />
   )
 }

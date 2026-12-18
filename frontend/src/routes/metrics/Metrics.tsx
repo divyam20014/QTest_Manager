@@ -16,7 +16,7 @@ export function Metrics() {
       {q.data && (
         <dl className="flex flex-col gap-3">
           {q.data.map((m) => (
-            <div key={m.key} id={m.key} className="rounded-lg border border-[var(--border)] p-3">
+            <div key={m.key} id={m.key} className="rounded-[var(--radius-card)] border border-[var(--border)] p-3">
               <dt className="font-medium">{m.name}</dt>
               <dd className="mt-1 text-sm">{m.formula}</dd>
               <dd className="mt-1 text-xs text-[var(--muted-foreground)]">Shown in: {m.shown_in}</dd>

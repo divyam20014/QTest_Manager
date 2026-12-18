@@ -317,7 +317,7 @@ export function TesterVisibilityCard() {
       </CardHeader>
       <CardContent>
         <div className="flex max-w-xl flex-col gap-4 text-sm">
-          <p className="rounded-md border border-[var(--border)] p-2 text-xs" role="note">
+          <p className="rounded-[var(--radius-control)] border border-[var(--border)] p-2 text-xs" role="note">
             Warning: changing these switches takes effect immediately for every Tester in your
             organization. Managers and Admins are not affected.
           </p>

@@ -173,11 +173,12 @@
 }
 .lp-btn-sm { min-height: 38px; padding-inline: 16px; font-size: 14px; border-radius: 9px; }
 .lp-btn-primary {
-  background: var(--primary);
-  color: var(--primary-foreground);
+  background: var(--gradient-brand);
+  color: #ffffff;
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.16) inset, 0 10px 24px -10px color-mix(in srgb, var(--lp-glow) 75%, transparent);
 }
-.lp-btn-primary:hover { background: var(--lp-indigo-hover); transform: translateY(-1px); }
+.lp-btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); }
+.lp-btn:active { transform: scale(0.97); }
 .lp-btn-primary:disabled { opacity: 0.7; cursor: progress; transform: none; }
 .lp-btn-ghost-dark {
   color: var(--lp-on-dark);
@@ -831,3 +832,9 @@ select.lp-input {
   .lp-sections-btn:active { transform: none; }
   .lp-progress { transition: none; }
 }
+
+/* Redesign: the hero grid drifts slowly; cards get a soft resting shadow. */
+@keyframes lp-grid-drift { from { background-position: 0 0, 0 0; } to { background-position: 72px 72px, 72px 72px; } }
+.lp-hero::after { animation: lp-grid-drift 18s linear infinite; }
+.lp-card { box-shadow: 0 1px 2px rgba(30, 41, 99, 0.04), 0 8px 24px -14px rgba(30, 41, 99, 0.18); }
+@media (prefers-reduced-motion: reduce) { .lp-hero::after { animation: none; } }

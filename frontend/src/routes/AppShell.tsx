@@ -144,7 +144,7 @@ export function AppShell() {
     <div className="flex min-h-svh">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[var(--z-toast)] focus:rounded-md focus:bg-[var(--background)] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-[var(--foreground)] focus:shadow-lg focus:ring-2 focus:ring-[var(--ring)]"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[var(--z-toast)] focus:rounded-[var(--radius-control)] focus:bg-[var(--background)] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-[var(--foreground)] focus:shadow-lg focus:ring-2 focus:ring-[var(--ring)]"
       >
         Skip to main content
       </a>
@@ -167,15 +167,15 @@ export function AppShell() {
               width={28}
               height={28}
               decoding="async"
-              className="size-7 shrink-0 rounded-md object-contain"
+              className="size-8 shrink-0 rounded-[var(--radius-control)] object-contain"
             />
           ) : (
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-[var(--sidebar-accent)] text-sm font-bold text-[var(--sidebar-bg)]">
+            <span className="qth-gradient-brand flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-control)] text-sm font-bold shadow-[0_4px_12px_-2px_rgb(79_70_229/0.5)]">
               Q
             </span>
           )}
           {!collapsed && (
-            <span className="truncate text-sm font-semibold tracking-wide text-[var(--foreground)]">
+            <span className="truncate text-base font-bold tracking-tight text-[var(--foreground)]">
               {branding?.display_name || 'QTestHub'}
             </span>
           )}
@@ -199,7 +199,7 @@ export function AppShell() {
         <main
           id="main-content"
           tabIndex={-1}
-          className="min-w-0 flex-1 bg-[var(--background)] p-4 max-md:pb-[calc(5rem+env(safe-area-inset-bottom))] md:p-6"
+          className="qth-app-bg min-w-0 flex-1 bg-[var(--background)] p-4 max-md:pb-[calc(5rem+env(safe-area-inset-bottom))] md:p-8"
         >
           <RouteBoundary resetKey={location.pathname}>
             <AccessRuleBanner />
@@ -209,9 +209,9 @@ export function AppShell() {
             {user && !canAccessPath(user, location.pathname) ? (
               <NoAccess />
             ) : (
-              <>
+              <div key={location.pathname} className="qth-page-enter mx-auto w-full max-w-[1600px]">
                 <Outlet />
-              </>
+              </div>
             )}
           </RouteBoundary>
         </main>

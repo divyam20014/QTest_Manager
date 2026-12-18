@@ -33,7 +33,7 @@ export function SortHeader({
       onClick={onSort}
       aria-label={sortLabel(label, state)}
       className={cn(
-        'inline-flex items-center gap-1 rounded-md hover:text-[var(--foreground)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]',
+        'inline-flex items-center gap-1 rounded-[var(--radius-control)] hover:text-[var(--foreground)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]',
         state !== 'none' && 'text-[var(--foreground)]',
         className,
       )}

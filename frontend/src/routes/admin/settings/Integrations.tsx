@@ -69,7 +69,7 @@ export function ServiceTokensCard() {
             by a bearer token scoped to result ingestion only.
           </p>
           {justCreated && (
-            <div className="rounded-lg border border-[var(--border)] bg-[var(--muted)] p-2">
+            <div className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--muted)] p-2">
               <p className="text-xs text-[var(--muted-foreground)]">
                 Copy this token now — it will not be shown again:
               </p>
@@ -96,7 +96,7 @@ export function ServiceTokensCard() {
             {tokensQuery.data?.map((token) => (
               <li
                 key={token.id}
-                className="flex items-center justify-between rounded-lg border border-[var(--border)] px-2 py-1"
+                className="flex items-center justify-between rounded-[var(--radius-card)] border border-[var(--border)] px-2 py-1"
               >
                 <span className="text-xs text-[var(--muted-foreground)]">
                   {token.name} — created {new Date(token.created_at).toLocaleDateString()}
@@ -263,7 +263,7 @@ export function ScheduledReportsCard() {
             {schedulesQuery.data?.map((s) => (
               <div
                 key={s.id}
-                className="flex items-center justify-between rounded-md border border-[var(--border)] p-2"
+                className="flex items-center justify-between rounded-[var(--radius-control)] border border-[var(--border)] p-2"
               >
                 <div className="flex flex-col">
                   <span className="font-medium capitalize">{s.cadence}</span>

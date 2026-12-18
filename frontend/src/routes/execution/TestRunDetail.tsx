@@ -406,7 +406,7 @@ export function TestRunDetail() {
       {heldOpenBy > 0 && (
         <div
           role="status"
-          className="rounded-md border border-[var(--border)] bg-[var(--surface-raised)] px-4 py-3 text-sm"
+          className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-raised)] px-4 py-3 text-sm"
         >
           <p className="font-medium">
             Every case has results, but {heldOpenBy} {heldOpenBy === 1 ? 'case' : 'cases'} failed.
@@ -421,7 +421,7 @@ export function TestRunDetail() {
       <FormError>{rerunError}</FormError>
 
       {canManage && !run.finished_at && selectedCases.size > 0 && (
-        <div role="region" aria-label="Change the selected test cases" className="flex flex-wrap items-end gap-2 rounded-xl border border-[var(--border)] p-3 text-sm">
+        <div role="region" aria-label="Change the selected test cases" className="flex flex-wrap items-end gap-2 rounded-[var(--radius-panel)] border border-[var(--border)] p-3 text-sm">
           <span className="font-medium">{selectedCases.size} selected</span>
           <div className="w-48">
             <Label htmlFor="bulk-assignee" className="sr-only">
@@ -509,7 +509,7 @@ export function TestRunDetail() {
             )}
             <Link
               to={`/test-run-cases/${rc.id}?runId=${run.id}`}
-              className="text-sm underline-offset-2 hover:underline max-md:inline-flex max-md:min-h-11 max-md:flex-1 max-md:items-center max-md:justify-center max-md:rounded-md max-md:border max-md:border-[var(--border)] max-md:font-medium max-md:no-underline"
+              className="text-sm underline-offset-2 hover:underline max-md:inline-flex max-md:min-h-11 max-md:flex-1 max-md:items-center max-md:justify-center max-md:rounded-[var(--radius-control)] max-md:border max-md:border-[var(--border)] max-md:font-medium max-md:no-underline"
             >
               {run.finished_at ? 'View' : 'Execute'}
             </Link>
@@ -680,7 +680,7 @@ function AddCasesDialog({
             No more approved test cases are available to add to this run.
           </p>
         )}
-        <ul className="flex max-h-56 flex-col gap-1 overflow-y-auto rounded-md border border-[var(--border)] p-2 max-md:max-h-[50svh]">
+        <ul className="flex max-h-56 flex-col gap-1 overflow-y-auto rounded-[var(--radius-control)] border border-[var(--border)] p-2 max-md:max-h-[50svh]">
           {addableCases.map((tc) => (
             <li key={tc.id}>
               <label className="flex items-center gap-2 max-md:min-h-11">
@@ -716,7 +716,7 @@ function LinkedDefectsCard({ runId }: { runId: string }) {
   return (
     <div className="flex flex-col gap-2">
       <h2 className="text-sm font-semibold">Linked Defects ({defects.length})</h2>
-      <div className="overflow-hidden rounded-lg border border-[var(--border)]">
+      <div className="overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)]">
         <ul className="divide-y divide-[var(--border)] text-sm">
           {defects.map((d) => (
             <li key={d.id} className="flex items-center justify-between gap-3 px-4 py-2 max-md:min-h-11">
