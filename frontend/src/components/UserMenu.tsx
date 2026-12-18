@@ -92,7 +92,7 @@ export function UserMenu({
           id={menuId}
           ref={panelRef}
           onKeyDown={onPanelKeyDown}
-          className="absolute right-0 top-full z-[var(--z-dropdown)] mt-2 w-56 rounded-lg border border-[var(--border)] bg-[var(--tactile-surface-raised)] p-1.5 shadow-md"
+          className="absolute right-0 top-full z-[var(--z-dropdown)] mt-2 w-56 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] p-1.5 shadow-md"
         >
           <div className="px-2 py-1.5 text-xs text-[var(--muted-foreground)]">
             Signed in as <span className="font-medium text-[var(--foreground)]">{name}</span>

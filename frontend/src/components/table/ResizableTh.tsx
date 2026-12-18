@@ -10,8 +10,10 @@ export function ResizableTh({
   onResize,
   minWidth = 72,
   className,
+  ariaSort,
   children,
 }: {
+  ariaSort?: 'ascending' | 'descending' | 'none'
   width?: number
   onResize: (width: number) => void
   minWidth?: number
@@ -39,6 +41,7 @@ export function ResizableTh({
   return (
     <th
       ref={thRef}
+      aria-sort={ariaSort}
       style={width ? { width, minWidth: Math.min(width, minWidth) } : undefined}
       className={cn('relative select-none px-4 py-2 font-medium', className)}
     >

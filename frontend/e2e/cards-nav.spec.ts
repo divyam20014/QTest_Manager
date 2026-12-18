@@ -34,29 +34,24 @@ async function seedProject(page: Page) {
 const noOverflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 
-test('cards: hover lifts 4px, reduced motion disables it, the card is one link', async ({ page }) => {
+test('cards: flat hover (border only, no lift), the card is one link', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await signIn(page, 'CardsNavCards')
   await seedProject(page)
   await page.goto('/')
-  const card = page.locator('.qth-card-interactive').first()
+  const card = page.locator('[data-interactive]').first()
   await expect(card).toBeVisible()
 
-  // One link target per card: no nested anchors, padding is 24px on desktop.
+  // One link target per card: no nested anchors. ADR-201: flat, so hover changes the border and never moves the card.
   expect(await card.locator('a a').count()).toBe(0)
   const href = await card.locator('a').first().getAttribute('href')
   const box = (await card.boundingBox())!
-  expect(await card.evaluate((el) => getComputedStyle(el).paddingLeft)).toBe('24px')
   const corner = { x: box.width - 6, y: box.height - 6 }
 
+  const borderBefore = await card.evaluate((el) => getComputedStyle(el).borderTopColor)
   await card.hover({ position: corner })
-  await expect.poll(() => card.evaluate((el) => getComputedStyle(el).transform)).toBe('matrix(1, 0, 0, 1, 0, -4)')
-
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.mouse.move(0, 0)
-  await card.hover({ position: corner })
+  await expect.poll(() => card.evaluate((el) => getComputedStyle(el).borderTopColor)).not.toBe(borderBefore)
   expect(await card.evaluate((el) => getComputedStyle(el).transform)).toBe('none')
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
 
   await card.locator('a').first().focus()
   await expect(card.locator('a').first()).toBeFocused()
@@ -64,7 +59,7 @@ test('cards: hover lifts 4px, reduced motion disables it, the card is one link',
   await expect(page).toHaveURL(new RegExp(href!.split('?')[0]))
 
   await page.goto('/')
-  await expect(page.locator('.qth-card-interactive').first()).toBeVisible()
+  await expect(page.locator('[data-interactive]').first()).toBeVisible()
   expect(formatFindings('dashboard', await axeFindings(page))).toEqual([])
 })
 
@@ -107,7 +102,7 @@ test('phone tab bar: badge, sliding indicator, hide on scroll, pinned console', 
 
   // Hide on scroll down, return on scroll up (the dashboard is a long one-column page).
   await page.goto('/')
-  await expect(page.locator('.qth-card-interactive').first()).toBeVisible()
+  await expect(page.locator('[data-interactive]').first()).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeGreaterThan(200)
   await expect(bar).toHaveAttribute('data-hidden', 'false')
   await page.mouse.move(200, 400)

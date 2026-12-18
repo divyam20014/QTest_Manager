@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { fetchOwnHistory } from '@/api/audit'
+import { LoadingBlock } from '@/components/ui/skeleton'
+import { ErrorState } from '@/components/ui/empty-state'
 import { Badge } from '@/components/ui/badge'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -47,6 +49,8 @@ export function MyAccount() {
           <p className="mb-3 text-xs text-[var(--muted-foreground)]">
             Every change recorded against your account — profile edits, role changes, password resets.
           </p>
+          {historyQuery.isError && <ErrorState error={historyQuery.error} onRetry={() => historyQuery.refetch()} />}
+          {historyQuery.isLoading && <LoadingBlock label="Loading account history" />}
           <ul className="flex flex-col gap-2 text-sm">
             {historyQuery.data?.length === 0 && (
               <li className="text-[var(--muted-foreground)]">No account changes recorded yet.</li>

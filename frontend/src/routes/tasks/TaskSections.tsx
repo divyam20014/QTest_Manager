@@ -1,3 +1,5 @@
+import { ResponsiveTable } from '@/components/table/ResponsiveTable'
+import { LoadingBlock } from '@/components/ui/skeleton'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
@@ -36,31 +38,10 @@ import { DefectStatusBadge } from '@/routes/defects/DefectStatusBadge'
 import { defectPath, requirementPath, testCasePath, testRunPath } from '@/lib/entityRoutes'
 
 const LINK = 'underline-offset-2 hover:underline'
-const TH = 'px-3 py-2 text-left text-xs font-medium text-[var(--muted-foreground)]'
-const TD = 'px-3 py-2 align-top'
 const taskUrl = (projectId: string, id: string) => `/projects/${projectId}/tasks/${id}`
 
-function SectionTable({ label, head, children }: { label: string; head: string[]; children: React.ReactNode }) {
-  return (
-    <div className="overflow-x-auto rounded-lg border border-[var(--border)]">
-      <table aria-label={label} className="w-full text-sm">
-        <thead className="border-b border-[var(--border)] bg-[var(--muted)]">
-          <tr>
-            {head.map((h) => (
-              <th key={h} scope="col" className={TH}>
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-[var(--border)]">{children}</tbody>
-      </table>
-    </div>
-  )
-}
-
 function Loading({ what }: { what: string }) {
-  return <p className="text-sm text-[var(--muted-foreground)]">Loading {what}…</p>
+  return <LoadingBlock label={`Loading ${what}…`} rows={2} />
 }
 
 // --- overview ------------------------------------------------------------------------------
@@ -96,26 +77,56 @@ export function OverviewSection({ task }: { task: TaskDetail }) {
 
 function SubTaskTable({ projectId, tasks }: { projectId: string; tasks: Task[] }) {
   return (
-    <SectionTable label="Sub-tasks" head={['ID', 'Title', 'Status', 'Assignee', 'Due', 'Sub-tasks']}>
-      {tasks.map((t) => (
-        <tr key={t.id}>
-          <td className={`${TD} font-mono text-xs`}>{t.display_id}</td>
-          <td className={`${TD} font-medium`}>
-            <Link to={taskUrl(projectId, t.id)} className={LINK}>
-              {t.title}
-            </Link>
-          </td>
-          <td className={TD}>
-            <TaskStatusBadge status={t.status} />
-          </td>
-          <td className={TD}>{t.assignee_name ?? '—'}</td>
-          <td className={TD}>
-            {t.due_date ?? '—'} {t.is_overdue && <Badge tone="critical">Overdue</Badge>}
-          </td>
-          <td className={TD}>{subTaskProgress(t) ?? '—'}</td>
-        </tr>
-      ))}
-    </SectionTable>
+    <ResponsiveTable
+      label="Sub-tasks"
+      rows={tasks}
+      rowKey={(t) => t.id}
+      columns={[
+        {
+          key: 'c0',
+          header: 'ID',
+          tdClassName: 'font-mono text-xs',
+          cell: (t) => t.display_id,
+        },
+        {
+          key: 'c1',
+          header: 'Title',
+          card: 'title',
+          tdClassName: 'font-medium',
+          cell: (t) => (
+            <>
+              <Link to={taskUrl(projectId, t.id)} className={LINK}>
+                {t.title}
+              </Link>
+            </>
+          ),
+        },
+        {
+          key: 'c2',
+          header: 'Status',
+          cell: (t) => (
+            <>
+              <TaskStatusBadge status={t.status} />
+            </>
+          ),
+        },
+        { key: 'c3', header: 'Assignee', cell: (t) => t.assignee_name ?? '—' },
+        {
+          key: 'c4',
+          header: 'Due',
+          cell: (t) => (
+            <>
+              {t.due_date ?? '—'} {t.is_overdue && <Badge tone="critical">Overdue</Badge>}
+            </>
+          ),
+        },
+        {
+          key: 'c5',
+          header: 'Sub-tasks',
+          cell: (t) => subTaskProgress(t) ?? '—',
+        },
+      ]}
+    />
   )
 }
 
@@ -128,7 +139,11 @@ export function RequirementsSection({ task, includeSubTasks }: { task: TaskDetai
   const query = useQuery({
     queryKey: ['requirements', task.project_id, 'task', task.id, includeSubTasks],
     queryFn: () =>
-      listRequirements(task.project_id, { task_id: task.id, include_sub_tasks: includeSubTasks, page_size: 100 }),
+      listRequirements(task.project_id, {
+        task_id: task.id,
+        include_sub_tasks: includeSubTasks,
+        page_size: 100,
+      }),
   })
   const dialog = (
     <NewRequirementDialog
@@ -154,7 +169,13 @@ export function RequirementsSection({ task, includeSubTasks }: { task: TaskDetai
         <EmptyState
           title="No requirements in this task"
           description="Add what this task must deliver, then link the test cases that cover each one."
-          action={canCreate ? <Button size="sm" onClick={() => setCreating(true)}>New requirement</Button> : undefined}
+          action={
+            canCreate ? (
+              <Button size="sm" onClick={() => setCreating(true)}>
+                New requirement
+              </Button>
+            ) : undefined
+          }
         />
         {dialog}
       </>
@@ -163,31 +184,66 @@ export function RequirementsSection({ task, includeSubTasks }: { task: TaskDetai
   return (
     <div className="flex flex-col gap-3">
       {addButton}
-    <SectionTable label="Requirements of this task" head={['ID', 'Title', 'Status', 'Task', 'Version', 'Linked test cases']}>
-      {items.map((r) => (
-        <tr key={r.id}>
-          <td className={`${TD} font-mono text-xs`}>{r.display_id}</td>
-          <td className={`${TD} font-medium`}>
-            <Link to={requirementPath(task.project_id, r.id)} className={LINK}>
-              {r.title}
-            </Link>
-          </td>
-          <td className={TD}>
-            <Badge tone={REQUIREMENT_STATUS_TONE[r.status]}>{REQUIREMENT_STATUS_LABEL[r.status]}</Badge>
-          </td>
-          <td className={`${TD} font-mono text-xs`}>{r.task_display_id ?? '—'}</td>
-          <td className={TD}>v{r.version_number}</td>
-          <td className={TD}>
-            <Badge tone={r.linked_test_case_count > 0 ? 'positive' : 'warning'}>{r.linked_test_case_count}</Badge>
-            {r.review_count > 0 && (
-              <Badge tone="warning" className="ml-1">
-                {r.review_count} to review
-              </Badge>
-            )}
-          </td>
-        </tr>
-      ))}
-    </SectionTable>
+      <ResponsiveTable
+        label="Requirements of this task"
+        rows={items}
+        rowKey={(r) => r.id}
+        columns={[
+          {
+            key: 'c0',
+            header: 'ID',
+            tdClassName: 'font-mono text-xs',
+            cell: (r) => r.display_id,
+          },
+          {
+            key: 'c1',
+            header: 'Title',
+            card: 'title',
+            tdClassName: 'font-medium',
+            cell: (r) => (
+              <>
+                <Link to={requirementPath(task.project_id, r.id)} className={LINK}>
+                  {r.title}
+                </Link>
+              </>
+            ),
+          },
+          {
+            key: 'c2',
+            header: 'Status',
+            cell: (r) => (
+              <>
+                <Badge tone={REQUIREMENT_STATUS_TONE[r.status]}>{REQUIREMENT_STATUS_LABEL[r.status]}</Badge>
+              </>
+            ),
+          },
+          {
+            key: 'c3',
+            header: 'Task',
+            tdClassName: 'font-mono text-xs',
+            cell: (r) => r.task_display_id ?? '—',
+          },
+          {
+            key: 'c4',
+            header: 'Version',
+            cell: (r) => <>v{r.version_number}</>,
+          },
+          {
+            key: 'c5',
+            header: 'Linked test cases',
+            cell: (r) => (
+              <>
+                <Badge tone={r.linked_test_case_count > 0 ? 'positive' : 'warning'}>{r.linked_test_case_count}</Badge>
+                {r.review_count > 0 && (
+                  <Badge tone="warning" className="ml-1">
+                    {r.review_count} to review
+                  </Badge>
+                )}
+              </>
+            ),
+          },
+        ]}
+      />
       {dialog}
     </div>
   )
@@ -241,7 +297,10 @@ export function TestCasesSection({
   const direct = new Set(rows.filter((r) => r.linked_directly && r.task_id === task.id).map((r) => r.test_case_id))
   const options = (projectCases.data?.items ?? [])
     .filter((c) => !direct.has(c.id))
-    .map((c) => ({ value: c.id, label: c.display_id ? `${c.display_id} · ${c.title}` : c.title }))
+    .map((c) => ({
+      value: c.id,
+      label: c.display_id ? `${c.display_id} · ${c.title}` : c.title,
+    }))
 
   return (
     <div className="flex flex-col gap-3">
@@ -274,46 +333,74 @@ export function TestCasesSection({
           description="Link test cases to this task, or link them to its requirements — they count here too."
         />
       ) : (
-        <SectionTable label="Test cases of this task" head={['ID', 'Title', 'Source', 'Latest result', '']}>
-          {rows.map((c) => (
-            <tr key={c.test_case_id}>
-              <td className={`${TD} font-mono text-xs`}>{c.display_id}</td>
-              <td className={`${TD} font-medium`}>
-                <Link to={testCasePath(task.project_id, c.test_case_id)} className={LINK}>
-                  {c.title}
-                </Link>
-              </td>
-              <td className={TD}>
-                <span className="flex flex-wrap gap-1">
-                  {caseSource(c).map((s) => (
-                    <Badge key={s} tone="neutral">
-                      {s}
-                    </Badge>
-                  ))}
-                  {c.task_id !== task.id && c.task_display_id && (
-                    <span className="font-mono text-xs text-[var(--muted-foreground)]">{c.task_display_id}</span>
-                  )}
-                </span>
-              </td>
-              <td className={TD}>
-                <Badge tone={resultTone(c.last_result)}>{resultLabel(c.last_result)}</Badge>
-              </td>
-              <td className={`${TD} text-right`}>
-                {canManage && direct.has(c.test_case_id) && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    aria-label={`Unlink ${c.title}`}
-                    disabled={unlink.isPending}
-                    onClick={() => unlink.mutate(c.test_case_id)}
-                  >
-                    Unlink
-                  </Button>
-                )}
-              </td>
-            </tr>
-          ))}
-        </SectionTable>
+        <ResponsiveTable
+          label="Test cases of this task"
+          rows={rows}
+          rowKey={(c) => c.test_case_id}
+          columns={[
+            {
+              key: 'c0',
+              header: 'ID',
+              tdClassName: 'font-mono text-xs',
+              cell: (c) => c.display_id,
+            },
+            {
+              key: 'c1',
+              header: 'Title',
+              card: 'title',
+              tdClassName: 'font-medium',
+              cell: (c) => (
+                <>
+                  <Link to={testCasePath(task.project_id, c.test_case_id)} className={LINK}>
+                    {c.title}
+                  </Link>
+                </>
+              ),
+            },
+            {
+              key: 'c2',
+              header: 'Source',
+              cell: (c) => (
+                <>
+                  <span className="flex flex-wrap gap-1">
+                    {caseSource(c).map((s) => (
+                      <Badge key={s} tone="neutral">
+                        {s}
+                      </Badge>
+                    ))}
+                    {c.task_id !== task.id && c.task_display_id && (
+                      <span className="font-mono text-xs text-[var(--muted-foreground)]">{c.task_display_id}</span>
+                    )}
+                  </span>
+                </>
+              ),
+            },
+            {
+              key: 'c3',
+              header: 'Latest result',
+              cell: (c) => (
+                <>
+                  <Badge tone={resultTone(c.last_result)}>{resultLabel(c.last_result)}</Badge>
+                </>
+              ),
+            },
+          ]}
+          rowActions={(c) => (
+            <>
+              {canManage && direct.has(c.test_case_id) && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label={`Unlink ${c.title}`}
+                  disabled={unlink.isPending}
+                  onClick={() => unlink.mutate(c.test_case_id)}
+                >
+                  Unlink
+                </Button>
+              )}
+            </>
+          )}
+        />
       )}
     </div>
   )
@@ -351,24 +438,53 @@ export function DefectsSection({ task, includeSubTasks }: { task: TaskDetail; in
     )
   }
   return (
-    <SectionTable label="Defects of this task" head={['ID', 'Title', 'Task', 'Severity', 'Status', 'Assignee']}>
-      {items.map((d) => (
-        <tr key={d.id}>
-          <td className={`${TD} font-mono text-xs`}>{d.display_id}</td>
-          <td className={`${TD} font-medium`}>
-            <Link to={defectPath(task.project_id, d.id)} className={LINK}>
-              {d.title}
-            </Link>
-          </td>
-          <td className={`${TD} font-mono text-xs`}>{d.task_display_id ?? '—'}</td>
-          <td className={TD}>{d.severity}</td>
-          <td className={TD}>
-            <DefectStatusBadge status={d.status} label={d.status_label} />
-          </td>
-          <td className={TD}>{d.assigned_to_name ?? '—'}</td>
-        </tr>
-      ))}
-    </SectionTable>
+    <ResponsiveTable
+      label="Defects of this task"
+      rows={items}
+      rowKey={(d) => d.id}
+      columns={[
+        {
+          key: 'c0',
+          header: 'ID',
+          tdClassName: 'font-mono text-xs',
+          cell: (d) => d.display_id,
+        },
+        {
+          key: 'c1',
+          header: 'Title',
+          card: 'title',
+          tdClassName: 'font-medium',
+          cell: (d) => (
+            <>
+              <Link to={defectPath(task.project_id, d.id)} className={LINK}>
+                {d.title}
+              </Link>
+            </>
+          ),
+        },
+        {
+          key: 'c2',
+          header: 'Task',
+          tdClassName: 'font-mono text-xs',
+          cell: (d) => d.task_display_id ?? '—',
+        },
+        { key: 'c3', header: 'Severity', cell: (d) => d.severity },
+        {
+          key: 'c4',
+          header: 'Status',
+          cell: (d) => (
+            <>
+              <DefectStatusBadge status={d.status} label={d.status_label} />
+            </>
+          ),
+        },
+        {
+          key: 'c5',
+          header: 'Assignee',
+          cell: (d) => d.assigned_to_name ?? '—',
+        },
+      ]}
+    />
   )
 }
 
@@ -391,25 +507,50 @@ export function RunsSection({ task, includeSubTasks }: { task: TaskDetail; inclu
     )
   }
   return (
-    <SectionTable label="Test runs of this task" head={['Run', 'Type', 'Started', 'State', 'This task’s cases']}>
-      {rows.map((r) => (
-        <tr key={r.run_id}>
-          <td className={`${TD} font-medium`}>
-            <Link to={testRunPath(task.project_id, r.run_id)} className={LINK}>
-              {r.name}
-            </Link>
-          </td>
-          <td className={TD}>{r.run_type}</td>
-          <td className={TD}>{new Date(r.created_at).toLocaleDateString()}</td>
-          <td className={TD}>
-            <Badge tone={r.finished_at ? 'neutral' : 'info'}>{r.finished_at ? 'Finished' : 'Open'}</Badge>
-          </td>
-          <td className={TD}>
-            {r.cases_passed} passed · {r.cases_failed} failed · {r.cases_blocked} blocked · {r.cases_total} in run
-          </td>
-        </tr>
-      ))}
-    </SectionTable>
+    <ResponsiveTable
+      label="Test runs of this task"
+      rows={rows}
+      rowKey={(r) => r.run_id}
+      columns={[
+        {
+          key: 'c0',
+          header: 'Run',
+          card: 'title',
+          tdClassName: 'font-medium',
+          cell: (r) => (
+            <>
+              <Link to={testRunPath(task.project_id, r.run_id)} className={LINK}>
+                {r.name}
+              </Link>
+            </>
+          ),
+        },
+        { key: 'c1', header: 'Type', cell: (r) => r.run_type },
+        {
+          key: 'c2',
+          header: 'Started',
+          cell: (r) => new Date(r.created_at).toLocaleDateString(),
+        },
+        {
+          key: 'c3',
+          header: 'State',
+          cell: (r) => (
+            <>
+              <Badge tone={r.finished_at ? 'neutral' : 'info'}>{r.finished_at ? 'Finished' : 'Open'}</Badge>
+            </>
+          ),
+        },
+        {
+          key: 'c4',
+          header: 'This task’s cases',
+          cell: (r) => (
+            <>
+              {r.cases_passed} passed · {r.cases_failed} failed · {r.cases_blocked} blocked · {r.cases_total} in run
+            </>
+          ),
+        },
+      ]}
+    />
   )
 }
 
@@ -438,7 +579,10 @@ const ACTION_LABELS: Record<string, string> = {
 }
 
 export function ActivitySection({ task }: { task: TaskDetail }) {
-  const query = useQuery({ queryKey: ['tasks', 'history', task.id], queryFn: () => getTaskHistory(task.id) })
+  const query = useQuery({
+    queryKey: ['tasks', 'history', task.id],
+    queryFn: () => getTaskHistory(task.id),
+  })
   if (query.isError) return <ErrorState error={query.error} onRetry={() => query.refetch()} />
   return <ActivityTimelineCard entries={query.data} actionLabels={ACTION_LABELS} />
 }

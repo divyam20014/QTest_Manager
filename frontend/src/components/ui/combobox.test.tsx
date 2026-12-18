@@ -107,3 +107,23 @@ describe('Combobox', () => {
     expect(trigger()).toHaveFocus()
   })
 })
+
+describe('Combobox inside a Dialog (ADR-202)', () => {
+  it('opens its list above the dialog layer and still picks an option', async () => {
+    const { Dialog } = await import('@/components/ui/dialog')
+    render(
+      <Dialog open onClose={() => {}} title="Edit">
+        <Harness />
+      </Dialog>,
+    )
+    fireEvent.click(screen.getByRole('combobox', { name: 'Fruit' }))
+    const list = screen.getByRole('listbox')
+    // The popup is portalled to <body> with the popover layer, above the dialog's overlay layer.
+    expect(list.parentElement?.className).toContain('--z-popover')
+    expect(list.closest('[role="dialog"]')).toBeNull()
+    fireEvent.click(screen.getByRole('option', { name: 'Banana' }))
+    expect(screen.getByTestId('val')).toHaveTextContent('b')
+    // The dialog stayed open.
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+})

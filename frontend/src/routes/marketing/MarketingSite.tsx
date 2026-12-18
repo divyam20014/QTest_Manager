@@ -205,7 +205,7 @@ export default function MarketingSite() {
     <div ref={rootRef} className="qth-landing">
       <a
         href="#lp-main"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-[var(--lp-surface)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--lp-ink)]"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[var(--z-popover)] focus:rounded-lg focus:bg-[var(--lp-surface)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--lp-ink)]"
       >
         Skip to content
       </a>

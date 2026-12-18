@@ -103,7 +103,7 @@ function TabBadge({ count }: { count: number }) {
     <span
       aria-hidden="true"
       data-testid="tab-badge"
-      className="absolute -right-2.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--destructive)] px-1 text-[11px] font-semibold leading-none text-[var(--destructive-foreground)]"
+      className="absolute -right-2.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--destructive)] px-1 text-xs font-semibold leading-none text-[var(--destructive-foreground)]"
     >
       {count > 99 ? '99+' : count}
     </span>
@@ -157,7 +157,7 @@ export function MobileTabBar({ moreOpen, onMore }: { moreOpen: boolean; onMore: 
 
   const itemClass = (active: boolean) =>
     cn(
-      'relative z-10 flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[11px] font-medium leading-tight transition-colors motion-reduce:transition-none',
+      'relative z-10 flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-xs font-medium leading-tight transition-colors motion-reduce:transition-none',
       'outline-offset-[-2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ring)]',
       active ? 'text-[var(--foreground)]' : 'text-[var(--muted-foreground)] active:bg-[var(--muted)]',
     )
@@ -169,7 +169,7 @@ export function MobileTabBar({ moreOpen, onMore }: { moreOpen: boolean; onMore: 
       onFocusCapture={(e) => setFocusWithin(e.target.matches(':focus-visible'))}
       onBlurCapture={() => setFocusWithin(false)}
       className={cn(
-        'qth-shell-chrome qth-raised-md fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border)] bg-[var(--tactile-surface-raised)] transition-transform duration-200 ease-out motion-reduce:transition-none md:hidden',
+        'qth-shell-chrome shadow-md fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border)] bg-[var(--surface-raised)] transition-transform duration-200 ease-out motion-reduce:transition-none md:hidden',
         hidden && 'translate-y-full',
       )}
       style={{
@@ -184,7 +184,7 @@ export function MobileTabBar({ moreOpen, onMore }: { moreOpen: boolean; onMore: 
           aria-hidden="true"
           data-testid="tab-indicator"
           data-index={activeIndex}
-          className="qth-pressed-sm pointer-events-none absolute inset-y-1.5 left-2 rounded-xl bg-[var(--tactile-surface)] transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none"
+          className=" pointer-events-none absolute inset-y-1.5 left-2 rounded-xl bg-[var(--surface)] transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none"
           style={{
             width: `calc((100% - 1rem - ${(columns - 1) * 0.25}rem) / ${columns})`,
             transform: `translateX(calc(${Math.max(activeIndex, 0)} * (100% + 0.25rem)))`,
@@ -280,7 +280,7 @@ export function MoreSheet({
     cn(
       'flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm text-[var(--foreground)] hover:bg-[var(--muted)]',
       'outline-offset-[-2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ring)]',
-      isActive && 'qth-pressed-sm bg-[var(--tactile-surface)] font-medium',
+      isActive && ' bg-[var(--surface)] font-medium',
     )
 
   const plainRow =
@@ -305,7 +305,7 @@ export function MoreSheet({
             aria-modal="true"
             aria-label="More"
             onClick={(e) => e.stopPropagation()}
-            className="qth-raised-lg flex max-h-[85svh] w-full flex-col rounded-t-2xl border border-b-0 border-[var(--border)] bg-[var(--tactile-surface-raised)] qth-animate-in"
+            className=" shadow-lg flex max-h-[85svh] w-full flex-col rounded-t-2xl border border-b-0 border-[var(--border)] bg-[var(--surface-raised)] qth-animate-in"
             style={{ animation: 'qth-sheet-in 0.2s ease-out' }}
           >
             <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--border)] px-4 py-3">
@@ -339,7 +339,7 @@ export function MoreSheet({
 
               {visible.map((section) => (
                 <div key={section.label} className="flex flex-col gap-0.5">
-                  <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+                  <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
                     {section.label}
                   </p>
                   {section.items.map((item) => (

@@ -1,3 +1,4 @@
+import { LoadingBlock } from '@/components/ui/skeleton'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 
@@ -81,7 +82,7 @@ export function WorkloadTab() {
         stateCellClassName="px-4"
         state={
           workload.isLoading ? (
-            <p className="py-6 text-center text-sm text-[var(--muted-foreground)]">Loading…</p>
+            <LoadingBlock label="Loading…" />
           ) : workload.isError ? (
             <p role="alert" className="py-6 text-center text-sm text-[var(--status-serious)]">
               Could not load the workload.

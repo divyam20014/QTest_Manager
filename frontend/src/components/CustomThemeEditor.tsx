@@ -27,7 +27,7 @@ const TINT_LABELS: Array<[Tint, string]> = [
 ]
 
 const fieldClass =
-  'qth-pressed-sm h-11 rounded-md border border-[var(--control-border,var(--border))] bg-transparent px-3 text-sm text-[var(--foreground)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ring)]'
+  ' h-11 rounded-md border border-[var(--control-border,var(--border))] bg-transparent px-3 text-sm text-[var(--foreground)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ring)]'
 
 function ColourField({ label, value, onChange }: { label: string; value: string; onChange: (hex: string) => void }) {
   const [text, setText] = useState(value)
@@ -116,7 +116,7 @@ function Preview({ theme }: { theme: CustomTheme }) {
       aria-label="Theme preview"
       role="group"
       style={{ ...(d.tokens as CSSProperties), colorScheme: d.scheme }}
-      className="flex flex-col gap-3 rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 text-[var(--foreground)]"
+      className="flex flex-col gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 text-[var(--foreground)]"
     >
       <p className="text-sm font-semibold">Preview</p>
       <p className="text-sm text-[var(--muted-foreground)]">
@@ -135,7 +135,7 @@ function Preview({ theme }: { theme: CustomTheme }) {
       </div>
       <div
         aria-hidden="true"
-        className="flex h-11 items-center rounded-md border border-[var(--control-border)] bg-[var(--tactile-surface-raised)] px-3 text-sm text-[var(--muted-foreground)]"
+        className="flex h-11 items-center rounded-md border border-[var(--control-border)] bg-[var(--surface-raised)] px-3 text-sm text-[var(--muted-foreground)]"
       >
         Input field
       </div>

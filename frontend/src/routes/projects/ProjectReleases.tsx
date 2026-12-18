@@ -22,6 +22,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogFooter } from '@/components/ui/dialog'
 import { FormError, FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
+import { DatePicker } from '@/components/ui/date-picker'
 import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { useConfirm } from '@/components/ui/useConfirm'
@@ -86,7 +87,7 @@ function ReleaseEditForm({
         {(field) => <Input {...field} value={name} onChange={(e) => setName(e.target.value)} />}
       </FormField>
       <FormField id="release-date" label="Target date">
-        {(field) => <Input {...field} type="date" value={date} onChange={(e) => setDate(e.target.value)} />}
+        {(field) => <DatePicker {...field} value={date} onChange={(e) => setDate(e.target.value)} />}
       </FormField>
       <FormField id="release-status" label="Status">
         {(field) => (

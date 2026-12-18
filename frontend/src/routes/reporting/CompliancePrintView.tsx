@@ -1,3 +1,5 @@
+import { ArrowLeft } from 'lucide-react'
+import { LoadingBlock } from '@/components/ui/skeleton'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
@@ -5,7 +7,7 @@ import { Link } from 'react-router-dom'
 import { fetchComplianceDetail } from '@/api/reporting'
 import { NoAccess } from '@/components/NoAccess'
 import { buttonVariants } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { DatePicker } from '@/components/ui/date-picker'
 import { useAuth } from '@/lib/auth'
 import { canAccessPath } from '@/lib/routeAccess'
 import { cn } from '@/lib/utils'
@@ -64,21 +66,19 @@ export function CompliancePrintView() {
       <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-neutral-300 pb-4">
         <div>
           <Link to="/reporting" className="text-xs text-neutral-700 hover:underline">
-            ← Back to Reporting
+            <ArrowLeft aria-hidden="true" className="mr-1 inline size-3.5" />Back to Reporting
           </Link>
           <h1 className="text-lg font-semibold">Compliance Report (Print / PDF)</h1>
         </div>
         <div className="flex items-center gap-2">
-          <Input
+          <DatePicker
             aria-label="Period from"
-            type="date"
             value={periodFrom}
             onChange={(e) => setPeriodFrom(e.target.value)}
             className="w-40 border-neutral-400 bg-white text-black"
           />
-          <Input
+          <DatePicker
             aria-label="Period to"
-            type="date"
             value={periodTo}
             onChange={(e) => setPeriodTo(e.target.value)}
             className="w-40 border-neutral-400 bg-white text-black"
@@ -97,7 +97,7 @@ export function CompliancePrintView() {
       </div>
 
       {!report ? (
-        <p>Loading compliance report…</p>
+        <LoadingBlock label="Loading compliance report…" />
       ) : (
         <>
           <header className="mb-6">

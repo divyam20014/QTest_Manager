@@ -1,3 +1,4 @@
+import { LoadingBlock } from '@/components/ui/skeleton'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 
@@ -40,7 +41,7 @@ export function ApprovalsTab() {
         </>
       ),
       cardCell: (r) => (
-        <button type="button" className="min-h-11 text-left text-base font-medium" onClick={() => setOpenId(r.test_case_id)}>
+        <button type="button" className="min-h-11 rounded-md text-left text-base font-medium hover:underline" onClick={() => setOpenId(r.test_case_id)}>
           {r.title}
         </button>
       ),
@@ -99,7 +100,7 @@ export function ApprovalsTab() {
         fill
         state={
           inbox.isLoading ? (
-            <p className="py-6 text-center text-sm text-[var(--muted-foreground)]">Loading…</p>
+            <LoadingBlock label="Loading…" />
           ) : inbox.isError ? (
             <p role="alert" className="py-6 text-center text-sm text-[var(--status-serious)]">
               Could not load the reviews.

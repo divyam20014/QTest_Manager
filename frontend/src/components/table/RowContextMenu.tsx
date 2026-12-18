@@ -65,7 +65,7 @@ function RowContextMenuPortal({
     <div
       ref={ref}
       role="menu"
-      className="qth-animate-in fixed z-50 min-w-[160px] rounded-lg border border-[var(--border)] bg-[var(--tactile-surface-raised)] p-1.5 shadow-lg"
+      className="qth-animate-in fixed z-50 min-w-[160px] rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] p-1.5 shadow-lg"
       style={{ left: x, top: y, animation: 'qth-fade-in 0.1s ease-out' }}
     >
       {items.map((item) => (

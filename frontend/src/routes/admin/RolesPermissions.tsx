@@ -14,6 +14,7 @@ import {
 } from '@/api/roles'
 import { Badge } from '@/components/ui/badge'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { ErrorState } from '@/components/ui/empty-state'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useConfirm } from '@/components/ui/useConfirm'
@@ -21,7 +22,7 @@ import { Dialog, DialogFooter } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
-import { TableSkeleton } from '@/components/ui/skeleton'
+import { LoadingBlock } from '@/components/ui/skeleton'
 import { useToast } from '@/lib/toast'
 import { useIsMobile } from '@/lib/useMediaQuery'
 import { AccessControlTabs } from './AccessControlTabs'
@@ -84,17 +85,21 @@ export function RolesPermissions() {
       {confirmDialog}
       <FormError>{deactivateError}</FormError>
 
-      {isLoading ? (
+      {rolesQuery.isError || permissionsQuery.isError ? (
+        <ErrorState
+          error={rolesQuery.error ?? permissionsQuery.error}
+          onRetry={() => {
+            void rolesQuery.refetch()
+            void permissionsQuery.refetch()
+          }}
+        />
+      ) : isLoading ? (
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Permission Matrix</CardTitle>
           </CardHeader>
           <CardContent>
-            <table aria-label="Permission matrix (loading)" aria-busy="true" className="w-full text-sm">
-              <tbody>
-                <TableSkeleton rows={6} columns={4} />
-              </tbody>
-            </table>
+            <LoadingBlock label="Loading the permission matrix" rows={6} />
           </CardContent>
         </Card>
       ) : (
@@ -411,7 +416,7 @@ function PermissionMatrix({
                                 {checked ? (
                                   <Check className="mt-0.5 size-4 shrink-0 text-[var(--status-good)]" aria-label="Granted" />
                                 ) : (
-                                  <Minus className="mt-0.5 size-4 shrink-0 text-[var(--muted-foreground)]/60" aria-label="Not granted" />
+                                  <Minus className="mt-0.5 size-4 shrink-0 text-[var(--muted-foreground)]" aria-label="Not granted" />
                                 )}
                                 <PermissionLabel code={p.code} description={p.description} />
                               </div>
@@ -527,7 +532,7 @@ function PermissionMatrix({
                           return (
                             <td key={r.id} className="px-2 py-1.5 text-center">
                               {!collapsed && (
-                                <div className="flex justify-center gap-1 text-[11px]">
+                                <div className="flex justify-center gap-1 text-xs">
                                   <button
                                     type="button"
                                     disabled={allOn}
@@ -570,7 +575,7 @@ function PermissionMatrix({
                                   {checked ? (
                                     <Check className="mx-auto size-4 text-[var(--status-good)]" />
                                   ) : (
-                                    <Minus className="mx-auto size-3.5 text-[var(--muted-foreground)]/40" />
+                                    <Minus className="mx-auto size-3.5 text-[var(--muted-foreground)]" />
                                   )}
                                 </td>
                               )

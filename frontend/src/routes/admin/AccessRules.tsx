@@ -21,6 +21,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogFooter } from '@/components/ui/dialog'
 import { FormError, FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
+import { DateTimePicker } from '@/components/ui/date-picker'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
@@ -425,7 +426,7 @@ function RuleDialog({
             error={shown('startsAt')}
           >
             {(field) => (
-              <Input {...field} type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
+              <DateTimePicker {...field} value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
             )}
           </FormField>
           <FormField
@@ -435,7 +436,7 @@ function RuleDialog({
             error={shown('endsAt')}
           >
             {(field) => (
-              <Input {...field} type="datetime-local" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} />
+              <DateTimePicker {...field} value={endsAt} onChange={(e) => setEndsAt(e.target.value)} />
             )}
           </FormField>
         </div>

@@ -109,7 +109,7 @@ export function GaugeDial({ value, label, valueLabel, detail, size: dialSize = '
           strokeLinecap="round"
           opacity={0.85}
         />
-        <circle cx={cx} cy={cy} r={10} fill="var(--tactile-surface-raised)" stroke="var(--border)" strokeWidth={1} />
+        <circle cx={cx} cy={cy} r={10} fill="var(--surface-raised)" stroke="var(--border)" strokeWidth={1} />
 
         {/* Sits in the open gap between the arc's ends, below where the needle
             can reach even at 0% or 100%. */}

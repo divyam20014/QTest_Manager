@@ -53,9 +53,9 @@ test('Browser refresh during execution preserves in-progress step state', async 
   await loginViaUi(page, tenant.tenantId, tenant.adminEmail, tenant.adminPassword)
   await createApprovedTwoStepCase(page)
 
-  await page.click('a:has-text("← Test Cases")')
+  await page.click('a:has(svg.lucide-arrow-left):has-text("Test Cases")')
   await page.waitForSelector('text=Verify Reliability Refresh Case', { timeout: 10000 })
-  await page.click('a:has-text("← Reliability Regression Project")')
+  await page.click('a:has(svg.lucide-arrow-left):has-text("Reliability Regression Project")')
   await page.click('nav[aria-label="Project sections"] >> text=Team')
   await page.waitForSelector('text=Team Members', { timeout: 10000 })
   await page.click('main a:has-text("Test Runs")')

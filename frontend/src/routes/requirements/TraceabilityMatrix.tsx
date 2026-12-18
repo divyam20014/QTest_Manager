@@ -1,3 +1,4 @@
+import { ArrowLeft } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 
@@ -164,7 +165,7 @@ export function TraceabilityMatrix() {
             to={`/projects/${projectId}/tasks`}
             className="inline-flex text-xs text-[var(--muted-foreground)] underline-offset-2 hover:underline max-md:min-h-11 max-md:items-center max-md:text-sm"
           >
-            ← Back to Tasks
+            <ArrowLeft aria-hidden="true" className="mr-1 inline size-3.5" />Back to Tasks
           </Link>
         }
         title={`Requirements Traceability Matrix ${projectQuery.data ? `— ${projectQuery.data.name}` : ''}`.trim()}

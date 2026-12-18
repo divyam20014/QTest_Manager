@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogFooter } from '@/components/ui/dialog'
 import { FormError, FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
+import { DatePicker } from '@/components/ui/date-picker'
 import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { PLAN_STATUS_LABEL } from '@/lib/testPlans'
@@ -89,10 +90,10 @@ function PlanForm({ plan, projectId, onClose }: { plan: TestPlan; projectId: str
           )}
         </FormField>
         <FormField id="plan-start" label="Starts">
-          {(f) => <Input {...f} type="date" value={start} onChange={(e) => setStart(e.target.value)} />}
+          {(f) => <DatePicker {...f} value={start} onChange={(e) => setStart(e.target.value)} />}
         </FormField>
         <FormField id="plan-end" label="Ends" error={backwards ? 'The end cannot be before the start' : error?.fields?.end_date}>
-          {(f) => <Input {...f} type="date" value={end} onChange={(e) => setEnd(e.target.value)} />}
+          {(f) => <DatePicker {...f} value={end} onChange={(e) => setEnd(e.target.value)} />}
         </FormField>
       </div>
       <FormField

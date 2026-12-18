@@ -104,7 +104,7 @@ export function ResizableSidebar({ api, children }: { api: Api; children: React.
   return (
     <aside
       className={cn(
-        'relative min-h-0 min-w-0 rounded-lg border border-[var(--border)] bg-[var(--background)] p-2',
+        'relative min-h-0 min-w-0 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-2',
         dock === 'right' && 'md:order-2',
       )}
     >
@@ -150,7 +150,7 @@ export function ResizableSidebar({ api, children }: { api: Api; children: React.
           tabIndex={0}
           title="Drag to resize, double-click to reset"
           className={cn(
-            'group absolute inset-y-0 z-10 w-3 cursor-col-resize touch-none outline-none max-md:hidden',
+            'group absolute inset-y-0 z-10 w-3 cursor-col-resize touch-none focus-visible:outline-2 focus-visible:outline-[var(--ring)] max-md:hidden',
             edge,
           )}
           onPointerDown={startDrag}

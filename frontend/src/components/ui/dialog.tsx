@@ -66,7 +66,7 @@ function DiscardPrompt({ onKeep, onDiscard }: { onKeep: () => void; onDiscard: (
       aria-labelledby="qth-discard-title"
       className="absolute inset-0 z-30 flex items-center justify-center rounded-[inherit] bg-[var(--overlay-backdrop)] p-4"
     >
-      <div className="qth-raised-md flex w-full max-w-sm flex-col gap-3 rounded-xl border border-[var(--border)] bg-[var(--tactile-surface-raised)] p-4">
+      <div className=" shadow-md flex w-full max-w-sm flex-col gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-4">
         <h3 id="qth-discard-title" className="text-sm font-semibold">
           Discard unsaved changes?
         </h3>
@@ -95,7 +95,7 @@ export function DialogFooter({ children, className }: { children: ReactNode; cla
       className={cn(
         // Sticky on every size so the primary action never scrolls away; padding
         // mirrors the body (24px desktop, 16px phone); actions are 44px tall.
-        'sticky -bottom-5 z-10 -mx-6 -mb-5 mt-5 flex justify-end gap-2 border-t border-[var(--border)] bg-[var(--tactile-surface-raised)] px-6 py-4 [&>button]:min-h-11',
+        'sticky -bottom-5 z-10 -mx-6 -mb-5 mt-5 flex justify-end gap-2 border-t border-[var(--border)] bg-[var(--surface-raised)] px-6 py-4 [&>button]:min-h-11',
         // Phone: stacked, full width, primary last (bottom).
         'max-md:-mx-4 max-md:flex-col max-md:px-4 max-md:[&>button]:w-full',
         className,
@@ -145,12 +145,8 @@ export function Dialog({
           // real user on a short screen as much as for Playwright. Found
           // via a real E2E failure during this pass, not anticipated
           // up front.
-          // Dashboard redesign Phase 3: raised tactile panel (no texture --
-          // that's reserved for Dashboard hero widgets, a dialog full of
-          // form fields is a different density) instead of the flat
-          // shadow-xl card, so overlays feel consistent with the rest of
-          // the tactile language.
-          'qth-animate-in qth-raised-lg relative flex max-h-[90vh] w-full max-w-lg flex-col rounded-xl border border-[var(--border)] bg-[var(--tactile-surface-raised)]',
+          // Flat dialog panel: 1px border, shadow-lg (ADR-201).
+          'qth-animate-in shadow-lg relative flex max-h-[90vh] w-full max-w-lg flex-col rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]',
           // Phone: bottom sheet.
           'max-md:max-h-[92svh] max-md:max-w-none max-md:rounded-b-none max-md:rounded-t-2xl max-md:border-b-0 max-md:pb-[env(safe-area-inset-bottom)]',
           className,
@@ -228,7 +224,7 @@ export function Drawer({
         ref={panelRef}
         className={cn(
           // Dashboard redesign Phase 3: same raised tactile surface as Dialog.
-          'qth-animate-in qth-raised-lg relative flex h-full w-full max-w-2xl flex-col border-l border-[var(--border)] bg-[var(--tactile-surface-raised)]',
+          'qth-animate-in shadow-lg relative flex h-full w-full max-w-2xl flex-col border-l border-[var(--border)] bg-[var(--surface-raised)]',
           className,
         )}
         style={{ animation: 'qth-drawer-in 0.2s ease-out' }}

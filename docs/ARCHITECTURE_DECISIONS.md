@@ -2609,3 +2609,94 @@ The importer's project check used the role's name, so only the role code `tester
 
 **Consequences.** Frontend only. No route, permission or workspace-setting change. The icon rail ignores closed groups and has no submenus; the phone More sheet is unchanged.
 
+## ADR-201: Flat design system; retire the tactile layer; one token vocabulary
+
+**Status:** Accepted
+
+**Context.** `design-system/MASTER.md` specified a flat Swiss/Linear look with a blue primary, while the code shipped a neumorphic layer (raised and pressed shadows, a noise texture, `EmbossedCard`, `TactileButton`), a neutral-ink primary, a sidebar that was always navy, a soft focus ring (`#a1a1aa`, 2.5:1) and control borders at 1.2:1. The dark tokens were declared twice (an OS media block and `data-theme="dark"`), and the marketing site read its dark bands from the sidebar tokens.
+
+**Decision.** The doc wins. The `.qth-raised-*`, `.qth-pressed-*`, `.qth-texture`, `.qth-tactile-btn` and `.qth-card-interactive` classes, the `--tactile-*` and `--elevation-*` tokens, `EmbossedCard` and `TactileButton` are removed. `Card` is the one card surface (1px border, no shadow; `interactive` adds a hover border and pressed tint). Surfaces are `--background` (page), `--surface` (card), `--surface-raised` (popover, dialog). `--primary` and `--brand` are the same blue (`#1e40af` light, `#6ea8f7` dark); amber is `--accent`, used rarely. `--ring` is at least 3:1 on every surface and `--control-border` (= `--border-strong`, at least 3:1) is now defined for every theme. The sidebar follows the theme. Marketing dark bands get their own always-dark `--band-*` tokens. The OS-dark media block is deleted because `public/theme-init.js` always sets `data-theme`. Type scale is 12/14/15/22 with a 12px floor (no `text-[9|10|11px]`), the page title is 22px, and the z-index ladder gains `--z-popover` (60) and `--z-tooltip` (70); arbitrary `z-[60|70|100]` is removed. Motion is limited to transform and opacity. Dark colour themes carry no shadow tokens (they use the 1px border).
+
+**Consequences.** Frontend only; no route, API or data change. Every card, dialog and button looks flatter. `designSystem.test.ts` now fails on a second dark block, any tactile token, `text-[9|10|11px]` and arbitrary `z-[60|70|100]`. The generated colour-theme blocks in `index.css` were regenerated from `themeDerive.ts`. The `--lp-*` marketing tokens now alias `--band-*`; folding them further into the app vocabulary is Phase G.
+
+## ADR-202: Shared primitives replace native date inputs, "Loading…" text, glyphs and hand-built tables
+
+**Status:** Accepted
+
+**Context.** After the flat token pass (ADR-201) the app still had 29 native `<input type="date">` and `datetime-local` fields whose look, keyboard model and format differ per browser, about 30 plain "Loading…" lines, `×`, `←` and `→` text glyphs used as icons, 15 hand-written `<table>` elements, and sortable headers that never told assistive technology which column was sorted.
+
+**Decision.** `DatePicker` and `DateTimePicker` (`ui/date-picker.tsx`) take an `<Input>`'s props and emit the same `YYYY-MM-DD` and `YYYY-MM-DDTHH:mm` strings, so a call site changes only its tag. The field is a text input that accepts typing, with a calendar button that opens a keyboard-operable month grid (arrows, PageUp and PageDown, Esc) on the `--z-popover` layer. `LoadingBlock` (`ui/skeleton.tsx`) replaces "Loading…" paragraphs with skeleton rows and keeps the text for screen readers. `×`, `←` and `→` are lucide icons. `SortHeader` plus a `sort` field on `ResponsiveColumn` put `aria-sort` on the header cell. List-shaped tables moved onto `ResponsiveTable`, which already has the sticky header, column density and phone card layout; paginated lists keep the "Showing a-b of N" footer from `Pagination`. Text may no longer be faded with an alpha suffix (`text-[var(--x)]/40`).
+
+**Not migrated, on purpose.** The permission matrix (a role-by-permission pivot with grouped rows and per-column save buttons), the "View as table" data table inside `ChartPanel`, tables rendered from user Markdown, and the fixed black-and-white compliance print sheet are not lists, and `ResponsiveTable` would change their meaning.
+
+**Consequences.** Frontend only. Browser tests that filled native date inputs still work (the field is a text input); the back links in four e2e specs are now found by their arrow icon instead of the "←" text. `CommentsCard` and `CustomFieldsCard` already used the `Select` combobox, so no change was needed there.
+
+## ADR-203: Tablet range (768-1023px) shell defaults
+
+**Status:** Accepted
+
+**Context.** Between 768px and 1023px the app showed the full 240px sidebar and an icon-only search button, which left a portrait iPad about 520px for the page. The shell also gave the page a bottom padding of 5rem plus the safe-area inset at every width, although only the phone tab bar needs that room.
+
+**Decision.** With no saved choice, the sidebar is the 64px icon rail in the tablet range and expanded from 1024px up; an explicit collapse or expand always wins and is stored as before (`qtesthub:sidebar-collapsed`). The TopBar search field appears from 1024px (`lg`); below that it is an icon button that opens the same command palette, which keeps the tablet bar to the breadcrumb, search, New, notifications and the account menu. The tab bar and its More sheet still take over below 768px. The 5rem bottom padding is applied below `md` only; from `md` up the page uses its normal padding. The page background is `--background` and the top bar is `--surface`, so cards (also `--surface`) read against the page by their 1px border alone. The product name in the sidebar header uses `--foreground` instead of white, because the sidebar follows the theme.
+
+**Consequences.** Frontend only. Existing users who never touched the toggle see the icon rail on a tablet; one click expands it. Desktop and phone layouts are unchanged apart from the flat surfaces from ADR-201.
+
+## ADR-204: Accessible, flat charts
+
+**Status:** Accepted
+
+**Context.** The Recharts SVGs had no accessible name, the pie chart still used the tactile dome gradient and drop shadows, axis text was 10-11px, and calendar chips said what kind of event they were but not their state (colour only).
+
+**Decision.** Every chart gets a `title` and `desc` (Recharts renders them as the SVG's name and description), and each one points readers to the "View as table" alternative that `ChartPanel` already offers. Keyboard access to the tooltip is Recharts' `accessibilityLayer`, which is on by default: the chart is a tab stop and the arrow keys move between data points. A test fails if a chart has no name or the layer is turned off. Axis and label text is 12px. The pie uses flat fills with a foreground outline on the active slice instead of gradients and shadows. Calendar chips add the state in words ("needs attention", "overdue or failing") to their accessible name, next to the kind icon and label they already show. Board cards already pair a coloured dot with the priority or severity text. The Dashboard keeps its order: KPI row, then the execution trend chart, then needs-attention and recent activity.
+
+**Consequences.** Frontend only. Nothing about the data, queries or exports changes.
+
+## ADR-205: Information architecture: cross-links, not a merge
+
+**Status:** Accepted
+
+**Context.** The redesign brief asked to merge `/test-repository` and `/repository`, clarify global versus project test runs, and move `/settings` next to `/admin`. Reading the routes showed: `/settings` is already a section of the Admin area in the sidebar, the breadcrumb ("Admin > Settings"), the page title, the access rules and the admin sub-navigation (ADR-112), and only its URL differs. `/test-repository` is the cross-project "Test Cases" list (ADR-190) and `/repository` is the organisation's Test Case Repository with up to nine permission-gated tabs (ADR-164); they are different features with different permissions. About 20 end-to-end specs assert the `/test-repository` URL and about 12 assert `/settings`.
+
+**Decision.** Keep every URL and route as it is. Make the relationship visible instead: the cross-project Test Cases header links to Repository (when the user may open it) and the Repository header links back to "Test cases across projects"; a project's Test Runs header says "Runs in this project only" and links to the all-projects list, whose header already says "across every project you can see". `/settings` stays where it is.
+
+**Consequences.** No redirects were needed and no URL changed. A full merge remains possible later; it would need the specs above updated and a decision on how users who may open only one of the two pages reach the other.
+
+## ADR-206: Split the 1000+ line screens into section modules
+
+**Status:** Accepted
+
+**Context.** `PlatformAdmin`, `Settings`, `ExecutionConsole`, `TestCaseDetail` and `DefectDetail` each held many unrelated components in one file, which made review and navigation slow.
+
+**Decision.** Move each top-level component into a sibling folder (`platformAdmin/`, `admin/settings/`, `execution/console/`, `testcases/detail/`, `defects/detail/`). The original file keeps the route component and composes the parts. This changes no behaviour, routes or API calls. The long create and edit forms (`DefectFormPage`, `TestCaseFormPage`) already use `FormSection`, `PageHeader`, a sticky action bar and `useUnsavedGuard`, so they are left unchanged.
+
+**Consequences.** `PlatformAdmin.tsx` went from 2215 to 103 lines, `Settings.tsx` from 1536 to 128, `TestCaseDetail.tsx` from 1055 to 395, `DefectDetail.tsx` from 929 to 377 and `ExecutionConsole.tsx` from 1077 to 690. `TestCasesListView` went from 1119 to 868 lines (`ListDialogs.tsx` and `TestCaseFilterFields.tsx`). `DefectFormPage` and the main `ExecutionConsole` function are still single large functions: their sections share a lot of form state, and splitting them would mean threading it through props for little gain. The hard-coded-colour baseline key moved to `admin/settings/BrandingCard.tsx`.
+
+## ADR-207: Execution, repository and reporting state and interaction pass
+
+**Status:** Accepted
+
+**Context.** These screens already used the shared list, table and chart primitives, but a few spots did not meet the brief's done-when list.
+
+**Decision.** Title buttons in the repository tables and the move buttons in the Report builder get hover, active and disabled states. The faded text on the report owner label and the execution keyboard hints is removed. The QA manager intelligence card (release readiness, workload, flaky tests) and the case history dialog get error states with retry, so a failed request no longer shows a skeleton forever. No behaviour, route or API change.
+
+**Consequences.** Every query-backed panel in these three areas now has loading, empty and error states. The print sheet's one hard-coded colour stays by design.
+
+## ADR-208: Admin, settings, platform admin and account state pass
+
+**Status:** Accepted
+
+**Context.** The admin and account screens fetch data in many small cards. Several showed a skeleton forever, or nothing, when a request failed.
+
+**Decision.** The Environments list, the Roles and permissions matrix, the Tenants and Platform admins tables, the field option, status label and custom field cards, the Subscription card and the account history card now show an error state with retry (or a loading block while fetching). Cards that hide themselves on a forbidden response keep doing so. The bulk-invite template link gets a hover state. No behaviour, route or API change.
+
+**Consequences.** Every query-backed panel in the admin area has loading and error states. The platform sign-in heading keeps `outline-none` (it is focused by code, not a control), and the QR code keeps its black and white fills, which a scanner needs.
+
+## ADR-209: Marketing site draws every colour from the app tokens
+
+**Status:** Accepted
+
+**Context.** The marketing stylesheets still carried literal green, amber, blue and red `rgba()` values for status chips, the planned-feature nodes and the invalid-field ring, so a theme change did not reach them.
+
+**Decision.** Those values now use `color-mix()` over `--status-good`, `--status-warning`, `--destructive` and the always-dark `--band-accent`. The `--lp-*` names stay as aliases of the app and `--band-*` tokens, because renaming their 350 uses would change no look and add risk. White overlays on the dark bands and neutral drop-shadow scrims stay literal. The marketing layout is unchanged.
+
+**Consequences.** Marketing follows the app's themes and contrast tests (`marketingContrast.test.ts`). `outline-none` remains only on containers that code focuses (the `main` landmark, the lead form's success message).

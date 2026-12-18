@@ -1,3 +1,4 @@
+import { LoadingBlock } from '@/components/ui/skeleton'
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react'
@@ -178,7 +179,7 @@ export function RepoCaseDialog({
   if (id !== null && detail.isLoading) {
     return (
       <Dialog open onClose={onClose} title={title}>
-        <p className="py-6 text-center text-sm text-[var(--muted-foreground)]">Loading…</p>
+        <LoadingBlock label="Loading…" />
       </Dialog>
     )
   }
@@ -372,7 +373,7 @@ function CaseForm({
         <div ref={bodyRef} className="grid gap-5 md:grid-cols-[10.5rem_minmax(0,1fr)] md:gap-6">
         <nav
           aria-label="Sections of the form"
-          className="sticky -top-5 z-10 -mx-6 flex gap-1.5 overflow-x-auto border-b border-[var(--border)] bg-[var(--tactile-surface-raised)] px-6 py-2 max-md:-mx-4 max-md:px-4 md:top-0 md:mx-0 md:flex-col md:gap-1 md:self-start md:overflow-visible md:border-b-0 md:p-0"
+          className="sticky -top-5 z-10 -mx-6 flex gap-1.5 overflow-x-auto border-b border-[var(--border)] bg-[var(--surface-raised)] px-6 py-2 max-md:-mx-4 max-md:px-4 md:top-0 md:mx-0 md:flex-col md:gap-1 md:self-start md:overflow-visible md:border-b-0 md:p-0"
         >
           {SECTIONS.map((s) => {
             const isActive = active === s.key

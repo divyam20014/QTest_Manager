@@ -1,7 +1,10 @@
 import { hasPermission, isManagerOrAbove } from '@/api/auth'
 import { NoAccess } from '@/components/NoAccess'
 import { UrlTabs } from '@/components/ui/tabs'
+import { Link } from 'react-router-dom'
+
 import { useAuth } from '@/lib/auth'
+import { canAccessPath } from '@/lib/routeAccess'
 
 import { AllocationsTab } from './AllocationsTab'
 import { ApprovalsTab } from './ApprovalsTab'
@@ -23,6 +26,17 @@ export function RepositoryPage() {
   const canAllocate = hasPermission(user, 'allocation.view')
   const canIo = hasPermission(user, 'repository.import') || hasPermission(user, 'repository.export')
   if (!canRepo && !canGlobal) return <NoAccess />
+  // ADR-205: the cross-project case list is a separate page; say so, and link to it.
+  const heading = (
+    <div className="flex shrink-0 items-baseline gap-3 pb-1.5">
+      <h1 className="qth-type-page-title">Test Case Repository</h1>
+      {canAccessPath(user, '/test-repository') && (
+        <Link to="/test-repository" className="text-xs text-[var(--link)] underline hover:no-underline max-md:hidden">
+          Test cases across projects
+        </Link>
+      )}
+    </div>
+  )
   // A tester sees only the test cases, domains and products allocated to them (the server enforces it).
   const ownOnly = canRepo && !hasPermission(user, 'repository.edit') && !isManagerOrAbove(user)
   if (ownOnly) {
@@ -31,7 +45,7 @@ export function RepositoryPage() {
         <UrlTabs
           fill
           items={[{ key: 'mine', label: 'My Repository', content: <MyRepositoryTab /> }]}
-          leading={<h1 className="qth-type-page-title shrink-0 pb-1.5">Test Case Repository</h1>}
+          leading={heading}
         />
       </div>
     )
@@ -70,7 +84,7 @@ export function RepositoryPage() {
       <UrlTabs
         fill
         items={items}
-        leading={<h1 className="qth-type-page-title shrink-0 pb-1.5">Test Case Repository</h1>}
+        leading={heading}
       />
     </div>
   )

@@ -1,3 +1,5 @@
+import { ErrorState } from '@/components/ui/empty-state'
+import { LoadingBlock } from '@/components/ui/skeleton'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 
@@ -73,8 +75,10 @@ export function CaseHistoryDialog({ id, onClose }: { id: string; onClose: () => 
           <h3 id="hist-versions" className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
             Versions
           </h3>
-          {versions.isLoading ? (
-            <p className="text-[var(--muted-foreground)]">Loading…</p>
+          {versions.isError ? (
+            <ErrorState error={versions.error} message="Could not load the version history." onRetry={() => versions.refetch()} />
+          ) : versions.isLoading ? (
+            <LoadingBlock label="Loading…" />
           ) : (
             <ul className="mb-3 flex flex-col gap-1">
               {list.map((v) => (

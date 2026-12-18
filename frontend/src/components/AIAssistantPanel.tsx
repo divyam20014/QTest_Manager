@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Bot } from 'lucide-react'
+import { ArrowRight, Bot } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -103,7 +103,7 @@ export function AIAssistantPanel({
                 <>
                   {' '}
                   <Link to="/settings" className="text-[var(--link)] hover:underline">
-                    Enable it in Settings →
+                    Enable it in Settings <ArrowRight aria-hidden="true" className="ml-1 inline size-3.5" />
                   </Link>
                 </>
               )}

@@ -56,7 +56,7 @@ function AttachmentThumbnail({ attachment }: { attachment: Attachment }) {
 
   if (!objectUrl) {
     return (
-      <div className="flex size-10 shrink-0 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--muted)] text-[11px] text-[var(--muted-foreground)]">
+      <div className="flex size-10 shrink-0 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--muted)] text-xs text-[var(--muted-foreground)]">
         …
       </div>
     )
@@ -264,7 +264,7 @@ export function AttachmentsPanel({
               {a.mime_type.startsWith('image/') ? (
                 <AttachmentThumbnail attachment={a} />
               ) : (
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--muted)] text-[11px] font-medium uppercase text-[var(--muted-foreground)]">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--muted)] text-xs font-medium uppercase text-[var(--muted-foreground)]">
                   {a.file_name.split('.').pop()?.slice(0, 4) ?? 'file'}
                 </div>
               )}

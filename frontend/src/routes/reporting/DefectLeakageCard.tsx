@@ -10,21 +10,20 @@ import {
 } from '@/api/reporting'
 import { ResponsiveTable, type ResponsiveColumn } from '@/components/table/ResponsiveTable'
 import { ChartPanel } from '@/components/ui/ChartPanel'
-import { CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { EmbossedCard } from '@/components/ui/EmbossedCard'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { EmptyState, ErrorState } from '@/components/ui/empty-state'
 import { ExportButton } from '@/components/ui/ExportButton'
-import { Input } from '@/components/ui/input'
+import { DatePicker } from '@/components/ui/date-picker'
 import { Skeleton } from '@/components/ui/skeleton'
 import { usePrefersReducedMotion } from '@/lib/useMediaQuery'
 import { useThemePreference } from '@/lib/useThemePreference'
 import { categoricalColor } from './palette'
 
 const tooltipStyle = {
-  background: 'var(--tactile-surface-raised)',
+  background: 'var(--surface-raised)',
   border: 'none',
   borderRadius: 10,
-  boxShadow: 'var(--elevation-raised-sm)',
+  boxShadow: 'var(--shadow-sm)',
   fontSize: 12,
   color: 'var(--foreground)',
 }
@@ -75,7 +74,7 @@ function Trend({ report }: { report: DefectLeakageReport }) {
         <EmptyState title="No trend yet" description="Defects appear here by the month they were reported." />
       ) : (
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={report.trend} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <LineChart title="Defect leakage by month" desc="Defects reported per month. The same numbers are in the data table view." data={report.trend} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
             <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
             <XAxis
               dataKey="period"
@@ -130,14 +129,13 @@ export function DefectLeakageCard({ projectId }: { projectId?: string }) {
   const sev = r ? Object.entries(r.escaped_by_severity) : []
 
   return (
-    <EmbossedCard>
+    <Card>
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-x-3 gap-y-2 space-y-0">
         <CardTitle>Defect Leakage &amp; Test Effectiveness</CardTitle>
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex items-center gap-1 text-xs text-[var(--muted-foreground)]">
             From
-            <Input
-              type="date"
+            <DatePicker
               aria-label="Leakage from date"
               value={dateFrom}
               onChange={(e) => setDateFrom(e.target.value)}
@@ -146,8 +144,7 @@ export function DefectLeakageCard({ projectId }: { projectId?: string }) {
           </label>
           <label className="flex items-center gap-1 text-xs text-[var(--muted-foreground)]">
             To
-            <Input
-              type="date"
+            <DatePicker
               aria-label="Leakage to date"
               value={dateTo}
               onChange={(e) => setDateTo(e.target.value)}
@@ -214,6 +211,6 @@ export function DefectLeakageCard({ projectId }: { projectId?: string }) {
           </>
         )}
       </CardContent>
-    </EmbossedCard>
+    </Card>
   )
 }

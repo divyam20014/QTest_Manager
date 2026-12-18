@@ -49,7 +49,8 @@ test.describe('accessibility', () => {
     await page.waitForSelector('h1:has-text("Defects")')
     await expectNoSeriousViolations(page)
 
-    await page.click('a:has-text("Reports")')
+    await page.click('aside a[href="/reporting"]')
+    await page.waitForURL(/\/reporting/)
     await page.waitForSelector('text=Project & Test Case Distribution by Domain')
     await page.waitForTimeout(500) // let the chart's SVG settle before scanning
     await expectNoSeriousViolations(page)
@@ -87,11 +88,11 @@ test.describe('accessibility', () => {
     await expectNoSeriousViolations(page)
 
     await page.click('aside a:has-text("Admin")')
-    await page.click('a:has-text("Audit Logs")')
+    await page.click('main a:has-text("Audit Logs")')
     await page.waitForSelector('h1:has-text("Audit Logs")')
     await expectNoSeriousViolations(page)
 
-    await page.click('a:has-text("Settings")')
+    await page.click('main a:has-text("Settings")')
     await page.waitForSelector('text=Organization Settings')
     await expectNoSeriousViolations(page)
   })
@@ -116,11 +117,11 @@ test.describe('accessibility', () => {
     await expectNoViolationsOfAnyImpact(page)
 
     await page.click('aside a:has-text("Admin")')
-    await page.click('a:has-text("Audit Logs")')
+    await page.click('main a:has-text("Audit Logs")')
     await page.waitForSelector('h1:has-text("Audit Logs")')
     await expectNoViolationsOfAnyImpact(page)
 
-    await page.click('a:has-text("Settings")')
+    await page.click('main a:has-text("Settings")')
     await page.waitForSelector('text=Organization Settings')
     await expectNoViolationsOfAnyImpact(page)
   })

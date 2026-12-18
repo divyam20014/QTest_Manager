@@ -1,3 +1,4 @@
+import { LoadingBlock } from '@/components/ui/skeleton'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
@@ -33,6 +34,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Dialog, DialogFooter } from '@/components/ui/dialog'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
+import { DatePicker } from '@/components/ui/date-picker'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { useAuth } from '@/lib/auth'
@@ -118,7 +120,7 @@ export function AllocationsTab() {
         </>
       ),
       cardCell: (r) => (
-        <button type="button" className="min-h-11 text-left text-base font-medium" onClick={() => setOpenId(r.id)}>
+        <button type="button" className="min-h-11 rounded-md text-left text-base font-medium hover:underline" onClick={() => setOpenId(r.id)}>
           {r.name}
         </button>
       ),
@@ -188,7 +190,7 @@ export function AllocationsTab() {
         stateCellClassName="px-4"
         state={
           list.isLoading ? (
-            <p className="py-6 text-center text-sm text-[var(--muted-foreground)]">Loading…</p>
+            <LoadingBlock label="Loading…" />
           ) : list.isError ? (
             <p role="alert" className="py-6 text-center text-sm text-[var(--status-serious)]">
               Could not load the allocations.
@@ -258,7 +260,7 @@ function GroupDialog({ id, onClose, onOpenMember }: { id: string; onClose: () =>
             Could not load this group.
           </p>
         ) : (
-          <p className="py-6 text-center text-sm text-[var(--muted-foreground)]">Loading…</p>
+          <LoadingBlock label="Loading…" />
         )}
       </Dialog>
     )
@@ -350,7 +352,7 @@ function AllocationDialog({ id, onClose }: { id: string; onClose: () => void }) 
   if (detail.isLoading) {
     return (
       <Dialog open onClose={onClose} title="Allocation">
-        <p className="py-6 text-center text-sm text-[var(--muted-foreground)]">Loading…</p>
+        <LoadingBlock label="Loading…" />
       </Dialog>
     )
   }
@@ -718,11 +720,11 @@ function EditDialog({ a, onClose, onDone }: { a: AllocationDetail; onClose: () =
         <div className="grid gap-3 md:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="ed-start">Start date</Label>
-            <Input id="ed-start" type="date" value={start} onChange={(e) => setStart(e.target.value)} />
+            <DatePicker id="ed-start" value={start} onChange={(e) => setStart(e.target.value)} />
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="ed-due">Due date</Label>
-            <Input id="ed-due" type="date" value={due} onChange={(e) => setDue(e.target.value)} />
+            <DatePicker id="ed-due" value={due} onChange={(e) => setDue(e.target.value)} />
           </div>
         </div>
         <p className="text-xs text-[var(--muted-foreground)]">A new due date applies to the test cases not yet executed.</p>

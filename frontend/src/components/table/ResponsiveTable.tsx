@@ -21,6 +21,8 @@ export interface ResponsiveColumn<T> {
   key: string
   /** Desktop column header (also the field label on a card, if it is a string). */
   header: string
+  /** Sort state of this column; sets `aria-sort` on its header cell. Pair with <SortHeader> as `headerCell`. */
+  sort?: 'ascending' | 'descending' | 'none'
   /** Desktop-only header content (e.g. a sort button); defaults to `header`. */
   headerCell?: ReactNode
   cell: (row: T) => ReactNode
@@ -178,11 +180,11 @@ function DesktopTable<T>({
             )}
             {visible.map((c) =>
               prefs ? (
-                <ResizableTh key={c.key} width={prefs.width(c.key)} onResize={(w) => prefs.setWidth(c.key, w)} className={dense ? 'px-2' : undefined}>
+                <ResizableTh key={c.key} ariaSort={c.sort} width={prefs.width(c.key)} onResize={(w) => prefs.setWidth(c.key, w)} className={dense ? 'px-2' : undefined}>
                   {c.headerCell ?? c.header}
                 </ResizableTh>
               ) : (
-                <th key={c.key} className={cn('py-2 font-medium', px)}>
+                <th key={c.key} aria-sort={c.sort} className={cn('py-2 font-medium', px)}>
                   {c.headerCell ?? c.header}
                 </th>
               ),
@@ -289,7 +291,7 @@ function CardList<T>({
 
   if (state) {
     return (
-      <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] px-3">{state}</div>
+      <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3">{state}</div>
     )
   }
   if (loading) {
@@ -297,7 +299,7 @@ function CardList<T>({
       <div className="flex flex-col gap-3" role="status" aria-busy="true">
         <span className="sr-only">Loading {label}</span>
         {[0, 1, 2].map((i) => (
-          <div key={i} className="flex flex-col gap-2 rounded-xl border border-[var(--border)] bg-[var(--background)] p-4">
+          <div key={i} className="flex flex-col gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
             <Skeleton className="h-5 w-3/4" />
             <Skeleton className="h-4 w-1/3" />
             <Skeleton className="h-3 w-2/3" />
@@ -333,7 +335,7 @@ function CardList<T>({
             <li
               key={id}
               className={cn(
-                'qth-card qth-raised-sm relative rounded-xl border bg-[var(--background)] p-3',
+                'qth-card relative rounded-lg border bg-[var(--surface)] p-3',
                 isSelected ? 'border-[var(--ring)]' : 'border-[var(--border)]',
               )}
             >

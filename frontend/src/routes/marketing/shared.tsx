@@ -7,7 +7,7 @@ import type { Availability } from './content'
 export function LogoMark({ className = 'size-8' }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
-      <rect width="32" height="32" rx="8" fill="var(--sidebar-accent)" />
+      <rect width="32" height="32" rx="8" fill="var(--band-accent)" />
       <circle cx="15" cy="15" r="7" fill="none" stroke="var(--accent-foreground)" strokeWidth="2.6" />
       <path d="M18.5 18.5 L24 24" stroke="var(--accent-foreground)" strokeWidth="2.6" strokeLinecap="round" />
       <path

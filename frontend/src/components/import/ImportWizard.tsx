@@ -1,3 +1,4 @@
+import { ResponsiveTable } from '@/components/table/ResponsiveTable'
 import { useEffect, useRef, useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
@@ -437,38 +438,35 @@ export function ImportWizard({
                   {issuesOnly ? 'No row has an error or a warning.' : 'The file has no rows.'}
                 </p>
               ) : (
-                <table className="w-full min-w-[640px] border-collapse text-left text-xs">
-                  <caption className="sr-only">Rows of the file with their check result</caption>
-                  <thead className="sticky top-0 bg-[var(--muted)]">
-                    <tr>
-                      <th scope="col" className="px-2 py-1.5 font-medium">Row</th>
-                      <th scope="col" className="px-2 py-1.5 font-medium">Result</th>
-                      {preview.preview_columns.map((c) => (
-                        <th key={c.key} scope="col" className="px-2 py-1.5 font-medium">{c.label}</th>
-                      ))}
-                      <th scope="col" className="px-2 py-1.5 font-medium">Problems</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rowsQuery.data?.rows.map((row) => (
-                      <tr key={row.row_number} className="border-t border-[var(--border)] align-top">
-                        <td className="px-2 py-1.5 tabular-nums">{row.row_number}</td>
-                        <td className="px-2 py-1.5">
-                          <Badge tone={STATUS_TONE[row.status]}>
-                            {row.status === 'error' ? <XCircle className="mr-1 size-3" aria-hidden="true" /> : row.status === 'warning' ? <AlertTriangle className="mr-1 size-3" aria-hidden="true" /> : <CheckCircle2 className="mr-1 size-3" aria-hidden="true" />}
-                            {STATUS_LABEL[row.status]}
-                          </Badge>
-                        </td>
-                        {preview.preview_columns.map((c) => (
-                          <td key={c.key} className="max-w-48 truncate px-2 py-1.5" title={row.data[c.key]}>
-                            {row.data[c.key]}
-                          </td>
-                        ))}
-                        <td className="min-w-56 px-2 py-1.5">{rowIssueText(row)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <ResponsiveTable
+                  label="Rows of the file with their check result"
+                  dense
+                  rows={rowsQuery.data?.rows ?? []}
+                  rowKey={(row) => String(row.row_number)}
+                  columns={[
+                    { key: 'row', header: 'Row', tdClassName: 'tabular-nums', cell: (row) => row.row_number },
+                    {
+                      key: 'result',
+                      header: 'Result',
+                      card: 'badge',
+                      cell: (row) => (
+                        <Badge tone={STATUS_TONE[row.status]}>
+                          {row.status === 'error' ? <XCircle className="mr-1 size-3" aria-hidden="true" /> : row.status === 'warning' ? <AlertTriangle className="mr-1 size-3" aria-hidden="true" /> : <CheckCircle2 className="mr-1 size-3" aria-hidden="true" />}
+                          {STATUS_LABEL[row.status]}
+                        </Badge>
+                      ),
+                    },
+                    ...preview.preview_columns.map((c) => ({
+                      key: `col-${c.key}`,
+                      header: c.label,
+                      tdClassName: 'max-w-48 truncate',
+                      cell: (row: NonNullable<typeof rowsQuery.data>['rows'][number]) => (
+                        <span title={row.data[c.key]}>{row.data[c.key]}</span>
+                      ),
+                    })),
+                    { key: 'problems', header: 'Problems', tdClassName: 'min-w-56', cell: (row) => rowIssueText(row) },
+                  ]}
+                />
               )}
             </div>
             {rowsQuery.data && rowsQuery.data.total > rowsQuery.data.rows.length && (

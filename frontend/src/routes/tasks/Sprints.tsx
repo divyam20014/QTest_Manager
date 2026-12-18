@@ -23,6 +23,7 @@ import { Dialog, DialogFooter } from '@/components/ui/dialog'
 import { EmptyState, ErrorState } from '@/components/ui/empty-state'
 import { FormError, FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
+import { DatePicker } from '@/components/ui/date-picker'
 import { Select } from '@/components/ui/select'
 import { DetailSkeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
@@ -417,10 +418,10 @@ function SprintForm({
       </FormField>
       <div className="flex flex-wrap gap-3">
         <FormField id="sprint-start" label="Starts" required>
-          {(f) => <Input {...f} type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />}
+          {(f) => <DatePicker {...f} value={startDate} onChange={(e) => setStartDate(e.target.value)} />}
         </FormField>
         <FormField id="sprint-end" label="Ends" required error={backwards ? 'The end cannot be before the start' : undefined}>
-          {(f) => <Input {...f} type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />}
+          {(f) => <DatePicker {...f} value={endDate} onChange={(e) => setEndDate(e.target.value)} />}
         </FormField>
       </div>
       <FormError>{save.error ? errorText(save.error, 'Could not save the sprint') : null}</FormError>

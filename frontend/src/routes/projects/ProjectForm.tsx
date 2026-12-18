@@ -9,6 +9,7 @@ import { DialogFooter } from '@/components/ui/dialog'
 import { useReportDirty } from '@/components/ui/dirtyForm'
 import { FormError, FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
+import { DatePicker } from '@/components/ui/date-picker'
 import { Select } from '@/components/ui/select'
 
 const PRIORITIES = ['Low', 'Medium', 'High', 'Critical'] as const
@@ -190,10 +191,10 @@ export function ProjectForm({
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <FormField id="start_date" label="Start date" error={errors.start_date?.message}>
-          {(field) => <Input {...field} type="date" {...form.register('start_date')} />}
+          {(field) => <DatePicker {...field} {...form.register('start_date')} />}
         </FormField>
         <FormField id="end_date" label="End date" error={errors.end_date?.message}>
-          {(field) => <Input {...field} type="date" {...form.register('end_date')} />}
+          {(field) => <DatePicker {...field} {...form.register('end_date')} />}
         </FormField>
       </div>
 

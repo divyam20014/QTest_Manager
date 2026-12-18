@@ -318,7 +318,7 @@ export function ChartReport() {
           ) : chartType === 'bar' ? (
             <div className="h-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={aggregateData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <BarChart title="Bar chart of the report" desc="Bars show the selected metric for each group. The same numbers are in the data table view." data={aggregateData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                   <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
                   <XAxis
                     dataKey="group_label"
@@ -354,14 +354,14 @@ export function ChartReport() {
           ) : chartType === 'pie' ? (
             <div className="h-full">
               <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
+                <PieChart title="Donut chart of the report" desc="Slices show each group's share of the selected metric. The same numbers are in the data table view.">
                   <Tooltip
                     contentStyle={chartTooltipStyle}
                   />
                   <Legend wrapperStyle={{ fontSize: 12 }} />
                   <Pie isAnimationActive={!reduceMotion} data={pieData} dataKey="count" nameKey="value" innerRadius={60} outerRadius={110} paddingAngle={2}>
                     {pieData.map((entry, i) => (
-                      <Cell key={entry.value} fill={categoricalColor(i, isDark)} stroke="var(--tactile-surface-raised)" />
+                      <Cell key={entry.value} fill={categoricalColor(i, isDark)} stroke="var(--surface-raised)" />
                     ))}
                   </Pie>
                 </PieChart>
@@ -370,7 +370,7 @@ export function ChartReport() {
           ) : (
             <div className="h-full">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={aggregateData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <LineChart title="Line chart of the report" desc="One point per group for the selected metric. The same numbers are in the data table view." data={aggregateData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                   <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
                   <XAxis
                     dataKey="group_label"

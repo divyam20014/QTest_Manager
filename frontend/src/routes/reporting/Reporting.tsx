@@ -24,9 +24,8 @@ import {
   complianceExportXlsxPath,
 } from '@/api/reporting'
 import { listProjects } from '@/api/projects'
-import { CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ChartPanel } from '@/components/ui/ChartPanel'
-import { EmbossedCard } from '@/components/ui/EmbossedCard'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { ReportTabs } from './ReportTabs'
 import { parseReportView } from './reportViews'
@@ -239,7 +238,7 @@ function ReportingViews() {
           <EmptyState title="No domain data yet" description="Create a project with a domain to see this breakdown." />
         ) : (
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={domainQuery.data ?? []} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+            <BarChart title="Test cases by domain" desc="Bars show test case counts per domain. The same numbers are in the data table view." data={domainQuery.data ?? []} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
               <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
               <XAxis
                 dataKey="domain"
@@ -283,7 +282,7 @@ function ReportingViews() {
           ) : (
             <div className="h-72">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={fillDays(trendQuery.data?.points ?? [], { pass_count: 0, fail_count: 0, ignore_count: 0 })} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <LineChart title="Execution trend" desc="Passed, failed and ignored test results per day. The same numbers are in the data table view." data={fillDays(trendQuery.data?.points ?? [], { pass_count: 0, fail_count: 0, ignore_count: 0 })} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                   <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
                   <XAxis
                     dataKey="date"
@@ -330,7 +329,7 @@ function ReportingViews() {
           ) : (
             <div className="h-72">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={fillDays(defectTrendQuery.data?.points ?? [], { opened_count: 0, closed_count: 0 })} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <LineChart title="Defect trend" desc="Defects opened and closed per day. The same numbers are in the data table view." data={fillDays(defectTrendQuery.data?.points ?? [], { opened_count: 0, closed_count: 0 })} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                   <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
                   <XAxis
                     dataKey="date"
@@ -357,7 +356,7 @@ function ReportingViews() {
           )}
       </ChartPanel>
 
-      <EmbossedCard>
+      <Card>
         <CardHeader>
           <CardTitle>Defect Aging &amp; SLA</CardTitle>
         </CardHeader>
@@ -403,7 +402,7 @@ function ReportingViews() {
             </>
           )}
         </CardContent>
-      </EmbossedCard>
+      </Card>
 
       <div className="lg:col-span-2">
         <DefectLeakageCard projectId={projectId || undefined} />
@@ -422,7 +421,7 @@ function ReportingViews() {
           <QAManagerIntelligenceCard projectId={projectId} />
         </div>
       ) : (
-        <EmbossedCard className="lg:col-span-2">
+        <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>QA Manager Intelligence</CardTitle>
           </CardHeader>
@@ -431,7 +430,7 @@ function ReportingViews() {
               Select a project above to see release readiness, workload, and flaky-test trends.
             </p>
           </CardContent>
-        </EmbossedCard>
+        </Card>
       )}
 
         </div>

@@ -101,7 +101,7 @@ export function ExecutionQueue() {
           </span>
           <button
             type="button"
-            className="font-medium underline"
+            className="font-medium underline hover:no-underline"
             onClick={() => setSearchParams(new URLSearchParams({ tab: 'executions' }), { replace: true })}
           >
             Show everything

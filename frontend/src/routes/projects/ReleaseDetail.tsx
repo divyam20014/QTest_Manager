@@ -1,3 +1,4 @@
+import { ArrowLeft } from 'lucide-react'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
@@ -72,7 +73,7 @@ export function ReleaseDetail() {
       <PageHeader
         back={
           <Link to={`/projects/${projectId}/test-plans?section=releases`} className="text-sm text-[var(--muted-foreground)] underline-offset-2 hover:underline">
-            ← Releases &amp; builds
+            <ArrowLeft aria-hidden="true" className="mr-1 inline size-3.5" />Releases &amp; builds
           </Link>
         }
         title={r.release_name}

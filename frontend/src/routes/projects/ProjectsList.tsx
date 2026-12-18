@@ -1,6 +1,6 @@
+import { SortHeader, type SortState } from '@/components/table/SortHeader'
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronDown, ChevronUp } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 
 import { ApiError } from '@/api/client'
@@ -323,25 +323,17 @@ export function ProjectsList() {
     setPage(1)
   }
 
-  const sortHeader = (key: string, label: string): ReactNode => {
-    const isActive = sort.replace(/^-/, '') === key
-    return (
-      <button
-        type="button"
-        className="flex items-center gap-1 hover:text-[var(--foreground)]"
-        onClick={() => toggleSort(key)}
-      >
-        {label}
-        {isActive &&
-          (sort.startsWith('-') ? <ChevronDown className="size-3.5" /> : <ChevronUp className="size-3.5" />)}
-      </button>
-    )
-  }
+  const sortState = (key: string): SortState =>
+    sort.replace(/^-/, '') !== key ? 'none' : sort.startsWith('-') ? 'descending' : 'ascending'
+  const sortHeader = (key: string, label: string): ReactNode => (
+    <SortHeader label={label} state={sortState(key)} onSort={() => toggleSort(key)} />
+  )
 
   const columns: ResponsiveColumn<Project>[] = [
     {
       key: 'name',
       header: 'Name',
+      sort: sortState('name'),
       headerCell: sortHeader('name', 'Name'),
       card: 'title',
       cell: (project) => (
@@ -359,6 +351,7 @@ export function ProjectsList() {
     {
       key: 'status',
       header: 'Status',
+      sort: sortState('status'),
       headerCell: sortHeader('status', 'Status'),
       card: 'badge',
       cell: (project) => <StatusBadge tone={STATUS_TONE[project.status]}>{project.status}</StatusBadge>,
@@ -366,6 +359,7 @@ export function ProjectsList() {
     {
       key: 'priority',
       header: 'Priority',
+      sort: sortState('priority'),
       headerCell: sortHeader('priority', 'Priority'),
       card: 'badge',
       cell: (project) => <LevelBadge tone={PRIORITY_TONE[project.priority]}>{project.priority}</LevelBadge>,

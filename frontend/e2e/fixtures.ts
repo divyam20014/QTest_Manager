@@ -470,7 +470,7 @@ export async function createTestCaseViaForm(page: Page, input: TestCaseFormInput
   }
   await page.getByRole('button', { name: 'Save as Draft' }).click()
   await page.getByRole('heading', { name: input.title, level: 1 }).waitFor({ timeout: 15000 })
-  await page.click('a:has-text("← Test Cases")')
+  await page.click('a:has(svg.lucide-arrow-left):has-text("Test Cases")')
 }
 
 /**

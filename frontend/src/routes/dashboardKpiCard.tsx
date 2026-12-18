@@ -1,7 +1,7 @@
+import { Card } from '@/components/ui/card'
 import { Minus, TrendingDown, TrendingUp } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
-import { EmbossedCard } from '@/components/ui/EmbossedCard'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { kpiAriaLabel, TREND_ARROW, type Trend } from '@/routes/dashboardKpi'
@@ -56,7 +56,7 @@ export function KpiCard({
 }) {
   const Icon = trend.direction === 'up' ? TrendingUp : trend.direction === 'down' ? TrendingDown : Minus
   return (
-    <EmbossedCard
+    <Card
       interactive
       className="qth-animate-in relative h-full min-h-[104px] p-4"
       style={{ animation: `qth-slide-in 0.25s ease-out ${index * 30}ms backwards` }}
@@ -83,16 +83,16 @@ export function KpiCard({
           {TREND_ARROW[trend.direction]} {trend.text}
         </span>
       </p>
-    </EmbossedCard>
+    </Card>
   )
 }
 
 export function KpiCardSkeleton() {
   return (
-    <EmbossedCard className="min-h-[104px] p-4">
+    <Card className="min-h-[104px] p-4">
       <Skeleton className="h-3 w-20" />
       <Skeleton className="mt-3 h-7 w-16" />
       <Skeleton className="mt-3 h-3 w-24" />
-    </EmbossedCard>
+    </Card>
   )
 }

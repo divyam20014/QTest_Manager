@@ -248,7 +248,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
 
   return (
     <div
-      className="qth-animate-in fixed inset-0 z-[100] flex items-start justify-center bg-[var(--overlay-backdrop)] p-4 pt-[12vh] backdrop-blur-sm"
+      className="qth-animate-in fixed inset-0 z-[var(--z-toast)] flex items-start justify-center bg-[var(--overlay-backdrop)] p-4 pt-[12vh] backdrop-blur-sm"
       style={{ animation: 'qth-fade-in 0.12s ease-out' }}
       role="presentation"
       onClick={onClose}
@@ -258,7 +258,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
-        className="qth-animate-in flex w-full max-w-lg flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--background)] shadow-2xl"
+        className="qth-animate-in flex w-full max-w-lg flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] shadow-2xl"
         style={{ animation: 'qth-scale-in 0.14s ease-out' }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -272,9 +272,9 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             placeholder="Search or jump to…"
             aria-label="Command palette search"
             autoComplete="off"
-            className="w-full bg-transparent text-sm outline-none placeholder:text-[var(--muted-foreground)]"
+            className="w-full bg-transparent text-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ring)] placeholder:text-[var(--muted-foreground)]"
           />
-          <kbd className="shrink-0 rounded-md border border-[var(--border)] bg-[var(--muted)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--muted-foreground)]">
+          <kbd className="shrink-0 rounded-md border border-[var(--border)] bg-[var(--muted)] px-1.5 py-0.5 font-mono text-xs text-[var(--muted-foreground)]">
             Esc
           </kbd>
         </div>
@@ -289,7 +289,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             if (groupItems.length === 0) return null
             return (
               <div key={group} className="mb-1 last:mb-0">
-                <p className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+                <p className="px-3 py-1 text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
                   {group}
                 </p>
                 {groupItems.map((item) => {

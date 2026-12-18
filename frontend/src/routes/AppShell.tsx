@@ -19,6 +19,7 @@ import { GO_WINDOW_MS, resolveShortcut } from '@/lib/shortcuts'
 import { canAccessPath } from '@/lib/routeAccess'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/lib/auth'
+import { useIsTablet } from '@/lib/useMediaQuery'
 import { useFavourites } from '@/lib/useFavourites'
 import { useBadgeAnnouncement, useNavBadges } from '@/lib/useNavBadges'
 import { useRecents } from '@/lib/useRecents'
@@ -33,17 +34,22 @@ const COLLAPSE_STORAGE_KEY = 'qtesthub:sidebar-collapsed'
 // keep in localStorage (per-device convenience, never a source of truth),
 // wrapped defensively since private-browsing/blocked-storage contexts can
 // throw on read or write.
-function useCollapsedPreference(): [boolean, (value: boolean) => void] {
-  const [collapsed, setCollapsed] = useState(() => {
+export function useCollapsedPreference(): [boolean, (value: boolean) => void] {
+  // ADR-203: null = the viewer never chose. Then the sidebar is an icon rail in the tablet
+  // range (768-1023px, where a 240px sidebar leaves too little room for content) and
+  // expanded everywhere else. An explicit choice always wins and is stored.
+  const [stored, setStored] = useState<boolean | null>(() => {
     try {
-      return localStorage.getItem(COLLAPSE_STORAGE_KEY) === '1'
+      const v = localStorage.getItem(COLLAPSE_STORAGE_KEY)
+      return v === null ? null : v === '1'
     } catch {
-      return false
+      return null
     }
   })
+  const tablet = useIsTablet()
 
   function update(value: boolean) {
-    setCollapsed(value)
+    setStored(value)
     try {
       localStorage.setItem(COLLAPSE_STORAGE_KEY, value ? '1' : '0')
     } catch {
@@ -52,7 +58,7 @@ function useCollapsedPreference(): [boolean, (value: boolean) => void] {
     }
   }
 
-  return [collapsed, update]
+  return [stored ?? tablet, update]
 }
 
 export function AppShell() {
@@ -138,7 +144,7 @@ export function AppShell() {
     <div className="flex min-h-svh">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-[var(--background)] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-[var(--foreground)] focus:shadow-lg focus:ring-2 focus:ring-[var(--ring)]"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[var(--z-toast)] focus:rounded-md focus:bg-[var(--background)] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-[var(--foreground)] focus:shadow-lg focus:ring-2 focus:ring-[var(--ring)]"
       >
         Skip to main content
       </a>
@@ -169,7 +175,7 @@ export function AppShell() {
             </span>
           )}
           {!collapsed && (
-            <span className="truncate text-sm font-semibold tracking-wide text-white">
+            <span className="truncate text-sm font-semibold tracking-wide text-[var(--foreground)]">
               {branding?.display_name || 'QTestHub'}
             </span>
           )}
@@ -193,7 +199,7 @@ export function AppShell() {
         <main
           id="main-content"
           tabIndex={-1}
-          className="min-w-0 flex-1 bg-[var(--muted)]/40 p-4 pb-[calc(5rem+env(safe-area-inset-bottom))] md:p-6"
+          className="min-w-0 flex-1 bg-[var(--background)] p-4 max-md:pb-[calc(5rem+env(safe-area-inset-bottom))] md:p-6"
         >
           <RouteBoundary resetKey={location.pathname}>
             <AccessRuleBanner />

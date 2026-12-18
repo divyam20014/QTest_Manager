@@ -1,3 +1,5 @@
+import { SortHeader, type SortState } from '@/components/table/SortHeader'
+import { X } from 'lucide-react'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -127,19 +129,14 @@ export function UsersRoles() {
     onError: () => showToast('error', 'Could not activate that user'),
   })
 
+  const sortState = (key: SortKey): SortState => (sortKey !== key ? 'none' : sortDesc ? 'descending' : 'ascending')
+
   const columns: ResponsiveColumn<User>[] = [
     {
       key: 'name',
       header: 'Name',
-      headerCell: (
-        <button
-          type="button"
-          onClick={() => toggleSort('name')}
-          className="inline-flex items-center gap-1 hover:text-[var(--foreground)]"
-        >
-          Name {sortKey === 'name' && (sortDesc ? '↓' : '↑')}
-        </button>
-      ),
+      sort: sortState('name'),
+      headerCell: <SortHeader label="Name" state={sortState('name')} onSort={() => toggleSort('name')} />,
       card: 'title',
       tdClassName: 'font-medium',
       cell: (u) => (
@@ -197,15 +194,8 @@ export function UsersRoles() {
     {
       key: 'last_login',
       header: 'Last Login',
-      headerCell: (
-        <button
-          type="button"
-          onClick={() => toggleSort('last_login_at')}
-          className="inline-flex items-center gap-1 hover:text-[var(--foreground)]"
-        >
-          Last Login {sortKey === 'last_login_at' && (sortDesc ? '↓' : '↑')}
-        </button>
-      ),
+      sort: sortState('last_login_at'),
+      headerCell: <SortHeader label="Last Login" state={sortState('last_login_at')} onSort={() => toggleSort('last_login_at')} />,
       tdClassName: 'text-[var(--muted-foreground)]',
       cell: (u) => (u.last_login_at ? new Date(u.last_login_at).toLocaleDateString() : 'Never'),
     },
@@ -314,7 +304,7 @@ export function UsersRoles() {
                 aria-label={`Remove ${FILTER_CHIP_LABEL[key]} filter`}
                 className="inline-flex min-h-6 min-w-6 items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] max-md:size-11"
               >
-                ×
+                <X aria-hidden="true" className="size-4" />
               </button>
             </span>
           ))}

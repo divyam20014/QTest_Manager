@@ -1,6 +1,7 @@
+import { SortHeader, type SortState } from '@/components/table/SortHeader'
 import { useEffect, useMemo, useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronDown, ChevronUp, MoreHorizontal } from 'lucide-react'
+import { MoreHorizontal } from 'lucide-react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { ApiError } from '@/api/client'
@@ -345,27 +346,21 @@ export function DefectsList() {
 
   // ---- columns ---------------------------------------------------------------------------------
   const sortable = catalog?.sortable ?? ['display_id', 'title', 'severity', 'priority', 'status', 'assignee', 'date_reported', 'created_at', 'fix_version']
-  const sortHeader = (key: string, label: string) => {
+  const sortState = (key: string): SortState => {
     const current = sort.replace(/^-/, '')
     const isActive = current === key || (key === 'date_reported' && current === 'created_at')
-    return (
-      <button
-        type="button"
-        className="flex items-center gap-1 hover:text-[var(--foreground)]"
-        aria-label={`Sort by ${label}${isActive ? (sort.startsWith('-') ? ', descending' : ', ascending') : ''}`}
-        onClick={() => toggleSort(key)}
-      >
-        {label}
-        {isActive && (sort.startsWith('-') ? <ChevronDown className="size-3.5" /> : <ChevronUp className="size-3.5" />)}
-      </button>
-    )
+    return !isActive ? 'none' : sort.startsWith('-') ? 'descending' : 'ascending'
   }
+  const sortHeader = (key: string, label: string) => (
+    <SortHeader label={label} state={sortState(key)} onSort={() => toggleSort(key)} className="flex" />
+  )
   // The list's headers are the short names of the brief; the picker and the export keep the catalogue's full labels.
   const HEADER_LABEL: Record<string, string> = { module: 'Module', fix_version: 'Fix Version' }
   const labelByKey = new Map(pickerColumns(catalog).map((c) => [c.key, HEADER_LABEL[c.key] ?? c.label]))
   const columns: ResponsiveColumn<Defect>[] = cols.keys.map((key) =>
     buildDefectColumn(key, labelByKey.get(key) ?? key, {
       header: sortHeader,
+      sortState,
       sortable: (k) => defectSortKey(k, sortable) !== null,
     }),
   )

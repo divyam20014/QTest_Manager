@@ -1,3 +1,4 @@
+import { ArrowLeft } from 'lucide-react'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -37,6 +38,7 @@ import { Button } from '@/components/ui/button'
 import { useConfirm } from '@/components/ui/useConfirm'
 import { Dialog, DialogFooter } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { DatePicker } from '@/components/ui/date-picker'
 import { Label } from '@/components/ui/label'
 import { RunContextFields, type RunContext } from '@/components/RunContextFields'
 import { Select } from '@/components/ui/select'
@@ -267,8 +269,7 @@ export function TestRunDetail() {
       cell: (rc) => {
         const overdue = isOverdue(rc.due_date, rc.status)
         return canManage && !run.finished_at ? (
-          <Input
-            type="date"
+          <DatePicker
             aria-label={`Due date for ${rc.title}`}
             defaultValue={rc.due_date ?? ''}
             key={`${rc.id}-${rc.due_date ?? ''}`}
@@ -302,7 +303,7 @@ export function TestRunDetail() {
             to={`/projects/${run.project_id}/test-runs`}
             className="inline-flex text-xs text-[var(--muted-foreground)] hover:underline max-md:min-h-11 max-md:items-center max-md:text-sm"
           >
-            ← Test Runs
+            <ArrowLeft aria-hidden="true" className="mr-1 inline size-3.5" />Test Runs
           </Link>
         }
         title={run.name}
@@ -405,7 +406,7 @@ export function TestRunDetail() {
       {heldOpenBy > 0 && (
         <div
           role="status"
-          className="rounded-md border border-[var(--border)] bg-[var(--tactile-surface-raised)] px-4 py-3 text-sm"
+          className="rounded-md border border-[var(--border)] bg-[var(--surface-raised)] px-4 py-3 text-sm"
         >
           <p className="font-medium">
             Every case has results, but {heldOpenBy} {heldOpenBy === 1 ? 'case' : 'cases'} failed.
@@ -448,7 +449,7 @@ export function TestRunDetail() {
             <Label htmlFor="bulk-due" className="sr-only">
               Due date for the selected test cases
             </Label>
-            <Input id="bulk-due" type="date" value={bulkDue} onChange={(e) => setBulkDue(e.target.value)} />
+            <DatePicker id="bulk-due" value={bulkDue} onChange={(e) => setBulkDue(e.target.value)} />
           </div>
           <Button
             size="sm"

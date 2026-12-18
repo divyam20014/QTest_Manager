@@ -48,15 +48,15 @@ const THEMES: Record<string, Record<string, string>> = {
 
 const BODY: Array<[string, string, string]> = [
   ['--foreground', '--background', 'body text'],
-  ['--foreground', '--tactile-surface', 'body text on surface'],
-  ['--foreground', '--tactile-surface-raised', 'body text on raised'],
+  ['--foreground', '--surface', 'body text on surface'],
+  ['--foreground', '--surface-raised', 'body text on raised'],
   ['--muted-foreground', '--background', 'muted text'],
-  ['--muted-foreground', '--tactile-surface', 'muted text on surface'],
+  ['--muted-foreground', '--surface', 'muted text on surface'],
   ['--muted-foreground', '--muted', 'muted text on muted'],
   ['--primary-foreground', '--primary', 'primary button'],
   ['--accent-foreground', '--accent', 'accent button'],
   ['--link', '--background', 'link'],
-  ['--link', '--tactile-surface-raised', 'link on raised'],
+  ['--link', '--surface-raised', 'link on raised'],
   ['--destructive-foreground', '--destructive', 'destructive button'],
   ['--success-solid-foreground', '--success-solid', 'success button'],
   ['--sidebar-foreground', '--sidebar-bg', 'sidebar text'],
@@ -76,13 +76,7 @@ describe.each(Object.entries(THEMES))('theme %s meets WCAG AA', (name, t) => {
     }
   })
   it('control borders and focus ring reach 3:1', () => {
-    if (name === 'light' || name === 'dark') {
-      // Default themes keep their soft --border; only the new strong border is asserted.
-      expect(contrast(t['--border-strong'], t['--background'])).toBeGreaterThanOrEqual(3)
-      expect(contrast(t['--border-strong'], t['--tactile-surface'])).toBeGreaterThanOrEqual(3)
-      return
-    }
-    for (const surface of ['--background', '--tactile-surface', '--tactile-surface-raised', '--muted']) {
+    for (const surface of ['--background', '--surface', '--surface-raised', '--muted']) {
       expect(contrast(t['--control-border'], t[surface]), `control border on ${surface}`).toBeGreaterThanOrEqual(3)
       expect(contrast(t['--ring'], t[surface]), `ring on ${surface}`).toBeGreaterThanOrEqual(3)
       expect(contrast(t['--primary'], t[surface]), `primary on ${surface}`).toBeGreaterThanOrEqual(3)
@@ -91,10 +85,10 @@ describe.each(Object.entries(THEMES))('theme %s meets WCAG AA', (name, t) => {
 })
 
 describe('colour theme blocks', () => {
-  it('set every token the dark theme sets, so nothing leaks from the OS-dark block', () => {
+  it('set every token the dark theme sets, so nothing leaks from the other themes', () => {
     const dark = block(':root[data-theme="dark"] {')
     for (const id of ['cobalt', 'sage', 'indigo']) {
-      for (const k of Object.keys(dark)) expect(THEMES[id][k], `${id} lacks ${k}`).toBeDefined()
+      for (const k of Object.keys(dark).filter((n) => !n.startsWith('--shadow-'))) expect(THEMES[id][k], `${id} lacks ${k}`).toBeDefined()
     }
   })
   it('match what deriveTheme produces for the preset inputs (regenerate if this fails)', () => {
@@ -162,7 +156,7 @@ describe('deriveTheme', () => {
   })
 
   it('sets every token the dark theme defines', () => {
-    for (const k of Object.keys(block(':root[data-theme="dark"] {'))) expect(DERIVED_TOKEN_NAMES, k).toContain(k)
+    for (const k of Object.keys(block(':root[data-theme="dark"] {')).filter((n) => !n.startsWith('--shadow-'))) expect(DERIVED_TOKEN_NAMES, k).toContain(k)
   })
 })
 

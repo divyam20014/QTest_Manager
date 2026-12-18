@@ -1,3 +1,4 @@
+import { LoadingBlock } from '@/components/ui/skeleton'
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
@@ -75,7 +76,7 @@ export function SuitesTab() {
         </>
       ),
       cardCell: (r) => (
-        <button type="button" className="min-h-11 text-left text-base font-medium" onClick={() => setOpenId(r.id)}>
+        <button type="button" className="min-h-11 rounded-md text-left text-base font-medium hover:underline" onClick={() => setOpenId(r.id)}>
           {r.name}
         </button>
       ),
@@ -168,7 +169,7 @@ export function SuitesTab() {
         stateCellClassName="px-4"
         state={
           list.isLoading ? (
-            <p className="py-6 text-center text-sm text-[var(--muted-foreground)]">Loading…</p>
+            <LoadingBlock label="Loading…" />
           ) : list.isError ? (
             <p role="alert" className="py-6 text-center text-sm text-[var(--status-serious)]">
               Could not load the suites.
@@ -235,7 +236,7 @@ function SuiteDialog({
   if (detail.isLoading) {
     return (
       <Dialog open onClose={onClose} title="Test suite">
-        <p className="py-6 text-center text-sm text-[var(--muted-foreground)]">Loading…</p>
+        <LoadingBlock label="Loading…" />
       </Dialog>
     )
   }
@@ -432,7 +433,7 @@ function SuiteForm({
 function SuiteAllocations({ suiteId }: { suiteId: string }) {
   const list = useQuery({ queryKey: ['repo-allocations', 'suite', suiteId], queryFn: () => listAllocations({ suite_id: suiteId }) })
   const rows = list.data?.items ?? []
-  if (list.isLoading) return <p className="text-[var(--muted-foreground)]">Loading…</p>
+  if (list.isLoading) return <LoadingBlock label="Loading…" />
   if (list.isError) return <p role="alert" className="text-[var(--status-serious)]">Could not load the allocations.</p>
   if (rows.length === 0) return <p className="text-[var(--muted-foreground)]">This suite has not been allocated yet.</p>
   return (

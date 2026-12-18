@@ -1,3 +1,4 @@
+import { ArrowLeft } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
@@ -9,7 +10,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState, ErrorState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/PageHeader'
-import { DetailSkeleton } from '@/components/ui/skeleton'
+import { DetailSkeleton, LoadingBlock } from '@/components/ui/skeleton'
 import { Tabs } from '@/components/ui/tabs'
 import { useAuth } from '@/lib/auth'
 import { coveragePercent, HEALTH_LABEL, HEALTH_TONE, taskHealth } from '@/lib/taskRollup'
@@ -82,7 +83,7 @@ export function TaskDetail() {
             to={parent ? `/projects/${projectId}/tasks/${parent.id}` : `/projects/${projectId}/tasks`}
             className="inline-flex text-sm text-[var(--muted-foreground)] underline-offset-2 hover:underline max-md:min-h-11 max-md:items-center"
           >
-            ← {parent ? taskLabel(parent) : 'Tasks'}
+            <ArrowLeft aria-hidden="true" className="mr-1 inline size-3.5" />{parent ? taskLabel(parent) : 'Tasks'}
           </Link>
         }
         title={task.title}
@@ -256,7 +257,7 @@ function Stat({
 
 function RollupCards({ rollup, scope }: { rollup: TaskRollup | undefined; scope: string }) {
   if (!rollup) {
-    return <p className="text-sm text-[var(--muted-foreground)]">Loading numbers…</p>
+    return <LoadingBlock label="Loading numbers…" />
   }
   const coverage = coveragePercent(rollup)
   return (

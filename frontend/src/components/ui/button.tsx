@@ -7,10 +7,7 @@ import { cn } from '@/lib/utils'
 export const buttonVariants = cva(
   [
     'inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50',
-    // Dashboard redesign Phase 3: every button gets a visible focus-visible
-    // outline (there was none before -- relied on the browser default).
-    // Outline is a separate CSS property from box-shadow, so it never gets
-    // swallowed by the tactile default variant's own box-shadow below.
+    // Visible focus-visible outline on every variant.
     'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]',
     // Mobile redesign Phase 2: 44px minimum touch target on phones, whatever
     // the size variant (desktop sizes are untouched).
@@ -19,23 +16,17 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        // Subtle lift + press-depth on the primary action only (reuses
-        // the Phase 1 tokens -- qth-raised-sm is the smallest elevation
-        // step, deliberately not the dramatic EmbossedCard/TactileButton
-        // treatment, so it reads as "this is the one real button" without
-        // adding noise to toolbars full of outline/ghost buttons).
         // Phone primary: 48px (min-h-12) -- the one primary action per screen is the
         // biggest target; every other variant stays at the shared 44px floor.
         default:
-          'qth-raised-sm qth-tactile-btn bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 max-md:min-h-12',
+          ' bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 max-md:min-h-12',
         outline:
-          'border border-[var(--border)] bg-transparent hover:bg-[var(--muted)] active:bg-[var(--muted)] active:shadow-[var(--elevation-pressed-sm)]',
-        destructive: 'bg-[var(--destructive)] text-[var(--destructive-foreground)] hover:opacity-90 active:opacity-75',
-        // Solid positive action (Execution Console "Pass"). Same tactile lift as
-        // default, with AA-contrast text on the green in both themes.
+          'border border-[var(--border)] bg-transparent hover:bg-[var(--muted)] active:bg-[var(--muted)]',
+        destructive: 'bg-[var(--destructive)] text-[var(--destructive-foreground)] hover:brightness-110 active:brightness-95',
+        // Solid positive action (Execution Console "Pass"), AA text on the green in both themes.
         success:
-          'qth-raised-sm qth-tactile-btn bg-[var(--success-solid)] text-[var(--success-solid-foreground)] hover:opacity-90',
-        ghost: 'hover:bg-[var(--muted)] active:bg-[var(--muted)] active:shadow-[var(--elevation-pressed-sm)]',
+          ' bg-[var(--success-solid)] text-[var(--success-solid-foreground)] hover:opacity-90',
+        ghost: 'hover:bg-[var(--muted)] active:bg-[var(--muted)]',
       },
       size: {
         default: 'h-9 px-4 py-2',

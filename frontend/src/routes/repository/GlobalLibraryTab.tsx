@@ -1,3 +1,4 @@
+import { LoadingBlock } from '@/components/ui/skeleton'
 import { useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Copy } from 'lucide-react'
@@ -120,7 +121,7 @@ export function GlobalLibraryTab() {
       ),
       cardCell: (r) => (
         <>
-          <button type="button" className="min-h-11 text-left text-base font-medium" onClick={() => setOpenId(r.id)}>
+          <button type="button" className="min-h-11 rounded-md text-left text-base font-medium hover:underline" onClick={() => setOpenId(r.id)}>
             {r.title}
           </button>
           <p className="text-sm text-[var(--muted-foreground)]">{position(r)}</p>
@@ -276,7 +277,7 @@ export function GlobalLibraryTab() {
         }
         state={
           listQuery.isLoading ? (
-            <p className="py-6 text-center text-sm text-[var(--muted-foreground)]">Loading…</p>
+            <LoadingBlock label="Loading…" />
           ) : listQuery.isError ? (
             <p role="alert" className="py-6 text-center text-sm text-[var(--status-serious)]">
               Could not load the library.
@@ -342,7 +343,7 @@ function LibraryCaseDialog({
   return (
     <Dialog open onClose={onClose} title={c ? `${c.display_id} · ${v?.title ?? ''}` : 'Library test case'} className="max-w-3xl">
       {query.isLoading ? (
-        <p className="py-6 text-center text-sm text-[var(--muted-foreground)]">Loading…</p>
+        <LoadingBlock label="Loading…" />
       ) : !c || !v ? (
         <p role="alert" className="py-6 text-center text-sm text-[var(--status-serious)]">
           This library case is no longer available.

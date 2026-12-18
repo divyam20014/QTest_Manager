@@ -1,9 +1,9 @@
+import { Card } from '@/components/ui/card'
 import { Minus, TrendingDown, TrendingUp } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { fetchProjectTestStatus } from '@/api/projectDashboard'
 import { fetchDashboardSummary } from '@/api/reporting'
-import { EmbossedCard } from '@/components/ui/EmbossedCard'
 import { Skeleton } from '@/components/ui/skeleton'
 import { defectsLink, testCasesLink } from '@/lib/projectDashboard'
 import { cn } from '@/lib/utils'
@@ -39,7 +39,7 @@ function KpiTile({ spec }: { spec: TileSpec }) {
   const trend = spec.trend && spec.trend.direction !== 'none' ? spec.trend : null
   const Icon = trend?.direction === 'up' ? TrendingUp : trend?.direction === 'down' ? TrendingDown : Minus
   return (
-    <EmbossedCard
+    <Card
       className="relative min-h-[72px] border border-[var(--border)] p-3 transition-colors hover:border-[var(--ring)] motion-reduce:transition-none"
       data-testid={`kpi-${spec.key}`}
     >
@@ -56,14 +56,14 @@ function KpiTile({ spec }: { spec: TileSpec }) {
         {shown}
       </p>
       {trend && (
-        <p className={cn('mt-1.5 flex items-center gap-1 text-[11px]', TREND_TONE[trend.tone])} aria-hidden="true">
+        <p className={cn('mt-1.5 flex items-center gap-1 text-xs', TREND_TONE[trend.tone])} aria-hidden="true">
           <Icon className="size-3" />
           <span>
             {TREND_ARROW[trend.direction]} {trend.text}
           </span>
         </p>
       )}
-    </EmbossedCard>
+    </Card>
   )
 }
 
@@ -126,10 +126,10 @@ export function KpiStrip({ projectId }: { projectId: string }) {
         {tiles.map((t) => (
           <li key={t.key} className="min-w-0">
             {loading && t.value === undefined ? (
-              <EmbossedCard className="min-h-[72px] p-3">
+              <Card className="min-h-[72px] p-3">
                 <Skeleton className="h-3 w-16" />
                 <Skeleton className="mt-3 h-6 w-10" />
-              </EmbossedCard>
+              </Card>
             ) : (
               <KpiTile spec={t} />
             )}

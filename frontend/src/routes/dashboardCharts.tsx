@@ -37,19 +37,7 @@ export function StatusDonutChart({ data, reduceMotion }: { data: StatusSlice[]; 
   const statusPieData = data
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <PieChart>
-        <defs>
-          {statusPieData.map((entry, i) => (
-            // Radial highlight toward the top-left, matching the
-            // app-wide emboss light-source convention -- gives
-            // slices a domed look without introducing any hue
-            // outside the validated categorical palette.
-            <radialGradient key={entry.key} id={`pie-grad-${i}`} cx="35%" cy="30%" r="75%">
-              <stop offset="0%" stopColor={entry.color} stopOpacity={1} />
-              <stop offset="100%" stopColor={entry.color} stopOpacity={0.78} />
-            </radialGradient>
-          ))}
-        </defs>
+      <PieChart title="Test cases by status" desc="Slices show the share of test cases in each status. The same numbers are in the data table view.">
         <Tooltip
           contentStyle={chartTooltipStyle}
           formatter={(value, name) => [`${value} test case${value === 1 ? '' : 's'}`, name]}
@@ -62,7 +50,7 @@ export function StatusDonutChart({ data, reduceMotion }: { data: StatusSlice[]; 
           outerRadius="92%"
           paddingAngle={2}
           cornerRadius={3}
-          stroke="var(--tactile-surface)"
+          stroke="var(--surface)"
           strokeWidth={2}
           isAnimationActive={!reduceMotion}
           animationDuration={500}
@@ -72,11 +60,8 @@ export function StatusDonutChart({ data, reduceMotion }: { data: StatusSlice[]; 
           {statusPieData.map((entry, i) => (
             <Cell
               key={entry.key}
-              fill={`url(#pie-grad-${i})`}
-              style={{
-                filter: activePieIndex === i ? 'drop-shadow(0 4px 7px rgba(0, 0, 0, 0.35))' : undefined,
-                transition: 'filter 150ms ease-out',
-              }}
+              fill={entry.color}
+              stroke={activePieIndex === i ? 'var(--foreground)' : 'var(--surface)'}
             />
           ))}
         </Pie>
@@ -99,19 +84,19 @@ export function TrendLineChart({
   const trendPoints = fillDays(points, { pass_count: 0, fail_count: 0 })
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <LineChart data={trendPoints} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
+      <LineChart title="Execution trend" desc="Passed and failed test steps per day. The same numbers are in the data table view." data={trendPoints} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
         <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
         <XAxis
           dataKey="date"
           minTickGap={32}
           tickFormatter={shortDay}
-          tick={{ fontSize: 10, fill: 'var(--chart-axis-text)' }}
+          tick={{ fontSize: 12, fill: 'var(--chart-axis-text)' }}
           axisLine={{ stroke: 'var(--chart-axis-line)' }}
           tickLine={false}
         />
         <YAxis
           allowDecimals={false}
-          tick={{ fontSize: 10, fill: 'var(--chart-axis-text)' }}
+          tick={{ fontSize: 12, fill: 'var(--chart-axis-text)' }}
           axisLine={false}
           tickLine={false}
         />
@@ -127,7 +112,7 @@ export function TrendLineChart({
           stroke={passColor}
           strokeWidth={2}
           dot={false}
-          activeDot={{ r: 5, strokeWidth: 2, style: { filter: 'drop-shadow(0 2px 5px rgba(0, 0, 0, 0.3))' } }}
+          activeDot={{ r: 5, strokeWidth: 2 }}
           isAnimationActive={!reduceMotion}
           animationDuration={500}
         />
@@ -138,7 +123,7 @@ export function TrendLineChart({
           stroke={failColor}
           strokeWidth={2}
           dot={false}
-          activeDot={{ r: 5, strokeWidth: 2, style: { filter: 'drop-shadow(0 2px 5px rgba(0, 0, 0, 0.3))' } }}
+          activeDot={{ r: 5, strokeWidth: 2 }}
           isAnimationActive={!reduceMotion}
           animationDuration={500}
         />

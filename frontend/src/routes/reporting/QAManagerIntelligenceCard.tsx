@@ -12,9 +12,9 @@ import { Button } from '@/components/ui/button'
 import { QuarantinedBadge } from '@/components/ui/QuarantinedBadge'
 import { QuarantineDialog } from '@/components/ui/QuarantineDialog'
 import { useAuth } from '@/lib/auth'
-import { Skeleton } from '@/components/ui/skeleton'
-import { CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { EmbossedCard } from '@/components/ui/EmbossedCard'
+import { ErrorState } from '@/components/ui/empty-state'
+import { LoadingBlock } from '@/components/ui/skeleton'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
 // PV-7.1/7.2/7.4: the underlying metrics for one project, not one blended
 // score -- a QA manager deciding release go/no-go needs completion, pass
@@ -42,14 +42,16 @@ export function QAManagerIntelligenceCard({ projectId }: { projectId: string }) 
 
   return (
     <div className="grid gap-4 md:grid-cols-3">
-      <EmbossedCard>
+      <Card>
         <CardHeader>
           <CardTitle>Release Readiness</CardTitle>
           <p className="text-xs text-[var(--muted-foreground)]">Whole project, not one release</p>
         </CardHeader>
         <CardContent>
-          {!readiness ? (
-            <div role="status" className="flex flex-col gap-2"><span className="sr-only">Loading</span><Skeleton className="h-4 w-48" /><Skeleton className="h-4 w-32" /></div>
+          {readinessQuery.isError ? (
+            <ErrorState error={readinessQuery.error} onRetry={() => readinessQuery.refetch()} />
+          ) : !readiness ? (
+            <LoadingBlock label="Loading release readiness" rows={4} />
           ) : (
             <div className="flex flex-col gap-2 text-sm">
               <div className="flex justify-between">
@@ -87,14 +89,18 @@ export function QAManagerIntelligenceCard({ projectId }: { projectId: string }) 
             </div>
           )}
         </CardContent>
-      </EmbossedCard>
+      </Card>
 
-      <EmbossedCard>
+      <Card>
         <CardHeader>
           <CardTitle>Workload</CardTitle>
         </CardHeader>
         <CardContent>
-          {workload.length === 0 ? (
+          {workloadQuery.isError ? (
+            <ErrorState error={workloadQuery.error} onRetry={() => workloadQuery.refetch()} />
+          ) : workloadQuery.isLoading ? (
+            <LoadingBlock label="Loading workload" />
+          ) : workload.length === 0 ? (
             <p className="text-sm text-[var(--muted-foreground)]">No assignments yet.</p>
           ) : (
             <ul className="flex flex-col gap-2 text-sm">
@@ -112,14 +118,18 @@ export function QAManagerIntelligenceCard({ projectId }: { projectId: string }) 
             </ul>
           )}
         </CardContent>
-      </EmbossedCard>
+      </Card>
 
-      <EmbossedCard>
+      <Card>
         <CardHeader>
           <CardTitle>Flaky Tests</CardTitle>
         </CardHeader>
         <CardContent>
-          {flaky.length === 0 ? (
+          {flakyQuery.isError ? (
+            <ErrorState error={flakyQuery.error} onRetry={() => flakyQuery.refetch()} />
+          ) : flakyQuery.isLoading ? (
+            <LoadingBlock label="Loading flaky tests" />
+          ) : flaky.length === 0 ? (
             <p className="text-sm text-[var(--muted-foreground)]">
               No flaky tests detected (same-version pass/fail flips across executions).
             </p>
@@ -147,7 +157,7 @@ export function QAManagerIntelligenceCard({ projectId }: { projectId: string }) 
             </ul>
           )}
         </CardContent>
-      </EmbossedCard>
+      </Card>
       {target && (
         <QuarantineDialog
           testCaseId={target.id}

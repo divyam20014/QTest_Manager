@@ -1,3 +1,4 @@
+import { ArrowRight } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { formatChange, type TimelineEntry } from '@/lib/historyChanges'
 import { humanizeActionCode } from '@/lib/labels'
@@ -41,7 +42,7 @@ export function HistoryTimeline({
                         <dt className="font-medium">{humanizeActionCode(field)}:</dt>
                         <dd className="min-w-0 break-words">
                           <span className="text-[var(--muted-foreground)] line-through">{formatChange(change?.from)}</span>
-                          <span aria-hidden="true"> → </span>
+                          <ArrowRight aria-hidden="true" className="mx-1 inline size-3.5" />
                           <span className="sr-only"> changed to </span>
                           <span>{formatChange(change?.to)}</span>
                         </dd>

@@ -31,6 +31,14 @@ export interface CalendarEvent {
 const KIND_ICON = { run: Play, due: AlarmClock, release: Rocket } as const
 const KIND_LABEL: Record<CalendarEventKind, string> = { run: 'Test run', due: 'Cases due', release: 'Release' }
 
+const TONE_WORD: Record<BadgeTone, string> = {
+  neutral: '',
+  positive: 'on track',
+  warning: 'needs attention',
+  critical: 'overdue or failing',
+  info: 'in progress',
+}
+
 function EventLink({ event, tabIndex, compact }: { event: CalendarEvent; tabIndex?: number; compact?: boolean }) {
   const Icon = KIND_ICON[event.kind]
   return (
@@ -38,7 +46,7 @@ function EventLink({ event, tabIndex, compact }: { event: CalendarEvent; tabInde
       to={event.href}
       tabIndex={tabIndex}
       title={`${KIND_LABEL[event.kind]}: ${event.label}${event.detail ? ` (${event.detail})` : ''}`}
-      aria-label={`${KIND_LABEL[event.kind]}: ${event.label}`}
+      aria-label={`${KIND_LABEL[event.kind]}: ${event.label}${TONE_WORD[event.tone] ? `, ${TONE_WORD[event.tone]}` : ''}`}
       className="block min-h-6 min-w-0 rounded-md max-md:flex max-md:min-h-11 max-md:items-center focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ring)]"
     >
       <Badge tone={event.tone} className={cn('w-full min-w-0 gap-1 rounded-md', compact ? 'px-1.5 py-0.5' : 'px-2 py-1 text-sm')}>

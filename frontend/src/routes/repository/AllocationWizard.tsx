@@ -1,3 +1,5 @@
+import { ResponsiveTable } from '@/components/table/ResponsiveTable'
+import { LoadingBlock } from '@/components/ui/skeleton'
 import { useState } from 'react'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -21,6 +23,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogFooter } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { DatePicker } from '@/components/ui/date-picker'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
@@ -144,14 +147,14 @@ export function AllocationWizard({
         ? create.error.message
         : null
 
-  const sourceCount =
-    Object.values(chosenSuites).length + scopes.length
+  const sourceCount = Object.values(chosenSuites).length + scopes.length
   const resolved = new Map<string, string>()
   suiteDetails.forEach((q, i) => {
     const id = Object.keys(chosenSuites)[i]
     const subset = chosenSuites[id]?.subset
     for (const c of q.data?.cases ?? []) {
-      if (!subset || subset.has(c.test_case_id)) resolved.set(c.test_case_id, `${c.display_id ?? ''} ${c.title ?? ''}`.trim())
+      if (!subset || subset.has(c.test_case_id))
+        resolved.set(c.test_case_id, `${c.display_id ?? ''} ${c.title ?? ''}`.trim())
     }
   })
   const scopeCases = useQueries({
@@ -201,11 +204,15 @@ export function AllocationWizard({
         {step === 'source' && (
           <div className="flex flex-col gap-4">
             <section aria-labelledby="alloc-scopes-h" className="flex flex-col gap-2">
-              <h3 id="alloc-scopes-h" className="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+              <h3
+                id="alloc-scopes-h"
+                className="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]"
+              >
                 Domains, products and modules
               </h3>
               <p className="text-xs text-[var(--muted-foreground)]">
-                Choosing one allocates its approved test cases, including everything under it. Unapproved ones are left out.
+                Choosing one allocates its approved test cases, including everything under it. Unapproved ones are left
+                out.
               </p>
               <ScopePicker
                 hierarchy={hierarchy.data}
@@ -220,17 +227,27 @@ export function AllocationWizard({
             </section>
 
             <section aria-labelledby="alloc-suites-h" className="flex flex-col gap-2">
-              <h3 id="alloc-suites-h" className="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+              <h3
+                id="alloc-suites-h"
+                className="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]"
+              >
                 Suites
               </h3>
-              {(suites.data?.items ?? []).length === 0 && <p className="text-[var(--muted-foreground)]">There are no suites yet.</p>}
+              {(suites.data?.items ?? []).length === 0 && (
+                <p className="text-[var(--muted-foreground)]">There are no suites yet.</p>
+              )}
               <ul className="flex flex-col gap-1">
                 {(suites.data?.items ?? []).map((s) => {
                   const chosen = chosenSuites[s.id]
                   return (
                     <li key={s.id} className="rounded-md border border-[var(--border)] p-2">
                       <label className="flex min-h-11 items-center gap-2 md:min-h-6">
-                        <input type="checkbox" className="size-4 accent-[var(--brand)]" checked={!!chosen} onChange={() => toggleSuite(s.id, s.name)} />
+                        <input
+                          type="checkbox"
+                          className="size-4 accent-[var(--brand)]"
+                          checked={!!chosen}
+                          onChange={() => toggleSuite(s.id, s.name)}
+                        />
                         <span className="font-medium">{s.name}</span>
                         <span className="text-xs text-[var(--muted-foreground)]">
                           {s.allocatable_count} of {s.case_count} can be allocated
@@ -249,7 +266,9 @@ export function AllocationWizard({
                             <SuiteSubset
                               suiteId={s.id}
                               subset={chosen.subset}
-                              onChange={(subset) => setChosenSuites((cur) => ({ ...cur, [s.id]: { ...cur[s.id], subset } }))}
+                              onChange={(subset) =>
+                                setChosenSuites((cur) => ({ ...cur, [s.id]: { ...cur[s.id], subset } }))
+                              }
                             />
                           )}
                         </div>
@@ -259,7 +278,6 @@ export function AllocationWizard({
                 })}
               </ul>
             </section>
-
           </div>
         )}
 
@@ -267,22 +285,41 @@ export function AllocationWizard({
           <div className="grid gap-3 md:grid-cols-2">
             <div className="flex flex-col gap-1.5 md:col-span-2">
               <Label htmlFor="alloc-project">Project</Label>
-              <Select id="alloc-project" value={projectId} onChange={(e) => { setProjectId(e.target.value); setTesters(new Set()); setManual({}) }}>
+              <Select
+                id="alloc-project"
+                value={projectId}
+                onChange={(e) => {
+                  setProjectId(e.target.value)
+                  setTesters(new Set())
+                  setManual({})
+                }}
+              >
                 <option value="">Choose a project…</option>
                 {(projects.data?.items ?? []).map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
               </Select>
             </div>
             <div className="flex flex-col gap-1.5 md:col-span-2">
               <Label htmlFor="alloc-name">Allocation name (also the name of the test run)</Label>
-              <Input id="alloc-name" required minLength={3} maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
+              <Input
+                id="alloc-name"
+                required
+                minLength={3}
+                maxLength={120}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="alloc-priority">Priority</Label>
-              <Select id="alloc-priority" value={priority} onChange={(e) => setPriority(e.target.value as RepoPriority)}>
+              <Select
+                id="alloc-priority"
+                value={priority}
+                onChange={(e) => setPriority(e.target.value as RepoPriority)}
+              >
                 {PRIORITIES.map((p) => (
                   <option key={p} value={p}>
                     {p}
@@ -292,7 +329,7 @@ export function AllocationWizard({
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="alloc-due">Due date</Label>
-              <Input id="alloc-due" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+              <DatePicker id="alloc-due" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
             </div>
             <div className="flex flex-col gap-1.5 md:col-span-2">
               <Label htmlFor="alloc-note">Note (optional)</Label>
@@ -304,13 +341,23 @@ export function AllocationWizard({
         {step === 'testers' && (
           <div className="flex flex-col gap-3">
             {!canAssign && (
-              <p className="text-xs text-[var(--muted-foreground)]">You can allocate but not assign testers; someone with that permission can assign them afterwards.</p>
+              <p className="text-xs text-[var(--muted-foreground)]">
+                You can allocate but not assign testers; someone with that permission can assign them afterwards.
+              </p>
             )}
             <fieldset className="flex flex-col gap-2" disabled={!canAssign}>
-              <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">How to give them out</legend>
+              <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+                How to give them out
+              </legend>
               {STRATEGIES.map((s) => (
                 <label key={s.value} className="flex min-h-11 items-start gap-2 md:min-h-0">
-                  <input type="radio" name="alloc-strategy" className="mt-1 size-4 accent-[var(--brand)]" checked={strategy === s.value} onChange={() => setStrategy(s.value)} />
+                  <input
+                    type="radio"
+                    name="alloc-strategy"
+                    className="mt-1 size-4 accent-[var(--brand)]"
+                    checked={strategy === s.value}
+                    onChange={() => setStrategy(s.value)}
+                  />
                   <span>
                     {s.label}
                     {s.help && <span className="block text-xs text-[var(--muted-foreground)]">{s.help}</span>}
@@ -320,8 +367,12 @@ export function AllocationWizard({
             </fieldset>
             {needsTesters(strategy) && (
               <fieldset className="flex flex-col gap-1">
-                <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Testers of this project</legend>
-                {(eligible.data ?? []).length === 0 && <p className="text-[var(--muted-foreground)]">No tester in this project can execute tests.</p>}
+                <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+                  Testers of this project
+                </legend>
+                {(eligible.data ?? []).length === 0 && (
+                  <p className="text-[var(--muted-foreground)]">No tester in this project can execute tests.</p>
+                )}
                 {(eligible.data ?? []).map((t) => (
                   <label key={t.user_id} className="flex min-h-11 items-center gap-2 md:min-h-6">
                     <input
@@ -350,7 +401,11 @@ export function AllocationWizard({
                 {[...resolved.entries()].map(([id, label]) => (
                   <div key={id} className="grid items-center gap-2 md:grid-cols-[1fr_14rem]">
                     <span className="truncate">{label}</span>
-                    <Select aria-label={`Tester for ${label}`} value={manual[id] ?? ''} onChange={(e) => setManual({ ...manual, [id]: e.target.value })}>
+                    <Select
+                      aria-label={`Tester for ${label}`}
+                      value={manual[id] ?? ''}
+                      onChange={(e) => setManual({ ...manual, [id]: e.target.value })}
+                    >
                       <option value="">Nobody yet</option>
                       {(eligible.data ?? []).map((t) => (
                         <option key={t.user_id} value={t.user_id}>
@@ -374,43 +429,32 @@ export function AllocationWizard({
             </p>
             <ul className="list-disc pl-5 text-xs text-[var(--muted-foreground)]">
               <li>
-                {preview.copies_to_create} new copies in the project, {preview.copies_to_refresh} updated to a newer version, {preview.copies_reused} already
-                there.
+                {preview.copies_to_create} new copies in the project, {preview.copies_to_refresh} updated to a newer
+                version, {preview.copies_reused} already there.
               </li>
               {preview.modules_to_create > 0 && <li>{preview.modules_to_create} module(s) created in the project.</li>}
               {preview.allocations > 1 ? (
                 <li>
-                  {preview.allocations} test runs are created, one per tester (“{name} - tester”), tied together as a group.
+                  {preview.allocations} test runs are created, one per tester (“{name} - tester”), tied together as a
+                  group.
                 </li>
               ) : (
                 <li>A test run called “{name}” is created with these test cases.</li>
               )}
             </ul>
             {preview.testers.length > 0 && (
-              <table className="text-xs" aria-label="Testers">
-                <thead>
-                  <tr className="text-left">
-                    <th className="pr-4">Tester</th>
-                    <th className="pr-4">Gets</th>
-                    <th>Open after</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {preview.testers.map((t) => (
-                    <tr key={t.user_id}>
-                      <td className="pr-4">{t.name}</td>
-                      <td className="pr-4">{t.given}</td>
-                      <td>{t.open_after}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <ResponsiveTable
+                label="Testers"
+                rows={preview.testers}
+                rowKey={(t) => t.user_id}
+                columns={[
+                  { key: 'c0', header: 'Tester', tdClassName: 'pr-4', cell: (t) => t.name },
+                  { key: 'c1', header: 'Gets', tdClassName: 'pr-4', cell: (t) => t.given },
+                  { key: 'c2', header: 'Open after', cell: (t) => t.open_after },
+                ]}
+              />
             )}
-            {preview.unassigned > 0 && (
-              <p className="text-xs">
-                {preview.unassigned} will be left without a tester.
-              </p>
-            )}
+            {preview.unassigned > 0 && <p className="text-xs">{preview.unassigned} will be left without a tester.</p>}
             {preview.warnings.map((w) => (
               <p key={w} className="text-xs text-[var(--status-warning)]">
                 {w}
@@ -436,13 +480,23 @@ export function AllocationWizard({
             <p>{error}</p>
             {error.includes('would duplicate open work') && (
               <label className="flex items-center gap-2 text-[var(--foreground)]">
-                <input type="checkbox" className="size-4 accent-[var(--brand)]" checked={skipDuplicates} onChange={(e) => setSkipDuplicates(e.target.checked)} />
+                <input
+                  type="checkbox"
+                  className="size-4 accent-[var(--brand)]"
+                  checked={skipDuplicates}
+                  onChange={(e) => setSkipDuplicates(e.target.checked)}
+                />
                 Leave out what a tester already has open, and check again
               </label>
             )}
             {error.includes('cannot be allocated') && (
               <label className="flex items-center gap-2 text-[var(--foreground)]">
-                <input type="checkbox" className="size-4 accent-[var(--brand)]" checked={skipUnavailable} onChange={(e) => setSkipUnavailable(e.target.checked)} />
+                <input
+                  type="checkbox"
+                  className="size-4 accent-[var(--brand)]"
+                  checked={skipUnavailable}
+                  onChange={(e) => setSkipUnavailable(e.target.checked)}
+                />
                 Leave out test cases that cannot be allocated, and check again
               </label>
             )}
@@ -454,7 +508,12 @@ export function AllocationWizard({
           Cancel
         </Button>
         {step !== 'source' && (
-          <Button type="button" variant="outline" size="sm" onClick={() => setStep(step === 'review' ? 'testers' : step === 'testers' ? 'plan' : 'source')}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setStep(step === 'review' ? 'testers' : step === 'testers' ? 'plan' : 'source')}
+          >
             Back
           </Button>
         )}
@@ -533,7 +592,7 @@ function ScopePicker({
   chosen: Scope[]
   onToggle: (scope: Scope) => void
 }) {
-  if (loading) return <p className="text-[var(--muted-foreground)]">Loading…</p>
+  if (loading) return <LoadingBlock label="Loading…" />
   if (!hierarchy || hierarchy.domains.length === 0) {
     return <p className="text-[var(--muted-foreground)]">The repository has no domains yet.</p>
   }
@@ -556,27 +615,30 @@ function ScopePicker({
     walkProducts(d.id, null, 1, [d.id])
   }
   return (
-    <ul aria-label="Repository structure" className="flex max-h-48 flex-col gap-0.5 overflow-y-auto rounded-md border border-[var(--border)] p-2">
+    <ul
+      aria-label="Repository structure"
+      className="flex max-h-48 flex-col gap-0.5 overflow-y-auto rounded-md border border-[var(--border)] p-2"
+    >
       {rows.map(({ scope, depth, count, ancestors }) => {
         // A chosen parent already covers everything under it, so its children show as ticked and locked.
         const covered = ancestors.some((a) => chosen.some((c) => c.id === a))
         return (
-        <li key={scope.id} style={{ paddingLeft: `${depth * 1.25}rem` }}>
-          <label className="flex min-h-11 items-center gap-2 md:min-h-6">
-            <input
-              type="checkbox"
-              className="size-4 accent-[var(--brand)]"
-              checked={covered || chosen.some((c) => c.id === scope.id)}
-              disabled={covered}
-              onChange={() => onToggle(scope)}
-              aria-label={`${scope.level} ${scope.label}`}
-            />
-            <span>{scope.label}</span>
-            <span className="text-xs text-[var(--muted-foreground)]">
-              {scope.level} · {count} test case{count === 1 ? '' : 's'}
-            </span>
-          </label>
-        </li>
+          <li key={scope.id} style={{ paddingLeft: `${depth * 1.25}rem` }}>
+            <label className="flex min-h-11 items-center gap-2 md:min-h-6">
+              <input
+                type="checkbox"
+                className="size-4 accent-[var(--brand)]"
+                checked={covered || chosen.some((c) => c.id === scope.id)}
+                disabled={covered}
+                onChange={() => onToggle(scope)}
+                aria-label={`${scope.level} ${scope.label}`}
+              />
+              <span>{scope.label}</span>
+              <span className="text-xs text-[var(--muted-foreground)]">
+                {scope.level} · {count} test case{count === 1 ? '' : 's'}
+              </span>
+            </label>
+          </li>
         )
       })}
     </ul>

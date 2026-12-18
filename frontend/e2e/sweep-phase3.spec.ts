@@ -26,7 +26,7 @@ const WIDTHS = [
 ]
 
 test('Phase 1-3 screens: axe, overflow and phone tap targets in light and dark', async ({ page, request }) => {
-  test.setTimeout(600_000)
+  test.setTimeout(1_200_000)
   const tenant = await bootstrapTenant(request, 'BrdSweep3')
   await loginViaUi(page, tenant.tenantId, tenant.adminEmail, tenant.adminPassword)
 

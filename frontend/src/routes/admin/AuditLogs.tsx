@@ -1,3 +1,4 @@
+import { X } from 'lucide-react'
 import { useState } from 'react'
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
 
@@ -313,7 +314,7 @@ export function AuditLogs() {
                 aria-label={`Remove ${FILTER_CHIP_LABEL[key]} filter`}
                 className="inline-flex min-h-6 min-w-6 items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] max-md:size-11"
               >
-                ×
+                <X aria-hidden="true" className="size-4" />
               </button>
             </span>
           ))}
@@ -328,7 +329,7 @@ export function AuditLogs() {
           ))}
         </div>
       ) : logsQuery.isError ? (
-        <div className="rounded-lg border border-[var(--border)] bg-[var(--background)]">
+        <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)]">
           <ErrorState message="The audit log could not be loaded." error={logsQuery.error} onRetry={() => logsQuery.refetch()} />
         </div>
       ) : (

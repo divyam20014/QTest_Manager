@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { ApiError } from '@/api/client'
 import { createEnvironment, deleteEnvironment, listEnvironments } from '@/api/testAssets'
+import { ErrorState } from '@/components/ui/empty-state'
+import { LoadingBlock } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
 import { useConfirm } from '@/components/ui/useConfirm'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -55,7 +57,11 @@ export function Environments() {
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <ul className="flex flex-col gap-2 text-sm">
-            {(environmentsQuery.data ?? []).length === 0 && (
+            {environmentsQuery.isError ? (
+              <ErrorState error={environmentsQuery.error} onRetry={() => environmentsQuery.refetch()} />
+            ) : environmentsQuery.isLoading ? (
+              <LoadingBlock label="Loading environments" />
+            ) : (environmentsQuery.data ?? []).length === 0 && (
               <li className="text-[var(--muted-foreground)]">No environments defined yet.</li>
             )}
             {environmentsQuery.data?.map((env) => (

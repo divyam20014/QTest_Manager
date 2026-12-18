@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 
-import { Input } from '@/components/ui/input'
+import { DatePicker } from '@/components/ui/date-picker'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 
@@ -26,7 +26,7 @@ const PRESETS: { label: string; from: () => string; to: () => string }[] = [
 ]
 
 /** A date-range filter with quick presets (bug #14: raw dd-mm-yyyy inputs
- * with no shortcuts). Built on the native <input type="date"> rather than
+ * with no shortcuts). Built on DatePicker (ADR-202) rather than
  * a new dependency -- the presets are what was actually missing, not the
  * picker widget itself. */
 export function DateRangePicker({
@@ -93,10 +93,9 @@ export function DateRangePicker({
         <Label htmlFor={`${idPrefix}-from`} className="text-xs text-[var(--muted-foreground)]">
           From
         </Label>
-        <Input
+        <DatePicker
           id={`${idPrefix}-from`}
           ref={fromRef}
-          type="date"
           value={fromValue}
           onChange={(e) => onChange(e.target.value, toValue)}
           className="w-36"
@@ -104,9 +103,8 @@ export function DateRangePicker({
         <Label htmlFor={`${idPrefix}-to`} className="text-xs text-[var(--muted-foreground)]">
           To
         </Label>
-        <Input
+        <DatePicker
           id={`${idPrefix}-to`}
-          type="date"
           value={toValue}
           onChange={(e) => onChange(fromValue, e.target.value)}
           className="w-36"

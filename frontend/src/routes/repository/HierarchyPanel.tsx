@@ -243,7 +243,7 @@ export function HierarchyPanel({
           <button
             type="button"
             title={label}
-            className="flex min-h-9 min-w-0 flex-1 items-center gap-2 py-1 text-left max-md:min-h-11"
+            className="flex min-h-9 min-w-0 flex-1 items-center gap-2 py-1 text-left hover:underline max-md:min-h-11"
             aria-current={active ? 'true' : undefined}
             onClick={() => onScope(target)}
           >

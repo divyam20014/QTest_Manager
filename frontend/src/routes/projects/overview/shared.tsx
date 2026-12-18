@@ -4,8 +4,7 @@ import { Link } from 'react-router-dom'
 
 import { isForbidden } from '@/api/client'
 import { Button } from '@/components/ui/button'
-import { CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { EmbossedCard } from '@/components/ui/EmbossedCard'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ChartSkeleton, Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/lib/auth'
 
@@ -105,7 +104,7 @@ export function WidgetFrame({
 }) {
   const id = useId()
   return (
-    <EmbossedCard className={`h-full ${className ?? ''}`} data-testid={testId} role="region" aria-labelledby={id}>
+    <Card className={`h-full ${className ?? ''}`} data-testid={testId} role="region" aria-labelledby={id}>
       <CardHeader className="flex-row items-center justify-between gap-2 space-y-0 px-4 py-3">
         <CardTitle id={id} className="text-sm">
           {title}
@@ -113,7 +112,7 @@ export function WidgetFrame({
         {view && <ViewLink to={view.to} title={title} label={view.label} />}
       </CardHeader>
       <CardContent className="px-4 pb-4">{children}</CardContent>
-    </EmbossedCard>
+    </Card>
   )
 }
 

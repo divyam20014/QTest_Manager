@@ -1,27 +1,12 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, Ban, Bug, CheckCircle2, ChevronDown, CircleDot, Gauge, PauseCircle, XCircle } from 'lucide-react'
+import { Ban, ChevronDown, Gauge, PauseCircle } from 'lucide-react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 
 import { ApiError } from '@/api/client'
 import { getDefectDraft, listDefects, type Defect } from '@/api/defects'
-import {
-  blockRunCase,
-  getRunCaseContext,
-  getTestRun,
-  listRunCaseSteps,
-  openStep,
-  recordVerdict,
-  unblockRunCase,
-  type ExecutionStep,
-  type TestRun,
-  type TestRunCase,
-  type Verdict,
-} from '@/api/execution'
-import { AttachmentsPanel } from '@/components/AttachmentsCard'
-import { CommentsPanel } from '@/components/CommentsCard'
-import { Badge, type BadgeTone } from '@/components/ui/badge'
-import { StatusBadge } from '@/components/ui/StatusBadge'
+import { blockRunCase, getRunCaseContext, getTestRun, listRunCaseSteps, openStep, recordVerdict, unblockRunCase, type ExecutionStep, type Verdict } from '@/api/execution'
+import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ErrorState } from '@/components/ui/empty-state'
@@ -30,15 +15,18 @@ import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/lib/auth'
 import { useCockpitMode } from '@/lib/cockpitMode'
 import { isOverdue } from '@/lib/dueDate'
-import { describeClock, formatClock, formatDurationMs } from '@/lib/duration'
 import { humanizeKey } from '@/lib/labels'
-import { levelTone, RUN_CASE_STATUS_TONE, VERDICT_TONE } from '@/lib/statusTones'
+import { levelTone, RUN_CASE_STATUS_TONE } from '@/lib/statusTones'
 import { useToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { BlockCaseDialog } from './BlockCaseDialog'
 import { DefectQuickCreateDialog, type FailedStepContext } from './DefectQuickCreateDialog'
 import { DefectQuickViewDialog } from './DefectQuickViewDialog'
 import { DefectStatusBadge } from '@/routes/defects/DefectStatusBadge'
+import { LiveElapsed } from '@/routes/execution/console/LiveElapsed'
+import { RunSummary } from '@/routes/execution/console/RunSummary'
+import { StepCard } from '@/routes/execution/console/StepParts'
+import { InfoRow } from '@/routes/execution/console/consoleShared'
 
 export function ExecutionConsole() {
   const { runCaseId } = useParams<{ runCaseId: string }>()
@@ -317,7 +305,7 @@ export function ExecutionConsole() {
     <div className={cn('flex flex-col gap-4 xl:h-[calc(100vh-7.5rem)] xl:flex-row', cockpit && 'cockpit gap-2')}>
       {/* Left panel: test case navigation within this run. On a phone it is a
           collapsed "cases in this run" header so the steps come first. */}
-      <aside aria-label="Test cases in this run" className={cn('flex shrink-0 flex-col overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--background)] xl:w-64', cockpit && 'cockpit-panel')}>
+      <aside aria-label="Test cases in this run" className={cn('flex shrink-0 flex-col overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)] xl:w-64', cockpit && 'cockpit-panel')}>
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--border)] p-3 max-xl:border-b-0 max-xl:py-1">
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Test Run</p>
@@ -356,10 +344,10 @@ export function ExecutionConsole() {
             >
               <span className="truncate">{c.title}</span>
               <span className="flex items-center justify-between gap-2">
-                <Badge tone={RUN_CASE_STATUS_TONE[c.status]} className="text-[11px]">
+                <Badge tone={RUN_CASE_STATUS_TONE[c.status]} className="text-xs">
                   {humanizeKey(c.status)}
                 </Badge>
-                <span className="text-[11px] text-[var(--muted-foreground)]">
+                <span className="text-xs text-[var(--muted-foreground)]">
                   {c.passed_count}/{c.step_count}
                 </span>
               </span>
@@ -369,7 +357,7 @@ export function ExecutionConsole() {
       </aside>
 
       {/* Main panel: step execution */}
-      <div className={cn('flex min-w-0 flex-1 flex-col rounded-lg border border-[var(--border)] bg-[var(--background)] xl:overflow-hidden', cockpit && 'cockpit-panel')}>
+      <div className={cn('flex min-w-0 flex-1 flex-col rounded-lg border border-[var(--border)] bg-[var(--surface)] xl:overflow-hidden', cockpit && 'cockpit-panel')}>
         <div className={cn('shrink-0 border-b border-[var(--border)] p-4', cockpit && 'cockpit-header cockpit-dense')}>
           <div className="flex items-start justify-between gap-2">
             <h1 className="min-w-0 break-words text-lg font-semibold">{context?.test_case_title ?? 'Execution Console'}</h1>
@@ -559,13 +547,13 @@ export function ExecutionConsole() {
                   onClick={() => submitVerdict('pass')}
                   disabled={verdictMutation.isPending}
                 >
-                  Pass <kbd className="ml-1 opacity-60 max-md:hidden">P</kbd>
+                  Pass <kbd className="ml-1 max-md:hidden">P</kbd>
                 </Button>
                 <Button size="sm" variant="destructive" onClick={() => submitVerdict('fail')} disabled={verdictMutation.isPending}>
-                  Fail <kbd className="ml-1 opacity-60 max-md:hidden">F</kbd>
+                  Fail <kbd className="ml-1 max-md:hidden">F</kbd>
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => submitVerdict('ignore')} disabled={verdictMutation.isPending}>
-                  N/A <kbd className="ml-1 opacity-60 max-md:hidden">N</kbd>
+                  N/A <kbd className="ml-1 max-md:hidden">N</kbd>
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => setBlockOpen(true)} disabled={verdictMutation.isPending}>
                   <Ban className="size-4" aria-hidden="true" />
@@ -698,380 +686,5 @@ export function ExecutionConsole() {
         onSubmit={(reason) => blockMutation.mutate(reason)}
       />
     </div>
-  )
-}
-
-function InfoRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between gap-2">
-      <dt className="text-[var(--muted-foreground)]">{label}</dt>
-      <dd className="truncate text-right font-medium text-[var(--foreground)]">{value}</dd>
-    </div>
-  )
-}
-
-function computeElapsedSeconds(openedAt: string): number {
-  return Math.max(0, Math.floor((Date.now() - new Date(openedAt).getTime()) / 1000))
-}
-
-function LiveElapsed({ openedAt, cockpit = false }: { openedAt: string; cockpit?: boolean }) {
-  const [seconds, setSeconds] = useState(() => computeElapsedSeconds(openedAt))
-
-  useEffect(() => {
-    const interval = setInterval(() => setSeconds(computeElapsedSeconds(openedAt)), 1000)
-    return () => clearInterval(interval)
-  }, [openedAt])
-
-  // `role="timer"` is not announced on every tick (implicit aria-live="off");
-  // a screen-reader user reads the current value on demand, in words.
-  return (
-    <span
-      role="timer"
-      aria-label={`Time on this step: ${describeClock(seconds)}`}
-      className={cn('inline-flex items-center gap-1 tabular-nums', cockpit ? 'text-[var(--foreground)]' : 'mt-1 text-xs text-[var(--muted-foreground)] max-md:text-sm')}
-    >
-      <span aria-hidden="true">{formatClock(seconds)} elapsed</span>
-    </span>
-  )
-}
-
-function StepCard({
-  step,
-  isCurrent,
-  defects,
-  onOpenDefect,
-  onVerdict,
-  isSubmitting,
-  disabled,
-  timerPaused,
-  hideTimer,
-}: {
-  step: ExecutionStep
-  isCurrent: boolean
-  defects: Defect[]
-  onOpenDefect: (defect: Defect) => void
-  onVerdict: (verdict: Verdict, actualResult?: string) => void
-  isSubmitting: boolean
-  disabled: boolean
-  // ADR-075: the step timer does not run while the case is blocked.
-  timerPaused: boolean
-  hideTimer?: boolean
-}) {
-  return (
-    <div
-      className={`rounded-lg border p-4 ${isCurrent ? 'border-[var(--primary)]' : 'border-[var(--border)]'}`}
-    >
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <p className="break-words text-sm font-medium max-md:text-base">
-            {step.step_number}. {step.action}
-          </p>
-          <p className="break-words text-sm text-[var(--muted-foreground)] max-md:text-base">Expected: {step.expected}</p>
-          {defects.length > 0 && (
-            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-              <Badge tone="critical">🐞 Defect reported</Badge>
-              {defects.map((d) => (
-                <button
-                  key={d.id}
-                  type="button"
-                  onClick={() => onOpenDefect(d)}
-                  aria-haspopup="dialog"
-                  aria-label={`View defect: ${d.title}`}
-                  className="inline-flex max-w-full items-center gap-1 rounded-full border border-[var(--status-serious)] px-2.5 py-0.5 text-xs font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--muted)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ring)] motion-reduce:transition-none max-md:min-h-11 max-md:px-3 max-md:text-sm"
-                >
-                  <Bug className="size-3.5 shrink-0 text-[var(--status-serious)]" aria-hidden="true" />
-                  <span className="truncate">{d.title}</span>
-                </button>
-              ))}
-            </div>
-          )}
-          {isCurrent && step.opened_at && !step.verdict && !hideTimer && (
-            <div>
-              {timerPaused ? (
-                <span className="mt-1 inline-flex text-xs text-[var(--muted-foreground)] max-md:text-sm">
-                  Timer paused while blocked
-                </span>
-              ) : (
-                <LiveElapsed openedAt={step.opened_at} />
-              )}
-            </div>
-          )}
-        </div>
-        {step.verdict && (
-          <div className="flex shrink-0 flex-col items-end gap-1">
-            <StatusBadge tone={VERDICT_TONE[step.verdict]}>{step.verdict}</StatusBadge>
-            {step.duration_ms !== null && (
-              <span
-                className="text-xs tabular-nums text-[var(--muted-foreground)]"
-                title={`${step.duration_ms.toLocaleString()} ms`}
-              >
-                {formatDurationMs(step.duration_ms)}
-              </span>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* BRD Journey 4: after a fix, a previously-verdicted step (most
-       * often a Fail) can be re-run and re-verdicted within the same test
-       * run -- the backend already supports this (ADR-024 recomputes the
-       * case rollup from scratch from current verdicts), so the console
-       * must offer it, not just the one-shot "current step" flow above.
-       * The sticky bottom bar handles the current step's actions; this
-       * inline control is only for re-verdicting an already-answered step. */}
-      {!isCurrent && step.verdict && !disabled && <ReverdictControl onVerdict={onVerdict} isSubmitting={isSubmitting} />}
-
-      <StepAttachments stepId={step.id} />
-      <StepComments stepId={step.id} />
-    </div>
-  )
-}
-
-// Phase 7 (GAP-75): lets a tester attach evidence (a screenshot, a log
-// file) directly to the step they're executing, not just to the defect
-// filed afterward -- collapsed by default so it doesn't crowd the console's
-// already-dense step list.
-function StepAttachments({ stepId }: { stepId: string }) {
-  const [open, setOpen] = useState(false)
-
-  return (
-    <div className="mt-2 border-t border-[var(--border)] pt-2">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        className="inline-flex text-xs text-[var(--muted-foreground)] underline-offset-2 hover:underline max-md:min-h-11 max-md:items-center max-md:text-sm"
-      >
-        {open ? 'Hide attachments' : 'Attachments'}
-      </button>
-      {open && (
-        <div className="mt-2">
-          <AttachmentsPanel ownerType="execution_step" ownerId={stepId} />
-        </div>
-      )}
-    </div>
-  )
-}
-
-// Phase 8 (GAP-74): same collapsed-by-default placement as StepAttachments,
-// reusing the same polymorphic owner_type pattern.
-function StepComments({ stepId }: { stepId: string }) {
-  const [open, setOpen] = useState(false)
-
-  return (
-    <div className="mt-2 border-t border-[var(--border)] pt-2">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        className="inline-flex text-xs text-[var(--muted-foreground)] underline-offset-2 hover:underline max-md:min-h-11 max-md:items-center max-md:text-sm"
-      >
-        {open ? 'Hide comments' : 'Comments'}
-      </button>
-      {open && (
-        <div className="mt-2">
-          <CommentsPanel ownerType="execution_step" ownerId={stepId} />
-        </div>
-      )}
-    </div>
-  )
-}
-
-function ReverdictControl({
-  onVerdict,
-  isSubmitting,
-}: {
-  onVerdict: (verdict: Verdict, actualResult?: string) => void
-  isSubmitting: boolean
-}) {
-  const [open, setOpen] = useState(false)
-  const [actual, setActual] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const id = useId()
-
-  if (!open) {
-    return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="mt-2 inline-flex text-xs text-[var(--muted-foreground)] underline-offset-2 hover:underline max-md:min-h-11 max-md:items-center max-md:text-sm"
-      >
-        Re-run step
-      </button>
-    )
-  }
-
-  function submit(verdict: Verdict) {
-    if (verdict === 'fail' && !actual.trim()) {
-      setError('Describe what actually happened to fail this step.')
-      return
-    }
-    onVerdict(verdict, verdict === 'ignore' ? undefined : actual)
-    setOpen(false)
-    setActual('')
-    setError(null)
-  }
-
-  return (
-    <div className="mt-3 flex flex-col gap-2">
-      <div className="flex flex-col gap-1">
-        <label htmlFor={id} className="text-xs font-medium">
-          Actual result <span className="font-normal text-[var(--muted-foreground)]">(required to fail, optional for Pass)</span>
-        </label>
-        <Textarea
-          id={id}
-          rows={2}
-          className="min-h-14"
-          value={actual}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${id}-error` : undefined}
-          onChange={(e) => {
-            setActual(e.target.value)
-            setError(null)
-          }}
-        />
-        {error && (
-          <p id={`${id}-error`} role="alert" className="text-xs text-[var(--destructive)]">
-            {error}
-          </p>
-        )}
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="success" onClick={() => submit('pass')} disabled={isSubmitting}>
-          Pass
-        </Button>
-        <Button size="sm" variant="destructive" onClick={() => submit('fail')} disabled={isSubmitting}>
-          Fail
-        </Button>
-        <Button size="sm" variant="outline" onClick={() => submit('ignore')} disabled={isSubmitting}>
-          N/A
-        </Button>
-        <Button size="sm" variant="ghost" onClick={() => setOpen(false)} disabled={isSubmitting}>
-          Cancel
-        </Button>
-      </div>
-    </div>
-  )
-}
-
-const SUMMARY_ICON: Partial<Record<BadgeTone, typeof CircleDot>> = {
-  positive: CheckCircle2,
-  critical: XCircle,
-  warning: AlertTriangle,
-  neutral: CircleDot,
-}
-const SUMMARY_COLOR: Partial<Record<BadgeTone, string>> = {
-  positive: 'var(--status-good)',
-  critical: 'var(--status-serious)',
-  warning: 'var(--status-warning)',
-}
-
-// BRD FR-EXEC-03: the end-of-queue summary. Every figure is read from the
-// run the console already has loaded -- nothing is estimated.
-function RunSummary({
-  run,
-  runId,
-  projectId,
-  defectCount,
-  othersRemaining,
-}: {
-  run: TestRun
-  runId: string
-  projectId: string
-  defectCount: number
-  othersRemaining: number
-}) {
-  const ref = useRef<HTMLElement>(null)
-  // The summary appears below the last step; bring it into view once.
-  useEffect(() => {
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    ref.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' })
-  }, [])
-
-  const count = (status: TestRunCase['status']) => run.cases.filter((c) => c.status === status).length
-  const stillOpen = count('pending') + count('in_progress')
-  // Time actually spent executing: per case, from its first step being opened
-  // to its last verdict. Cases still in progress are not counted.
-  const executedMs = run.cases.reduce((sum, c) => {
-    if (!c.started_at || !c.completed_at) return sum
-    return sum + Math.max(0, new Date(c.completed_at).getTime() - new Date(c.started_at).getTime())
-  }, 0)
-  const allTiles: { label: string; value: number; tone: BadgeTone }[] = [
-    { label: 'Passed', value: count('passed'), tone: 'positive' },
-    { label: 'Failed', value: count('failed'), tone: 'critical' },
-    { label: 'Ignored', value: count('ignored'), tone: 'neutral' },
-    { label: 'Blocked', value: count('blocked'), tone: 'critical' },
-    { label: 'Open', value: stillOpen, tone: 'warning' },
-  ]
-  // Only show the Blocked tile when the run actually has blocked cases.
-  const tiles = allTiles.filter((t) => t.label !== 'Blocked' || t.value > 0)
-
-  return (
-    <section
-      ref={ref}
-      aria-labelledby="run-summary-title"
-      className="qth-raised-md mt-4 flex flex-col gap-4 rounded-xl border border-[var(--border)] bg-[var(--tactile-surface-raised)] p-4"
-    >
-      <div>
-        <h2 id="run-summary-title" className="text-base font-semibold">
-          {stillOpen === 0 ? 'All test cases in this run have a result' : 'Your test cases in this run are done'}
-        </h2>
-        <p className="mt-1 text-sm text-[var(--muted-foreground)]">
-          {run.name} · {run.cases.length} test case{run.cases.length === 1 ? '' : 's'}
-          {othersRemaining > 0 &&
-            ` · ${othersRemaining} assigned to other testers ${othersRemaining === 1 ? 'is' : 'are'} still open`}
-        </p>
-      </div>
-
-      {/* Two across: the console's middle column is narrow even on a wide screen. */}
-      <dl className="grid grid-cols-2 gap-2">
-        {tiles.map((t) => {
-          const Icon = SUMMARY_ICON[t.tone] ?? CircleDot
-          return (
-            <div
-              key={t.label}
-              className="qth-pressed-sm flex min-w-0 items-center justify-between gap-3 rounded-lg border border-[var(--border)] bg-[var(--muted)] px-3 py-2.5"
-            >
-              <dt className="flex min-w-0 items-center gap-1.5 text-sm text-[var(--muted-foreground)]">
-                <Icon
-                  className="size-4 shrink-0"
-                  style={{ color: t.value > 0 ? SUMMARY_COLOR[t.tone] : undefined }}
-                  aria-hidden="true"
-                />
-                <span className="truncate">{t.label}</span>
-              </dt>
-              <dd className="text-xl font-semibold tabular-nums">{t.value}</dd>
-            </div>
-          )
-        })}
-      </dl>
-
-      <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
-        <div className="flex gap-2">
-          <dt className="text-[var(--muted-foreground)]">Execution time</dt>
-          <dd className="font-medium tabular-nums" title={`${executedMs.toLocaleString()} ms`}>
-            {formatDurationMs(executedMs)}
-          </dd>
-        </div>
-        <div className="flex gap-2">
-          <dt className="text-[var(--muted-foreground)]">Defects raised</dt>
-          <dd className="font-medium tabular-nums">{defectCount}</dd>
-        </div>
-        <div className="flex gap-2">
-          <dt className="text-[var(--muted-foreground)]">Run status</dt>
-          <dd className="font-medium">{run.finished_at ? 'Finished' : run.paused_at ? 'Paused' : 'Active'}</dd>
-        </div>
-      </dl>
-
-      <div className="flex flex-wrap gap-2 max-md:flex-col">
-        <Link to={`/test-runs/${runId}`} className={cn(buttonVariants(), 'max-md:h-12 max-md:text-base')}>
-          Back to the run
-        </Link>
-        <Link
-          to={`/reporting?project=${projectId}`}
-          className={cn(buttonVariants({ variant: 'outline' }), 'max-md:h-12 max-md:text-base')}
-        >
-          View report
-        </Link>
-      </div>
-    </section>
   )
 }

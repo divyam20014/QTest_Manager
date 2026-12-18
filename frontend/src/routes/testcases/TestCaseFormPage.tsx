@@ -1,7 +1,7 @@
 import { StaleWriteNotice } from '@/components/StaleWriteNotice'
 import { isStaleWrite, rebaseValues } from '@/lib/staleWrite'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Copy } from 'lucide-react'
+import { ArrowLeft, Copy } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 
@@ -327,7 +327,7 @@ function TestCaseFormPage({
             to={backTo}
             className="inline-flex text-xs text-[var(--muted-foreground)] hover:underline max-md:min-h-11 max-md:items-center max-md:text-sm"
           >
-            ← {mode === 'edit' ? (testCase?.title ?? 'Test case') : (projectQuery.data?.name ?? 'Test Cases')}
+            <ArrowLeft aria-hidden="true" className="mr-1 inline size-3.5" />{mode === 'edit' ? (testCase?.title ?? 'Test case') : (projectQuery.data?.name ?? 'Test Cases')}
           </Link>
         }
         // The header only shows outside the create pop-up (`!isCreate`), so this is always edit mode.

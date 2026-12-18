@@ -1,3 +1,4 @@
+import { ResponsiveTable } from '@/components/table/ResponsiveTable'
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
@@ -114,7 +115,7 @@ export function BulkInviteDialog({ open, onClose }: { open: boolean; onClose: ()
               Upload a CSV with the columns <strong>email</strong>, <strong>name</strong> and{' '}
               <strong>role</strong> (admin, manager or tester; developer and PM also work). Up to{' '}
               {MAX_INVITE_ROWS} people per file.{' '}
-              <button type="button" onClick={downloadTemplate} className="text-[var(--link)] underline">
+              <button type="button" onClick={downloadTemplate} className="text-[var(--link)] underline hover:no-underline">
                 Download a template
               </button>
             </p>
@@ -139,38 +140,24 @@ export function BulkInviteDialog({ open, onClose }: { open: boolean; onClose: ()
                   )}
                   .
                 </p>
-                <div className="max-h-64 overflow-auto rounded-md border border-[var(--border)]">
-                  <table className="w-full text-left text-xs">
-                    <thead className="sticky top-0 bg-[var(--muted)]">
-                      <tr>
-                        <th scope="col" className="px-2 py-1.5">
-                          Row
-                        </th>
-                        <th scope="col" className="px-2 py-1.5">
-                          Email
-                        </th>
-                        <th scope="col" className="px-2 py-1.5">
-                          Result
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {preview.results.map((r) => (
-                        <tr key={r.row} className="border-t border-[var(--border)]">
-                          <td className="px-2 py-1.5">{r.row}</td>
-                          <td className="break-all px-2 py-1.5">{r.email || '—'}</td>
-                          <td className="px-2 py-1.5">
-                            {r.status === 'error' ? (
-                              <Badge tone="critical">{r.message}</Badge>
-                            ) : (
-                              <Badge tone="positive">Ready</Badge>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <ResponsiveTable
+                  label="Rows of the file"
+                  className="max-h-64 overflow-y-auto"
+                  dense
+                  rows={preview.results}
+                  rowKey={(r) => String(r.row)}
+                  columns={[
+                    { key: 'row', header: 'Row', card: 'meta', cell: (r) => r.row },
+                    { key: 'email', header: 'Email', card: 'title', tdClassName: 'break-all', cell: (r) => r.email || '—' },
+                    {
+                      key: 'result',
+                      header: 'Result',
+                      card: 'badge',
+                      cell: (r) =>
+                        r.status === 'error' ? <Badge tone="critical">{r.message}</Badge> : <Badge tone="positive">Ready</Badge>,
+                    },
+                  ]}
+                />
               </>
             )}
             <FormError>{serverError}</FormError>

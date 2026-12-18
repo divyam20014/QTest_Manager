@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { FormError, FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
+import { DatePicker } from '@/components/ui/date-picker'
 import { useAuth } from '@/lib/auth'
 import { localToday } from '@/lib/planning'
 import { formatHours } from '@/lib/planning'
@@ -88,7 +89,7 @@ export function TaskTimeCard({ taskId, archived }: { taskId: string; archived: b
             }}
           >
             <FormField id="time-day" label="Day" error={error?.fields?.work_date}>
-              {(f) => <Input {...f} type="date" value={day} onChange={(e) => setDay(e.target.value)} />}
+              {(f) => <DatePicker {...f} value={day} onChange={(e) => setDay(e.target.value)} />}
             </FormField>
             <FormField id="time-hours" label="Hours" error={error?.fields?.hours}>
               {(f) => <Input {...f} type="number" min={0.25} max={24} step={0.25} className="w-24" value={hours} onChange={(e) => setHours(e.target.value)} />}

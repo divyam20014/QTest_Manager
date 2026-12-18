@@ -31,7 +31,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
           size === 'sm' ? 'size-8' : 'size-9',
           variant === 'ghost'
             ? 'text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)]'
-            : 'border border-[var(--border)] bg-[var(--tactile-surface-raised)] text-[var(--foreground)] hover:bg-[var(--muted)]',
+            : 'border border-[var(--border)] bg-[var(--surface-raised)] text-[var(--foreground)] hover:bg-[var(--muted)]',
           className,
         )}
         {...props}

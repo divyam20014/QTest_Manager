@@ -13,6 +13,7 @@ import { Dialog, DialogFooter } from '@/components/ui/dialog'
 import { ErrorState } from '@/components/ui/empty-state'
 import { FormError, FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
+import { DatePicker } from '@/components/ui/date-picker'
 import { DetailSkeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { useConfirm } from '@/components/ui/useConfirm'
@@ -169,7 +170,7 @@ export function MilestonesCard({ projectId }: { projectId: string }) {
                 </FormField>
               </div>
               <FormField id="milestone-due" label="Due date (optional)">
-                {(f) => <Input {...f} type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />}
+                {(f) => <DatePicker {...f} value={dueDate} onChange={(e) => setDueDate(e.target.value)} />}
               </FormField>
               <Button type="submit" size="sm" loading={create.isPending} disabled={name.trim().length < 2}>
                 Add milestone
@@ -209,7 +210,7 @@ function MilestoneForm({ milestone, onDone, onCancel }: { milestone: Milestone; 
         {(f) => <Textarea {...f} rows={3} maxLength={5000} value={description} onChange={(e) => setDescription(e.target.value)} />}
       </FormField>
       <FormField id="edit-milestone-due" label="Due date">
-        {(f) => <Input {...f} type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />}
+        {(f) => <DatePicker {...f} value={dueDate} onChange={(e) => setDueDate(e.target.value)} />}
       </FormField>
       <FormError>{save.error ? errorText(save.error, 'Could not save the milestone') : null}</FormError>
       <DialogFooter>

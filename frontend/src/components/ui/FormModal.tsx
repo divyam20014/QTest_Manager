@@ -45,7 +45,7 @@ export function FormModal({
         onClick={(e) => e.stopPropagation()}
         style={{ animation: isMobile ? 'qth-sheet-in 0.2s ease-out' : 'qth-scale-in 0.16s ease-out' }}
         className={cn(
-          'qth-raised-lg relative flex max-h-[92vh] w-full max-w-4xl flex-col rounded-xl border border-[var(--border)] bg-[var(--tactile-surface-raised)]',
+          ' shadow-lg relative flex max-h-[92vh] w-full max-w-4xl flex-col rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]',
           'max-md:max-h-[94svh] max-md:max-w-none max-md:rounded-b-none max-md:rounded-t-2xl max-md:border-b-0',
         )}
       >

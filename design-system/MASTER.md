@@ -5,15 +5,18 @@ Source of truth for UI work. Style: **Minimalism & Swiss, enterprise clean** (Li
 ## 1. Tokens (defined in `frontend/src/index.css`; never hard-code values in components)
 | Role | Light | Notes |
 |---|---|---|
-| Page background | `#F8FAFC` | cards `#FFFFFF` |
-| Border | `#E5E7EB` | 1px; no or very faint shadow |
+| Page background | `#F8FAFC` | cards `--surface` `#FFFFFF`; popovers and dialogs `--surface-raised` |
+| Border | `#E2E8F0` | 1px; cards have no shadow. Control edges (input, select, checkbox) use `--border-strong` `#74829A` (3:1) |
 | Text | slate-900 | muted `#475569` (>= 4.5:1) |
-| Primary | `#1E40AF` | hover `#1D4ED8`; ring 2px primary |
-| Accent | amber `#D97706` | rare highlight only |
+| Primary | `#1E40AF` (dark `#6EA8F7`) | the brand blue is the primary action colour; focus ring 2px `--ring`, at least 3:1 on every surface |
+| Accent | amber `#F59E0B` | rare highlight only, never text |
 | Status | success / warning / danger / info | status only, always with icon + label |
 - Dark mode: own tonal steps from the same ramps (desaturated, not inverted); contrast checked separately.
 - Spacing: 4px base (4 8 12 16 24 32 48). Radius 6-8px. Type scale 12 / 14 / 15 / 22.
-- Font: **Inter** (variable, already bundled), tabular numbers for data (`font-variant-numeric: tabular-nums`). Page title 22 semibold, section title 15 semibold, body 14, meta 12 muted. Mono only for IDs/code.
+- Font: **Inter** (variable, already bundled), tabular numbers for data (`font-variant-numeric: tabular-nums`). Page title 22 semibold, section title 15 semibold, body 14, meta 12 muted. 12px is the floor: no `text-[9|10|11px]`. Mono only for IDs/code.
+- Elevation: flat. Only floating layers (menus, dialogs) get `--shadow-md` or `--shadow-lg`. The raised/pressed/texture (tactile) look was retired in ADR-201.
+- Layers: `--z-sticky` 10, `--z-dropdown` 30, `--z-overlay` 50, `--z-popover` 60 (combobox/menus inside dialogs), `--z-tooltip` 70, `--z-toast` 100. No arbitrary `z-[n]`.
+- Sidebar follows the theme (`--sidebar-*`); marketing dark bands use `--band-*`.
 - Motion: 150-200ms, transform and opacity only, exit faster than enter, honour `prefers-reduced-motion`.
 - Icons: Lucide only, one stroke weight, 16px inline / 20px nav. No emoji icons. Decorative icons `aria-hidden`.
 
@@ -26,7 +29,7 @@ Source of truth for UI work. Style: **Minimalism & Swiss, enterprise clean** (Li
 - **Tabs**: tab strip with counts where relevant; `role=tablist`, arrow-key navigation.
 - **Toast**: `aria-live=polite`, never steals focus, auto-dismiss 4s (errors stay until dismissed), optional Undo action.
 - **Badge / StatusPill**: status = soft-coloured pill; severity/priority = dot + label. Never colour alone.
-- **Card**: white, 1px border, interactive cards get hover border + focus ring.
+- **Card** (`ui/card.tsx`, the only card surface): `--surface`, 1px border, no shadow, interactive cards get hover border + focus ring.
 - **Table**: sticky header, row hover, truncation with tooltip, `aria-sort`, no horizontal scroll at 1280px, count "Showing a-b of N".
 - **Modal / Drawer**: focus trap, Esc, dirty-form guard, destructive actions confirmed in a modal.
 - **EmptyState / ErrorState / Skeleton**: every list and chart has all three.

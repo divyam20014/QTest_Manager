@@ -22,6 +22,8 @@ export interface DefectCellContext {
   /** Sortable header builder (null when the column cannot be sorted). */
   header: (key: string, label: string) => ReactNode
   sortable: (key: string) => boolean
+  /** aria-sort for a column's header cell. */
+  sortState?: (key: string) => 'ascending' | 'descending' | 'none'
 }
 
 /** One list column per field key of the 22-field defect standard. */
@@ -30,6 +32,7 @@ export function buildDefectColumn(key: string, label: string, ctx: DefectCellCon
     key,
     header: label,
     headerCell: ctx.sortable(key) ? ctx.header(key, label) : undefined,
+    sort: ctx.sortable(key) ? ctx.sortState?.(key) : undefined,
   }
   switch (key) {
     case 'display_id':

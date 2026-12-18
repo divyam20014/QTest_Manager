@@ -15,13 +15,13 @@ export interface RunStatusBar {
 export function ProjectRunStatusChart({ data, reduceMotion }: { data: RunStatusBar[]; reduceMotion: boolean }) {
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <BarChart data={data} margin={{ top: 18, right: 8, left: 0, bottom: 0 }}>
+      <BarChart title="Test cases in runs by status" desc="Bars show how many test cases in this project's runs have each status. Counts are printed above each bar." data={data} margin={{ top: 18, right: 8, left: 0, bottom: 0 }}>
         <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
         <XAxis
           dataKey="label"
           tickLine={false}
           axisLine={{ stroke: 'var(--chart-axis-line)' }}
-          tick={{ fill: 'var(--chart-axis-text)', fontSize: 11 }}
+          tick={{ fill: 'var(--chart-axis-text)', fontSize: 12 }}
           interval={0}
         />
         <YAxis
@@ -29,7 +29,7 @@ export function ProjectRunStatusChart({ data, reduceMotion }: { data: RunStatusB
           tickLine={false}
           axisLine={false}
           width={32}
-          tick={{ fill: 'var(--chart-axis-text)', fontSize: 11 }}
+          tick={{ fill: 'var(--chart-axis-text)', fontSize: 12 }}
         />
         <Tooltip
           cursor={{ fill: 'var(--muted)', opacity: 0.5 }}
@@ -40,7 +40,7 @@ export function ProjectRunStatusChart({ data, reduceMotion }: { data: RunStatusB
           {data.map((entry) => (
             <Cell key={entry.key} fill={entry.color} />
           ))}
-          <LabelList dataKey="count" position="top" style={{ fill: 'var(--foreground)', fontSize: 11 }} />
+          <LabelList dataKey="count" position="top" style={{ fill: 'var(--foreground)', fontSize: 12 }} />
         </Bar>
       </BarChart>
     </ResponsiveContainer>

@@ -20,6 +20,9 @@ export function useMediaQuery(query: string): boolean {
   )
 }
 
+/** 768-1023px: the tablet range (ADR-203). */
+export const TABLET_QUERY = '(min-width: 768px) and (max-width: 1023.98px)'
+
 /** True below the `md` breakpoint (phones and small portrait tablets). */
 export function useIsMobile(): boolean {
   return useMediaQuery(MOBILE_QUERY)
@@ -29,4 +32,9 @@ export function useIsMobile(): boolean {
  * animation; this is for JS-driven animation (Recharts) which CSS can't reach. */
 export function usePrefersReducedMotion(): boolean {
   return useMediaQuery('(prefers-reduced-motion: reduce)')
+}
+
+/** True in the tablet range, 768px up to (not including) 1024px. */
+export function useIsTablet(): boolean {
+  return useMediaQuery(TABLET_QUERY)
 }

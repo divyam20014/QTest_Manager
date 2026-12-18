@@ -14,7 +14,7 @@ describe('KpiCard', () => {
     )
     const link = screen.getByRole('link', { name: 'Open defects: 7. down 30% vs 30d ago' })
     expect(link).toHaveAttribute('href', '/defects')
-    expect(screen.getByTestId('kpi-card').className).toContain('qth-card-interactive')
+    expect(screen.getByTestId('kpi-card').className).toContain('cursor-pointer')
     // Trend is text with an arrow, not colour alone.
     expect(screen.getByTestId('kpi-card').textContent).toContain('▼ 30% vs 30d ago')
   })

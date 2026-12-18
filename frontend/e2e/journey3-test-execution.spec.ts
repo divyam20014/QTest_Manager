@@ -51,9 +51,9 @@ test('Executing a run: failing a step auto-opens a defect, case rolls up to Fail
   await loginViaUi(page, tenant.tenantId, tenant.adminEmail, tenant.adminPassword)
   await createApprovedTwoStepCase(page)
 
-  await page.click('a:has-text("← Test Cases")')
+  await page.click('a:has(svg.lucide-arrow-left):has-text("Test Cases")')
   await page.waitForSelector('text=Verify Total Loss Settlement Calculation', { timeout: 10000 })
-  await page.click('a:has-text("← Apex Motor Claims Modernization")')
+  await page.click('a:has(svg.lucide-arrow-left):has-text("Apex Motor Claims Modernization")')
   await page.click('nav[aria-label="Project sections"] >> text=Team')
   await page.waitForSelector('text=Team Members', { timeout: 10000 })
   await page.click('main a:has-text("Test Runs")')

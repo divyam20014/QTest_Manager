@@ -1,3 +1,4 @@
+import { ResponsiveTable } from '@/components/table/ResponsiveTable'
 import { useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
@@ -25,8 +26,6 @@ const TESTS: Record<string, { label: string; params: RequirementListParams }> = 
   uncovered: { label: 'No test cases', params: { covered: false } },
   review: { label: 'Tests need review', params: { needs_review: true } },
 }
-const TH = 'px-3 py-2 text-left text-xs font-medium text-[var(--muted-foreground)]'
-const TD = 'px-3 py-2 align-top'
 
 /** ADR-149: every requirement of the project in one place. Each still belongs to a task (ADR-128). */
 export function RequirementsView({ projectId, canImport = false }: { projectId: string; canImport?: boolean }) {
@@ -52,14 +51,27 @@ export function RequirementsView({ projectId, canImport = false }: { projectId: 
       }),
     placeholderData: keepPreviousData,
   })
-  const types = useQuery({ queryKey: ['field-options', 'requirement_type'], queryFn: () => listFieldOptions('requirement_type') })
+  const types = useQuery({
+    queryKey: ['field-options', 'requirement_type'],
+    queryFn: () => listFieldOptions('requirement_type'),
+  })
   const priorities = useQuery({
     queryKey: ['field-options', 'requirement_priority'],
     queryFn: () => listFieldOptions('requirement_priority'),
   })
-  const members = useQuery({ queryKey: ['project-members', projectId], queryFn: () => listProjectMembers(projectId), retry: false })
+  const members = useQuery({
+    queryKey: ['project-members', projectId],
+    queryFn: () => listProjectMembers(projectId),
+    retry: false,
+  })
 
-  const filter = (id: string, label: string, key: keyof typeof FILTERS, all: string, options: { value: string; label: string }[]) => (
+  const filter = (
+    id: string,
+    label: string,
+    key: keyof typeof FILTERS,
+    all: string,
+    options: { value: string; label: string }[],
+  ) => (
     <div className="flex min-w-36 flex-col gap-1.5">
       <label htmlFor={id} className="text-xs font-medium text-[var(--muted-foreground)]">
         {label}
@@ -115,11 +127,41 @@ export function RequirementsView({ projectId, canImport = false }: { projectId: 
             }}
           />
         </div>
-        {filter('requirement-filter-status', 'Status', 'rstatus', 'All statuses', Object.entries(REQUIREMENT_STATUS_LABEL).map(([value, label]) => ({ value, label })))}
-        {filter('requirement-filter-type', 'Type', 'rtype', 'All types', (types.data ?? []).map((o) => ({ value: o.code, label: o.label })))}
-        {filter('requirement-filter-priority', 'Priority', 'rpriority', 'All priorities', (priorities.data ?? []).map((o) => ({ value: o.code, label: o.label })))}
-        {filter('requirement-filter-owner', 'Owner', 'rowner', 'Anyone', (members.data ?? []).map((m) => ({ value: m.user_id, label: m.name })))}
-        {filter('requirement-filter-tests', 'Test cases', 'rtests', 'Any', Object.entries(TESTS).map(([value, t]) => ({ value, label: t.label })))}
+        {filter(
+          'requirement-filter-status',
+          'Status',
+          'rstatus',
+          'All statuses',
+          Object.entries(REQUIREMENT_STATUS_LABEL).map(([value, label]) => ({ value, label })),
+        )}
+        {filter(
+          'requirement-filter-type',
+          'Type',
+          'rtype',
+          'All types',
+          (types.data ?? []).map((o) => ({ value: o.code, label: o.label })),
+        )}
+        {filter(
+          'requirement-filter-priority',
+          'Priority',
+          'rpriority',
+          'All priorities',
+          (priorities.data ?? []).map((o) => ({ value: o.code, label: o.label })),
+        )}
+        {filter(
+          'requirement-filter-owner',
+          'Owner',
+          'rowner',
+          'Anyone',
+          (members.data ?? []).map((m) => ({ value: m.user_id, label: m.name })),
+        )}
+        {filter(
+          'requirement-filter-tests',
+          'Test cases',
+          'rtests',
+          'Any',
+          Object.entries(TESTS).map(([value, t]) => ({ value, label: t.label })),
+        )}
       </div>
 
       {query.isLoading ? (
@@ -138,73 +180,109 @@ export function RequirementsView({ projectId, canImport = false }: { projectId: 
             }
           />
         ) : (
-          <EmptyState title="No requirements yet" description="Use New Requirement, or add one on a task’s Requirements tab." />
+          <EmptyState
+            title="No requirements yet"
+            description="Use New Requirement, or add one on a task’s Requirements tab."
+          />
         )
       ) : (
         <>
           <p role="status" className="text-xs text-[var(--muted-foreground)]">
             {total} requirement{total === 1 ? '' : 's'}
           </p>
-          <div className="overflow-x-auto rounded-xl border border-[var(--border)]">
-            <table aria-label="Requirements" className="w-full min-w-[56rem] text-sm">
-              <thead>
-                <tr>
-                  {['ID', 'Title', 'Status', 'Type', 'Priority', 'Owner', 'Task', 'Test cases'].map((h) => (
-                    <th key={h} scope="col" className={TH}>
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((r) => (
-                  <tr key={r.id} className="border-t border-[var(--border)]">
-                    <td className={`${TD} whitespace-nowrap font-mono text-xs`}>{r.display_id}</td>
-                    <td className={`${TD} font-medium`}>
-                      <Link to={requirementPath(projectId, r.id)} className="underline-offset-2 hover:underline">
-                        {r.title}
+          <ResponsiveTable
+            label="Requirements"
+            rows={items}
+            rowKey={(r) => r.id}
+            columns={[
+              {
+                key: 'c0',
+                header: 'ID',
+                tdClassName: 'whitespace-nowrap font-mono text-xs',
+                cell: (r) => r.display_id,
+              },
+              {
+                key: 'c1',
+                header: 'Title',
+                card: 'title',
+                tdClassName: 'font-medium',
+                cell: (r) => (
+                  <>
+                    <Link to={requirementPath(projectId, r.id)} className="underline-offset-2 hover:underline">
+                      {r.title}
+                    </Link>
+                  </>
+                ),
+              },
+              {
+                key: 'c2',
+                header: 'Status',
+                cell: (r) => (
+                  <>
+                    <Badge tone={REQUIREMENT_STATUS_TONE[r.status]}>{REQUIREMENT_STATUS_LABEL[r.status]}</Badge>
+                  </>
+                ),
+              },
+              { key: 'c3', header: 'Type', cell: (r) => r.requirement_type },
+              { key: 'c4', header: 'Priority', cell: (r) => r.priority },
+              { key: 'c5', header: 'Owner', cell: (r) => r.owner_name ?? '—' },
+              {
+                key: 'c6',
+                header: 'Task',
+                tdClassName: 'whitespace-nowrap font-mono text-xs',
+                cell: (r) => (
+                  <>
+                    {r.task_id ? (
+                      <Link
+                        to={`/projects/${projectId}/tasks/${r.task_id}`}
+                        className="underline-offset-2 hover:underline"
+                      >
+                        {r.task_display_id}
                       </Link>
-                    </td>
-                    <td className={TD}>
-                      <Badge tone={REQUIREMENT_STATUS_TONE[r.status]}>{REQUIREMENT_STATUS_LABEL[r.status]}</Badge>
-                    </td>
-                    <td className={TD}>{r.requirement_type}</td>
-                    <td className={TD}>{r.priority}</td>
-                    <td className={TD}>{r.owner_name ?? '—'}</td>
-                    <td className={`${TD} whitespace-nowrap font-mono text-xs`}>
-                      {r.task_id ? (
-                        <Link to={`/projects/${projectId}/tasks/${r.task_id}`} className="underline-offset-2 hover:underline">
-                          {r.task_display_id}
-                        </Link>
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                    <td className={TD}>
-                      <span className="flex flex-wrap gap-1">
-                        <Badge tone={r.linked_test_case_count > 0 ? 'positive' : 'warning'}>
-                          {r.linked_test_case_count === 0 ? 'None' : r.linked_test_case_count}
-                        </Badge>
-                        {r.review_count > 0 && <Badge tone="warning">{r.review_count} to review</Badge>}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                    ) : (
+                      '—'
+                    )}
+                  </>
+                ),
+              },
+              {
+                key: 'c7',
+                header: 'Test cases',
+                cell: (r) => (
+                  <>
+                    <span className="flex flex-wrap gap-1">
+                      <Badge tone={r.linked_test_case_count > 0 ? 'positive' : 'warning'}>
+                        {r.linked_test_case_count === 0 ? 'None' : r.linked_test_case_count}
+                      </Badge>
+                      {r.review_count > 0 && <Badge tone="warning">{r.review_count} to review</Badge>}
+                    </span>
+                  </>
+                ),
+              },
+            ]}
+          />
         </>
       )}
 
       {pages > 1 && (
         <div className="flex items-center justify-end gap-2 text-sm">
-          <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setFilters({ rpage: String(page - 1) })}>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={page <= 1}
+            onClick={() => setFilters({ rpage: String(page - 1) })}
+          >
             Previous
           </Button>
           <span className="text-[var(--muted-foreground)]">
             Page {page} of {pages}
           </span>
-          <Button variant="outline" size="sm" disabled={page >= pages} onClick={() => setFilters({ rpage: String(page + 1) })}>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={page >= pages}
+            onClick={() => setFilters({ rpage: String(page + 1) })}
+          >
             Next
           </Button>
         </div>

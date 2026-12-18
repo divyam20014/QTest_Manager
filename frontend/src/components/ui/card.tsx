@@ -2,11 +2,22 @@ import { type HTMLAttributes, forwardRef } from 'react'
 
 import { cn } from '@/lib/utils'
 
-export const Card = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
-  ({ className, ...props }, ref) => (
+/**
+ * The one card surface (ADR-201): flat, 1px border, no shadow. `interactive` is for a
+ * summary card that is a single link (KPI tiles): padding, a border that darkens on
+ * hover, and a pressed tint. No lift, no shadow, no transform.
+ */
+export const Card = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement> & { interactive?: boolean }>(
+  ({ className, interactive, ...props }, ref) => (
     <div
       ref={ref}
-      className={cn('rounded-lg border border-[var(--border)] bg-[var(--background)] shadow-sm', className)}
+      data-interactive={interactive ? '' : undefined}
+      className={cn(
+        'rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)]',
+        interactive &&
+          'flex cursor-pointer flex-col gap-2 p-4 transition-colors hover:border-[var(--border-strong)] active:bg-[var(--muted)] motion-reduce:transition-none sm:p-5',
+        className,
+      )}
       {...props}
     />
   ),

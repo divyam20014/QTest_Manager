@@ -1,3 +1,4 @@
+import { Card } from '@/components/ui/card'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pencil, Plus, Star, Trash2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
@@ -20,7 +21,6 @@ import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
 import { Dialog } from '@/components/ui/dialog'
 import { EmptyState, ErrorState } from '@/components/ui/empty-state'
-import { EmbossedCard } from '@/components/ui/EmbossedCard'
 import { Input } from '@/components/ui/input'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { StatusBadge } from '@/components/ui/StatusBadge'
@@ -113,7 +113,7 @@ export function Dashboards() {
   function card(d: DashboardSummaryItem) {
     return (
       <li key={d.id}>
-        <EmbossedCard className="flex flex-col gap-3 p-4">
+        <Card className="flex flex-col gap-3 p-4">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <Link
               to={`/dashboards/${d.id}`}
@@ -180,7 +180,7 @@ export function Dashboards() {
               </Button>
             )}
           </div>
-        </EmbossedCard>
+        </Card>
       </li>
     )
   }

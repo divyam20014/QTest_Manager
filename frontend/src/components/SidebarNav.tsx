@@ -36,7 +36,7 @@ type Icon = ComponentType<{ className?: string }>
 const FOCUS =
   'outline-offset-[-2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--sidebar-accent)]'
 const ROW =
-  'relative flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-sm text-[var(--sidebar-foreground)] transition-colors hover:bg-[var(--sidebar-bg-raised)] hover:text-white motion-reduce:transition-none'
+  'relative flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-sm text-[var(--sidebar-foreground)] transition-colors hover:bg-[var(--sidebar-bg-raised)] hover:text-[var(--sidebar-active-foreground)] motion-reduce:transition-none'
 // Active page: tinted fill + a 3px accent bar, so the state is not carried by colour alone.
 const ACTIVE =
   'bg-[var(--sidebar-active-bg)] font-medium text-[var(--sidebar-active-foreground)] before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-r-full before:bg-[var(--sidebar-accent)]'
@@ -187,7 +187,7 @@ export function SidebarLink({
         {badge && collapsed && (
           <span
             aria-hidden="true"
-            className="absolute -right-1.5 -top-1.5 flex min-w-3.5 items-center justify-center rounded-full bg-[var(--sidebar-accent)] px-0.5 text-[9px] font-semibold leading-3.5 text-[var(--sidebar-bg)]"
+            className="absolute -right-1.5 -top-1.5 flex min-w-3.5 items-center justify-center rounded-full bg-[var(--sidebar-accent)] px-0.5 text-xs font-semibold leading-3.5 text-[var(--sidebar-bg)]"
           >
             {badge}
           </span>
@@ -206,7 +206,7 @@ export function SidebarLink({
       {badge && !collapsed && (
         <span
           aria-hidden="true"
-          className="ml-auto rounded-full bg-[var(--sidebar-bg-raised)] px-1.5 text-[11px] font-medium leading-5 text-[var(--sidebar-foreground)]"
+          className="ml-auto rounded-full bg-[var(--sidebar-bg-raised)] px-1.5 text-xs font-medium leading-5 text-[var(--sidebar-foreground)]"
         >
           {badge}
         </span>
@@ -263,7 +263,7 @@ function SidebarSubmenu({
           data-testid={`nav-submenu-${item.id}`}
           onClick={() => onToggle(!open)}
           className={cn(
-            'absolute right-1 top-1 flex size-7 items-center justify-center rounded-md text-[var(--sidebar-foreground-muted)] transition-colors hover:bg-[var(--sidebar-bg)] hover:text-white motion-reduce:transition-none',
+            'absolute right-1 top-1 flex size-7 items-center justify-center rounded-md text-[var(--sidebar-foreground-muted)] transition-colors hover:bg-[var(--sidebar-bg)] hover:text-[var(--sidebar-active-foreground)] motion-reduce:transition-none',
             FOCUS,
           )}
         >
@@ -379,7 +379,7 @@ function RailFlyout({
           style={{ top: pos.top, left: pos.left, maxHeight: `calc(100vh - ${pos.top}px - 16px)` }}
           className="fixed z-[var(--z-overlay)] flex w-60 flex-col gap-0.5 overflow-y-auto rounded-lg border border-[var(--sidebar-border)] bg-[var(--sidebar-bg)] p-1.5 shadow-lg"
         >
-          <p className="px-2.5 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--sidebar-foreground-muted)]">
+          <p className="px-2.5 pb-1 pt-1 text-xs font-semibold uppercase tracking-wider text-[var(--sidebar-foreground-muted)]">
             {label}
           </p>
           {children}
@@ -421,7 +421,7 @@ function PinnedRow({
         aria-label={noun === 'favourites' ? 'Unpin favourite' : 'Clear from recent'}
         aria-describedby={titleId}
         onClick={onRemove}
-        className="absolute right-1 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-[var(--sidebar-foreground-muted)] opacity-0 hover:bg-[var(--sidebar-bg)] hover:text-white focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--sidebar-accent)] group-focus-within/pin:opacity-100 group-hover/pin:opacity-100 pointer-coarse:opacity-100"
+        className="absolute right-1 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-[var(--sidebar-foreground-muted)] opacity-0 hover:bg-[var(--sidebar-bg)] hover:text-[var(--sidebar-active-foreground)] focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--sidebar-accent)] group-focus-within/pin:opacity-100 group-hover/pin:opacity-100 pointer-coarse:opacity-100"
       >
         <X className="size-3.5" aria-hidden="true" />
       </button>
@@ -476,7 +476,7 @@ function PinnedSection({
         className={cn(
           ROW,
           FOCUS,
-          'h-8 text-[11px] font-semibold uppercase tracking-wider text-[var(--sidebar-foreground-muted)]',
+          'h-8 text-xs font-semibold uppercase tracking-wider text-[var(--sidebar-foreground-muted)]',
         )}
       >
         <span className="truncate">{label}</span>
@@ -549,7 +549,7 @@ export function SidebarNav({
                 className={cn(
                   ROW,
                   FOCUS,
-                  'h-8 gap-1.5 text-left text-[11px] font-semibold uppercase tracking-wider text-[var(--sidebar-foreground-muted)]',
+                  'h-8 gap-1.5 text-left text-xs font-semibold uppercase tracking-wider text-[var(--sidebar-foreground-muted)]',
                 )}
               >
                 <span id={`nav-group-${group.id}`} className="min-w-0 truncate">

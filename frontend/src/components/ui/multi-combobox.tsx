@@ -134,7 +134,7 @@ export function MultiCombobox({
               id={listId}
               role="listbox"
               aria-label={typeof label === 'string' ? label : 'Options'}
-              className="qth-raised-lg absolute z-30 mt-1 max-h-56 w-full overflow-y-auto rounded-md border border-[var(--border)] bg-[var(--tactile-surface-raised)] p-1 text-sm"
+              className=" shadow-lg absolute z-30 mt-1 max-h-56 w-full overflow-y-auto rounded-md border border-[var(--border)] bg-[var(--surface-raised)] p-1 text-sm"
             >
               {matches.length === 0 ? (
                 <li

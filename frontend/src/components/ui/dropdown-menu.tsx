@@ -158,7 +158,7 @@ export function DropdownMenu({
           onKeyDown={onMenuKeyDown}
           style={fixed && anchor ? anchor : undefined}
           className={cn(
-            'z-[var(--z-dropdown)] min-w-48 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--tactile-surface-raised)] p-1 text-sm shadow-lg',
+            'z-[var(--z-dropdown)] min-w-48 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-raised)] p-1 text-sm shadow-lg',
             fixed ? 'fixed max-h-[70vh] overflow-y-auto' : cn('absolute top-full mt-1', align === 'end' ? 'right-0' : 'left-0'),
           )}
         >
@@ -183,7 +183,7 @@ export function DropdownMenu({
                   }
                 }}
                 className={cn(
-                  'flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 outline-none max-md:min-h-11',
+                  'flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 max-md:min-h-11',
                   'hover:bg-[var(--muted)] focus-visible:bg-[var(--muted)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--ring)]',
                   item.destructive && 'text-[var(--destructive)]',
                   item.disabled && 'cursor-not-allowed opacity-50',

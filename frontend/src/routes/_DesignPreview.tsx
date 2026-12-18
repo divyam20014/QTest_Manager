@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button'
 import { CardContent, CardHeader, CardTitle, Card } from '@/components/ui/card'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Dialog, DialogFooter } from '@/components/ui/dialog'
-import { EmbossedCard } from '@/components/ui/EmbossedCard'
 import { EmptyState, ErrorState } from '@/components/ui/empty-state'
 import { GaugeDial } from '@/components/ui/GaugeDial'
 import { Input } from '@/components/ui/input'
@@ -15,7 +14,6 @@ import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { Tabs } from '@/components/ui/tabs'
-import { TactileButton } from '@/components/ui/TactileButton'
 import { Textarea } from '@/components/ui/textarea'
 import { Tooltip } from '@/components/ui/tooltip'
 import { useToast } from '@/lib/toast'
@@ -40,8 +38,8 @@ const COLOUR_TOKENS = [
   ['--link', 'Link text'],
   ['--destructive', 'Destructive'],
   ['--ring', 'Focus ring'],
-  ['--tactile-surface', 'Tactile surface'],
-  ['--tactile-surface-raised', 'Tactile raised'],
+  ['--surface', 'Surface'],
+  ['--surface-raised', 'Surface raised'],
   ['--sidebar-bg', 'Sidebar'],
 ] as const
 
@@ -131,7 +129,7 @@ export default function DesignPreview() {
               <div key={token} className="flex flex-col gap-1">
                 <div className="h-12 rounded-[var(--radius-control)] border border-[var(--border)]" style={{ background: `var(${token})` }} />
                 <p className="text-xs font-medium">{label}</p>
-                <p className="font-mono text-[11px] text-[var(--muted-foreground)]">{token}</p>
+                <p className="font-mono text-xs text-[var(--muted-foreground)]">{token}</p>
               </div>
             ))}
           </div>
@@ -150,7 +148,7 @@ export default function DesignPreview() {
             {CHART_TOKENS.map((token) => (
               <div key={token} className="flex items-center gap-2 text-xs">
                 <span className="size-5 rounded border border-[var(--border)]" style={{ background: `var(${token})` }} />
-                <span className="font-mono text-[11px] text-[var(--muted-foreground)]">{token}</span>
+                <span className="font-mono text-xs text-[var(--muted-foreground)]">{token}</span>
               </div>
             ))}
           </div>
@@ -178,12 +176,10 @@ export default function DesignPreview() {
               </div>
             ))}
           </div>
-          <div className="flex flex-wrap gap-6 rounded-[var(--radius-panel)] bg-[var(--tactile-surface)] p-6">
-            <div className="qth-raised-sm flex h-16 w-24 items-center justify-center rounded-lg text-xs">raised-sm</div>
-            <div className="qth-raised-md flex h-16 w-24 items-center justify-center rounded-lg text-xs">raised-md</div>
-            <div className="qth-raised-lg flex h-16 w-24 items-center justify-center rounded-lg text-xs">raised-lg</div>
-            <div className="qth-pressed-sm flex h-16 w-24 items-center justify-center rounded-lg text-xs">pressed-sm</div>
-            <div className="qth-pressed-md flex h-16 w-24 items-center justify-center rounded-lg text-xs">pressed-md</div>
+          <div className="flex flex-wrap gap-6 rounded-[var(--radius-panel)] bg-[var(--background)] p-6">
+            <div className="flex h-16 w-24 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs">flat</div>
+            <div className="flex h-16 w-24 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] text-xs shadow-sm">shadow-sm</div>
+            <div className="flex h-16 w-24 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] text-xs shadow-lg">popover</div>
           </div>
         </Section>
 
@@ -199,7 +195,6 @@ export default function DesignPreview() {
             <Button size="icon" variant="outline" aria-label="Example icon button">
               ✎
             </Button>
-            <TactileButton>Tactile (hero only)</TactileButton>
           </div>
         </Section>
 
@@ -251,17 +246,17 @@ export default function DesignPreview() {
                 <p className="qth-type-body text-[var(--muted-foreground)]">Flat card for dense list and form screens.</p>
               </CardContent>
             </Card>
-            <EmbossedCard>
+            <Card>
               <CardHeader>
-                <CardTitle>EmbossedCard</CardTitle>
+                <CardTitle>Card (interactive)</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="qth-type-body text-[var(--muted-foreground)]">Raised tactile surface, reserved for Dashboard hero widgets.</p>
+                <p className="qth-type-body text-[var(--muted-foreground)]">Flat card surface: 1px border, no shadow.</p>
               </CardContent>
-            </EmbossedCard>
-            <EmbossedCard className="flex items-center justify-center p-6">
+            </Card>
+            <Card className="flex items-center justify-center p-6">
               <GaugeDial value={87} label="Pass rate" detail="174 of 200 passed" />
-            </EmbossedCard>
+            </Card>
           </div>
         </Section>
 

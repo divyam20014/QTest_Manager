@@ -1,14 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronDown, ChevronUp, MoreHorizontal } from 'lucide-react'
+import { ArrowLeft, ChevronDown, ChevronUp, MoreHorizontal } from 'lucide-react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { ApiError } from '@/api/client'
-import { createModule, deleteModule, listModules } from '@/api/modules'
+import { listModules } from '@/api/modules'
 import { getProject, listProjects } from '@/api/projects'
 import {
-  AUTOMATION_STATUSES,
-  EXECUTION_STATUSES,
   deleteTestCase,
   duplicateTestCase,
   getTestCaseColumns,
@@ -23,8 +21,7 @@ import { listUsers } from '@/api/users'
 import { listFieldOptions } from '@/api/fieldCustomization'
 import { exportUrl } from '@/api/csvImport'
 import { MoreActionsMenu } from '@/components/list/MoreActionsMenu'
-import { CommitTextFilter } from '@/components/list/CommitTextFilter'
-import { ListFilterField, ListToolbar } from '@/components/list/ListToolbar'
+import { ListToolbar } from '@/components/list/ListToolbar'
 import { RowDetailDrawer, type RowDetailConfig } from '@/components/list/RowDetailDrawer'
 import { rowDetailProps } from '@/components/list/rowDetail'
 import { buildStatusTabs } from '@/components/list/statusTabs'
@@ -50,22 +47,21 @@ import { Button } from '@/components/ui/button'
 import { DropdownMenu } from '@/components/ui/dropdown-menu'
 import { ExportMenu } from '@/components/ui/ExportMenu'
 import { IconButton } from '@/components/ui/icon-button'
-import { useConfirm } from '@/components/ui/useConfirm'
-import { Dialog } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Select } from '@/components/ui/select'
 import { useToast } from '@/lib/toast'
 import { useIsMobile } from '@/lib/useMediaQuery'
 import { useUrlFilters } from '@/lib/useUrlFilters'
 import { useAuth } from '@/lib/auth'
+import { canAccessPath } from '@/lib/routeAccess'
 import { SegmentedToggle } from '@/components/ui/segmented'
 import { type FilterChip } from '@/components/list/FilterChips'
 import { useCanListUsers } from '@/lib/useCanListUsers'
 import { exportKeyFor, pickerColumns, useTestCaseColumns } from '@/lib/testCaseColumns'
 import { ImportWizard } from '@/components/import/ImportWizard'
 import { SharedStepsDialog } from './SharedStepsDialog'
+import { useConfirm } from '@/components/ui/useConfirm'
 import { TemplatesDialog } from './TemplatesDialog'
+import { TestCaseFilterFields } from './TestCaseFilterFields'
+import { ManageModulesDialog, PickProjectDialog } from './ListDialogs'
 import { draftToPrefill, type QuickDraft } from '@/lib/quickCase'
 import { QuickCreateTestCaseDialog } from './QuickCreateTestCaseDialog'
 import { ExecutionStatusBadge } from './ExecutionStatusBadge'
@@ -122,7 +118,6 @@ export function TestCasesListView({ projectId: scopedProjectId }: { projectId?: 
   const [sharedStepsOpen, setSharedStepsOpen] = useState(false)
   const [modulesOpen, setModulesOpen] = useState(false)
   const [detailRow, setDetailRow] = useState<TestCase | null>(null)
-  const [newModuleName, setNewModuleName] = useState('')
   const queryClient = useQueryClient()
   const { show: showToast } = useToast()
   const { ask, dialog: confirmDialog } = useConfirm()
@@ -239,25 +234,6 @@ export function TestCasesListView({ projectId: scopedProjectId }: { projectId?: 
     queryKey: ['test-cases', projectId ?? 'all', { ...baseParams, status, sort, page }],
     queryFn: () => fetchCases({ ...baseParams, status, sort, page, page_size: PAGE_SIZE }),
     placeholderData: keepPreviousData,
-  })
-
-  const createModuleMutation = useMutation({
-    mutationFn: () => createModule(projectId!, { name: newModuleName }),
-    onSuccess: () => {
-      setNewModuleName('')
-      queryClient.invalidateQueries({ queryKey: ['test-modules', projectId] })
-    },
-    onError: (err) => showToast('error', err instanceof ApiError ? err.message : 'Could not create module'),
-  })
-
-  const deleteModuleMutation = useMutation({
-    mutationFn: (id: string) => deleteModule(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['test-modules', projectId] })
-      queryClient.invalidateQueries({ queryKey: ['test-cases'] })
-      showToast('success', 'Module deleted')
-    },
-    onError: (err) => showToast('error', err instanceof ApiError ? err.message : 'Could not delete that module'),
   })
 
   const duplicateMutation = useMutation({
@@ -620,14 +596,32 @@ export function TestCasesListView({ projectId: scopedProjectId }: { projectId?: 
               to={`/projects/${projectId}`}
               className="inline-flex text-xs text-[var(--muted-foreground)] hover:underline max-md:min-h-11 max-md:items-center max-md:text-sm"
             >
-              ← {projectQuery.data?.name ?? 'Project'}
+              <ArrowLeft aria-hidden="true" className="mr-1 inline size-3.5" />{projectQuery.data?.name ?? 'Project'}
             </Link>
           ) : undefined
         }
         title="Test Cases"
         compactOnPhone
         actionsClassName="max-md:flex-nowrap max-md:[&>button:last-child]:flex-1"
-        description={scoped ? 'Write, review and approve the test cases for this project.' : 'Test cases across every project you can see.'}
+        description={
+          scoped ? (
+            'Write, review and approve the test cases for this project.'
+          ) : (
+            <>
+              Test cases across every project you can see.
+              {canAccessPath(user, '/repository') && (
+                <>
+                  {' '}
+                  The organisation's reusable library is in{' '}
+                  <Link to="/repository" className="text-[var(--link)] underline hover:no-underline">
+                    Repository
+                  </Link>
+                  .
+                </>
+              )}
+            </>
+          )
+        }
         actions={
           <>
             {canExport && exportItems.length > 0 && <ExportMenu items={exportItems} menuLabel="Export test cases" className="max-md:flex-1" />}
@@ -717,177 +711,28 @@ export function TestCasesListView({ projectId: scopedProjectId }: { projectId?: 
           )
         }
         filters={
-          <>
-            {!scoped && (
-              <ListFilterField label="Project">
-                <Select
-                  id="tc-filter-project"
-                  aria-label="Project"
-                  value={v.projectId}
-                  onChange={(e) => urlFilters.setFilters({ projectId: e.target.value, moduleId: '', page: '1' })}
-                >
-                  <option value="">All projects</option>
-                  {projects.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </Select>
-              </ListFilterField>
-            )}
-            <ListFilterField label="Test type">
-              <Select id="tc-filter-type" aria-label="Test type" value={v.testType} onChange={(e) => setFilter('testType', e.target.value)}>
-                <option value="">All test types</option>
-                {(typeOptionsQuery.data ?? []).map((o) => (
-                  <option key={o.code} value={o.code}>
-                    {o.label}
-                  </option>
-                ))}
-              </Select>
-            </ListFilterField>
-            <ListFilterField label="Priority">
-              <Select id="tc-filter-priority" aria-label="Priority" value={priority} onChange={(e) => setFilter('priority', e.target.value)}>
-                <option value="">All priorities</option>
-                {priorityFilterOptions.map((p) => (
-                  <option key={p.code} value={p.code}>
-                    {p.label}
-                  </option>
-                ))}
-              </Select>
-            </ListFilterField>
-            <ListFilterField label="Severity">
-              <Select id="tc-filter-severity" aria-label="Severity" value={v.severity} onChange={(e) => setFilter('severity', e.target.value)}>
-                <option value="">All severities</option>
-                {(severityOptionsQuery.data ?? []).map((o) => (
-                  <option key={o.code} value={o.code}>
-                    {o.label}
-                  </option>
-                ))}
-              </Select>
-            </ListFilterField>
-            <ListFilterField label="Automation status">
-              <Select
-                id="tc-filter-automation"
-                aria-label="Automation status"
-                value={v.automationStatus}
-                onChange={(e) => setFilter('automationStatus', e.target.value)}
-              >
-                <option value="">Any automation status</option>
-                {AUTOMATION_STATUSES.map((a) => (
-                  <option key={a} value={a}>
-                    {a}
-                  </option>
-                ))}
-              </Select>
-            </ListFilterField>
-            <ListFilterField label="Environment">
-              <CommitTextFilter
-                key={v.environment}
-                id="tc-filter-environment"
-                label="Environment"
-                placeholder="e.g. QA"
-                value={v.environment}
-                onCommit={(value) => setFilter('environment', value)}
-              />
-            </ListFilterField>
-            <ListFilterField label="Execution status">
-              <Select
-                id="tc-filter-execution"
-                aria-label="Execution status"
-                value={v.executionStatus}
-                onChange={(e) => setFilter('executionStatus', e.target.value)}
-              >
-                <option value="">Any execution status</option>
-                <option value="Executed">Executed (any result)</option>
-                {EXECUTION_STATUSES.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </Select>
-            </ListFilterField>
-            {canListUsers && (
-              <ListFilterField label="Executed by">
-                <Select
-                  id="tc-filter-executed-by"
-                  aria-label="Executed by"
-                  value={v.executedBy}
-                  onChange={(e) => setFilter('executedBy', e.target.value)}
-                >
-                  <option value="">Anyone</option>
-                  {(usersQuery.data ?? []).map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.name}
-                    </option>
-                  ))}
-                </Select>
-              </ListFilterField>
-            )}
-            {projectId && (
-              <ListFilterField label="Module">
-                <Select id="tc-filter-module" aria-label="Module" value={moduleId} onChange={(e) => setFilter('moduleId', e.target.value)}>
-                  <option value="">All modules</option>
-                  {modules.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.parent_id ? `↳ ${m.name}` : m.name}
-                    </option>
-                  ))}
-                </Select>
-              </ListFilterField>
-            )}
-            <ListFilterField label="Review status">
-              <Select id="tc-filter-review" aria-label="Review status" value={status} onChange={(e) => setFilter('status', e.target.value)}>
-                <option value="">Any review status</option>
-                {STATUSES.map((s) => (
-                  <option key={s} value={s}>
-                    {STATUS_DISPLAY[s].label}
-                  </option>
-                ))}
-              </Select>
-            </ListFilterField>
-            {canListUsers && (
-              <ListFilterField label="Assignee">
-                <Select id="tc-filter-assignee" aria-label="Assignee" value={assigneeId} onChange={(e) => setFilter('assigneeId', e.target.value)}>
-                  <option value="">All assignees</option>
-                  {(usersQuery.data ?? []).map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.name}
-                    </option>
-                  ))}
-                </Select>
-              </ListFilterField>
-            )}
-            <ListFilterField label="Quarantine">
-              <Select id="tc-filter-quarantined" aria-label="Quarantine" value={quarantined} onChange={(e) => setFilter('quarantined', e.target.value)}>
-                <option value="">Any</option>
-                <option value="only">Only quarantined</option>
-                <option value="exclude">Exclude quarantined</option>
-              </Select>
-            </ListFilterField>
-            {isMobile && (
-              <ListFilterField label="Sort by">
-                <Select
-                  id="tc-sort"
-                  aria-label="Sort by"
-                  value={sort}
-                  onChange={(e) => urlFilters.setFilters({ sort: e.target.value, page: '1' })}
-                >
-                  <option value="created_at">Newest</option>
-                  <option value="title">Title (A-Z)</option>
-                  <option value="-title">Title (Z-A)</option>
-                  <option value="display_id">Test Case ID (low to high)</option>
-                  <option value="-display_id">Test Case ID (high to low)</option>
-                  <option value="priority">Priority (A-Z)</option>
-                  <option value="-priority">Priority (Z-A)</option>
-                  <option value="-last_executed_at">Last executed (newest)</option>
-                </Select>
-              </ListFilterField>
-            )}
-            <label className="flex min-h-11 items-center gap-2 text-sm md:min-h-6">
-              <input type="checkbox" checked={showDeprecated} onChange={(e) => setShowDeprecated(e.target.checked)} />
-              Show deprecated
-            </label>
-          </>
+          <TestCaseFilterFields
+            scoped={scoped}
+            projectId={projectId}
+            v={v}
+            urlFilters={urlFilters}
+            setFilter={setFilter}
+            projects={projects}
+            modules={modules}
+            typeOptions={typeOptionsQuery.data ?? []}
+            severityOptions={severityOptionsQuery.data ?? []}
+            priorityOptions={priorityFilterOptions}
+            users={canListUsers ? (usersQuery.data ?? []) : null}
+            priority={priority}
+            moduleId={moduleId}
+            status={status}
+            assigneeId={assigneeId}
+            quarantined={quarantined}
+            sort={sort}
+            isMobile={isMobile}
+            showDeprecated={showDeprecated}
+            setShowDeprecated={setShowDeprecated}
+          />
         }
       />
 
@@ -997,6 +842,7 @@ export function TestCasesListView({ projectId: scopedProjectId }: { projectId?: 
         </>
       )}
 
+      {confirmDialog}
       <RowDetailDrawer row={detailRow} onClose={() => setDetailRow(null)} config={detailConfig} />
       {projectId && (
         <>
@@ -1012,89 +858,11 @@ export function TestCasesListView({ projectId: scopedProjectId }: { projectId?: 
       <TemplatesDialog open={templatesOpen} onClose={() => setTemplatesOpen(false)} projectId={projectId} />
       <SharedStepsDialog open={sharedStepsOpen} onClose={() => setSharedStepsOpen(false)} projectId={projectId} />
 
-      <Dialog open={modulesOpen} onClose={() => setModulesOpen(false)} title="Manage Modules">
-        <div className="flex flex-col gap-3 text-sm">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="new-module-name">New module name</Label>
-            <div className="flex gap-2">
-              <Input id="new-module-name" value={newModuleName} onChange={(e) => setNewModuleName(e.target.value)} />
-              <Button
-                size="sm"
-                disabled={createModuleMutation.isPending || newModuleName.trim().length === 0}
-                onClick={() => createModuleMutation.mutate()}
-              >
-                Add
-              </Button>
-            </div>
-          </div>
-          <ul className="flex flex-col gap-1">
-            {modules.length === 0 && <li className="text-xs text-[var(--muted-foreground)]">No modules yet.</li>}
-            {modules.map((m) => (
-              <li key={m.id} className="flex items-center justify-between rounded-md border border-[var(--border)] px-3 py-2">
-                <span>
-                  {m.name}{' '}
-                  <span className="text-xs text-[var(--muted-foreground)]">
-                    ({m.test_case_count} test case{m.test_case_count === 1 ? '' : 's'})
-                  </span>
-                </span>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  disabled={deleteModuleMutation.isPending}
-                  onClick={() =>
-                    ask({
-                      title: `Delete module “${m.name}”?`,
-                      description: `The module is deleted. Its ${m.test_case_count} test case${m.test_case_count === 1 ? '' : 's'} are not deleted, but they lose this module grouping.`,
-                      confirmLabel: 'Delete module',
-                      run: () => deleteModuleMutation.mutateAsync(m.id),
-                    })
-                  }
-                >
-                  Delete
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </Dialog>
-      {confirmDialog}
+      <ManageModulesDialog open={modulesOpen} onClose={() => setModulesOpen(false)} projectId={projectId} modules={modules} />
         </>
       )}
 
-      <Dialog open={pickProjectOpen} onClose={() => setPickProjectOpen(false)} title="New Test Case">
-        <form
-          className="flex flex-col gap-3"
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (pickedProject) navigate(`/projects/${pickedProject}/test-cases/new`)
-          }}
-        >
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="create-project" required>
-              Project
-            </Label>
-            <Select id="create-project" required value={pickedProject} onChange={(e) => setPickedProject(e.target.value)}>
-              <option value="" disabled>
-                Select a project…
-              </option>
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <p className="text-sm text-[var(--muted-foreground)]">The test case form opens for that project.</p>
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" onClick={() => setPickProjectOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={!pickedProject}>
-              Continue
-            </Button>
-          </div>
-        </form>
-      </Dialog>
+      <PickProjectDialog open={pickProjectOpen} onClose={() => setPickProjectOpen(false)} projects={projects} value={pickedProject} onChange={setPickedProject} />
     </div>
   )
 }

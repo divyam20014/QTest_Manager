@@ -18,9 +18,8 @@ import {
 import { useAuth } from '@/lib/auth'
 import { ResponsiveTable, type ResponsiveColumn } from '@/components/table/ResponsiveTable'
 import { Button } from '@/components/ui/button'
-import { CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ChartLegend, ChartPanel, type ChartTable } from '@/components/ui/ChartPanel'
-import { EmbossedCard } from '@/components/ui/EmbossedCard'
 import { ChartSkeleton, Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { levelTone } from '@/lib/statusTones'
@@ -80,12 +79,12 @@ function Async<T>({
 
 function Shell({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <EmbossedCard className="h-full">
+    <Card className="h-full">
       <CardHeader>
         <CardTitle>{title}</CardTitle>
       </CardHeader>
       <CardContent>{children}</CardContent>
-    </EmbossedCard>
+    </Card>
   )
 }
 

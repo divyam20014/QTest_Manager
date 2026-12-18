@@ -1,3 +1,4 @@
+import { ResponsiveTable } from '@/components/table/ResponsiveTable'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
@@ -7,9 +8,8 @@ import {
   type QualityMetricsReport,
   type QualityRunType,
 } from '@/api/reporting'
-import { CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { RangeControl } from '@/components/ui/ChartPanel'
-import { EmbossedCard } from '@/components/ui/EmbossedCard'
 import { ErrorState } from '@/components/ui/empty-state'
 import { ExportButton } from '@/components/ui/ExportButton'
 import { Select } from '@/components/ui/select'
@@ -117,7 +117,7 @@ export function QualityMetricsCard({ projectId }: { projectId?: string }) {
   const byProject = report?.cycle_time_by_project ?? []
 
   return (
-    <EmbossedCard>
+    <Card>
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-x-3 gap-y-2 space-y-0">
         <CardTitle>Quality Metrics</CardTitle>
         <div className="flex flex-wrap items-center gap-2">
@@ -169,46 +169,35 @@ export function QualityMetricsCard({ projectId }: { projectId?: string }) {
                     {m.value}
                   </dd>
                   <dd className="mt-1 text-xs">{m.detail}</dd>
-                  <dd className="mt-2 text-[11px] leading-snug text-[var(--muted-foreground)]">{m.definition}</dd>
+                  <dd className="mt-2 text-xs leading-snug text-[var(--muted-foreground)]">{m.definition}</dd>
                 </div>
               ))}
             </dl>
             {byProject.length > 0 && !projectId && (
-              <div className="mt-4 overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <caption className="mb-1 text-left text-xs font-medium text-[var(--muted-foreground)]">
-                    Cycle time by project
-                  </caption>
-                  <thead>
-                    <tr className="text-[var(--muted-foreground)]">
-                      <th scope="col" className="px-2 py-1.5 font-medium">
-                        Project
-                      </th>
-                      <th scope="col" className="px-2 py-1.5 font-medium">
-                        Finished runs
-                      </th>
-                      <th scope="col" className="px-2 py-1.5 font-medium">
-                        Average cycle time
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {byProject.map((p) => (
-                      <tr key={p.project_id} className="border-t border-[var(--border)]">
-                        <th scope="row" className="px-2 py-1.5 font-normal">
-                          {p.project_name}
-                        </th>
-                        <td className="px-2 py-1.5 tabular-nums">{p.finished_run_count}</td>
-                        <td className="px-2 py-1.5 tabular-nums">{formatHours(p.average_cycle_time_hours)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <ResponsiveTable
+                label="Cycle time by project"
+                rows={byProject}
+                rowKey={(p) => p.project_id}
+                columns={[
+                  { key: 'c0', header: 'Project', card: 'title', cell: (p) => p.project_name },
+                  {
+                    key: 'c1',
+                    header: 'Finished runs',
+                    tdClassName: 'tabular-nums',
+                    cell: (p) => p.finished_run_count,
+                  },
+                  {
+                    key: 'c2',
+                    header: 'Average cycle time',
+                    tdClassName: 'tabular-nums',
+                    cell: (p) => formatHours(p.average_cycle_time_hours),
+                  },
+                ]}
+              />
             )}
           </>
         )}
       </CardContent>
-    </EmbossedCard>
+    </Card>
   )
 }

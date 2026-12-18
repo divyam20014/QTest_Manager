@@ -37,11 +37,20 @@ function extractBlock(source: string, startMarker: string): string {
 
 describe('design tokens', () => {
   const root = declaredProps(extractBlock(css, ':root {'))
-  const darkMedia = declaredProps(extractBlock(css, ':root:not([data-theme="light"]) {'))
   const darkAttr = declaredProps(extractBlock(css, ':root[data-theme="dark"] {'))
 
-  it('keeps the OS-dark and forced-dark blocks identical', () => {
-    expect([...darkMedia].sort()).toEqual([...darkAttr].sort())
+  it('has no second (prefers-color-scheme) dark block: theme-init.js always sets data-theme', () => {
+    expect(css.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/prefers-color-scheme: dark/)
+  })
+
+  it('defines the same themed tokens in :root and the dark block', () => {
+    expect([...darkAttr].filter((n) => !root.has(n))).toEqual([])
+    const themed = [...root].filter((n) => /^--(background|foreground|surface|surface-raised|muted|border|border-strong|primary|ring|sidebar-bg|sidebar-foreground)/.test(n))
+    for (const n of themed) expect(darkAttr.has(n), `${n} has no dark value`).toBe(true)
+  })
+
+  it('has retired the tactile layer', () => {
+    expect(css.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/tactile|qth-raised|qth-pressed|qth-texture|elevation-raised|qth-card-interactive/)
   })
 
   it('only overrides tokens in dark mode that exist in :root', () => {
@@ -62,7 +71,7 @@ describe('design tokens', () => {
 // --status-*, --chart-* and brand tokens instead. These numbers may only
 // shrink; when you remove some, lower the number (or delete the entry).
 const HARD_CODED_COLOUR_BASELINE: Record<string, number> = {
-  'routes/admin/Settings.tsx': 1,
+  'routes/admin/settings/BrandingCard.tsx': 1,
   // The default colour saved with a new task status. It is stored data, and
   // <input type="color"> accepts only a #rrggbb value. Must not grow.
   'routes/admin/TaskStatuses.tsx': 1,
@@ -108,7 +117,10 @@ describe('hard-coded colours in signed-in screens', () => {
 // which are not on the radius scale (control 6px, card 8px, panel 12px, sheet
 // 16px, pill); 10px text is below the 11px floor. Both were normalised in
 // Phase F and must stay at zero.
-const OFF_SCALE_RE = /(?<![\w-])rounded(?:-sm)?(?![\w-])|text-\[10px\]/g
+// ADR-202: text must not be faded with an alpha suffix (text-[var(--x)]/40): the muted token is already AA.
+const FADED_TEXT_RE = /text-\[var\(--[a-z-]+\)\]\/\d+/g
+
+const OFF_SCALE_RE = /(?<![\w-])rounded(?:-sm)?(?![\w-])|text-\[(?:9|10|11)px\]|z-\[(?:60|70|100)\]/g
 
 describe('radius and type scale in signed-in screens', () => {
   it('uses no off-scale radius (rounded, rounded-sm) and no 10px text', () => {
@@ -134,5 +146,39 @@ describe('form controls', () => {
       .filter(([, text]) => /<select[\s>]/.test(text))
       .map(([file]) => file.replace('../', ''))
     expect(offenders, `native <select> found: ${offenders.join(', ')}`).toEqual([])
+  })
+})
+
+describe('faded text', () => {
+  it('uses no alpha-suffixed text colours (ADR-202)', () => {
+    const offenders = Object.entries(sources)
+      .filter(([file, text]) => !/\.test\./.test(file) && text.match(FADED_TEXT_RE))
+      .map(([file]) => file)
+    expect(offenders).toEqual([])
+  })
+})
+
+describe('stacking ladder', () => {
+  it('puts popovers and tooltips above dialogs and below toasts', () => {
+    const z = (n: string) => Number(new RegExp(`--z-${n}:\\s*(\\d+)`).exec(css)?.[1])
+    expect(z('popover')).toBeGreaterThan(z('overlay'))
+    expect(z('tooltip')).toBeGreaterThan(z('popover'))
+    expect(z('toast')).toBeGreaterThan(z('tooltip'))
+  })
+})
+
+// ADR-204: every Recharts SVG has an accessible name (title + desc), and keyboard access to the
+// tooltip (Recharts' accessibilityLayer, on by default) is never switched off.
+describe('charts', () => {
+  it('names every chart and keeps the accessibility layer on', () => {
+    const offenders: string[] = []
+    for (const [file, text] of Object.entries(sources)) {
+      if (/\.test\./.test(file)) continue
+      for (const m of text.matchAll(/<(?:Line|Bar|Pie|Area|Radar|RadialBar|Scatter)Chart\b([^>]*(?:=>[^>]*)*)>/g)) {
+        if (!/\btitle=/.test(m[1]) || !/\bdesc=/.test(m[1])) offenders.push(`${file}: chart without title and desc`)
+      }
+      if (/accessibilityLayer=\{false\}/.test(text)) offenders.push(`${file}: accessibilityLayer disabled`)
+    }
+    expect(offenders).toEqual([])
   })
 })

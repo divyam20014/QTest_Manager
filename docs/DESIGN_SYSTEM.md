@@ -1,6 +1,6 @@
 # QTestHub Design System
 
-Single reference for how the signed-in QTestHub application looks and behaves. It formalises the tokens and components that already exist (the tactile / embossed identity is **kept**, not replaced) so new screens stay consistent.
+Single reference for how the signed-in QTestHub application looks and behaves. It formalises the tokens and components that already exist (flat Swiss/Linear look since ADR-201; the tactile / embossed layer was retired) so new screens stay consistent.
 
 - **Source of truth for tokens:** `frontend/src/index.css`
 - **Shared components:** `frontend/src/components/ui/` and `frontend/src/components/table/`
@@ -12,29 +12,32 @@ Single reference for how the signed-in QTestHub application looks and behaves. I
 
 1. **Tokens, not literals.** Colours, radii, type sizes and z-indexes come from tokens. No new `#rrggbb` values or Tailwind palette classes (`text-red-700`) in screens.
 2. **One component per job.** Use the shared Button, Badge/StatusBadge, Dialog/ConfirmDialog, Pagination, EmptyState/ErrorState/Skeleton. Do not hand-roll a second version.
-3. **Tactile where it earns its place.** Raised/embossed surfaces are for hero elements (Dashboard widgets, primary buttons, dialogs). Dense list, table and form screens stay flat and calm.
+3. **Flat and calm.** 1px borders, no card shadow; only floating layers (menus, dialogs) get a shadow. The raised/embossed (tactile) layer was retired in ADR-201.
 4. **State is never colour alone.** Status colours are reserved for state and always travel with text, and with an icon when using `StatusBadge`.
 5. **Mobile is a layout, not a shrink.** Below `md` (768px): bottom tab bar, bottom-sheet dialogs, card rows instead of tables, 44px touch targets, 16px inputs.
 6. **Both themes, always.** Every colour token has a light and a dark value. Check new UI in both.
 
 ## 2. Colour
 
-All colours are CSS custom properties on `:root`, overridden for dark mode. Dark values live in **two** blocks (OS preference and forced `data-theme="dark"`); the test suite fails if the two drift or if a status/chart token lacks a dark value.
+All colours are CSS custom properties on `:root`, overridden for dark mode. Dark values live in **one** block (`:root[data-theme="dark"]`; `public/theme-init.js` always sets the attribute, OS preference included); the test suite fails if a second dark block appears or if a status/chart token lacks a dark value.
 
 **Which theme applies, and when.** The saved choice (`localStorage` key `qtesthub:theme`, written by the theme toggle through `useThemePreference`) wins over the OS preference; with nothing saved the OS preference applies. `public/theme-init.js` sets `<html data-theme>` from that rule **before first paint**, loaded from `index.html` as a separate file because the production Content-Security-Policy is `script-src 'self'` (an inline script would be blocked). That makes the choice apply to every page, including the signed-out sign-in, sign-up, invite and Platform Admin pages; before it, only the signed-in shell applied the saved choice. The marketing site keeps its own palette and is unaffected. `themeInit.test.ts` keeps the script and the store in step; `e2e/theme-public-pages.spec.ts` checks the pages in a real browser with the OS preference set opposite to the saved choice.
 
 | Role | Token(s) | Light | Notes |
 |---|---|---|---|
-| Page / text | `--background`, `--foreground` | `#ffffff` / `#0a0a0a` | |
-| Secondary text | `--muted-foreground` | `#5f5f68` | 6.3:1 on white |
-| Muted surface | `--muted` | `#f4f4f5` | table header, hover |
-| Border | `--border` | `#e4e4e7` | |
-| Primary (ink) | `--primary` / `--primary-foreground` | `#111827` / `#f9fafb` | default button fill (deep navy ink) |
-| Accent | `--brand`, `--brand-muted`, `--link` | `#2a78d6`, `#eaf1fb`, `#15539e` | `--brand` for icons/active states; **`--link` for small text** (4.42:1 for `--brand` on white fails AA) |
+| Page / text | `--background`, `--foreground` | `#f8fafc` / `#0f172a` | |
+| Surfaces | `--surface`, `--surface-raised` | `#ffffff` | card; popover and dialog |
+| Secondary text | `--muted-foreground` | `#475569` | 6.9:1 |
+| Muted surface | `--muted` | `#f1f5f9` | table header, hover |
+| Border | `--border` | `#e2e8f0` | cards, dividers |
+| Control border | `--border-strong`, `--control-border` | `#74829a` | inputs, selects, checkboxes; at least 3:1 |
+| Primary | `--primary` / `--primary-foreground` | `#1e40af` / `#ffffff` | brand blue is the primary action |
+| Brand | `--brand`, `--brand-muted`, `--link` | `#1e40af`, `#e0e9fb`, `#1e40af` | |
+| Accent | `--accent` | `#f59e0b` | rare highlight, never text |
 | Destructive | `--destructive` | `#dc2626` | |
-| Focus ring | `--ring` | `#a1a1aa` | applied as `outline`, not `box-shadow` |
-| Sidebar | `--sidebar-*` | dark navy `#11182b` | fixed dark in both themes |
-| Tactile | `--tactile-surface`, `-raised`, `-highlight`, `-shadow-dark`, `-shadow-darker` | see file | independent dark variants |
+| Focus ring | `--ring` | `#1e40af` | at least 3:1 on every surface; applied as `outline` |
+| Sidebar | `--sidebar-*` | follows the theme | |
+| Marketing bands | `--band-*` | always dark | marketing dark sections only |
 
 ### Status colours (reserved)
 
@@ -72,7 +75,7 @@ Font: **Inter Variable**, self-hosted from `@fontsource-variable/inter` (importe
 | Button | – | 14 / 500 | built into `Button` |
 | Overline | `qth-type-overline` | 11 / 600, uppercase | nav group labels only |
 
-The classes sit in `@layer components`, so a Tailwind utility on the same element still wins for a genuine one-off. Avoid `text-[10px]`; 11px (`--type-micro-size`) is the floor and only for overlines and `<kbd>` hints.
+The classes sit in `@layer components`, so a Tailwind utility on the same element still wins for a genuine one-off. Scale 12 / 14 / 15 / 22 px; page title 22px. 12px (`--type-micro-size`) is the floor: no `text-[9|10|11px]`.
 
 ## 4. Spacing, radius, elevation, motion, layers
 
@@ -90,13 +93,13 @@ The classes sit in `@layer components`, so a Tailwind utility on the same elemen
 | Need | Component | File | Rules |
 |---|---|---|---|
 | Action | `Button` (`default`, `outline`, `ghost`, `destructive`; sizes `sm`, `default`, `lg`, `icon`) | `ui/button.tsx` | One primary per view, rightmost. `outline` = secondary, `ghost` = tertiary. Icon-only buttons need `aria-label`. For link-as-button use `buttonVariants()`. |
-| Hero action | `TactileButton` | `ui/TactileButton.tsx` | Dashboard/hero only. |
 | Text input | `Input`, `Textarea`, `Select`, `Label` | `ui/input.tsx` … | Inset "well" look; 36px on desktop (32px `h-8` only for an inline control inside a table row), 44px / 16px text on phones. `aria-invalid="true"` turns the border red. Every field has a visible label or `aria-label` — a placeholder is never the label. |
 | Form row | `FormField`, `FormError` | `ui/form-field.tsx` | Label (+ required marker), the control, helper text and the error under it, wired with `aria-describedby` / `aria-invalid`; errors are `role="alert"`. `FormError` is the form-level (server) message above the submit button. |
 | Date range | `DateRangePicker` | `ui/date-range-picker.tsx` | |
 | Page title block | `PageHeader` | `ui/PageHeader.tsx` | One `<h1>`, optional description and meta, actions right, optional `back` link above the title and `actionsClassName` (e.g. a phone grid). Breadcrumb lives in the shell header. Used on every signed-in screen except the Execution Console workspace panel, the print-only Compliance report and the 404. |
 | Card | `Card` / `CardHeader` / `CardTitle` / `CardContent` | `ui/card.tsx` | Flat, for dense screens. `CardTitle` renders an `<h2>` by default; pass `as="h3"` when the card sits under another section heading so levels never skip. |
-| Hero card | `EmbossedCard`, `GaugeDial` | `ui/` | Dashboard widgets only. |
+| Gauge | `GaugeDial` | `ui/` | Dashboard widgets. |
+| Card | `Card` | `ui/card.tsx` | The one card surface; `interactive` for single-link summary cards. |
 | Tabs | `Tabs` | `ui/tabs.tsx` | |
 | Filter tabs | `FilterTabs` (a tab strip that filters one list; the page owns the panel) | `ui/filter-tabs.tsx` | Defects status tabs |
 | Segmented toggle | `SegmentedToggle` (one-click two/three-way switch, `aria-pressed`) | `ui/segmented.tsx` | "All cases / Assigned to me" |
@@ -202,7 +205,7 @@ Page headers (Phase C), the Dashboard (Phase D), status colours and chart colour
 
 - **Restricted routes:** `lib/routeAccess.ts` is the one list of screens that need more than a signed-in session (`admin` or `manager-or-above`). Add a route there and the sidebar, the mobile More sheet, the command palette and the route gate all follow. The API still enforces access; this only decides what the UI shows.
 - **No access:** `components/NoAccess.tsx` (`variant="page"` for the gate, `"inline"` inside a screen). Give a query's `error` to `ErrorState` for a screen's main data and a 403 shows the same message instead of "Couldn't load this". 403s are never retried.
-- **Chart-first screens:** on Reports every content panel is tactile (`ChartPanel`, or `EmbossedCard` for stat blocks); the Filters card is a plain control bar. `ChartPanel` takes optional `controls` (a control row under the title) and `footer` (content under the chart).
+- **Chart-first screens:** on Reports every content panel is tactile (`ChartPanel`, or `Card` for stat blocks); the Filters card is a plain control bar. `ChartPanel` takes optional `controls` (a control row under the title) and `footer` (content under the chart).
 
 ## BRD Phase 1 additions
 
@@ -219,11 +222,11 @@ Page headers (Phase C), the Dashboard (Phase D), status colours and chart colour
 
 ## Execution Console cockpit mode (issue 45, ADR-094)
 
-An opt-in dark mode for the Execution Console only. A button with `aria-pressed` (label "Cockpit mode") in the console header adds the `.cockpit` class to the console wrapper; the choice is stored in `localStorage` (`qtesthub:cockpit`, `src/lib/cockpitMode.ts`, try/catch wrapped) and defaults to off. It is independent of the app light/dark theme: the `.cockpit` block in `src/index.css` redefines the same semantic tokens (`--background`, `--foreground`, `--muted`, `--border`, `--primary`, `--status-*`, `--tactile-*`, `--elevation-*`) so every existing component adapts, and a dark-theme user gets the identical set. The elevation tokens are redeclared because `var()` inside a custom property resolves where it is declared.
+An opt-in dark mode for the Execution Console only. A button with `aria-pressed` (label "Cockpit mode") in the console header adds the `.cockpit` class to the console wrapper; the choice is stored in `localStorage` (`qtesthub:cockpit`, `src/lib/cockpitMode.ts`, try/catch wrapped) and defaults to off. It is independent of the app light/dark theme: the `.cockpit` block in `src/index.css` redefines the same semantic tokens (`--background`, `--foreground`, `--muted`, `--border`, `--primary`, `--status-*`, `--surface*`, `--shadow-*`) so every existing component adapts, and a dark-theme user gets the identical set. 
 
 **When to use it:** long execution sessions, dim rooms, wall displays. Do not extend `.cockpit` to other screens; print output inside it reverts to the light tokens (`@media print`).
 
-**Layout when on:** denser panels (embossed `--tactile-surface-raised` with the same radii, softer shadows), verdict buttons at least 56px high on desktop (48px on phones, never below 44px) that wrap instead of clipping, a header with progress, the live step timer, blocked/paused state (icon + label) and "Step N of M" that is sticky below the xl breakpoint, and a `prefers-reduced-motion` rule that disables transitions.
+**Layout when on:** denser panels (`--surface-raised` panels with the same radii, no shadows), verdict buttons at least 56px high on desktop (48px on phones, never below 44px) that wrap instead of clipping, a header with progress, the live step timer, blocked/paused state (icon + label) and "Step N of M" that is sticky below the xl breakpoint, and a `prefers-reduced-motion` rule that disables transitions.
 
 **Contrast (WCAG AA, computed):** surfaces `#0b1018` (base), `#1a2333` (raised), `#141c29` (muted). Text: foreground `#e8edf5` 16.22:1 / 13.41:1 / 14.55:1; muted text `#a9b4c6` 9.11:1 / 7.53:1 / 8.17:1; link `#8ab8f5` 9.31:1 / 7.70:1. UI: border `#6a7a93` 4.37:1 on base, 3.62:1 on raised (needs 3:1); primary/ring `#7cb3f4` 8.73:1. Fills: Pass `#04140d` on `#3dd68c` 10.08:1, Fail/destructive `#0b1018` on `#f87171` 6.89:1. Status text on its tint: good 8.16, warning 7.48, serious 5.88, critical 7.10, neutral 6.80, info 7.69. `e2e/cockpit-mode.spec.ts` runs axe (all impacts) with cockpit on at 390 and 1280 and checks computed heading/status contrast.
 
@@ -249,7 +252,7 @@ Dialogs: header title + 44px close button, body padding 24px (16px phone), stick
 One default-variant primary per screen or dialog; the rest outline or ghost; destructive stays distinct. Label = the outcome ("Create test run"). Phone sizes: primary 48px, others 44px. `<Button loading>` for pending mutations (spinner, aria-busy, disabled, label kept). Passwords use `PasswordInput`; new-password flows add `PasswordStrengthMeter`.
 ## Cards and navigation (ADR-104)
 
-Interactive summary cards (`EmbossedCard interactive`): 24px padding (16px on phones), 8px inner gaps, 1px border, hover lift 4px / 200ms, pressed and focus-visible states, no motion under reduced motion; one primary link per card. Phone tab bar: sliding indicator, count badges (Defects open, More unread), hides after 48px of downward scroll but never on the Execution Console, with focus inside, or under reduced motion. Collapsed desktop sidebar is a 64px icon rail with thin dividers and tooltips on hover and focus.
+Interactive summary cards (`Card interactive`): 20px padding (16px on phones), 8px inner gaps, 1px border that darkens on hover, pressed tint, focus-visible ring, no lift; one primary link per card. Phone tab bar: sliding indicator, count badges (Defects open, More unread), hides after 48px of downward scroll but never on the Execution Console, with focus inside, or under reduced motion. Collapsed desktop sidebar is a 64px icon rail with thin dividers and tooltips on hover and focus.
 
 ## Data tables (ADR-105)
 
@@ -265,3 +268,14 @@ Every data table uses `ResponsiveTable` with `useTablePrefs` and the single `Col
 - Empty: `EmptyState`, one action shown only with the permission; `variant="filtered"` plus "Clear filters" when filters hide every row.
 - Error: `ErrorState` with "Try again", keeping the server's reason.
 - Loading: skeletons that match the final layout; `ResponsiveTable` sets `aria-busy` while loading.
+
+## 13. Shared primitives added with the flat redesign (ADR-202 to ADR-209)
+
+- **Dates:** `DatePicker` and `DateTimePicker` (`ui/date-picker.tsx`) replace native date inputs. They take the same props as `Input`, accept typed input, and open a keyboard-driven calendar (arrows, PageUp/PageDown, Esc).
+- **Loading:** `LoadingBlock` (`ui/skeleton.tsx`) replaces "Loading…" text. Its label is read by screen readers only.
+- **Sorting:** a column with `sort` on `ResponsiveTable` renders `SortHeader` and sets `aria-sort`.
+- **Icons:** × and arrows are lucide `X`, `ArrowLeft`, `ArrowRight`, never glyphs.
+- **Layers:** use the `--z-*` ladder (`sticky` 10, `dropdown` 30, `backdrop` 40, `overlay` 50, `popover` 60, `tooltip` 70, `toast` 100). No numeric `z-[…]`.
+- **Charts:** every chart carries `title` and `desc`; Recharts' keyboard layer stays on; status is never colour alone.
+- **Query panels:** every panel that fetches shows a loading block, an empty state and an `ErrorState` with retry.
+- **Tablet:** the sidebar defaults to collapsed between 768 and 1023px unless the user chose otherwise.

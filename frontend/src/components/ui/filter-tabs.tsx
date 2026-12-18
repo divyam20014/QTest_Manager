@@ -72,7 +72,7 @@ export function FilterTabs({
             className={cn(
               'inline-flex h-10 shrink-0 items-center gap-1.5 rounded-t-md border-b-2 px-3 text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] max-md:min-h-11',
               isActive
-                ? 'qth-raised-sm border-[var(--primary)] bg-[var(--tactile-surface-raised)] text-[var(--foreground)]'
+                ? ' border-[var(--primary)] bg-[var(--surface-raised)] text-[var(--foreground)]'
                 : 'border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]',
             )}
           >

@@ -1,3 +1,4 @@
+import { LoadingBlock } from '@/components/ui/skeleton'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus, Trash2 } from 'lucide-react'
@@ -43,7 +44,7 @@ interface StepDraft {
  * submitted with. */
 export function SettingsTab() {
   const workflow = useQuery({ queryKey: ['repo-workflow'], queryFn: getWorkflow })
-  if (workflow.isLoading) return <p className="text-sm text-[var(--muted-foreground)]">Loading…</p>
+  if (workflow.isLoading) return <LoadingBlock label="Loading…" />
   if (workflow.isError || !workflow.data)
     return (
       <p role="alert" className="text-sm text-[var(--status-serious)]">

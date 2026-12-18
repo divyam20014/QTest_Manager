@@ -1,3 +1,4 @@
+import { X } from 'lucide-react'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -110,7 +111,7 @@ export function CommentsPanel({
                   className="text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
                   onClick={() => toggleMention(id)}
                 >
-                  ×
+                  <X aria-hidden="true" className="size-4" />
                 </button>
               </span>
             )

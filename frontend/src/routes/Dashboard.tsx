@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { AlertTriangle, Check, X } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Check, X } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 
 import { listAllTestRuns } from '@/api/execution'
@@ -12,14 +12,13 @@ import { listProjects } from '@/api/projects'
 import { Badge } from '@/components/ui/badge'
 import { ChartLegend, ChartPanel, RangeControl } from '@/components/ui/ChartPanel'
 import { PageHeader } from '@/components/ui/PageHeader'
-import { CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { EmbossedCard } from '@/components/ui/EmbossedCard'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { EmptyState, ErrorState } from '@/components/ui/empty-state'
 import { Combobox } from '@/components/ui/combobox'
 import { buttonVariants } from '@/components/ui/button'
 import { DashboardSwitcher } from '@/routes/dashboards/DashboardSwitcher'
 import { ChartSkeleton, Skeleton } from '@/components/ui/skeleton'
-import { TactileButton } from '@/components/ui/TactileButton'
 import { humanizeActionCode } from '@/lib/labels'
 import { longDay } from '@/routes/dashboardFormat'
 import { useAuth } from '@/lib/auth'
@@ -62,7 +61,7 @@ function OnboardingChecklist({
 }) {
   const pct = checklist.total > 0 ? Math.round((checklist.completed / checklist.total) * 100) : 0
   return (
-    <EmbossedCard>
+    <Card>
       <CardHeader className="flex-row items-start justify-between space-y-0">
         <div className="flex flex-col gap-1">
           <CardTitle>Getting started</CardTitle>
@@ -70,15 +69,16 @@ function OnboardingChecklist({
             {checklist.completed} of {checklist.total} done
           </p>
         </div>
-        <TactileButton
+        <Button
           type="button"
+          variant="outline"
           onClick={onDismiss}
           aria-label="Dismiss getting-started checklist"
           size="sm"
           className="size-8 px-0 max-md:size-11"
         >
           <X className="size-4" />
-        </TactileButton>
+        </Button>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <div
@@ -119,7 +119,7 @@ function OnboardingChecklist({
           ))}
         </ul>
       </CardContent>
-    </EmbossedCard>
+    </Card>
   )
 }
 
@@ -354,11 +354,11 @@ export function Dashboard() {
       <section aria-label="Key metrics" className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
         {summaryQuery.isLoading && Array.from({ length: 4 }).map((_, i) => <KpiCardSkeleton key={i} />)}
         {summaryQuery.isError && (
-          <EmbossedCard className="sm:col-span-2 lg:col-span-4">
+          <Card className="sm:col-span-2 lg:col-span-4">
             <CardContent>
               <ErrorState error={summaryQuery.error} onRetry={() => summaryQuery.refetch()} />
             </CardContent>
-          </EmbossedCard>
+          </Card>
         )}
         {kpis.map((kpi, i) => (
           <KpiCard key={kpi.label} {...kpi} index={i} />
@@ -422,14 +422,14 @@ export function Dashboard() {
 
       {/* Row 3: needs attention + recent activity. */}
       <Section>
-        <EmbossedCard className="md:col-span-12 lg:col-span-6">
+        <Card className="md:col-span-12 lg:col-span-6">
           <CardHeader className="flex-row items-center justify-between space-y-0">
             <CardTitle className="flex items-center gap-1.5">
               <AlertTriangle className="size-3.5 text-[var(--status-warning)]" aria-hidden="true" />
               Needs attention
             </CardTitle>
             <Link to="/defects" className="inline-flex text-xs text-[var(--link)] hover:underline max-md:min-h-11 max-md:items-center max-md:text-sm">
-              All defects →
+              All defects <ArrowRight aria-hidden="true" className="ml-1 inline size-3.5" />
             </Link>
           </CardHeader>
           <CardContent>
@@ -468,14 +468,14 @@ export function Dashboard() {
               </p>
             )}
           </CardContent>
-        </EmbossedCard>
+        </Card>
 
-        <EmbossedCard className="md:col-span-12 lg:col-span-6">
+        <Card className="md:col-span-12 lg:col-span-6">
           <CardHeader className="flex-row items-center justify-between space-y-0">
             <CardTitle>Recent activity</CardTitle>
             {canSeeAudit && (
               <Link to="/admin/audit-logs" className="inline-flex text-xs text-[var(--link)] hover:underline max-md:min-h-11 max-md:items-center max-md:text-sm">
-                View all →
+                View all <ArrowRight aria-hidden="true" className="ml-1 inline size-3.5" />
               </Link>
             )}
           </CardHeader>
@@ -504,7 +504,7 @@ export function Dashboard() {
                   <li key={i} className="flex items-center gap-3 border-b border-[var(--border)] py-1.5 last:border-0">
                     <span
                       aria-hidden="true"
-                      className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[var(--muted)] text-[11px] font-medium"
+                      className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[var(--muted)] text-xs font-medium"
                     >
                       {initialsOf(entry.user_name)}
                     </span>
@@ -530,7 +530,7 @@ export function Dashboard() {
               })}
             </ul>
           </CardContent>
-        </EmbossedCard>
+        </Card>
       </Section>
     </div>
   )

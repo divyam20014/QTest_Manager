@@ -71,7 +71,7 @@ describe('theme-init.js colour themes', () => {
     localStorage.setItem(STORAGE_KEY, 'custom')
     localStorage.setItem(
       'qtesthub:theme-custom',
-      JSON.stringify({ v: 1, scheme: 'dark', tokens: { '--primary': '#112233', '--tactile-highlight': 'rgba(255, 255, 255, 0.06)' } }),
+      JSON.stringify({ v: 1, scheme: 'dark', tokens: { '--primary': '#112233', '--shadow-sm': 'rgba(255, 255, 255, 0.06)' } }),
     )
     vi.stubGlobal('matchMedia', () => ({ matches: false }))
     new Function(script)()

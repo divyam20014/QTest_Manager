@@ -105,7 +105,7 @@ export function NotificationBell() {
         {badge && (
           <span
             aria-hidden="true"
-            className="absolute -right-0.5 -top-0.5 flex min-w-4 items-center justify-center rounded-full bg-[var(--destructive)] px-1 text-[11px] font-medium leading-4 text-[var(--destructive-foreground)]"
+            className="absolute -right-0.5 -top-0.5 flex min-w-4 items-center justify-center rounded-full bg-[var(--destructive)] px-1 text-xs font-medium leading-4 text-[var(--destructive-foreground)]"
           >
             {badge}
           </span>
@@ -167,7 +167,7 @@ export function NotificationBell() {
                       {n.title}
                     </p>
                     <p className="mt-0.5 truncate text-xs text-[var(--muted-foreground)]">{n.body}</p>
-                    <p className="mt-0.5 text-[11px] text-[var(--muted-foreground)]">{timeAgo(n.created_at)}</p>
+                    <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">{timeAgo(n.created_at)}</p>
                   </button>
                 </li>
               ))}

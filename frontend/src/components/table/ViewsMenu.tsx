@@ -1,3 +1,4 @@
+import { LoadingBlock } from '@/components/ui/skeleton'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bookmark, Check, Pencil, Star, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -121,7 +122,7 @@ export function ViewsMenu({
           aria-label="Saved views"
           className="absolute right-0 top-full z-30 mt-1 w-80 max-w-[calc(100vw-2rem)] rounded-md border border-[var(--border)] bg-[var(--background)] p-2 shadow-lg"
         >
-          {query.isLoading && <p className="px-1 py-1 text-xs text-[var(--muted-foreground)]">Loading views…</p>}
+          {query.isLoading && <LoadingBlock label="Loading views…" />}
           {!query.isLoading && views.length === 0 && (
             <p className="px-1 py-1 text-xs text-[var(--muted-foreground)]">
               No saved views yet. Set your filters, then name and save them below.
@@ -167,7 +168,7 @@ export function ViewsMenu({
                     >
                       <span className="truncate">{v.name}</span>
                       {v.is_default && (
-                        <span className="shrink-0 rounded-full border border-[var(--border)] px-1.5 text-[11px] text-[var(--muted-foreground)]">
+                        <span className="shrink-0 rounded-full border border-[var(--border)] px-1.5 text-xs text-[var(--muted-foreground)]">
                           Default
                         </span>
                       )}

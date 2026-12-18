@@ -78,7 +78,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       {/* UX-009: below md the toast stack sits above the bottom tab bar and
           the iOS home-indicator inset instead of on top of them. */}
-      <div className="pointer-events-none fixed inset-x-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[100] flex flex-col items-end gap-2 md:inset-x-auto md:bottom-4 md:right-4">
+      <div className="pointer-events-none fixed inset-x-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[var(--z-toast)] flex flex-col items-end gap-2 md:inset-x-auto md:bottom-4 md:right-4">
         {toasts.map((t) => (
           <ToastItem key={t.id} toast={t} onDismiss={dismiss} />
         ))}

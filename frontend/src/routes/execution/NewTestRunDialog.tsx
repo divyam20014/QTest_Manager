@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogFooter } from '@/components/ui/dialog'
 import { FormError } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
+import { DatePicker } from '@/components/ui/date-picker'
 import { Label } from '@/components/ui/label'
 import { QuarantinedBadge } from '@/components/ui/QuarantinedBadge'
 import { Select } from '@/components/ui/select'
@@ -127,7 +128,7 @@ export function NewTestRunDialog({
         />
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="run-due">Due date (optional)</Label>
-          <Input id="run-due" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+          <DatePicker id="run-due" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
           <p className="text-xs text-[var(--muted-foreground)]">
             Cases not executed by this date show as overdue. You can change it per case on the run.
           </p>

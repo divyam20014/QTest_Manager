@@ -1,3 +1,4 @@
+import { ArrowLeft } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -288,12 +289,24 @@ export function TestRunsListView({ projectId: scopedProjectId }: { projectId?: s
               to={`/projects/${scopedProjectId}`}
               className="inline-flex text-xs text-[var(--muted-foreground)] hover:underline max-md:min-h-11 max-md:items-center max-md:text-sm"
             >
-              ← {scopedProjectQuery.data?.name ?? 'Project'}
+              <ArrowLeft aria-hidden="true" className="mr-1 inline size-3.5" />{scopedProjectQuery.data?.name ?? 'Project'}
             </Link>
           ) : undefined
         }
         title="Test Runs"
-        description={scoped ? undefined : 'Test runs across every project you can see.'}
+        description={
+          scoped ? (
+            <>
+              Runs in this project only.{' '}
+              <Link to="/test-runs" className="text-[var(--link)] underline hover:no-underline">
+                See runs across all projects
+              </Link>
+              .
+            </>
+          ) : (
+            'Test runs across every project you can see.'
+          )
+        }
         actions={scoped ? <Button onClick={() => setCreateOpen(true)}>New Test Run</Button> : undefined}
       />
 

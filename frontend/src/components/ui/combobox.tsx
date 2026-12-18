@@ -352,7 +352,7 @@ export function Combobox({
             ...(pos.above ? { bottom: pos.bottom } : { top: pos.top }),
             maxHeight: pos.maxHeight,
           }}
-          className="z-[70] flex min-w-40 flex-col rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--tactile-surface-raised)] p-1 text-sm shadow-lg"
+          className="z-[var(--z-popover)] flex min-w-40 flex-col rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-raised)] p-1 text-sm shadow-lg"
         >
           {showSearch && (
             <div className="relative mb-1">

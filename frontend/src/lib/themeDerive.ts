@@ -80,10 +80,6 @@ function mix(a: string, b: string, t: number): string {
   const [x, y] = [toRgb(a), toRgb(b)]
   return toHex(x.map((c, i) => c + (y[i] - c) * t) as RGB)
 }
-const rgba = (hex: string, alpha: number) => {
-  const [r, g, b] = toRgb(hex)
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`
-}
 
 /** Move the colour's lightness (darker/lighter) until it reaches `min` against every `against`. */
 function fit(hex: string, against: string[], min: number, dir: 'darker' | 'lighter'): string {
@@ -149,8 +145,8 @@ export function deriveTheme(input: ThemeInput): Derived {
   }
 
   const background = light ? hsl(h, s, 98) : hsl(h, s, 11.5)
-  const surface = light ? hsl(h, s, 94.5) : hsl(h, s, 14)
-  const raised = light ? hsl(h, s, 97.5) : hsl(h, s, 18.5)
+  const surface = light ? hsl(h, s, 100) : hsl(h, s, 14)
+  const raised = light ? hsl(h, s, 100) : hsl(h, s, 18.5)
   const muted = light ? hsl(h, s, 93.5) : hsl(h, s, 17)
   const border = light ? hsl(h, s * 0.8, 87) : hsl(h, s * 0.8, 27)
   const surfaces = [background, surface, raised, muted]
@@ -174,16 +170,28 @@ export function deriveTheme(input: ThemeInput): Derived {
   const successSolid = light ? '#047857' : '#3dd68c'
   const successSolidForeground = light ? '#ffffff' : '#0a0a0a'
 
-  // Sidebar: always a dark panel. Light themes tint it from the primary hue.
+  // Sidebar (ADR-201): follows the theme. It sits on the card surface, hover is the
+  // muted tint, and the active row is the brand tint with brand-coloured text.
+  const sidebarBg = surface
+  const sidebarRaised = muted
+  const sidebarActiveBg = brandMuted
+  const sidebarSurfaces = [sidebarBg, sidebarRaised, sidebarActiveBg]
+  const sidebarForeground = fit(foreground, sidebarSurfaces, 7, dir)
+  const sidebarMuted = fit(mutedForeground, sidebarSurfaces, 4.6, dir)
+  const sidebarAccent = fit(primary, sidebarSurfaces, 4.6, dir)
+  const sidebarActiveForeground = fit(primary, sidebarSurfaces, 4.6, dir)
+
+  // Inverse bands (marketing sections, ADR-201): always a dark panel, tinted from the
+  // primary hue in light themes. Kept apart from the sidebar, which follows the theme.
   const sh = light ? toHsl(primary)[0] : h
   const ss = light ? 0.5 : Math.max(s, 0.1)
-  const sidebarBg = hsl(sh, ss, light ? 13 : 8)
-  const sidebarRaised = hsl(sh, ss, light ? 17 : 11)
-  const sidebarActiveBg = hsl(sh, ss, light ? 23 : 19)
-  const sidebarSurfaces = [sidebarBg, sidebarRaised, sidebarActiveBg]
-  const sidebarForeground = fit(hsl(sh, 0.25, 80), sidebarSurfaces, 4.6, 'lighter')
-  const sidebarMuted = fit(hsl(sh, 0.2, 62), sidebarSurfaces, 4.6, 'lighter')
-  const sidebarAccent = fit(accent, sidebarSurfaces, 4.6, 'lighter')
+  const bandBg = hsl(sh, ss, light ? 13 : 8)
+  const bandRaised = hsl(sh, ss, light ? 17 : 11)
+  const bandActiveBg = hsl(sh, ss, light ? 23 : 19)
+  const bandSurfaces = [bandBg, bandRaised, bandActiveBg]
+  const bandForeground = fit(hsl(sh, 0.25, 80), bandSurfaces, 4.6, 'lighter')
+  const bandMuted = fit(hsl(sh, 0.2, 62), bandSurfaces, 4.6, 'lighter')
+  const bandAccent = fit(accent, bandSurfaces, 4.6, 'lighter')
 
   const st = STATUS[base]
   const tokens: Record<string, string> = {
@@ -211,10 +219,18 @@ export function deriveTheme(input: ThemeInput): Derived {
     '--sidebar-bg-raised': sidebarRaised,
     '--sidebar-foreground': sidebarForeground,
     '--sidebar-foreground-muted': sidebarMuted,
-    '--sidebar-border': hsl(sh, ss, light ? 24 : 20),
+    '--sidebar-border': border,
     '--sidebar-active-bg': sidebarActiveBg,
-    '--sidebar-active-foreground': '#ffffff',
+    '--sidebar-active-foreground': sidebarActiveForeground,
     '--sidebar-accent': sidebarAccent,
+    '--band-bg': bandBg,
+    '--band-bg-raised': bandRaised,
+    '--band-foreground': bandForeground,
+    '--band-foreground-muted': bandMuted,
+    '--band-border': hsl(sh, ss, light ? 24 : 20),
+    '--band-active-bg': bandActiveBg,
+    '--band-active-foreground': '#ffffff',
+    '--band-accent': bandAccent,
     '--status-good': st.good[0],
     '--status-good-bg': st.good[1],
     '--status-warning': st.warning[0],
@@ -232,11 +248,8 @@ export function deriveTheme(input: ThemeInput): Derived {
     '--chart-axis-line': borderStrong,
     '--chart-tooltip-bg': raised,
     '--chart-tooltip-border': borderStrong,
-    '--tactile-surface': surface,
-    '--tactile-surface-raised': raised,
-    '--tactile-highlight': light ? 'rgba(255, 255, 255, 0.9)' : 'rgba(255, 255, 255, 0.06)',
-    '--tactile-shadow-dark': light ? rgba(hsl(h, 0.25, 62), 0.55) : 'rgba(0, 0, 0, 0.65)',
-    '--tactile-shadow-darker': light ? rgba(hsl(h, 0.25, 55), 0.45) : 'rgba(0, 0, 0, 0.8)',
+    '--surface': surface,
+    '--surface-raised': raised,
   }
 
   check('Body text on background', foreground, background, 4.5)

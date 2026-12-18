@@ -1,3 +1,4 @@
+import { Card } from '@/components/ui/card'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowDown, ArrowUp, Plus, Settings2, Trash2 } from 'lucide-react'
 import { useState } from 'react'
@@ -19,7 +20,6 @@ import { listSavedReports } from '@/api/reportBuilder'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { ErrorState } from '@/components/ui/empty-state'
-import { EmbossedCard } from '@/components/ui/EmbossedCard'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Select } from '@/components/ui/select'
 import { DashboardSwitcher } from '@/routes/dashboards/DashboardSwitcher'
@@ -373,7 +373,7 @@ export function DashboardView() {
                 const where = projectName(w.settings.project_id)
                 return (
                   <li key={w.uid} className={SPAN[w.size]}>
-                    <EmbossedCard className="flex h-full flex-col gap-3 p-4">
+                    <Card className="flex h-full flex-col gap-3 p-4">
                       <div>
                         <p className="font-medium">{def.label}</p>
                         <p className="text-xs text-[var(--muted-foreground)]">
@@ -436,7 +436,7 @@ export function DashboardView() {
                           <Trash2 className="size-4" />
                         </Button>
                       </div>
-                    </EmbossedCard>
+                    </Card>
                   </li>
                 )
               })}

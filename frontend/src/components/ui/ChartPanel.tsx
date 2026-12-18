@@ -1,8 +1,7 @@
 import { useId, useRef, useState, type ReactNode } from 'react'
 
 import { ChartActions } from '@/components/ui/ChartActions'
-import { CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { EmbossedCard } from '@/components/ui/EmbossedCard'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 
 export interface ChartTable {
@@ -61,7 +60,7 @@ export function ChartPanel({
   const showTable = view === 'table' && table
 
   return (
-    <EmbossedCard className={className}>
+    <Card className={className}>
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-x-3 gap-y-2 space-y-0">
         <CardTitle>{title}</CardTitle>
         <div className="flex flex-wrap items-center gap-2">
@@ -94,7 +93,7 @@ export function ChartPanel({
           {showTable ? (
             <table className="w-full text-left text-xs">
               <caption className="sr-only">{typeof title === 'string' ? title : 'Chart data'}</caption>
-              <thead className="sticky top-0 bg-[var(--tactile-surface-raised)]">
+              <thead className="sticky top-0 bg-[var(--surface-raised)]">
                 <tr>
                   {table.columns.map((c) => (
                     <th key={c} scope="col" className="px-2 py-1.5 font-medium text-[var(--muted-foreground)]">
@@ -127,7 +126,7 @@ export function ChartPanel({
         </div>
         {footer}
       </CardContent>
-    </EmbossedCard>
+    </Card>
   )
 }
 
@@ -160,7 +159,7 @@ export function RangeControl<T extends string | number>({
   onChange: (value: T) => void
 }) {
   return (
-    <div role="group" aria-label={label} className="qth-pressed-sm inline-flex rounded-lg bg-[var(--muted)] p-0.5">
+    <div role="group" aria-label={label} className=" inline-flex rounded-lg bg-[var(--muted)] p-0.5">
       {options.map((o) => (
         <button
           key={String(o.value)}
@@ -170,7 +169,7 @@ export function RangeControl<T extends string | number>({
           className={cn(
             'rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ring)] motion-reduce:transition-none max-md:min-h-11 max-md:min-w-11',
             o.value === value
-              ? 'qth-raised-sm bg-[var(--tactile-surface-raised)] text-[var(--foreground)]'
+              ? ' bg-[var(--surface-raised)] text-[var(--foreground)]'
               : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]',
           )}
         >

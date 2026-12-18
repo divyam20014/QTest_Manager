@@ -1,3 +1,4 @@
+import { ResponsiveTable } from '@/components/table/ResponsiveTable'
 import { Suspense, lazy, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -27,12 +28,7 @@ import { StatusBadge } from '@/components/ui/StatusBadge'
 import { dueRelative, formatDueDate } from '@/lib/dueDate'
 import { formatWhen } from '@/lib/formatWhen'
 import { humanizeKey } from '@/lib/labels'
-import {
-  defectsLink,
-  executionLink,
-  percentLabel,
-  testCasesLink,
-} from '@/lib/projectDashboard'
+import { defectsLink, executionLink, percentLabel, testCasesLink } from '@/lib/projectDashboard'
 import { projectActivityPath, projectReleasesPath, tabDef } from '@/lib/projectNav'
 import { RUN_CASE_STATUS_TONE } from '@/lib/statusTones'
 import { usePrefersReducedMotion } from '@/lib/useMediaQuery'
@@ -115,7 +111,11 @@ function TestStatusWidget({ projectId }: WidgetProps) {
                 {parts.map((p) => (
                   <li key={p.key} className="flex items-center justify-between gap-2">
                     <span className="flex min-w-0 items-center gap-1.5">
-                      <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: p.color }} />
+                      <span
+                        aria-hidden="true"
+                        className="size-2 shrink-0 rounded-full"
+                        style={{ background: p.color }}
+                      />
                       {p.filter ? (
                         <Link
                           to={testCasesLink(projectId, { executionStatus: p.filter })}
@@ -181,7 +181,12 @@ function ExecutionTrendWidget({ projectId }: WidgetProps) {
             <div className="flex h-full flex-col">
               <div className="min-h-0 flex-1">
                 <Suspense fallback={<ChartSkeleton />}>
-                  <TrendLineChart points={points} passColor={passColor} failColor={failColor} reduceMotion={reduceMotion} />
+                  <TrendLineChart
+                    points={points}
+                    passColor={passColor}
+                    failColor={failColor}
+                    reduceMotion={reduceMotion}
+                  />
                 </Suspense>
               </div>
               <ChartLegend
@@ -214,7 +219,9 @@ function DefectSeverityWidget({ projectId }: WidgetProps) {
       png={false}
       bodyClassName="min-h-28"
       actions={<ViewLink to={defectsLink(projectId, { open: true })} title={title} />}
-      summary={q.data ? `Open defects by severity: ${sev.map(([s, n]) => `${n} ${s}`).join(', ') || 'none'}.` : undefined}
+      summary={
+        q.data ? `Open defects by severity: ${sev.map(([s, n]) => `${n} ${s}`).join(', ') || 'none'}.` : undefined
+      }
       table={q.data ? { columns: ['Severity', 'Open defects'], rows: sev.map(([s, n]) => [s, n]) } : undefined}
     >
       <Async q={q} title={title} chart>
@@ -263,7 +270,13 @@ function ModuleCoverageWidget({ projectId }: WidgetProps) {
         rows.length
           ? {
               columns: ['Module', 'Test cases', 'Executed', 'Passed', 'Coverage'],
-              rows: rows.map((r) => [r.module_name, r.total, r.executed, r.passed, percentLabel(r.coverage_percentage)]),
+              rows: rows.map((r) => [
+                r.module_name,
+                r.total,
+                r.executed,
+                r.passed,
+                percentLabel(r.coverage_percentage),
+              ]),
             }
           : undefined
       }
@@ -303,7 +316,11 @@ function RequirementTraceabilityWidget({ projectId }: WidgetProps) {
   const q = useOverviewQuery(projectId, ['coverage'], () => getCoverageReport(projectId, true))
   const title = 'Requirement traceability'
   return (
-    <WidgetFrame testId="widget-requirement_traceability" title={title} view={{ to: `/projects/${projectId}/traceability-matrix` }}>
+    <WidgetFrame
+      testId="widget-requirement_traceability"
+      title={title}
+      view={{ to: `/projects/${projectId}/traceability-matrix` }}
+    >
       <Async q={q} title={title}>
         {(r) =>
           r.total_requirements === 0 ? (
@@ -394,9 +411,6 @@ function TaskProgressWidget({ projectId }: WidgetProps) {
 
 // --- Tester performance ----------------------------------------------------------------------
 
-const TH = 'px-2 py-1 text-left text-xs font-medium text-[var(--muted-foreground)]'
-const TD = 'px-2 py-1.5 text-sm tabular-nums'
-
 function TesterPerformanceWidget({ projectId }: WidgetProps) {
   const q = useOverviewQuery(projectId, ['tester-performance'], () => fetchTesterPerformance(projectId))
   const rows = q.data?.rows ?? []
@@ -417,7 +431,12 @@ function TesterPerformanceWidget({ projectId }: WidgetProps) {
         rows.length
           ? {
               columns: ['Tester', 'Executed', 'Pass rate', 'Defects raised'],
-              rows: rows.map((r) => [r.user_name ?? 'Unknown', r.executed, percentLabel(r.pass_rate), r.defects_raised]),
+              rows: rows.map((r) => [
+                r.user_name ?? 'Unknown',
+                r.executed,
+                percentLabel(r.pass_rate),
+                r.defects_raised,
+              ]),
             }
           : undefined
       }
@@ -425,31 +444,24 @@ function TesterPerformanceWidget({ projectId }: WidgetProps) {
       <Async q={q} title={title} chart>
         {() =>
           rows.length ? (
-            <table className="w-full">
-              <caption className="sr-only">Executed test cases, pass rate and defects raised per tester</caption>
-              <thead>
-                <tr>
-                  <th scope="col" className={TH}>
-                    Tester
-                  </th>
-                  <th scope="col" className={`${TH} text-right`}>
-                    Executed
-                  </th>
-                  <th scope="col" className={`${TH} text-right`}>
-                    Pass rate
-                  </th>
-                  <th scope="col" className={`${TH} text-right`}>
-                    Defects
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.slice(0, 6).map((r) => (
-                  <tr key={r.user_id ?? 'unknown'} className="border-t border-[var(--border)]">
-                    <th scope="row" className="max-w-[10rem] truncate px-2 py-1.5 text-left text-sm font-normal">
-                      {r.user_name ?? 'Unknown user'}
-                    </th>
-                    <td className={`${TD} text-right`}>
+            <ResponsiveTable
+              label="Executed test cases, pass rate and defects raised per tester"
+              rows={rows.slice(0, 6)}
+              rowKey={(r) => r.user_id ?? 'unknown'}
+              columns={[
+                {
+                  key: 'c0',
+                  header: 'Tester',
+                  card: 'title',
+                  tdClassName: 'max-w-[10rem] truncate text-sm',
+                  cell: (r) => r.user_name ?? 'Unknown user',
+                },
+                {
+                  key: 'c1',
+                  header: 'Executed',
+                  tdClassName: 'text-right',
+                  cell: (r) => (
+                    <>
                       {r.user_id && r.executed > 0 ? (
                         <Link
                           to={testCasesLink(projectId, { executedBy: r.user_id })}
@@ -461,9 +473,16 @@ function TesterPerformanceWidget({ projectId }: WidgetProps) {
                       ) : (
                         r.executed
                       )}
-                    </td>
-                    <td className={`${TD} text-right`}>{percentLabel(r.pass_rate)}</td>
-                    <td className={`${TD} text-right`}>
+                    </>
+                  ),
+                },
+                { key: 'c2', header: 'Pass rate', tdClassName: 'text-right', cell: (r) => percentLabel(r.pass_rate) },
+                {
+                  key: 'c3',
+                  header: 'Defects',
+                  tdClassName: 'text-right',
+                  cell: (r) => (
+                    <>
                       {r.user_id && r.defects_raised > 0 ? (
                         <Link
                           to={defectsLink(projectId, { reportedBy: r.user_id })}
@@ -475,11 +494,11 @@ function TesterPerformanceWidget({ projectId }: WidgetProps) {
                       ) : (
                         r.defects_raised
                       )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    </>
+                  ),
+                },
+              ]}
+            />
           ) : (
             <Note>No test case has been executed yet.</Note>
           )
@@ -499,31 +518,24 @@ function TesterWorkloadWidget({ projectId }: WidgetProps) {
       <Async q={q} title={title}>
         {(r) =>
           r.entries.length ? (
-            <table className="w-full">
-              <caption className="sr-only">Assigned test cases, pending run cases and open defects per person</caption>
-              <thead>
-                <tr>
-                  <th scope="col" className={TH}>
-                    Person
-                  </th>
-                  <th scope="col" className={`${TH} text-right`}>
-                    Assigned cases
-                  </th>
-                  <th scope="col" className={`${TH} text-right`}>
-                    Run cases to do
-                  </th>
-                  <th scope="col" className={`${TH} text-right`}>
-                    Open defects
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {r.entries.slice(0, 6).map((e) => (
-                  <tr key={e.user_id} className="border-t border-[var(--border)]">
-                    <th scope="row" className="max-w-[10rem] truncate px-2 py-1.5 text-left text-sm font-normal">
-                      {e.user_name ?? 'Unknown user'}
-                    </th>
-                    <td className={`${TD} text-right`}>
+            <ResponsiveTable
+              label="Assigned test cases, pending run cases and open defects per person"
+              rows={r.entries.slice(0, 6)}
+              rowKey={(e) => e.user_id}
+              columns={[
+                {
+                  key: 'c0',
+                  header: 'Person',
+                  card: 'title',
+                  tdClassName: 'max-w-[10rem] truncate text-sm',
+                  cell: (e) => e.user_name ?? 'Unknown user',
+                },
+                {
+                  key: 'c1',
+                  header: 'Assigned cases',
+                  tdClassName: 'text-right',
+                  cell: (e) => (
+                    <>
                       {e.assigned_test_cases > 0 ? (
                         <Link
                           to={testCasesLink(projectId, { assigneeId: e.user_id })}
@@ -535,11 +547,21 @@ function TesterWorkloadWidget({ projectId }: WidgetProps) {
                       ) : (
                         0
                       )}
-                    </td>
-                    <td className={`${TD} text-right`}>
-                      {e.assigned_test_run_cases_pending + e.assigned_test_run_cases_in_progress}
-                    </td>
-                    <td className={`${TD} text-right`}>
+                    </>
+                  ),
+                },
+                {
+                  key: 'c2',
+                  header: 'Run cases to do',
+                  tdClassName: 'text-right',
+                  cell: (e) => e.assigned_test_run_cases_pending + e.assigned_test_run_cases_in_progress,
+                },
+                {
+                  key: 'c3',
+                  header: 'Open defects',
+                  tdClassName: 'text-right',
+                  cell: (e) => (
+                    <>
                       {e.defects_reported_open > 0 ? (
                         <Link
                           to={defectsLink(projectId, { open: true, reportedBy: e.user_id })}
@@ -551,11 +573,11 @@ function TesterWorkloadWidget({ projectId }: WidgetProps) {
                       ) : (
                         0
                       )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    </>
+                  ),
+                },
+              ]}
+            />
           ) : (
             <Note>Nothing is assigned yet.</Note>
           )
@@ -702,7 +724,9 @@ function RecentDefectsWidget({ projectId }: WidgetProps) {
                     <span className="flex min-w-0 flex-col">
                       <span className="truncate font-medium">
                         {d.display_id && (
-                          <span className="mr-1.5 font-mono text-xs text-[var(--muted-foreground)]">{d.display_id}</span>
+                          <span className="mr-1.5 font-mono text-xs text-[var(--muted-foreground)]">
+                            {d.display_id}
+                          </span>
                         )}
                         {d.title}
                       </span>

@@ -1,3 +1,4 @@
+import { LoadingBlock } from '@/components/ui/skeleton'
 import { useQuery } from '@tanstack/react-query'
 
 import { getRepositoryAnalytics } from '@/api/repositoryAllocation'
@@ -61,7 +62,7 @@ const RUN_LABEL: Record<string, string> = {
 /** ADR-170: repository health, reuse, allocation and execution progress in one place. */
 export function OverviewTab() {
   const query = useQuery({ queryKey: ['repo-analytics'], queryFn: getRepositoryAnalytics })
-  if (query.isLoading) return <p className="py-6 text-center text-sm text-[var(--muted-foreground)]">Loading…</p>
+  if (query.isLoading) return <LoadingBlock label="Loading…" />
   if (query.isError || !query.data) {
     return (
       <p role="alert" className="py-6 text-center text-sm text-[var(--status-serious)]">

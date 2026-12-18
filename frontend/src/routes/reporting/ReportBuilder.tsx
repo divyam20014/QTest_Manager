@@ -272,7 +272,7 @@ export function ReportBuilder() {
                 onClick={() => open(r)}
               >
                 {r.name}
-                {!r.is_owner && <span className="ml-2 text-xs opacity-70">by {r.owner_name}</span>}
+                {!r.is_owner && <span className="ml-2 text-xs">by {r.owner_name}</span>}
               </Button>
               {r.can_edit && (
                 <Button
@@ -390,7 +390,7 @@ export function ReportBuilder() {
                     <span>{fieldMap.get(k)?.label ?? k}</span>
                     <button
                       type="button"
-                      className="min-h-11 min-w-11 md:min-h-7 md:min-w-7"
+                      className="min-h-11 min-w-11 rounded-md hover:bg-[var(--muted)] active:bg-[var(--border)] disabled:cursor-not-allowed disabled:text-[var(--muted-foreground)] disabled:hover:bg-transparent md:min-h-7 md:min-w-7"
                       aria-label={`Move ${fieldMap.get(k)?.label ?? k} earlier`}
                       disabled={i === 0}
                       onClick={() => move(k, -1)}
@@ -399,7 +399,7 @@ export function ReportBuilder() {
                     </button>
                     <button
                       type="button"
-                      className="min-h-11 min-w-11 md:min-h-7 md:min-w-7"
+                      className="min-h-11 min-w-11 rounded-md hover:bg-[var(--muted)] active:bg-[var(--border)] disabled:cursor-not-allowed disabled:text-[var(--muted-foreground)] disabled:hover:bg-transparent md:min-h-7 md:min-w-7"
                       aria-label={`Move ${fieldMap.get(k)?.label ?? k} later`}
                       disabled={i === fields.length - 1}
                       onClick={() => move(k, 1)}

@@ -38,7 +38,7 @@ export function AdminSubNav({ sections }: { sections: VisibleAdminSection[] }) {
       <nav aria-label="Admin sections" className="hidden lg:sticky lg:top-6 lg:block lg:w-44 lg:shrink-0 lg:self-start">
         {groups.map((g) => (
           <div key={g.label} className="mb-4 last:mb-0">
-            <p className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
+            <p className="mb-1 px-3 text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">
               {g.label}
             </p>
             <ul className="space-y-0.5">

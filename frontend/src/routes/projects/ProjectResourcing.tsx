@@ -1,3 +1,4 @@
+import { ResponsiveTable } from '@/components/table/ResponsiveTable'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -11,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ErrorState } from '@/components/ui/empty-state'
 import { FormError, FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
+import { DatePicker } from '@/components/ui/date-picker'
 import { Select } from '@/components/ui/select'
 import { DetailSkeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/lib/auth'
@@ -73,38 +75,30 @@ export function ProjectResourcing({ projectId }: { projectId: string }) {
           ) : workload.data?.rows.length === 0 ? (
             <p className="text-[var(--muted-foreground)]">Nothing planned or logged yet.</p>
           ) : (
-            <table aria-label="Workload" className="w-full min-w-[40rem]">
-              <thead>
-                <tr>
-                  <th scope="col" className="px-2 py-1 text-left text-xs font-medium text-[var(--muted-foreground)]">
-                    Person
-                  </th>
-                  {workload.data?.week_starts.map((w) => (
-                    <th key={w} scope="col" className="px-2 py-1 text-left text-xs font-medium text-[var(--muted-foreground)]">
-                      Week of {w.slice(5)}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {workload.data?.rows.map((row) => (
-                  <tr key={row.user_id} className="border-t border-[var(--border)]">
-                    <th scope="row" className="px-2 py-1 text-left font-medium">
-                      {row.user_name}
-                    </th>
-                    {row.weeks.map((c) => {
-                      const status = loadStatus(Number(c.allocated_hours), Number(c.logged_hours), Number(row.capacity_hours))
-                      return (
-                        <td key={c.week_start} className="px-2 py-1 tabular-nums">
-                          {formatHours(c.logged_hours)} of {formatHours(c.allocated_hours)}
-                          {status && <Badge tone="warning" className="ml-1">{status}</Badge>}
-                        </td>
-                      )
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <ResponsiveTable
+              label="Workload"
+              rows={workload.data?.rows ?? []}
+              rowKey={(row) => row.user_id}
+              columns={[
+                { key: 'person', header: 'Person', card: 'title', tdClassName: 'font-medium', cell: (row) => row.user_name },
+                ...(workload.data?.week_starts ?? []).map((w, i) => ({
+                  key: `w${w}`,
+                  header: `Week of ${w.slice(5)}`,
+                  tdClassName: 'tabular-nums',
+                  cell: (row: NonNullable<typeof workload.data>['rows'][number]) => {
+                    const c = row.weeks[i]
+                    if (!c) return null
+                    const status = loadStatus(Number(c.allocated_hours), Number(c.logged_hours), Number(row.capacity_hours))
+                    return (
+                      <>
+                        {formatHours(c.logged_hours)} of {formatHours(c.allocated_hours)}
+                        {status && <Badge tone="warning" className="ml-1">{status}</Badge>}
+                      </>
+                    )
+                  },
+                })),
+              ]}
+            />
           )}
         </CardContent>
       </Card>
@@ -165,10 +159,10 @@ export function ProjectResourcing({ projectId }: { projectId: string }) {
                 {(f) => <Input {...f} type="number" min={0.25} max={168} step={0.25} className="w-28" value={hours} onChange={(e) => setHours(e.target.value)} />}
               </FormField>
               <FormField id="alloc-start" label="From">
-                {(f) => <Input {...f} type="date" value={start} onChange={(e) => setStart(e.target.value)} />}
+                {(f) => <DatePicker {...f} value={start} onChange={(e) => setStart(e.target.value)} />}
               </FormField>
               <FormField id="alloc-end" label="To" error={error?.fields?.end_date}>
-                {(f) => <Input {...f} type="date" value={end} onChange={(e) => setEnd(e.target.value)} />}
+                {(f) => <DatePicker {...f} value={end} onChange={(e) => setEnd(e.target.value)} />}
               </FormField>
               <Button type="submit" size="sm" loading={add.isPending} disabled={!person || !Number(hours) || !start || !end}>
                 Allocate

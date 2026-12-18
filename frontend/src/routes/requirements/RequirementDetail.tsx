@@ -1,3 +1,4 @@
+import { ResponsiveTable } from '@/components/table/ResponsiveTable'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -232,31 +233,39 @@ export function RequirementDetail() {
               No test cases linked yet — this requirement is not covered.
             </p>
           ) : (
-            <table aria-label="Linked test cases" className="w-full text-sm">
-              <tbody>
-                {req.linked_test_cases.map((lt) => (
-                  <tr key={lt.test_case_id} className="border-t border-[var(--border)]">
-                    <td className="py-2">
-                      <Link
-                        to={testCasePath(req.project_id, lt.test_case_id)}
-                        className="underline-offset-2 hover:underline"
-                      >
-                        {lt.test_case_title}
-                      </Link>
-                    </td>
-                    <td className="py-2">
-                      <Badge tone="neutral">{lt.test_case_status}</Badge>
-                    </td>
-                    <td className="py-2">
-                      <span className="flex flex-wrap items-center gap-1">
-                        <span className="text-xs text-[var(--muted-foreground)]">
-                          {lt.covers_version_number === null ? 'Version not recorded' : `Covers v${lt.covers_version_number}`}
-                        </span>
-                        {lt.needs_review && <Badge tone="warning">Needs review</Badge>}
+            <ResponsiveTable
+              label="Linked test cases"
+              rows={req.linked_test_cases}
+              rowKey={(lt) => lt.test_case_id}
+              columns={[
+                {
+                  key: 'title',
+                  header: 'Test case',
+                  card: 'title',
+                  cell: (lt) => (
+                    <Link to={testCasePath(req.project_id, lt.test_case_id)} className="underline-offset-2 hover:underline">
+                      {lt.test_case_title}
+                    </Link>
+                  ),
+                },
+                { key: 'status', header: 'Status', card: 'badge', cell: (lt) => <Badge tone="neutral">{lt.test_case_status}</Badge> },
+                {
+                  key: 'covers',
+                  header: 'Covers',
+                  cell: (lt) => (
+                    <span className="flex flex-wrap items-center gap-1">
+                      <span className="text-xs text-[var(--muted-foreground)]">
+                        {lt.covers_version_number === null ? 'Version not recorded' : `Covers v${lt.covers_version_number}`}
                       </span>
-                    </td>
-                    {canManage && (
-                      <td className="py-2 text-right">
+                      {lt.needs_review && <Badge tone="warning">Needs review</Badge>}
+                    </span>
+                  ),
+                },
+              ]}
+              rowActions={
+                canManage
+                  ? (lt) => (
+                      <>
                         {req.status !== 'retired' && (lt.needs_review || lt.covers_version_number === null) && (
                           <Button
                             variant="outline"
@@ -277,12 +286,11 @@ export function RequirementDetail() {
                         >
                           Unlink
                         </Button>
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                      </>
+                    )
+                  : undefined
+              }
+            />
           )}
         </CardContent>
       </Card>

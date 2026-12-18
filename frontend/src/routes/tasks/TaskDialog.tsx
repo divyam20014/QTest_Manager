@@ -1,3 +1,4 @@
+import { LoadingBlock } from '@/components/ui/skeleton'
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -25,6 +26,7 @@ import { Dialog, DialogFooter } from '@/components/ui/dialog'
 import { ReportDirty } from '@/components/ui/dirtyForm'
 import { FormError, FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
+import { DatePicker } from '@/components/ui/date-picker'
 import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { useConfirm } from '@/components/ui/useConfirm'
@@ -274,7 +276,7 @@ export function TaskDialog({
       <div className="flex flex-col gap-3 text-sm">
         <ReportDirty dirty={dirty && !readOnly} />
 
-        {editing && taskQuery.isLoading && <p className="text-[var(--muted-foreground)]">Loading…</p>}
+        {editing && taskQuery.isLoading && <LoadingBlock label="Loading…" />}
         {editing && taskQuery.isError && <FormError>Could not load this task.</FormError>}
 
         {editing && task && (
@@ -441,12 +443,12 @@ export function TaskDialog({
               </FormField>
               <FormField id="task-start" label="Start date" error={fieldErrors.start_date}>
                 {(f) => (
-                  <Input {...f} type="date" value={values.start_date} disabled={readOnly} onChange={(e) => set('start_date', e.target.value)} />
+                  <DatePicker {...f} value={values.start_date} disabled={readOnly} onChange={(e) => set('start_date', e.target.value)} />
                 )}
               </FormField>
               <FormField id="task-due" label="Due date" error={fieldErrors.due_date}>
                 {(f) => (
-                  <Input {...f} type="date" value={values.due_date} disabled={readOnly} onChange={(e) => set('due_date', e.target.value)} />
+                  <DatePicker {...f} value={values.due_date} disabled={readOnly} onChange={(e) => set('due_date', e.target.value)} />
                 )}
               </FormField>
             </div>

@@ -1,3 +1,4 @@
+import { LoadingBlock } from '@/components/ui/skeleton'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronsUpDown, Search } from 'lucide-react'
 import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 'react'
@@ -127,7 +128,7 @@ export function ProjectSwitcher({
       {open && (
         <div
           data-overlay-popup=""
-          className="absolute top-full z-50 mt-1 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--tactile-surface-raised)] p-2 shadow-lg max-md:inset-x-0 md:left-0 md:w-[22rem]"
+          className="absolute top-full z-50 mt-1 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-raised)] p-2 shadow-lg max-md:inset-x-0 md:left-0 md:w-[22rem]"
         >
           <div className="relative">
             <Search
@@ -154,7 +155,7 @@ export function ProjectSwitcher({
             />
           </div>
           <ul id={listId} role="listbox" aria-label="Projects" className="mt-2 max-h-72 overflow-y-auto">
-            {projectsQuery.isLoading && <li className="px-2 py-2 text-sm text-[var(--muted-foreground)]">Loading projects...</li>}
+            {projectsQuery.isLoading && <li role="presentation" className="px-2 py-2"><LoadingBlock label="Loading projects..." rows={2} /></li>}
             {projectsQuery.isError && (
               <li className="px-2 py-2 text-sm text-[var(--muted-foreground)]">Could not load projects.</li>
             )}

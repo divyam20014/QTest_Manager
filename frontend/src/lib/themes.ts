@@ -28,13 +28,13 @@ export const THEME_LABELS: Record<ThemeChoice, string> = {
 
 export function swatchFor(input: ThemeInput): [string, string, string] {
   const t = deriveTheme(input).tokens
-  return [t['--tactile-surface-raised'], t['--primary'], t['--accent']]
+  return [t['--surface-raised'], t['--primary'], t['--accent']]
 }
 
 export const BASE_SWATCHES: Record<'system' | 'light' | 'dark', [string, string, string]> = {
-  system: ['#ffffff', '#0a0a0a', '#2a78d6'],
-  light: ['#ffffff', '#111827', '#2a78d6'],
-  dark: ['#0a0a0a', '#f4f4f5', '#5b9dee'],
+  system: ['#ffffff', '#09090b', '#1e40af'],
+  light: ['#ffffff', '#1e40af', '#f59e0b'],
+  dark: ['#111113', '#6ea8f7', '#f5a623'],
 }
 
 /** Twelve ready-made colours for the custom palette picker. */

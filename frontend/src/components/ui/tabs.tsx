@@ -131,14 +131,14 @@ export function Tabs({
               tabIndex={isActive ? 0 : -1}
               onClick={() => setActive(item.key)}
               // Dashboard redesign Phase 3: active tab gets a small raised
-              // chip (qth-raised-sm) instead of only a border-b-2, for
+              // chip () instead of only a border-b-2, for
               // tactile consistency; inactive tabs stay flat on purpose --
               // this is a navigation strip inside otherwise-dense admin
               // pages, not a hero widget. Also added a focus-visible
               // outline -- there wasn't one before.
               className={`inline-flex h-10 shrink-0 items-center rounded-t-md border-b-2 px-3 max-md:min-h-11 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] ${
                 isActive
-                  ? 'qth-raised-sm border-[var(--primary)] bg-[var(--tactile-surface-raised)] text-[var(--foreground)]'
+                  ? ' border-[var(--primary)] bg-[var(--surface-raised)] text-[var(--foreground)]'
                   : 'border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
               }`}
             >

@@ -1,3 +1,4 @@
+import { ResponsiveTable } from '@/components/table/ResponsiveTable'
 import { useQuery } from '@tanstack/react-query'
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
@@ -5,9 +6,8 @@ import { Link } from 'react-router-dom'
 import { listDefectsPage } from '@/api/defects'
 import { fetchAggregateReport } from '@/api/reporting'
 import { listTestCases } from '@/api/testCases'
-import { CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ChartLegend, ChartPanel } from '@/components/ui/ChartPanel'
-import { EmbossedCard } from '@/components/ui/EmbossedCard'
 import { EmptyState, ErrorState } from '@/components/ui/empty-state'
 import { ChartSkeleton, Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/StatusBadge'
@@ -78,7 +78,6 @@ function RecentList<T>({
   )
 }
 
-
 function ListSkeleton() {
   return (
     <div className="flex flex-col gap-2" aria-busy="true">
@@ -110,7 +109,8 @@ export function ProjectDrilldown({ projectId }: { projectId: string }) {
   const defectsQuery = useQuery({
     queryKey: ['projects', projectId, 'recent-defects'],
     // Only the five newest are shown.
-    queryFn: () => listDefectsPage({ project_id: projectId, sort: '-created_at', page_size: 5 }).then((page) => page.items),
+    queryFn: () =>
+      listDefectsPage({ project_id: projectId, sort: '-created_at', page_size: 5 }).then((page) => page.items),
     retry: 1,
   })
 
@@ -159,7 +159,11 @@ export function ProjectDrilldown({ projectId }: { projectId: string }) {
         {statusQuery.isLoading ? (
           <ChartSkeleton />
         ) : statusQuery.isError ? (
-          <ErrorState error={statusQuery.error} onRetry={() => statusQuery.refetch()} message="Could not load run results." />
+          <ErrorState
+            error={statusQuery.error}
+            onRetry={() => statusQuery.refetch()}
+            message="Could not load run results."
+          />
         ) : total === 0 ? (
           <EmptyState
             title="No test runs yet"
@@ -173,7 +177,7 @@ export function ProjectDrilldown({ projectId }: { projectId: string }) {
       </ChartPanel>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <EmbossedCard>
+        <Card>
           <CardHeader className="flex-row items-center justify-between space-y-0">
             <CardTitle>Recent test cases</CardTitle>
             <Link
@@ -187,7 +191,11 @@ export function ProjectDrilldown({ projectId }: { projectId: string }) {
             {casesQuery.isLoading ? (
               <ListSkeleton />
             ) : casesQuery.isError ? (
-              <ErrorState error={casesQuery.error} onRetry={() => casesQuery.refetch()} message="Could not load test cases." />
+              <ErrorState
+                error={casesQuery.error}
+                onRetry={() => casesQuery.refetch()}
+                message="Could not load test cases."
+              />
             ) : recentCases.length === 0 ? (
               <EmptyState title="No test cases yet" description="Test cases added to this project appear here." />
             ) : isMobile ? (
@@ -207,45 +215,53 @@ export function ProjectDrilldown({ projectId }: { projectId: string }) {
                 )}
               />
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <caption className="sr-only">Five most recently created test cases</caption>
-                  <thead>
-                    <tr className="text-xs text-[var(--muted-foreground)]">
-                      <th scope="col" className="px-2 py-1.5 font-medium">Title</th>
-                      <th scope="col" className="px-2 py-1.5 font-medium">Priority</th>
-                      <th scope="col" className="px-2 py-1.5 font-medium">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {recentCases.map((tc) => (
-                      <tr key={tc.id} className="border-t border-[var(--border)]">
-                        <th scope="row" className="max-w-0 px-2 py-1.5 font-normal">
-                          <Link
-                            to={testCasePath(tc.project_id, tc.id)}
-                            className="line-clamp-2 break-words text-[var(--link)] hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center"
-                          >
-                            {tc.title}
-                          </Link>
-                        </th>
-                        <td className="px-2 py-1.5">
-                          <StatusBadge tone={priorityTone(tc.priority)}>{tc.priority}</StatusBadge>
-                        </td>
-                        <td className="px-2 py-1.5">
-                          <StatusBadge tone={STATUS_DISPLAY[tc.status]?.tone ?? 'neutral'}>
-                            {tc.status_label ?? STATUS_DISPLAY[tc.status]?.label ?? tc.status}
-                          </StatusBadge>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <ResponsiveTable
+                label="Five most recently created test cases"
+                rows={recentCases}
+                rowKey={(tc) => tc.id}
+                columns={[
+                  {
+                    key: 'c0',
+                    header: 'Title',
+                    card: 'title',
+                    cell: (tc) => (
+                      <>
+                        <Link
+                          to={testCasePath(tc.project_id, tc.id)}
+                          className="line-clamp-2 break-words text-[var(--link)] hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center"
+                        >
+                          {tc.title}
+                        </Link>
+                      </>
+                    ),
+                  },
+                  {
+                    key: 'c1',
+                    header: 'Priority',
+                    cell: (tc) => (
+                      <>
+                        <StatusBadge tone={priorityTone(tc.priority)}>{tc.priority}</StatusBadge>
+                      </>
+                    ),
+                  },
+                  {
+                    key: 'c2',
+                    header: 'Status',
+                    cell: (tc) => (
+                      <>
+                        <StatusBadge tone={STATUS_DISPLAY[tc.status]?.tone ?? 'neutral'}>
+                          {tc.status_label ?? STATUS_DISPLAY[tc.status]?.label ?? tc.status}
+                        </StatusBadge>
+                      </>
+                    ),
+                  },
+                ]}
+              />
             )}
           </CardContent>
-        </EmbossedCard>
+        </Card>
 
-        <EmbossedCard>
+        <Card>
           <CardHeader className="flex-row items-center justify-between space-y-0">
             <CardTitle>Recent defects</CardTitle>
             <Link
@@ -259,7 +275,11 @@ export function ProjectDrilldown({ projectId }: { projectId: string }) {
             {defectsQuery.isLoading ? (
               <ListSkeleton />
             ) : defectsQuery.isError ? (
-              <ErrorState error={defectsQuery.error} onRetry={() => defectsQuery.refetch()} message="Could not load defects." />
+              <ErrorState
+                error={defectsQuery.error}
+                onRetry={() => defectsQuery.refetch()}
+                message="Could not load defects."
+              />
             ) : recentDefects.length === 0 ? (
               <EmptyState title="No defects yet" description="Defects reported against this project appear here." />
             ) : isMobile ? (
@@ -275,50 +295,58 @@ export function ProjectDrilldown({ projectId }: { projectId: string }) {
                     <DefectStatusBadge status={d.status} label={d.status_label} />
                   </>
                 )}
-                meta={(d) => (
-                  <span className="text-xs text-[var(--muted-foreground)]">{formatDate(d.created_at)}</span>
-                )}
+                meta={(d) => <span className="text-xs text-[var(--muted-foreground)]">{formatDate(d.created_at)}</span>}
               />
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <caption className="sr-only">Five most recently reported defects</caption>
-                  <thead>
-                    <tr className="text-xs text-[var(--muted-foreground)]">
-                      <th scope="col" className="px-2 py-1.5 font-medium">Title</th>
-                      <th scope="col" className="px-2 py-1.5 font-medium">Severity</th>
-                      <th scope="col" className="px-2 py-1.5 font-medium">Status</th>
-                      <th scope="col" className="px-2 py-1.5 font-medium">Reported</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {recentDefects.map((d) => (
-                      <tr key={d.id} className="border-t border-[var(--border)]">
-                        <th scope="row" className="max-w-0 px-2 py-1.5 font-normal">
-                          <Link
-                            to={defectPath(d.project_id, d.id)}
-                            className="line-clamp-2 break-words text-[var(--link)] hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center"
-                          >
-                            {d.title}
-                          </Link>
-                        </th>
-                        <td className="px-2 py-1.5">
-                          <StatusBadge tone={severityTone(d.severity)}>{d.severity}</StatusBadge>
-                        </td>
-                        <td className="px-2 py-1.5">
-                          <DefectStatusBadge status={d.status} label={d.status_label} />
-                        </td>
-                        <td className="whitespace-nowrap px-2 py-1.5 text-xs text-[var(--muted-foreground)]">
-                          {formatDate(d.created_at)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <ResponsiveTable
+                label="Five most recently reported defects"
+                rows={recentDefects}
+                rowKey={(d) => d.id}
+                columns={[
+                  {
+                    key: 'c0',
+                    header: 'Title',
+                    card: 'title',
+                    cell: (d) => (
+                      <>
+                        <Link
+                          to={defectPath(d.project_id, d.id)}
+                          className="line-clamp-2 break-words text-[var(--link)] hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center"
+                        >
+                          {d.title}
+                        </Link>
+                      </>
+                    ),
+                  },
+                  {
+                    key: 'c1',
+                    header: 'Severity',
+                    cell: (d) => (
+                      <>
+                        <StatusBadge tone={severityTone(d.severity)}>{d.severity}</StatusBadge>
+                      </>
+                    ),
+                  },
+                  {
+                    key: 'c2',
+                    header: 'Status',
+                    cell: (d) => (
+                      <>
+                        <DefectStatusBadge status={d.status} label={d.status_label} />
+                      </>
+                    ),
+                  },
+                  {
+                    key: 'c3',
+                    header: 'Reported',
+                    tdClassName: 'whitespace-nowrap text-xs text-[var(--muted-foreground)]',
+                    cell: (d) => formatDate(d.created_at),
+                  },
+                ]}
+              />
             )}
           </CardContent>
-        </EmbossedCard>
+        </Card>
       </div>
     </>
   )

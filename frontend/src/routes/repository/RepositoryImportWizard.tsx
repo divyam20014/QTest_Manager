@@ -1,3 +1,4 @@
+import { ResponsiveTable } from '@/components/table/ResponsiveTable'
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -397,7 +398,7 @@ export function RepositoryImportWizard({ open, onClose }: { open: boolean; onClo
                           </Badge>
                         )}
                         {multiSheet && m.sheets && m.sheets.length > 0 && (
-                          <span className="block text-[11px] text-[var(--muted-foreground)]">
+                          <span className="block text-xs text-[var(--muted-foreground)]">
                             in {m.sheets.join(', ')}
                           </span>
                         )}
@@ -461,57 +462,50 @@ export function RepositoryImportWizard({ open, onClose }: { open: boolean; onClo
                 </Button>
               )}
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs" aria-label="Rows of the file">
-                <thead>
-                  <tr className="border-b border-[var(--border)]">
-                    <th className="px-2 py-1">Row</th>
-                    {preview.preview_columns.map((c) => (
-                      <th key={c.key} className="px-2 py-1">
-                        {c.label}
-                      </th>
-                    ))}
-                    <th className="px-2 py-1">Result</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(rowsQuery.data?.rows ?? preview.rows).map((r) => (
-                    <tr key={`${r.sheet ?? ''}-${r.row_number}`} className="border-b border-[var(--border)] align-top">
-                      <td className="px-2 py-1">
-                        {r.row_number}
-                        {r.sheet && <span className="block text-[11px] text-[var(--muted-foreground)]">{r.sheet}</span>}
-                      </td>
-                      {preview.preview_columns.map((c) => (
-                        <td key={c.key} className="px-2 py-1">
-                          {r.data[c.key]}
-                        </td>
+            <ResponsiveTable
+              label="Rows of the file"
+              dense
+              rows={rowsQuery.data?.rows ?? preview.rows}
+              rowKey={(r) => `${r.sheet ?? ''}-${r.row_number}`}
+              state={
+                (rowsQuery.data?.rows.length ?? 1) === 0 ? (
+                  <p className="px-2 py-3 text-center text-sm text-[var(--muted-foreground)]">No rows with warnings or errors.</p>
+                ) : undefined
+              }
+              columns={[
+                {
+                  key: 'row',
+                  header: 'Row',
+                  cell: (r) => (
+                    <>
+                      {r.row_number}
+                      {r.sheet && <span className="block text-xs text-[var(--muted-foreground)]">{r.sheet}</span>}
+                    </>
+                  ),
+                },
+                ...preview.preview_columns.map((c) => ({
+                  key: `col-${c.key}`,
+                  header: c.label,
+                  cell: (r: (typeof preview.rows)[number]) => r.data[c.key],
+                })),
+                {
+                  key: 'result',
+                  header: 'Result',
+                  card: 'badge',
+                  cell: (r) => (
+                    <>
+                      <Badge tone={r.status === 'error' ? 'critical' : r.status === 'warning' ? 'warning' : 'positive'}>{r.status}</Badge>
+                      {[...r.errors, ...r.warnings].map((i, n) => (
+                        <p key={n} className={r.errors.includes(i) ? 'text-[var(--status-serious)]' : 'text-[var(--muted-foreground)]'}>
+                          {i.column ? `${i.column}: ` : ''}
+                          {i.message}
+                        </p>
                       ))}
-                      <td className="px-2 py-1">
-                        <Badge tone={r.status === 'error' ? 'critical' : r.status === 'warning' ? 'warning' : 'positive'}>
-                          {r.status}
-                        </Badge>
-                        {[...r.errors, ...r.warnings].map((i, n) => (
-                          <p
-                            key={n}
-                            className={r.errors.includes(i) ? 'text-[var(--status-serious)]' : 'text-[var(--muted-foreground)]'}
-                          >
-                            {i.column ? `${i.column}: ` : ''}
-                            {i.message}
-                          </p>
-                        ))}
-                      </td>
-                    </tr>
-                  ))}
-                  {(rowsQuery.data?.rows.length ?? 1) === 0 && (
-                    <tr>
-                      <td colSpan={preview.preview_columns.length + 2} className="px-2 py-3 text-center text-[var(--muted-foreground)]">
-                        No rows with warnings or errors.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
+                    </>
+                  ),
+                },
+              ]}
+            />
             {(rowsQuery.data?.total ?? 0) > shown && (
               <Button variant="outline" size="sm" className="self-start max-md:min-h-11" onClick={() => setShown(shown + PAGE)}>
                 Show more

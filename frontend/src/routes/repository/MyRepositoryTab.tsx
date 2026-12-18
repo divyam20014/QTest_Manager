@@ -1,3 +1,4 @@
+import { LoadingBlock } from '@/components/ui/skeleton'
 import { useMemo, useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Download, Plus, Search } from 'lucide-react'
@@ -255,7 +256,7 @@ export function MyRepositoryTab() {
         <>
           <button
             type="button"
-            className="min-h-11 text-left text-base font-medium"
+            className="min-h-11 rounded-md text-left text-base font-medium hover:underline"
             onClick={() => setDialog({ id: r.id })}
           >
             {r.title}
@@ -321,7 +322,7 @@ export function MyRepositoryTab() {
             total={totalAll}
           />
         ) : (
-          <p className="text-sm text-[var(--muted-foreground)]">Loading…</p>
+          <LoadingBlock label="Loading…" />
         )}
       </ResizableSidebar>
 
@@ -583,7 +584,7 @@ export function MyRepositoryTab() {
           }
           state={
             listQuery.isLoading ? (
-              <p className="py-6 text-center text-sm text-[var(--muted-foreground)]">Loading…</p>
+              <LoadingBlock label="Loading…" />
             ) : listQuery.isError ? (
               <p role="alert" className="py-6 text-center text-sm text-[var(--status-serious)]">
                 Could not load test cases.

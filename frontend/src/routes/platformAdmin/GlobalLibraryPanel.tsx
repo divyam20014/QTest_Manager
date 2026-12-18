@@ -1,3 +1,4 @@
+import { LoadingBlock } from '@/components/ui/skeleton'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus, Trash2 } from 'lucide-react'
@@ -359,7 +360,7 @@ export function GlobalLibraryPanel() {
           stateCellClassName="px-4"
           state={
             listQuery.isLoading ? (
-              <p className="py-6 text-center text-sm text-[var(--muted-foreground)]">Loading…</p>
+              <LoadingBlock label="Loading…" />
             ) : listQuery.isError ? (
               <p className="py-6 text-center text-sm text-[var(--status-serious)]">
                 Could not load the library.
@@ -498,7 +499,7 @@ function CaseEditorDialog({
   if (id !== null && detailQuery.isLoading) {
     return (
       <Dialog open onClose={onClose} title={title}>
-        <p className="py-6 text-center text-sm text-[var(--muted-foreground)]">Loading…</p>
+        <LoadingBlock label="Loading…" />
       </Dialog>
     )
   }

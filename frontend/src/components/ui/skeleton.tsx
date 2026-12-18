@@ -83,3 +83,27 @@ export function DetailSkeleton() {
     </div>
   )
 }
+
+/**
+ * Inline loading state for a panel, tab, dialog body or menu (ADR-202): a few skeleton
+ * rows with the old "Loading X…" text kept for assistive tech. Use this instead of a
+ * bare "Loading…" line.
+ */
+export function LoadingBlock({
+  label = 'Loading…',
+  rows = 3,
+  className,
+}: {
+  label?: string
+  rows?: number
+  className?: string
+}) {
+  return (
+    <div role="status" aria-live="polite" className={cn('flex flex-col gap-2 py-2', className)}>
+      <span className="sr-only">{label}</span>
+      {Array.from({ length: rows }).map((_, i) => (
+        <Skeleton key={i} className={cn('h-4', i === rows - 1 ? 'w-2/3' : 'w-full')} />
+      ))}
+    </div>
+  )
+}
