@@ -55,7 +55,7 @@ export function TopBar({
         <button
           type="button"
           onClick={onOpenPalette}
-          className="flex h-10 w-full items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--muted)] px-4 text-sm text-[var(--muted-foreground)] transition-colors hover:border-[var(--primary)] hover:bg-[var(--surface)] hover:shadow-[var(--shadow-sm)] hover:text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] motion-reduce:transition-none"
+          className="flex h-10 w-full items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--muted)] px-4 text-sm text-[var(--muted-foreground)] transition-colors hover:border-[var(--primary)] hover:bg-[var(--surface)] hover:shadow-[0_8px_24px_-12px_var(--primary)] hover:text-[var(--foreground)] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] motion-reduce:transition-none"
         >
           <Search className="size-4 shrink-0" aria-hidden="true" />
           <span className="truncate">Search cases, defects, projects, runs…</span>

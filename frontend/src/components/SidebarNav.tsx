@@ -36,10 +36,11 @@ type Icon = ComponentType<{ className?: string }>
 const FOCUS =
   'outline-offset-[-2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--sidebar-accent)]'
 const ROW =
-  'relative flex h-10 w-full items-center gap-3 rounded-[var(--radius-control)] px-3 text-sm text-[var(--sidebar-foreground)] transition-[background-color,color,transform] duration-[var(--motion-base)] ease-[var(--ease-out)] hover:translate-x-0.5 hover:bg-[var(--sidebar-bg-raised)] hover:text-[var(--sidebar-active-foreground)] motion-reduce:transition-none'
-// Active page: tinted fill + a 3px accent bar, so the state is not carried by colour alone.
+  'group/row relative flex h-10 w-full items-center gap-3 rounded-xl px-3 text-sm text-[var(--sidebar-foreground)] transition-[background-color,color,box-shadow] duration-[var(--motion-base)] ease-[var(--ease-out)] hover:bg-[var(--sidebar-bg-raised)] hover:text-[var(--sidebar-active-foreground)] active:scale-[0.985] motion-reduce:transition-none motion-reduce:active:scale-100'
+// Active page: soft brand-tinted fill, a glowing pill on the leading edge and a brand-coloured icon,
+// so the state is not carried by colour alone.
 const ACTIVE =
-  'bg-[var(--sidebar-active-bg)] font-semibold text-[var(--sidebar-active-foreground)] shadow-[inset_0_0_0_1px_var(--brand-muted)] before:absolute before:inset-y-2 before:-left-1 before:w-1 before:rounded-full before:bg-[image:var(--gradient-brand)] before:animate-[qth-grow-x_300ms_var(--ease-spring)]'
+  'bg-[linear-gradient(90deg,var(--sidebar-active-bg),transparent_135%)] font-semibold text-[var(--sidebar-active-foreground)] shadow-[inset_0_0_0_1px_var(--brand-muted),0_6px_16px_-10px_var(--sidebar-accent)] before:absolute before:inset-y-2.5 before:left-0 before:w-[3px] before:rounded-full before:bg-[image:var(--gradient-brand)] before:shadow-[0_0_10px_var(--sidebar-accent)] before:animate-[qth-grow-x_300ms_var(--ease-spring)] [&_svg]:text-[var(--sidebar-accent)]'
 
 function rowClass(opts: { rail?: boolean; active?: boolean; className?: string }) {
   return cn(ROW, FOCUS, opts.rail && 'justify-center', opts.active && ACTIVE, opts.className)
@@ -148,7 +149,7 @@ function RailTooltip({ tip, label }: { tip: { top: number; left: number } | null
     <span
       role="tooltip"
       style={{ top: tip.top, left: tip.left }}
-      className="pointer-events-none fixed z-[var(--z-overlay)] -translate-y-1/2 whitespace-nowrap rounded-[var(--radius-control)] bg-[var(--foreground)] px-2 py-1 text-xs text-[var(--background)] shadow-md"
+      className="pointer-events-none fixed z-[var(--z-overlay)] -translate-y-1/2 whitespace-nowrap rounded-lg bg-[var(--foreground)] px-2.5 py-1.5 text-xs font-medium text-[var(--background)] shadow-lg animate-[qth-page-in_140ms_var(--ease-out)]"
     >
       {label}
     </span>
@@ -183,7 +184,7 @@ export function SidebarLink({
   const content = (
     <>
       <span className="relative flex shrink-0">
-        <item.icon className="size-4 shrink-0" aria-hidden="true" />
+        <item.icon className="size-[18px] shrink-0 transition-transform duration-[var(--motion-base)] ease-[var(--ease-spring)] group-hover/row:scale-110 motion-reduce:transition-none" aria-hidden="true" />
         {badge && collapsed && (
           <span
             aria-hidden="true"
@@ -206,7 +207,7 @@ export function SidebarLink({
       {badge && !collapsed && (
         <span
           aria-hidden="true"
-          className="ml-auto rounded-full bg-[var(--sidebar-bg-raised)] px-1.5 text-xs font-medium leading-5 text-[var(--sidebar-foreground)]"
+          className="ml-auto rounded-full bg-[var(--sidebar-accent)]/12 px-2 text-[11px] font-semibold leading-5 text-[var(--sidebar-accent)]"
         >
           {badge}
         </span>
@@ -271,7 +272,7 @@ function SidebarSubmenu({
         </button>
       </div>
       <Collapsible open={open} id={panelId}>
-        <ul className="ml-[1.125rem] mt-0.5 flex flex-col gap-0.5 border-l border-[var(--sidebar-border)] pl-2">
+        <ul className="ml-[1.375rem] mt-0.5 flex flex-col gap-0.5 border-l border-[var(--sidebar-border)] pl-2.5">
           {items.map((child) => {
             const active = child.isActive(location)
             return (
@@ -281,7 +282,7 @@ function SidebarSubmenu({
                   aria-current={active ? 'page' : undefined}
                   className={rowClass({
                     className: cn(
-                      'h-8 text-[13px]',
+                      'h-8 rounded-lg text-[13px]',
                       active && 'bg-[var(--sidebar-bg-raised)] font-medium text-[var(--sidebar-active-foreground)]',
                     ),
                   })}
@@ -377,7 +378,7 @@ function RailFlyout({
           role="group"
           aria-label={label}
           style={{ top: pos.top, left: pos.left, maxHeight: `calc(100vh - ${pos.top}px - 16px)` }}
-          className="fixed z-[var(--z-overlay)] flex w-60 flex-col gap-0.5 overflow-y-auto rounded-[var(--radius-card)] border border-[var(--sidebar-border)] bg-[var(--sidebar-bg)] p-1.5 shadow-lg"
+          className="fixed z-[var(--z-overlay)] flex w-60 flex-col gap-0.5 overflow-y-auto rounded-2xl border border-[var(--sidebar-border)] bg-[var(--sidebar-bg)]/95 p-1.5 shadow-xl backdrop-blur-xl animate-[qth-page-in_180ms_var(--ease-out)]"
         >
           <p className="px-2.5 pb-1 pt-1 text-xs font-semibold uppercase tracking-wider text-[var(--sidebar-foreground-muted)]">
             {label}
@@ -476,7 +477,7 @@ function PinnedSection({
         className={cn(
           ROW,
           FOCUS,
-          'h-8 text-xs font-semibold uppercase tracking-wider text-[var(--sidebar-foreground-muted)]',
+          'h-7 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--sidebar-foreground-muted)] hover:bg-transparent',
         )}
       >
         <span className="truncate">{label}</span>
@@ -518,7 +519,7 @@ export function SidebarNav({
   return (
     <nav
       aria-label="Workspace"
-      className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden px-3 pb-4"
+      className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden px-3 pb-4 [scrollbar-width:thin] [scrollbar-color:var(--sidebar-border)_transparent]"
     >
       <div aria-live="polite" aria-atomic="true" className="sr-only">
         {announcement}
@@ -549,7 +550,7 @@ export function SidebarNav({
                 className={cn(
                   ROW,
                   FOCUS,
-                  'h-8 gap-1.5 text-left text-xs font-semibold uppercase tracking-wider text-[var(--sidebar-foreground-muted)]',
+                  'h-7 gap-1.5 text-left text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--sidebar-foreground-muted)] hover:bg-transparent',
                 )}
               >
                 <span id={`nav-group-${group.id}`} className="min-w-0 truncate">

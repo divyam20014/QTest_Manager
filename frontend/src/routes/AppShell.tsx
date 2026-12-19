@@ -154,12 +154,12 @@ export function AppShell() {
           'qth-shell-chrome',
           // Mobile redesign Phase 1: below md the sidebar is replaced by the
           // bottom tab bar + More sheet (components/MobileNav.tsx).
-          'hidden w-60 flex-col border-r border-[var(--sidebar-border)] bg-[var(--sidebar-bg)] text-[var(--sidebar-foreground)] md:sticky md:top-0 md:flex md:h-svh md:self-start md:transition-[width] md:duration-200 motion-reduce:md:transition-none',
+          'hidden w-60 flex-col border-r border-[var(--sidebar-border)] bg-[var(--sidebar-bg)] bg-[radial-gradient(120%_40%_at_0%_0%,var(--sidebar-active-bg),transparent_70%)] text-[var(--sidebar-foreground)] md:sticky md:top-0 md:flex md:h-svh md:self-start md:transition-[width] md:duration-300 md:ease-[var(--ease-out)] motion-reduce:md:transition-none',
           collapsed ? 'md:w-16' : 'md:w-60',
         )}
         style={branding?.primary_color ? ({ '--sidebar-accent': branding.primary_color } as CSSProperties) : undefined}
       >
-        <div className={cn('flex h-14 shrink-0 items-center gap-2 px-4', collapsed && 'justify-center px-0')}>
+        <div className={cn('flex h-16 shrink-0 items-center gap-2.5 px-4', collapsed && 'justify-center px-0')}>
           {branding?.has_logo ? (
             <img
               src={getLogoUrl()}
@@ -183,7 +183,7 @@ export function AppShell() {
 
         <SidebarNav entries={entries} collapsed={collapsed} counts={counts} announcement={announcement} />
 
-        <div className="flex shrink-0 flex-col gap-0.5 border-t border-[var(--sidebar-border)] px-3 py-3">
+        <div className="flex shrink-0 flex-col gap-0.5 border-t border-[var(--sidebar-border)] bg-[var(--sidebar-bg)]/60 px-3 py-3 backdrop-blur">
           {canAccessPath(user, USER_GUIDE_ITEM.to) && <SidebarLink item={USER_GUIDE_ITEM} collapsed={collapsed} />}
           <SidebarLink item={PROFILE_ITEM} collapsed={collapsed} />
         </div>
