@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 
+import { Portal } from '@/components/ui/portal'
 import { cn } from '@/lib/utils'
 
 export interface RowContextMenuItem {
@@ -27,7 +28,9 @@ export function useRowContextMenu() {
   }
 
   const menu: ReactNode = state && (
-    <RowContextMenuPortal x={state.x} y={state.y} items={state.items} onClose={close} />
+    <Portal>
+      <RowContextMenuPortal x={state.x} y={state.y} items={state.items} onClose={close} />
+    </Portal>
   )
 
   return { openAt, menu }

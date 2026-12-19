@@ -771,8 +771,15 @@ tbody.qth-rows > tr:nth-child(n+7) { animation-delay: 180ms; }
     radial-gradient(40rem 22rem at -5% 0, rgb(167 139 250 / 0.07), transparent 70%);
 }
 
-/* Sticky glass header. */
-.qth-glass {
+/* Sticky glass header. The blur lives on a pseudo-element: backdrop-filter on the header itself would
+   make it the containing block for every position:fixed descendant (menus, dialogs opened from it). */
+.qth-glass { isolation: isolate; }
+.qth-glass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background: color-mix(in srgb, var(--surface) 82%, transparent);
   backdrop-filter: saturate(1.4) blur(14px);
 }

@@ -3,6 +3,7 @@ import { useRef } from 'react'
 import { X } from 'lucide-react'
 
 import { useOverlayBehavior } from '@/components/ui/useOverlayBehavior'
+import { Portal } from '@/components/ui/portal'
 import { useIsMobile } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
 
@@ -12,7 +13,7 @@ import { cn } from '@/lib/utils'
  * inside the form. Closing (X, Escape, backdrop) calls `onClose`, which the page routes through its
  * unsaved-changes guard.
  */
-export function FormModal({
+function FormModalImpl({
   title,
   description,
   actions,
@@ -70,5 +71,14 @@ export function FormModal({
         <div className="overflow-y-auto overscroll-contain px-6 pt-5 max-md:px-4">{children}</div>
       </div>
     </div>
+  )
+}
+
+/** Rendered under <body> (see Portal) so no transformed ancestor can clip it. */
+export function FormModal(props: React.ComponentProps<typeof FormModalImpl>) {
+  return (
+    <Portal>
+      <FormModalImpl {...props} />
+    </Portal>
   )
 }

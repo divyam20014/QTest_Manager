@@ -4,6 +4,7 @@ import { X } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { DirtyContext } from '@/components/ui/dirtyForm'
+import { Portal } from '@/components/ui/portal'
 import { useOverlayBehavior } from '@/components/ui/useOverlayBehavior'
 import { useIsMobile } from '@/lib/useMediaQuery'
 import { cn } from '@/lib/utils'
@@ -106,7 +107,7 @@ export function DialogFooter({ children, className }: { children: ReactNode; cla
   )
 }
 
-export function Dialog({
+function DialogImpl({
   open,
   onClose,
   title,
@@ -191,7 +192,7 @@ export function Dialog({
 // centered Dialog (10+ fields) -- same focus-trap/Escape/backdrop
 // behavior, but a full-height panel from the right with real room to
 // breathe instead of a capped `max-w-lg` box.
-export function Drawer({
+function DrawerImpl({
   open,
   onClose,
   title,
@@ -257,5 +258,23 @@ export function Drawer({
         {guard.confirming && <DiscardPrompt onKeep={guard.keepEditing} onDiscard={guard.discard} />}
       </div>
     </div>
+  )
+}
+
+/** Rendered under <body> (see Portal) so no transformed ancestor can clip it. */
+export function Dialog(props: React.ComponentProps<typeof DialogImpl>) {
+  return (
+    <Portal>
+      <DialogImpl {...props} />
+    </Portal>
+  )
+}
+
+/** Rendered under <body> (see Portal) so no transformed ancestor can clip it. */
+export function Drawer(props: React.ComponentProps<typeof DrawerImpl>) {
+  return (
+    <Portal>
+      <DrawerImpl {...props} />
+    </Portal>
   )
 }
