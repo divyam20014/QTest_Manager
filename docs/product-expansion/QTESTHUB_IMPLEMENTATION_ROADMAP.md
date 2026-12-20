@@ -1,4 +1,4 @@
-# QTestHub: Implementation Roadmap
+# Q-Vera: Implementation Roadmap
 
 All **[R]**. Order follows the brief. Complexity is relative (Low / Medium / High); **no calendar estimates are given**, because team size and velocity are unknown **[U]**. Findings: [Current state §15](QTESTHUB_CURRENT_STATE.md). Tables: [Database design](QTESTHUB_DATABASE_DESIGN.md).
 

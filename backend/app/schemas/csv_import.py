@@ -6,7 +6,7 @@ from pydantic import BaseModel
 class DetectedColumn(BaseModel):
     """Pass 3: one column found in an arbitrary uploaded CSV, with a few
     sample values so a user can tell what it actually contains before
-    mapping it to a QTestHub field."""
+    mapping it to a Q-Vera field."""
 
     name: str
     sample_values: list[str]

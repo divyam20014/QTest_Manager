@@ -132,7 +132,7 @@ export default function TourWalkthrough({ onClose }: { onClose: () => void }) {
         <header className="lp-wt-head">
           <div className="min-w-0">
             <h2 id="lp-wt-heading" className="lp-wt-heading">
-              Explore QTestHub in 2 Minutes
+              Explore Q-Vera in 2 Minutes
             </h2>
             <p id="lp-wt-note" className="lp-wt-note">
               <Info className="size-3.5 shrink-0" aria-hidden="true" />
@@ -171,7 +171,7 @@ export default function TourWalkthrough({ onClose }: { onClose: () => void }) {
                     <i />
                     <i />
                     <i />
-                    <span>QTestHub &middot; sample data</span>
+                    <span>Q-Vera &middot; sample data</span>
                   </div>
                   <div className="lp-wt-shot">
                     <img
@@ -226,7 +226,7 @@ export default function TourWalkthrough({ onClose }: { onClose: () => void }) {
               <p className="lp-wt-kicker">
                 Step {TOTAL} of {TOTAL}
               </p>
-              <h3 className="lp-wt-end-title">That&rsquo;s QTestHub. Now see it with your own projects.</h3>
+              <h3 className="lp-wt-end-title">That&rsquo;s Q-Vera. Now see it with your own projects.</h3>
               <p className="lp-wt-text">
                 A personalized demo walks through the workflows that matter to your team. Already have an account? Sign
                 in to continue.

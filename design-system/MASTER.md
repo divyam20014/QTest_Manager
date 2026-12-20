@@ -1,6 +1,6 @@
-# QTestHub design system: MASTER
+# Q-Vera design system: MASTER
 
-Source of truth for UI work. Style: **Refined modern SaaS** (ADR-211): indigo brand with a violet gradient, soft layered depth, larger radii, Plus Jakarta Sans, motion on every route, list and KPI. Light first, dark supported. Existing themes (ADR-100) stay selectable; **Minimal** is the default look. Per-page overrides go in `design-system/pages/<page>.md` and win over this file.
+Source of truth for UI work. Style: **Refined modern SaaS** (ADR-211): teal brand ("Vera Teal") with a teal-to-blue gradient (see `BRAND.md`, ADR-218), soft layered depth, larger radii, Plus Jakarta Sans, motion on every route, list and KPI. Light first, dark supported. Existing themes (ADR-100) stay selectable; **Minimal** is the default look. Per-page overrides go in `design-system/pages/<page>.md` and win over this file.
 
 ## 1. Tokens (defined in `frontend/src/index.css`; never hard-code values in components)
 | Role | Light | Notes |
@@ -8,7 +8,7 @@ Source of truth for UI work. Style: **Refined modern SaaS** (ADR-211): indigo br
 | Page background | `#F5F6FB` | cards `--surface` `#FFFFFF`; popovers and dialogs `--surface-raised` |
 | Border | `#E2E8F0` | 1px; cards have no shadow. Control edges (input, select, checkbox) use `--border-strong` `#74829A` (3:1) |
 | Text | slate-900 | muted `#475569` (>= 4.5:1) |
-| Primary | `#4338CA` (dark `#9A9BF9`), gradient `#4F46E5 → #7C3AED` for the primary button, logo and active-nav bar | the brand indigo is the primary action colour; focus ring 2px `--ring`, at least 3:1 on every surface |
+| Primary | `#0F766E` (dark `#5EEAD4`), gradient `#0F766E → #0369A1` for the primary button, logo and active-nav bar | the brand teal is the primary action colour; white on it is 5.5:1; focus ring 2px `--ring`, at least 3:1 on every surface |
 | Accent | amber `#F59E0B` | rare highlight only, never text |
 | Status | success / warning / danger / info | status only, always with icon + label |
 - Dark mode: own tonal steps from the same ramps (desaturated, not inverted); contrast checked separately.

@@ -1,4 +1,4 @@
-# Final Requirement Coverage — QTestHub
+# Final Requirement Coverage — Q-Vera
 
 **Engagement:** Principal QA Architect / Application Security end-to-end testing pass.
 **Deliverable:** verified application with documented defects, coverage, and outstanding risks — per the engagement brief. This document is the single-page coverage ledger; full detail lives in `Security_Test_Report.md`, `Performance_Test_Report.md`, and `E2E_Test_Report.md`.

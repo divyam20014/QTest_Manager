@@ -56,7 +56,7 @@ REGISTRY: list[DocEntry] = [
     _d(
         "user-guide",
         "User Guide",
-        "Day-to-day use of QTestHub for Testers, Managers and Admins.",
+        "Day-to-day use of Q-Vera for Testers, Managers and Admins.",
         EVERYONE,
         "product",
         "USER_GUIDE.md",
@@ -104,7 +104,7 @@ REGISTRY: list[DocEntry] = [
     _d(
         "production-deployment-guide",
         "Production Deployment Guide",
-        "Deploying and operating QTestHub in production.",
+        "Deploying and operating Q-Vera in production.",
         ADMIN,
         "administration",
         "PRODUCTION_DEPLOYMENT_GUIDE.md",

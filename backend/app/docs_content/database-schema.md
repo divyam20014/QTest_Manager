@@ -1,4 +1,4 @@
-# Database Schema — QTestHub v2.4
+# Database Schema — Q-Vera v2.4
 
 PostgreSQL. All PKs are `UUID DEFAULT gen_random_uuid()` (pgcrypto/`uuid-ossp`). All tenant-owned tables carry `tenant_id UUID NOT NULL REFERENCES tenants(id)` and a Row-Level Security policy (ADR-007). All timestamps are `TIMESTAMPTZ` (UTC) unless noted (ADR-013). Every schema change ships as an Alembic migration — no destructive change without an explicit migration + backfill plan.
 

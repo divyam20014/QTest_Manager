@@ -17,7 +17,7 @@ const MODULES = [
       'Filters, saved views, column controls and bulk actions',
       'Bulk import from CSV, plus shared steps and parameterized test data',
     ],
-    image: { src: '/marketing/repository.jpg', width: 1440, height: 900, alt: 'QTestHub test repository with test cases across projects showing status, priority, assignee and step counts' },
+    image: { src: '/marketing/repository.jpg', width: 1440, height: 900, alt: 'Q-Vera test repository with test cases across projects showing status, priority, assignee and step counts' },
   },
   {
     id: 'test-planning',
@@ -30,7 +30,7 @@ const MODULES = [
       'Assign each run case to a tester',
       'Pause, resume and finish runs as the cycle progresses',
     ],
-    image: { src: '/marketing/run-detail.jpg', width: 1440, height: 900, alt: 'QTestHub test run detail listing test cases with pending and passed status, step progress and assigned testers' },
+    image: { src: '/marketing/run-detail.jpg', width: 1440, height: 900, alt: 'Q-Vera test run detail listing test cases with pending and passed status, step progress and assigned testers' },
   },
   {
     id: 'test-execution',
@@ -43,7 +43,7 @@ const MODULES = [
       'Run-level progress that rolls up automatically',
       'Automated results posted from CI through a secure webhook',
     ],
-    image: { src: '/marketing/execution.jpg', width: 1440, height: 900, alt: 'QTestHub execution console showing a run case list, step instructions with expected results and pass, fail and ignore controls' },
+    image: { src: '/marketing/execution.jpg', width: 1440, height: 900, alt: 'Q-Vera execution console showing a run case list, step instructions with expected results and pass, fail and ignore controls' },
   },
   {
     id: 'defect-management',
@@ -56,7 +56,7 @@ const MODULES = [
       'Duplicate suggestions while you log a defect',
       'Root-cause categories and CSV import',
     ],
-    image: { src: '/marketing/defects.jpg', width: 1440, height: 900, alt: 'QTestHub defect list with severity, priority, status, SLA breach and reporter columns' },
+    image: { src: '/marketing/defects.jpg', width: 1440, height: 900, alt: 'Q-Vera defect list with severity, priority, status, SLA breach and reporter columns' },
   },
   {
     id: 'requirements',
@@ -69,7 +69,7 @@ const MODULES = [
       'Uncovered requirements flagged automatically',
       'Change impact analysis on requirement edits (AI-assisted, per organization)',
     ],
-    image: { src: '/marketing/traceability.jpg', width: 1440, height: 900, alt: 'QTestHub requirements traceability matrix showing coverage per requirement and an uncovered requirement' },
+    image: { src: '/marketing/traceability.jpg', width: 1440, height: 900, alt: 'Q-Vera requirements traceability matrix showing coverage per requirement and an uncovered requirement' },
   },
   {
     id: 'reports',
@@ -82,21 +82,21 @@ const MODULES = [
       'Defect aging against SLA by severity',
       'Compliance reports as PDF or CSV, and scheduled email delivery',
     ],
-    image: { src: '/marketing/readiness.jpg', width: 1184, height: 472, alt: 'QTestHub release readiness, workload and flaky tests panels for a project' },
+    image: { src: '/marketing/readiness.jpg', width: 1184, height: 472, alt: 'Q-Vera release readiness, workload and flaky tests panels for a project' },
   },
 ]
 
 export default function FeaturesPage() {
   usePageMeta(
-    'Features | QTestHub',
-    'Test management, planning, execution, defect management, requirements traceability, reporting, access control and audit in QTestHub.',
+    'Features | Q-Vera',
+    'Test management, planning, execution, defect management, requirements traceability, reporting, access control and audit in Q-Vera.',
   )
   return (
     <>
       <PageHero
         eyebrow="Features"
         title="Everything Your QA Organization Needs. Connected."
-        lead="A closer look at each part of QTestHub. Screenshots are of the real product with sample data from a fictional insurance organization."
+        lead="A closer look at each part of Q-Vera. Screenshots are of the real product with sample data from a fictional insurance organization."
       />
 
       {MODULES.map((module, i) => (

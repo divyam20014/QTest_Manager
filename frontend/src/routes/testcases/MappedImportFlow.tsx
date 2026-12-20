@@ -70,7 +70,7 @@ export function ImportResultPanel({ report }: { report: ImportReport }) {
 // ADR-120: the standard import is the wizard in components/import/ImportWizard.tsx; this is the
 // legacy column-mapping path for files from other tools, reached from that wizard.
 // Pass 3, item 2/3: flexible mapped-import flow -- any CSV, any column
-// names, mapped onto QTestHub's fields. Presets (TestRail/Zephyr/Jira) only
+// names, mapped onto Q-Vera's fields. Presets (TestRail/Zephyr/Jira) only
 // pre-fill a *starting point* for the mapping; the user still reviews and
 // confirms every field before anything is imported.
 export function MappedImportFlow({
@@ -106,7 +106,7 @@ export function MappedImportFlow({
     return (
       <div className="flex flex-col gap-3 text-sm">
         <p className="text-[var(--muted-foreground)]">
-          Upload any CSV — column names don't need to match QTestHub's exactly. You'll map each
+          Upload any CSV — column names don't need to match Q-Vera's exactly. You'll map each
           column to a field next.
         </p>
         <div className="flex flex-col gap-1.5">
@@ -144,7 +144,7 @@ export function MappedImportFlow({
   return (
     <div className="flex flex-col gap-3 text-sm">
       <p className="text-[var(--muted-foreground)]">
-        Map each QTestHub field to a column from your file. Required fields are marked.
+        Map each Q-Vera field to a column from your file. Required fields are marked.
       </p>
       <div className="flex max-h-72 flex-col gap-2 overflow-y-auto">
         {detection.target_fields.map((field) => {

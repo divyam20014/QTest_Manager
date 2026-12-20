@@ -73,8 +73,8 @@ export function ProductTour({ id = 'tour' }: { id?: string }) {
         <SectionHeader
           id="lp-tour-title"
           eyebrow="Product tour"
-          title="See QTestHub in action."
-          lead="Click through the core areas of the platform. These are real, read-only screenshots of QTestHub with sample data from a fictional insurance organization."
+          title="See Q-Vera in action."
+          lead="Click through the core areas of the platform. These are real, read-only screenshots of Q-Vera with sample data from a fictional insurance organization."
         />
 
         <TourTabs

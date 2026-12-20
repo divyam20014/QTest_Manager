@@ -101,11 +101,11 @@ export function SolutionSection({
           </h2>
           <div className="mt-5 grid gap-4 text-[15px] leading-relaxed text-[var(--lp-ink-2)]">
             <p>
-              Introducing QTestHub: a unified Quality Engineering and Test Management platform that brings your
+              Introducing Q-Vera: a unified Quality Engineering and Test Management platform that brings your
               testing operations, teams and quality insights together.
             </p>
             <p>
-              From requirement management to release readiness, QTestHub helps organizations establish a more
+              From requirement management to release readiness, Q-Vera helps organizations establish a more
               connected, transparent and structured approach to software quality.
             </p>
             <p className="font-semibold text-[var(--lp-ink)]">
@@ -114,7 +114,7 @@ export function SolutionSection({
           </div>
           {withLink && (
             <Link to="/platform" className="lp-btn lp-btn-ghost mt-8">
-              Discover QTestHub
+              Discover Q-Vera
               <ArrowRight className="lp-arrow size-4" aria-hidden="true" />
             </Link>
           )}
@@ -286,7 +286,7 @@ export function DifferentiatorsSection() {
           id="lp-diff-title"
           eyebrow="Quality intelligence"
           title="Not Just More Modules. A Connected Quality Picture."
-          lead="Traditional test management records what has been tested. QTestHub connects that information so teams can see what needs attention, and says plainly which parts are available today."
+          lead="Traditional test management records what has been tested. Q-Vera connects that information so teams can see what needs attention, and says plainly which parts are available today."
         />
         <ul className="mt-14 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {DIFFERENTIATORS.map(({ icon: Icon, title, body, status, note }, i) => (
@@ -370,7 +370,7 @@ export function EnterpriseSection() {
         </div>
         <div className="lp-reveal lp-card p-7">
           <p className="text-[15px] font-medium text-[var(--lp-ink-2)]">
-            QTestHub is designed around enterprise-oriented capabilities such as:
+            Q-Vera is designed around enterprise-oriented capabilities such as:
           </p>
           <ul className="mt-5 grid gap-3 sm:grid-cols-2">
             {ENTERPRISE_POINTS.map((point) => (
@@ -396,9 +396,9 @@ export function WhySection() {
         <SectionHeader
           id="lp-why-title"
           align="left"
-          eyebrow="Why QTestHub"
+          eyebrow="Why Q-Vera"
           title="Quality Engineering Should Be Connected, Not Complicated."
-          lead="QTestHub brings these capabilities together to help organizations build a more consistent quality engineering process."
+          lead="Q-Vera brings these capabilities together to help organizations build a more consistent quality engineering process."
         />
         <ul className="grid gap-3 sm:grid-cols-2">
           {WHY_POINTS.map((point, i) => (

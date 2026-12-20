@@ -1,4 +1,4 @@
-# SaaS Architecture — QTestHub
+# SaaS Architecture — Q-Vera
 
 **Relationship to other architecture docs.** `docs/ARCHITECTURE.md` describes the module boundaries and request lifecycle of the application as built against the BRD. This document describes the *additional* SaaS-platform layer around it — subscription/billing placement, platform-vs-tenant administration, and cloud-deployment topology — and states plainly where the current implementation matches, partially matches, or diverges from the recommended shape. It does not repeat `ARCHITECTURE.md`'s content; read that first.
 

@@ -553,7 +553,7 @@ function EnrolStep({
               onClick={() => {
                 const blob = new Blob(
                   [
-                    `QTestHub platform admin recovery codes for ${session.email}\n\n${codes.join('\n')}\n`,
+                    `Q-Vera platform admin recovery codes for ${session.email}\n\n${codes.join('\n')}\n`,
                   ],
                   { type: 'text/plain' },
                 )

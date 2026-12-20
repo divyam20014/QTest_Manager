@@ -371,7 +371,7 @@ def test_compliance_export_csv_has_header_and_project_rows(
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/csv")
     text = response.text
-    assert "QTestHub Compliance Summary" in text
+    assert "Q-Vera Compliance Summary" in text
     assert "Horizon Mutual" in text
     assert "Admin A" in text
     assert "Apex Motor Claims" in text

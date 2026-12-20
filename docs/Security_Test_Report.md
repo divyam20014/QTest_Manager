@@ -1,4 +1,4 @@
-# Security Test Report — QTestHub
+# Security Test Report — Q-Vera
 
 **Engagement:** Principal QA Architect / Application Security end-to-end testing pass
 **Scope:** Authentication, MFA, tenant isolation, RBAC, cross-tenant access, IDOR, broken access control, privilege escalation, session management, authentication bypass, SQL injection, XSS, CSRF, file upload validation, sensitive data exposure, audit manipulation, unauthorized API access.

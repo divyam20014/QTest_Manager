@@ -2,20 +2,20 @@ import { expect, test } from '@playwright/test'
 
 test('app shell renders', async ({ page }) => {
   await page.goto('/login')
-  await expect(page.getByRole('heading', { name: 'QTestHub' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Q-Vera' })).toBeVisible()
 })
 
 test('signed-out visitors get the public home page at /', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1, name: /Quality Isn.t Just Tested/ })).toBeVisible()
-  await expect(page).toHaveTitle('QTestHub | Enterprise Quality Engineering & Test Management Platform')
+  await expect(page.getByRole('heading', { level: 1, name: /Quality you can verify/ })).toBeVisible()
+  await expect(page).toHaveTitle('Q-Vera | Enterprise Quality Engineering & Test Management Platform')
   await page.getByRole('banner').getByRole('link', { name: 'Sign In' }).click()
   await expect(page).toHaveURL(/\/login$/)
 })
 
 test('marketing pages are public and link to the demo request form', async ({ page }) => {
   await page.goto('/pricing')
-  await expect(page).toHaveTitle('Pricing | QTestHub')
+  await expect(page).toHaveTitle('Pricing | Q-Vera')
   await page.getByRole('banner').getByRole('link', { name: 'Request a Demo' }).click()
   await expect(page).toHaveURL(/\/request-demo$/)
   await expect(page.getByRole('form', { name: 'Request a demo' })).toBeVisible()
@@ -25,7 +25,7 @@ test('the guided walkthrough opens, steps through and closes', async ({ page }) 
   await page.goto('/')
   const trigger = page.getByRole('button', { name: 'Or take the 2-minute product tour' })
   await trigger.click()
-  const dialog = page.getByRole('dialog', { name: 'Explore QTestHub in 2 Minutes' })
+  const dialog = page.getByRole('dialog', { name: 'Explore Q-Vera in 2 Minutes' })
   await expect(dialog).toBeVisible()
   await expect(dialog.getByText('Read-only preview with sample data')).toBeVisible()
   await expect(dialog.getByText('Step 1 of 8')).toBeVisible()

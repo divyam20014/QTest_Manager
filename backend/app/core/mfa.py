@@ -32,11 +32,11 @@ def send_mfa_code(email: str, code: str) -> None:
         )
 
     message = EmailMessage()
-    message["Subject"] = "Your QTestHub verification code"
+    message["Subject"] = "Your Q-Vera verification code"
     message["From"] = settings.smtp_from_email
     message["To"] = email
     message.set_content(
-        f"Your QTestHub verification code is {code}. It expires in 5 minutes.\n\n"
+        f"Your Q-Vera verification code is {code}. It expires in 5 minutes.\n\n"
         "If you did not request this, you can ignore this email."
     )
 

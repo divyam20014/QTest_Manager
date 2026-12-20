@@ -1,4 +1,4 @@
-# Architecture — QTestHub Enterprise TMS
+# Architecture — Q-Vera Enterprise TMS
 
 ## Style
 Modular monolith. One FastAPI deployable, one PostgreSQL database, internally organized into independent modules with explicit boundaries (own models/schemas/routes/services/repository), to keep operational simplicity while avoiding a tangled codebase. No premature microservices split.

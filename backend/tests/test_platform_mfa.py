@@ -138,9 +138,9 @@ def test_enrolment_happy_path_and_storage(client: TestClient, owner_engine) -> N
     start = client.post(ENROL_START, json={"enrolment_code": ENROLMENT_CODE}, headers=pre)
     assert start.status_code == 200, start.text
     data = start.json()["data"]
-    assert data["otpauth_uri"].startswith("otpauth://totp/QTestHub%3Aowner%40qtesthub.local?")
+    assert data["otpauth_uri"].startswith("otpauth://totp/Q-Vera%3Aowner%40qtesthub.local?")
     assert f"secret={data['secret']}" in data["otpauth_uri"]
-    assert "issuer=QTestHub" in data["otpauth_uri"]
+    assert "issuer=Q-Vera" in data["otpauth_uri"]
 
     # Pending secret is stored encrypted and grants nothing yet.
     with owner_engine.begin() as conn:

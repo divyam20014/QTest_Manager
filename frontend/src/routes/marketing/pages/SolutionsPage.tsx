@@ -9,14 +9,14 @@ const GROUPS = [
     id: 'qa-managers',
     eyebrow: 'For QA Managers',
     title: 'See progress, quality and risk without chasing reports.',
-    body: 'QA managers need an honest view of where testing stands. QTestHub consolidates it.',
+    body: 'QA managers need an honest view of where testing stands. Q-Vera consolidates it.',
     points: [
       'Dashboards for projects, test cases, runs and open defects',
       'Release readiness per project: completion, pass rate, coverage, open defects',
       'Team workload and flaky-test signals',
       'Defect aging and SLA breaches by severity',
     ],
-    image: { src: '/marketing/readiness.jpg', width: 1184, height: 472, alt: 'QTestHub release readiness, team workload and flaky test panels for a project' },
+    image: { src: '/marketing/readiness.jpg', width: 1184, height: 472, alt: 'Q-Vera release readiness, team workload and flaky test panels for a project' },
   },
   {
     id: 'qa-teams',
@@ -29,7 +29,7 @@ const GROUPS = [
       'Analysts link requirements to test coverage and spot gaps',
       'Everyone works from one versioned source of truth',
     ],
-    image: { src: '/marketing/run-detail.jpg', width: 1440, height: 900, alt: 'QTestHub test run with test cases assigned to testers and their progress' },
+    image: { src: '/marketing/run-detail.jpg', width: 1440, height: 900, alt: 'Q-Vera test run with test cases assigned to testers and their progress' },
   },
   {
     id: 'engineering',
@@ -42,21 +42,21 @@ const GROUPS = [
       'Multi-tenant isolation, IP allowlists and session control',
       'A tamper-evident audit trail of every significant action',
     ],
-    image: { src: '/marketing/reports.jpg', width: 1184, height: 768, alt: 'QTestHub execution trend and defect trend charts over the last 30 days' },
+    image: { src: '/marketing/reports.jpg', width: 1184, height: 768, alt: 'Q-Vera execution trend and defect trend charts over the last 30 days' },
   },
 ] as const
 
 export default function SolutionsPage() {
   usePageMeta(
-    'Solutions by Role | QTestHub',
-    'How QTestHub supports QA managers, QA leads, QA engineers, business analysts, engineering managers and administrators.',
+    'Solutions by Role | Q-Vera',
+    'How Q-Vera supports QA managers, QA leads, QA engineers, business analysts, engineering managers and administrators.',
   )
   return (
     <>
       <PageHero
         eyebrow="Solutions"
         title="One Platform. Different Perspectives. Shared Quality Goals."
-        lead="A QA manager and a QA engineer have different priorities. QTestHub gives each role what it needs while keeping everyone on the same source of truth."
+        lead="A QA manager and a QA engineer have different priorities. Q-Vera gives each role what it needs while keeping everyone on the same source of truth."
       />
 
       <section className="lp-section lp-section-tight bg-[var(--lp-surface)]" aria-label="Roles">
@@ -107,7 +107,7 @@ export default function SolutionsPage() {
         </section>
       ))}
 
-      <CtaPanel title="See How QTestHub Fits Your Team." />
+      <CtaPanel title="See How Q-Vera Fits Your Team." />
     </>
   )
 }

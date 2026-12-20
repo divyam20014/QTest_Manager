@@ -1,4 +1,4 @@
-"""Seeds a realistic demo tenant for showing off QTestHub.
+"""Seeds a realistic demo tenant for showing off Q-Vera.
 
 Pass 1 (ops polish engagement): a prior dev session's live click-through
 testing left genuinely junk data behind ("weeqe", "aasdasa" test case

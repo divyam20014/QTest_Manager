@@ -1,4 +1,4 @@
-# QTestHub — Database Migration Guide
+# Q-Vera — Database Migration Guide
 
 Written for: whoever is running a schema migration against a real
 deployment. Uses Alembic, the same tool used throughout development — there

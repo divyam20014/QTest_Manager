@@ -1,4 +1,4 @@
-# SaaS Gap Analysis — QTestHub
+# SaaS Gap Analysis — Q-Vera
 
 Companion to `docs/SAAS_REQUIREMENTS.md` (the requirement-by-requirement scorecard) and `docs/SAAS_ARCHITECTURE.md` (the recommended-vs-current architecture). This document is the prioritized remediation list: every real gap found, classified, with evidence and a recommended first step. Produced from three parallel read-only audits against the live codebase (not from this directive's text alone) — every citation below was verified by reading the actual file.
 

@@ -1,4 +1,4 @@
-# QTestHub — Requirement Gap Analysis
+# Q-Vera — Requirement Gap Analysis
 
 One row per requirement, across all four ID schemes this project maintains, with no omissions. See `IMPLEMENTATION_STATUS.md` for scheme-level summaries and `TECHNICAL_FINDINGS.md` for architecture-level findings. Status values used: **Implemented**, **Partially Implemented**, **Not Implemented**, **Blocked**, **Not Verifiable** (exactly one per row, per audit instructions).
 

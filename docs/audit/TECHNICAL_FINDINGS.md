@@ -1,4 +1,4 @@
-# QTestHub — Technical Findings
+# Q-Vera — Technical Findings
 
 Architecture, database, API-integration, security, tenant-isolation, UI/UX, and testing findings, each grounded in a specific file, line, or test result examined in this audit. This section also carries the directive's required **documentation-conflict disclosures** — cases where source documents disagree with each other or with the real code.
 

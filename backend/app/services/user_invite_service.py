@@ -49,11 +49,11 @@ def _deliver_invite_email(recipient_email: str, invite_link: str) -> None:
         )
 
     message = EmailMessage()
-    message["Subject"] = "You've been invited to QTestHub"
+    message["Subject"] = "You've been invited to Q-Vera"
     message["From"] = settings.smtp_from_email
     message["To"] = recipient_email
     message.set_content(
-        f"You've been invited to join a QTestHub organization. Accept your invite here:\n\n"
+        f"You've been invited to join a Q-Vera organization. Accept your invite here:\n\n"
         f"{invite_link}\n\nThis link expires in {settings.user_invite_ttl_hours} hours."
     )
 

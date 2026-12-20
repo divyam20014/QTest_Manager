@@ -1,4 +1,4 @@
-"""End-to-end workflow load / stress test for the QTestHub API. NOT part of pytest.
+"""End-to-end workflow load / stress test for the Q-Vera API. NOT part of pytest.
 
 Complements loadtest_api.py (read-only endpoint latency) by driving whole user workflows,
 including the write paths, with many concurrent virtual users (closed loop, one signed-in

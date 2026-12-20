@@ -31,13 +31,13 @@ const FOCUS = [
 
 export default function AboutPage() {
   usePageMeta(
-    'About QTestHub',
-    'Why QTestHub exists: to make software quality management more connected, visible and intelligent.',
+    'About Q-Vera',
+    'Why Q-Vera exists: to make software quality management more connected, visible and intelligent.',
   )
   return (
     <>
       <PageHero
-        eyebrow="About QTestHub"
+        eyebrow="About Q-Vera"
         title="We're Here to Make Software Quality More Connected, Visible and Intelligent."
         lead="Software quality is not the responsibility of a single tester or a single team. It is the result of connected people, processes, requirements, decisions and continuous improvement."
       />
@@ -51,7 +51,7 @@ export default function AboutPage() {
             <p>Yet managing quality across growing software organizations can become unnecessarily complicated.</p>
             <p>
               Disconnected workflows, fragmented testing information and limited visibility make it difficult for
-              teams to understand the bigger quality picture. That&rsquo;s the challenge QTestHub aims to address.
+              teams to understand the bigger quality picture. That&rsquo;s the challenge Q-Vera aims to address.
             </p>
             <p className="font-semibold text-[var(--lp-ink)]">
               We believe quality engineering should be connected, structured and accessible to everyone responsible
@@ -67,7 +67,7 @@ export default function AboutPage() {
               processes and disconnected systems.
             </p>
             <p>
-              QTestHub provides a unified environment where testing activities and quality information come
+              Q-Vera provides a unified environment where testing activities and quality information come
               together, so teams spend less time managing testing complexity and more time improving software quality.
             </p>
           </div>
@@ -115,7 +115,7 @@ export default function AboutPage() {
 
       <section className="lp-section bg-[var(--lp-surface)]" aria-labelledby="lp-about-beliefs">
         <div className="lp-container">
-          <SectionHeader id="lp-about-beliefs" eyebrow="What we believe" title="The Principles Behind QTestHub." />
+          <SectionHeader id="lp-about-beliefs" eyebrow="What we believe" title="The Principles Behind Q-Vera." />
           <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {BELIEFS.map(({ title, body }, i) => (
               <li key={title} className="lp-card lp-reveal p-5" style={delay(i * 60)}>
@@ -130,12 +130,12 @@ export default function AboutPage() {
       <section className="lp-section lp-soft" aria-labelledby="lp-about-different">
         <div className="lp-container grid items-start gap-12 lg:grid-cols-2 lg:gap-16">
           <div className="lp-reveal">
-            <p className="lp-eyebrow">What makes QTestHub different</p>
+            <p className="lp-eyebrow">What makes Q-Vera different</p>
             <h2 id="lp-about-different" className="lp-h2 mt-3">
               A Connected Approach to Quality Engineering.
             </h2>
             <p className="lp-lead mt-4">
-              Rather than treating test cases, execution, defects and reporting as isolated activities, QTestHub
+              Rather than treating test cases, execution, defects and reporting as isolated activities, Q-Vera
               brings these workflows into one connected environment. Our objective is not simply to help teams manage
               more test cases. It is to help organizations understand and improve the quality of their software
               delivery.
@@ -160,7 +160,7 @@ export default function AboutPage() {
           </h2>
           <p className="lp-lead mt-4">
             Software quality platforms should be designed around the needs of the people using them: usability,
-            practical workflows, meaningful reporting, secure access and continuous improvement. As QTestHub evolves,
+            practical workflows, meaningful reporting, secure access and continuous improvement. As Q-Vera evolves,
             our commitment is to keep it aligned with the changing needs of modern quality engineering teams.
           </p>
         </div>

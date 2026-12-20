@@ -83,9 +83,9 @@ function HomeHero() {
           The Intelligence Behind Software Quality
         </span>
         <h1 id="lp-hero-title" className="lp-h1 lp-h1-home mx-auto mt-5 max-w-4xl">
-          Quality Isn&rsquo;t Just Tested.
+          Quality you can
           <br />
-          <span className="lp-gradient-text">It&rsquo;s Engineered.</span>
+          <span className="lp-gradient-text">verify.</span>
         </h1>
         <p className="lp-lead mx-auto mt-5 max-w-2xl">
           One connected platform for QA, engineering and release teams to manage testing, understand quality risks, and make better release decisions.
@@ -150,7 +150,7 @@ function PricingTeaser() {
             Quality Management That Scales With Your Organization.
           </h2>
           <p className="lp-lead mt-4">
-            Whether you&rsquo;re an individual QA professional, a growing software team or a large enterprise, QTestHub
+            Whether you&rsquo;re an individual QA professional, a growing software team or a large enterprise, Q-Vera
             offers flexible engagement options.
           </p>
         </div>
@@ -164,7 +164,7 @@ function PricingTeaser() {
 }
 
 export default function HomePage() {
-  usePageMeta('QTestHub | Enterprise Quality Engineering & Test Management Platform')
+  usePageMeta('Q-Vera | Enterprise Quality Engineering & Test Management Platform')
   return (
     <>
       <HomeHero />

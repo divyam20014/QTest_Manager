@@ -114,7 +114,7 @@ export default function DesignPreview() {
     <div className="min-h-screen bg-[var(--background)] p-4 text-[var(--foreground)] md:p-8">
       <div className="mx-auto flex max-w-5xl flex-col gap-10">
         <PageHeader
-          title="QTestHub design system"
+          title="Q-Vera design system"
           description="Living catalogue of tokens and shared components. Dev-only; see docs/DESIGN_SYSTEM.md."
           actions={
             <Button variant="outline" size="sm" onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}>

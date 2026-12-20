@@ -1,4 +1,4 @@
-# End-to-End Test Report — QTestHub
+# End-to-End Test Report — Q-Vera
 
 **Engagement:** Principal QA Architect end-to-end testing pass.
 **Scope:** 14 named functional areas, reliability testing (browser refresh, network interruption, backend/DB restart, duplicate requests, concurrent updates, transaction rollback), and full regression of all automated tests.

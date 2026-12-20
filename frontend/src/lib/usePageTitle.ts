@@ -5,7 +5,7 @@ import { useAuth } from '@/lib/auth'
 import { getPageTitle } from '@/lib/pageTitle'
 import { isMarketingPath } from '@/routes/marketingPaths'
 
-const SUFFIX = ' · QTestHub'
+const SUFFIX = ' · Q-Vera'
 
 /** Drives the browser tab title from the current route, centrally -- one
  * call (in App.tsx) instead of a hook duplicated across ~25 route

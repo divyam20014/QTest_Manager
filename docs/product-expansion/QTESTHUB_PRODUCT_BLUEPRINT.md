@@ -1,4 +1,4 @@
-# QTestHub: Product Blueprint
+# Q-Vera: Product Blueprint
 
 Everything here is **[R] recommended** unless marked **[V]**. It extends the current product; see [Current state](QTESTHUB_CURRENT_STATE.md).
 

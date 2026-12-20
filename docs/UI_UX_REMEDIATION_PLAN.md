@@ -1,4 +1,4 @@
-# QTestHub UI/UX Remediation Plan
+# Q-Vera UI/UX Remediation Plan
 
 Maps every issue in `UI_UX_AUDIT_REPORT.md` to a phase. Phases A to H are complete. Each phase ended with a report and waited for approval before the next began (decision recorded in `UI_UX_IMPLEMENTATION_STATUS.md`).
 

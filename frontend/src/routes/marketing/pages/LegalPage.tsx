@@ -9,12 +9,12 @@ const COPY: Record<Kind, { title: string; eyebrow: string; lead: string }> = {
   privacy: {
     title: 'Privacy',
     eyebrow: 'Privacy',
-    lead: 'How QTestHub handles information is set out in the agreement for your organization.',
+    lead: 'How Q-Vera handles information is set out in the agreement for your organization.',
   },
   terms: {
     title: 'Terms',
     eyebrow: 'Terms',
-    lead: 'The terms that apply to your use of QTestHub are set out in the agreement for your organization.',
+    lead: 'The terms that apply to your use of Q-Vera are set out in the agreement for your organization.',
   },
 }
 
@@ -23,7 +23,7 @@ const COPY: Record<Kind, { title: string; eyebrow: string; lead: string }> = {
  * deliberately makes no legal claims of its own. */
 export default function LegalPage({ kind }: { kind: Kind }) {
   const copy = COPY[kind]
-  usePageMeta(`${copy.title} | QTestHub`, `${copy.title} information for QTestHub.`)
+  usePageMeta(`${copy.title} | Q-Vera`, `${copy.title} information for Q-Vera.`)
   return (
     <>
       <PageHero eyebrow={copy.eyebrow} title={copy.title} lead={copy.lead} />

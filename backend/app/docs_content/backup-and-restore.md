@@ -1,4 +1,4 @@
-# QTestHub — Backup & Restore Guide
+# Q-Vera — Backup & Restore Guide
 
 Two independent things need backing up, and they must be backed up
 **together, on the same schedule** — a database row referencing an

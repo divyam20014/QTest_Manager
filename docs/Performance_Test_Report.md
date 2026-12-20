@@ -1,4 +1,4 @@
-# Performance Test Report — QTestHub
+# Performance Test Report — Q-Vera
 
 **Engagement:** Principal QA Architect end-to-end testing pass — performance/NFR validation.
 **Scope:** BRD-stated targets — step toggle response < 50ms, search/filter response < 100ms, CSV import up to 2,000 rows, dashboard aggregation performance, realistic concurrent usage.

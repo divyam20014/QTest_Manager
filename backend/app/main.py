@@ -109,7 +109,7 @@ if settings.sentry_enabled:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    logger.info("QTestHub API starting up (environment=%s)", settings.environment)
+    logger.info("Q-Vera API starting up (environment=%s)", settings.environment)
     yield
 
 

@@ -4,23 +4,7 @@ import { Link } from 'react-router-dom'
 
 import type { Availability } from './content'
 
-export function LogoMark({ className = 'size-8' }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
-      <rect width="32" height="32" rx="8" fill="var(--band-accent)" />
-      <circle cx="15" cy="15" r="7" fill="none" stroke="var(--accent-foreground)" strokeWidth="2.6" />
-      <path d="M18.5 18.5 L24 24" stroke="var(--accent-foreground)" strokeWidth="2.6" strokeLinecap="round" />
-      <path
-        d="M12 15.2 l2.1 2.1 l3.9-4.1"
-        fill="none"
-        stroke="var(--accent-foreground)"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
-}
+export { BrandMark as LogoMark } from '@/components/BrandMark'
 
 export function SectionHeader({
   eyebrow,
@@ -78,7 +62,7 @@ export function ScreenshotFrame({
   alt,
   width,
   height,
-  label = 'QTestHub',
+  label = 'Q-Vera',
   dark = false,
   eager = false,
   className = '',
@@ -126,7 +110,7 @@ export function AvailabilityBadge({ status }: { status: Availability }) {
 
 export function CtaPanel({
   title = 'Ready to Engineer Quality Differently?',
-  body = 'Bring your people, processes and quality insights together with QTestHub.',
+  body = 'Bring your people, processes and quality insights together with Q-Vera.',
 }: {
   title?: string
   body?: string

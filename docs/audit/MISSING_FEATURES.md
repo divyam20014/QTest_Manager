@@ -1,4 +1,4 @@
-# QTestHub — Missing Features
+# Q-Vera — Missing Features
 
 Grouped by module. Only genuinely absent or structurally-blocked capabilities are listed here (items already "Partially Implemented" with a real, usable subset are included only if the missing portion is itself significant — see `REQUIREMENT_GAP_ANALYSIS.md` for the full partial-credit detail). Priority reflects business/compliance/security impact, not implementation effort.
 
@@ -29,7 +29,7 @@ Grouped by module. Only genuinely absent or structurally-blocked capabilities ar
 **Expected functionality**: inbound webhook endpoints for CI result ingestion, CI tool integration (Jenkins/GitHub Actions/etc.), and — critically — a machine-to-machine authentication plane (API keys/service tokens).
 **Current implementation**: zero. Only human session-cookie auth and a separate platform-admin HTTP-Basic auth plane exist.
 **What's missing**: the entire module, including the new auth plane it depends on.
-**Impact**: QTestHub cannot currently participate in any automated test pipeline — a significant functional gap for a QA platform aimed at real engineering teams.
+**Impact**: Q-Vera cannot currently participate in any automated test pipeline — a significant functional gap for a QA platform aimed at real engineering teams.
 **Priority**: **High** — but correctly sequenced to require its own security review before any endpoint is built, given it's a new attack surface.
 
 ## 5. Enterprise SaaS Identity & Compliance Features (PV-11)

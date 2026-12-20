@@ -1,4 +1,4 @@
-# QTestHub deployment package
+# Q-Vera deployment package
 
 This folder holds operational scripts and the reverse-proxy config for a
 production deployment. The actual production Docker/Compose files live at

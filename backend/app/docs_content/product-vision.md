@@ -1,8 +1,8 @@
-# QTestHub — Product Vision (AI-Powered QA Operations & Quality Intelligence Platform)
+# Q-Vera — Product Vision (AI-Powered QA Operations & Quality Intelligence Platform)
 
 ## Status of this document
 
-This captures the **proposed** expanded vision presented to the team: QTestHub as a
+This captures the **proposed** expanded vision presented to the team: Q-Vera as a
 commercially marketable, AI-enabled SaaS QA platform, covering modules A–K plus an
 optional Insurance QA Pack. It is **not** an approved extension of the BRD.
 
@@ -33,7 +33,7 @@ not inferred).
 | PV-1.1 | Requirement entity (create/edit/version) | Done | Phase 2 (ADR-044): `Requirement`/`RequirementVersion` models, `backend/app/models/requirement.py`, mirroring `TestCase`'s shape (no draft/approved workflow — every edit forks a new version). |
 | PV-1.2 | Requirement → Test Case mapping | Done | Phase 2 (ADR-044): `RequirementTestCaseLink` join table + `POST/DELETE /requirements/{id}/test-cases`. |
 | PV-1.3 | Requirement Traceability Matrix (RTM) / coverage % | Done | Phase 2 (ADR-044): `GET /projects/{id}/requirements/coverage`, computed in `requirement_service.py`. |
-| PV-1.4 | `docs/REQUIREMENT_TRACEABILITY.md` as a product feature | N/A (clarify) | This file is an **internal delivery-tracking document** (BRD-requirement → implementation mapping, used by this team), not a product feature exposed to QTestHub users. The vision's "Requirements Management" module is a distinct, user-facing capability that does not exist yet. |
+| PV-1.4 | `docs/REQUIREMENT_TRACEABILITY.md` as a product feature | N/A (clarify) | This file is an **internal delivery-tracking document** (BRD-requirement → implementation mapping, used by this team), not a product feature exposed to Q-Vera users. The vision's "Requirements Management" module is a distinct, user-facing capability that does not exist yet. |
 
 **Dependency**: fully greenfield. No existing schema or UI to extend.
 
@@ -61,7 +61,7 @@ Phase 0 — treated as the stable foundation the new modules build on top of. Se
 implement every AI capability in one phase. Start with test generation, then test
 review, then requirement impact analysis. Each should have its own testing and
 approval criteria,"* and *"Make the core application valuable even when AI is
-disabled. AI should enhance QTestHub, not become a dependency for basic test
+disabled. AI should enhance Q-Vera, not become a dependency for basic test
 management, execution, reporting or traceability."* Both constraints are carried
 forward unchanged into `docs/DEVELOPMENT_ROADMAP.md`'s phase sequencing.
 

@@ -1,4 +1,4 @@
-# QTestHub: Gap Analysis
+# Q-Vera: Gap Analysis
 
 Baseline and marks as in [Current state](QTESTHUB_CURRENT_STATE.md). Finding IDs (F-01 …) are defined there. Every status is **[V]** unless marked otherwise; the "Gap or note" column includes recommendations where marked **[R]**.
 

@@ -206,7 +206,7 @@ def import_test_cases(
 # ---------------------------------------------------------------------------
 # Pass 3: flexible, mapped import -- lets a user import ANY CSV (including
 # one shaped like a TestRail/Zephyr/Jira export) by mapping its own columns
-# onto QTestHub's canonical field set, rather than requiring the exact
+# onto Q-Vera's canonical field set, rather than requiring the exact
 # EXPECTED_HEADERS. Reuses _import_test_case_rows for every bit of
 # validation/duplicate-detection/bulk-insert logic below -- only the header
 # step differs.

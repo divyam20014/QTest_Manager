@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { PasswordInput } from '@/components/ui/password-input'
 import { Input } from '@/components/ui/input'
+import { BrandMark } from '@/components/BrandMark'
 import { Label } from '@/components/ui/label'
 import { useAuth } from '@/lib/auth'
 import { FormError } from '@/components/ui/form-field'
@@ -155,10 +156,14 @@ export function Login() {
 
   return (
     <main id="main-content" className="qth-auth-bg flex min-h-svh flex-col items-center justify-center p-4">
+      <div className="mb-5 flex flex-col items-center gap-1 text-center">
+        <BrandMark className="size-12" />
+        <p className="text-sm font-medium text-[var(--muted-foreground)]">Quality you can verify.</p>
+      </div>
       <Card className="qth-auth-card w-full max-w-sm">
         <CardHeader>
           <CardTitle as="h1" className="text-base text-[var(--foreground)]">
-            QTestHub
+            Q-Vera
           </CardTitle>
           <p className="text-sm text-[var(--muted-foreground)]">
             {step === 'email' && 'Sign in to your organization'}

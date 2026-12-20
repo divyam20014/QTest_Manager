@@ -99,24 +99,24 @@ const PRICING_FAQ = [
     q: 'What does the free option include?',
     a: 'You can create your own organization through self-service sign-up, without payment details. New organizations start on a trial plan with a sample project so you can explore requirements, test cases, runs, defects and reports.',
   },
-  FAQ.find((f) => f.q.startsWith('Does QTestHub offer enterprise'))!,
+  FAQ.find((f) => f.q.startsWith('Does Q-Vera offer enterprise'))!,
   {
     q: 'Can we see the product before deciding?',
-    a: 'Yes. Request a demo and we will walk you through QTestHub with your team’s questions in mind.',
+    a: 'Yes. Request a demo and we will walk you through Q-Vera with your team’s questions in mind.',
   },
 ]
 
 export default function PricingPage() {
   usePageMeta(
-    'Pricing | QTestHub',
-    'Start free, or talk to our team about Professional and Enterprise offerings for QTestHub quality engineering and test management.',
+    'Pricing | Q-Vera',
+    'Start free, or talk to our team about Professional and Enterprise offerings for Q-Vera quality engineering and test management.',
   )
   return (
     <>
       <PageHero
         eyebrow="Pricing"
         title="Quality Management That Scales With Your Organization."
-        lead="Whether you're an individual QA professional, a growing software team or a large enterprise, QTestHub offers flexible engagement options."
+        lead="Whether you're an individual QA professional, a growing software team or a large enterprise, Q-Vera offers flexible engagement options."
       />
       <section className="lp-section lp-section-tight bg-[var(--lp-surface)]" aria-label="Plans">
         <div className="lp-container">

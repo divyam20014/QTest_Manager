@@ -1,4 +1,4 @@
-# QTestHub: Database Design
+# Q-Vera: Database Design
 
 Existing structure is **[V]** from the live schema at `a7c9e1f3b5d8`. All proposals are **[R]**. **No schema change was made.** Column lists are design intent, not migration code.
 

@@ -14,7 +14,7 @@ const REASONS = [
 ]
 
 export default function ContactPage() {
-  usePageMeta('Contact | QTestHub', 'Contact the QTestHub team about pricing, enterprise needs or general questions.')
+  usePageMeta('Contact | Q-Vera', 'Contact the Q-Vera team about pricing, enterprise needs or general questions.')
   const [params] = useSearchParams()
   const requested = params.get('topic')
   const topic: LeadKind = CONTACT_TOPICS.some((t) => t.value === requested) ? (requested as LeadKind) : 'contact'
@@ -28,7 +28,7 @@ export default function ContactPage() {
             Talk to Our Team.
           </h1>
           <p className="lp-lead mt-5">
-            Questions about pricing, enterprise requirements or how QTestHub fits your organization? Send us a message
+            Questions about pricing, enterprise requirements or how Q-Vera fits your organization? Send us a message
             and we&rsquo;ll get back to you.
           </p>
           <ul className="mt-10 grid gap-6">

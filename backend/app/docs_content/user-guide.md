@@ -1,6 +1,6 @@
-# QTestHub — User Guide
+# Q-Vera — User Guide
 
-Written for the people who use QTestHub day to day inside a customer
+Written for the people who use Q-Vera day to day inside a customer
 organization. The guide is split by role. In the app (**User Guide** in the
 sidebar) you only see the parts that match what your role allows: everyone sees
 **Getting started** and **For Testers**; people who manage projects and runs
@@ -615,7 +615,7 @@ deleted.
 that must finish first and choose **Add**. While it is unfinished the page shows
 a warning, and lists, the backlog and the board show **Waiting on** with the
 number of such tasks. It is a reminder only: you can still start or finish the
-waiting task. QTestHub refuses links that would go round in a circle, and links
+waiting task. Q-Vera refuses links that would go round in a circle, and links
 between a task and its own sub-tasks. Adding and removing dependencies needs
 permission to manage tasks.
 

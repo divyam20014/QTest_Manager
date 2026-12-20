@@ -6,7 +6,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
-    app_name: str = "QTestHub"
+    app_name: str = "Q-Vera"
     environment: str = "development"
     log_level: str = "INFO"
 
@@ -200,7 +200,7 @@ class Settings(BaseSettings):
     # survive the time it takes to type a 6-digit code.
     platform_pre_mfa_ttl_minutes: int = 10
     platform_mfa_max_failed_attempts: int = 5
-    platform_mfa_issuer: str = "QTestHub"
+    platform_mfa_issuer: str = "Q-Vera"
     # ADR-080: a first-time authenticator enrolment also needs a one-time code
     # that the creating admin hands over separately from the password.
     platform_enrolment_code_ttl_hours: int = 24

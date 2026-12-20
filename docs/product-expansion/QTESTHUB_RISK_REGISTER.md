@@ -1,4 +1,4 @@
-# QTestHub: Risk Register
+# Q-Vera: Risk Register
 
 Likelihood and impact: **H / M / L**. Ratings are judgement **[R]**. "Basis" says whether the underlying fact is verified **[V]**, or the risk is anticipated **[R]** or uncertain **[U]**. Phase numbers refer to the [Roadmap](QTESTHUB_IMPLEMENTATION_ROADMAP.md).
 

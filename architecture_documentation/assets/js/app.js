@@ -1,4 +1,4 @@
-/* QTestHub Architecture Portal — application logic.
+/* Q-Vera Architecture Portal — application logic.
    Pure client-side; no backend, no network calls, no CDN. Reads diagram
    geometry from data.generated.js (auto-parsed from the .mmd sources) and
    curated descriptions from content.js, renders diagrams with the locally

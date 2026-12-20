@@ -1,4 +1,4 @@
-# QTestHub — Security Configuration
+# Q-Vera — Security Configuration
 
 What's enforced, where, and why — for whoever needs to answer "is this
 secure enough to deploy" without re-reading the whole codebase.

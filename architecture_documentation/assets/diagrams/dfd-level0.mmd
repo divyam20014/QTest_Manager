@@ -1,4 +1,4 @@
-%% QTestHub — Data Flow Diagram, Level 0 (Context)
+%% Q-Vera — Data Flow Diagram, Level 0 (Context)
 flowchart LR
     TenantUser(["Tenant User\n(Admin/Manager/Tester/Custom Role)"])
     PlatformAdmin(["Platform Administrator"])
@@ -6,19 +6,19 @@ flowchart LR
     EmailRecipients(["Report Email Recipients"])
     GeminiEnt(["Gemini AI Provider"])
 
-    QTestHub{{"QTestHub\nTest Management Platform"}}
+    Q-Vera{{"Q-Vera\nTest Management Platform"}}
 
-    TenantUser -- "Login, test authoring, execution,\ndefect triage, reporting" --> QTestHub
-    QTestHub -- "Dashboards, test/defect data,\nnotifications, reports" --> TenantUser
+    TenantUser -- "Login, test authoring, execution,\ndefect triage, reporting" --> Q-Vera
+    Q-Vera -- "Dashboards, test/defect data,\nnotifications, reports" --> TenantUser
 
-    PlatformAdmin -- "Tenant provisioning,\napprove/suspend" --> QTestHub
-    QTestHub -- "Tenant status, audit trail" --> PlatformAdmin
+    PlatformAdmin -- "Tenant provisioning,\napprove/suspend" --> Q-Vera
+    Q-Vera -- "Tenant status, audit trail" --> PlatformAdmin
 
-    CISystemEnt -- "Automated test result webhooks\n(bearer service token)" --> QTestHub
-    QTestHub -- "Accept/reject outcomes" --> CISystemEnt
+    CISystemEnt -- "Automated test result webhooks\n(bearer service token)" --> Q-Vera
+    Q-Vera -- "Accept/reject outcomes" --> CISystemEnt
 
 
-    QTestHub -- "Scheduled compliance report (PDF)" --> EmailRecipients
+    Q-Vera -- "Scheduled compliance report (PDF)" --> EmailRecipients
 
-    QTestHub -- "Test-case generation / review /\nassistant query prompts" --> GeminiEnt
-    GeminiEnt -- "Generated content" --> QTestHub
+    Q-Vera -- "Test-case generation / review /\nassistant query prompts" --> GeminiEnt
+    GeminiEnt -- "Generated content" --> Q-Vera

@@ -7,15 +7,15 @@ import { delay, usePageMeta } from '../utils'
 
 export default function SecurityPage() {
   usePageMeta(
-    'Security | QTestHub',
-    'Access control, multi-factor sign-in, tenant data isolation, tamper-evident audit logging and session control in QTestHub.',
+    'Security | Q-Vera',
+    'Access control, multi-factor sign-in, tenant data isolation, tamper-evident audit logging and session control in Q-Vera.',
   )
   return (
     <>
       <PageHero
         eyebrow="Security"
         title="Built for Organizations That Take Quality Seriously."
-        lead="As testing operations grow, organizations need control, consistency and accountability. These are the security capabilities built into QTestHub today."
+        lead="As testing operations grow, organizations need control, consistency and accountability. These are the security capabilities built into Q-Vera today."
       />
 
       <section className="lp-section bg-[var(--lp-surface)]" aria-labelledby="lp-sec-title">
@@ -45,7 +45,7 @@ export default function SecurityPage() {
             Have Specific Security or Compliance Requirements?
           </h2>
           <p className="lp-lead mt-4">
-            Tell us what your organization needs to review, and our team will walk you through how QTestHub handles
+            Tell us what your organization needs to review, and our team will walk you through how Q-Vera handles
             it.
           </p>
           <Link to="/contact?topic=enterprise" className="lp-btn lp-btn-primary mt-8">

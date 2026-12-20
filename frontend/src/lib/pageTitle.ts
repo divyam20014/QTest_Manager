@@ -80,5 +80,5 @@ export function getPageTitle(pathname: string): string {
       return isDetail ? `${SEGMENT_TITLES[segment]} Detail` : `${SEGMENT_TITLES[segment]}s`
     }
   }
-  return 'QTestHub'
+  return 'Q-Vera'
 }

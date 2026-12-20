@@ -1,6 +1,6 @@
-# SaaS Requirements — QTestHub
+# SaaS Requirements — Q-Vera
 
-**Purpose.** This document captures the requirements from the "SaaS Product Vision — Mandatory" directive, kept separate from the existing BRD (`MASTER_SPEC.md`, `REQUIREMENT_TRACEABILITY.md`). Per that directive: *"The existing QTestHub BRD remains the primary source of truth for existing business functionality. Do not remove, weaken or replace any BRD requirement."* Nothing here supersedes a BR-numbered requirement — this is additive, platform-level scope.
+**Purpose.** This document captures the requirements from the "SaaS Product Vision — Mandatory" directive, kept separate from the existing BRD (`MASTER_SPEC.md`, `REQUIREMENT_TRACEABILITY.md`). Per that directive: *"The existing Q-Vera BRD remains the primary source of truth for existing business functionality. Do not remove, weaken or replace any BRD requirement."* Nothing here supersedes a BR-numbered requirement — this is additive, platform-level scope.
 
 Each requirement is scored against the codebase as it exists today (audited across three parallel read-only passes — see `docs/SAAS_GAP_ANALYSIS.md` for full evidence and citations) and classified per the directive's own scheme:
 

@@ -528,7 +528,7 @@ export default function QualityIntelligenceCenter() {
             <div className="lp-qc-roadmap">
               <p className="lp-qc-roadmap-title">On the roadmap</p>
               <p>
-                Risk-based testing and regression recommendations are planned. They are not available in QTestHub today,
+                Risk-based testing and regression recommendations are planned. They are not available in Q-Vera today,
                 so there is nothing to show yet.
               </p>
             </div>

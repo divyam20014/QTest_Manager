@@ -1,4 +1,4 @@
-# QTestHub — Development Roadmap (Phase 0 output)
+# Q-Vera — Development Roadmap (Phase 0 output)
 
 ## Status of this document
 

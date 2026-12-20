@@ -1,4 +1,4 @@
-# QTestHub: Current State
+# Q-Vera: Current State
 
 Assessment date: 2026-11-27. Code baseline: commit `c4479b5` on `main`. Database baseline: Alembic head `a7c9e1f3b5d8`, read from the running development database (read-only).
 

@@ -1,4 +1,4 @@
-# QTestHub UI/UX Implementation Status
+# Q-Vera UI/UX Implementation Status
 
 Live tracker for the UI/UX programme. Update after every phase.
 

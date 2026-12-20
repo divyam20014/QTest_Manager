@@ -1,4 +1,4 @@
-# QTestHub — Test Strategy
+# Q-Vera — Test Strategy
 
 This formalizes the testing approach already established and used throughout this
 project's history (every module to date was implemented under this discipline,

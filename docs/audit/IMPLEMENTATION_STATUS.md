@@ -1,4 +1,4 @@
-# QTestHub — Implementation Status Audit
+# Q-Vera — Implementation Status Audit
 
 **Audit date:** 2026-11-10
 **Auditor role:** Independent read-only implementation audit (Senior Architect / BA / QA Auditor posture)

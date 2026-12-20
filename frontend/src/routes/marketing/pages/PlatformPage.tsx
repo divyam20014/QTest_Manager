@@ -8,15 +8,15 @@ import { usePageMeta } from '../utils'
 
 export default function PlatformPage() {
   usePageMeta(
-    'Platform Overview | QTestHub',
-    'QTestHub brings requirements, test management, execution, defects and analytics into one connected quality engineering platform.',
+    'Platform Overview | Q-Vera',
+    'Q-Vera brings requirements, test management, execution, defects and analytics into one connected quality engineering platform.',
   )
   return (
     <>
       <PageHero
         eyebrow="Platform overview"
         title="One Platform. Every Dimension of Software Quality."
-        lead="QTestHub brings your entire quality engineering lifecycle together. Manage requirements, test cases, execution, defects and analytics through one unified platform designed to give teams complete visibility and control."
+        lead="Q-Vera brings your entire quality engineering lifecycle together. Manage requirements, test cases, execution, defects and analytics through one unified platform designed to give teams complete visibility and control."
       >
         <Link to="/request-demo" className="lp-btn lp-btn-light">
           Request a Demo

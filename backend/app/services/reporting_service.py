@@ -1626,7 +1626,7 @@ def _compliance_period_trend(
 def compliance_report_to_csv(report: ComplianceReport) -> str:
     buffer = io.StringIO()
     writer = csv.writer(buffer)
-    writer.writerow(["QTestHub Compliance Summary"])
+    writer.writerow(["Q-Vera Compliance Summary"])
     writer.writerow(["Tenant", report.tenant_name])
     writer.writerow(["Generated At (UTC)", report.generated_at.isoformat()])
     writer.writerow(
@@ -1875,7 +1875,7 @@ def quality_metrics_sheets(report: QualityMetricsReport) -> list[SheetSpec]:
             "Quality Metrics",
             ["Metric", "Value"],
             _quality_metrics_rows(report),
-            title="QTestHub Quality Metrics",
+            title="Q-Vera Quality Metrics",
         ),
         SheetSpec(
             "Cycle Time by Project",
@@ -1911,7 +1911,7 @@ def aggregate_report_to_xlsx(report: AggregateReport, filters: dict[str, str]) -
                 "Report",
                 [f"Group ({report.group_by})", *values, "Total"],
                 pivot_rows,
-                title=f"QTestHub report: {report.metric} by {report.group_by}",
+                title=f"Q-Vera report: {report.metric} by {report.group_by}",
                 notes=[(k, v) for k, v in filters.items() if v],
             ),
             SheetSpec(
@@ -1957,7 +1957,7 @@ def traceability_matrix_to_xlsx(report: TraceabilityMatrixReport) -> bytes:
                     )
                     for e in report.entries
                 ],
-                title="QTestHub Requirements Traceability Matrix",
+                title="Q-Vera Requirements Traceability Matrix",
                 notes=[
                     ("Total requirements", report.total_requirements),
                     ("Retired (not in coverage)", report.retired_requirements),
@@ -2011,7 +2011,7 @@ def compliance_report_to_xlsx(
                 )
                 for s in report.projects
             ],
-            title="QTestHub Compliance Summary",
+            title="Q-Vera Compliance Summary",
             notes=[
                 ("Tenant", report.tenant_name),
                 ("Generated At (UTC)", report.generated_at),
@@ -2253,7 +2253,7 @@ def defect_leakage_to_xlsx(report: DefectLeakageReport) -> bytes:
     return build_workbook(
         [
             SheetSpec(
-                "Defect Leakage", ["Metric", "Value"], summary, title="QTestHub Defect Leakage"
+                "Defect Leakage", ["Metric", "Value"], summary, title="Q-Vera Defect Leakage"
             ),
             SheetSpec(
                 "By Release",

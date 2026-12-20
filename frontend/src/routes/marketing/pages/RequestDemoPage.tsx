@@ -11,8 +11,8 @@ const EXPECT = [
 
 export default function RequestDemoPage() {
   usePageMeta(
-    'Request a Demo | QTestHub',
-    'Request a personalized QTestHub demonstration for your QA team.',
+    'Request a Demo | Q-Vera',
+    'Request a personalized Q-Vera demonstration for your QA team.',
   )
   return (
     <section className="lp-hero" aria-labelledby="lp-demo-title">
@@ -20,7 +20,7 @@ export default function RequestDemoPage() {
         <div>
           <p className="lp-eyebrow">Request a demo</p>
           <h1 id="lp-demo-title" className="lp-h1 lp-h1-compact mt-4">
-            See QTestHub With Your Team&rsquo;s Questions in Mind.
+            See Q-Vera With Your Team&rsquo;s Questions in Mind.
           </h1>
           <p className="lp-lead mt-5">
             Tell us a little about your organization and what you need most. Our team will reach out to arrange a

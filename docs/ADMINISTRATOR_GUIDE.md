@@ -1,4 +1,4 @@
-# QTestHub — Administrator Guide
+# Q-Vera — Administrator Guide
 
 Written for: two different audiences doing two different jobs, split clearly
 below — (1) a **Platform Administrator** who provisions and manages customer
@@ -362,7 +362,7 @@ read the preview before you confirm.
 
 1. Decide first. Confirm with your data protection officer or legal contact
    that erasure is appropriate and that you may keep the records listed below.
-   QTestHub provides the mechanism; it does not decide that for you.
+   Q-Vera provides the mechanism; it does not decide that for you.
 2. Open Users & Roles and choose "Erase personal data" on the user's row. You
    cannot erase yourself, the last active Admin, or someone already erased.
 3. The dialog first shows a preview (nothing has changed yet): sessions that

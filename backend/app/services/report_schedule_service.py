@@ -111,10 +111,10 @@ def _send_report_email(recipients: list[str], pdf_bytes: bytes, tenant_name: str
         )
 
     message = EmailMessage()
-    message["Subject"] = f"QTestHub Compliance Report — {tenant_name}"
+    message["Subject"] = f"Q-Vera Compliance Report — {tenant_name}"
     message["From"] = settings.smtp_from_email
     message["To"] = ", ".join(recipients)
-    message.set_content("Your scheduled QTestHub compliance report is attached as a PDF.")
+    message.set_content("Your scheduled Q-Vera compliance report is attached as a PDF.")
     message.add_attachment(
         pdf_bytes, maintype="application", subtype="pdf", filename="compliance_report.pdf"
     )

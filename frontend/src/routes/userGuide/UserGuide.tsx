@@ -54,7 +54,7 @@ export function UserGuide() {
 
   return (
     <div className="brd-doc flex flex-col gap-4">
-      <PageHeader title="User Guide" description="How to use QTestHub, for your role." />
+      <PageHeader title="User Guide" description="How to use Q-Vera, for your role." />
 
       {query.isPending && <GuideSkeleton />}
       {query.isError && (

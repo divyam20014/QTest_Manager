@@ -44,13 +44,13 @@
 
   /* Primary action = brand blue. White on it is 8.7:1. --ring is the focus ring
      (8.3:1 on the page, 7.2:1 on the tinted active row). */
-  --primary: #4338ca;
+  --primary: #0f766e;
   --primary-foreground: #ffffff;
-  --brand: #4338ca;
+  --brand: #0f766e;
   --brand-foreground: #ffffff;
-  --brand-muted: #ebeafd;
-  --link: #4338ca;
-  --ring: #4338ca;
+  --brand-muted: #e0f5f1;
+  --link: #0f766e;
+  --ring: #0f766e;
 
   /* Accent amber: a rare highlight, always paired with --accent-foreground, never text. */
   --accent: #f59e0b;
@@ -69,9 +69,9 @@
   --sidebar-foreground: #334155;
   --sidebar-foreground-muted: #526074;
   --sidebar-border: #e4e6f1;
-  --sidebar-active-bg: #ebeafd;
-  --sidebar-active-foreground: #4338ca;
-  --sidebar-accent: #4338ca;
+  --sidebar-active-bg: #e0f5f1;
+  --sidebar-active-foreground: #0f766e;
+  --sidebar-accent: #0f766e;
 
   /* Inverse bands (marketing sections): a dark panel in every theme. */
   --band-bg: #11182b;
@@ -107,8 +107,8 @@
   /* Elevation: flat. Cards have none; only things that float get a shadow. */
   --shadow-sm: 0 1px 2px rgb(18 20 43 / 0.05), 0 1px 3px rgb(18 20 43 / 0.04);
   --shadow-card: 0 1px 2px rgb(18 20 43 / 0.04), 0 4px 16px -4px rgb(18 20 43 / 0.08);
-  --shadow-card-hover: 0 2px 4px rgb(18 20 43 / 0.05), 0 10px 28px -6px rgb(67 56 202 / 0.18);
-  --gradient-brand: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+  --shadow-card-hover: 0 2px 4px rgb(18 20 43 / 0.05), 0 10px 28px -6px rgb(15 118 110 / 0.18);
+  --gradient-brand: linear-gradient(135deg, #0f766e 0%, #0369a1 100%);
   --shadow-md: 0 4px 12px rgb(15 23 42 / 0.1);
   --shadow-lg: 0 12px 28px rgb(15 23 42 / 0.16);
 
@@ -188,13 +188,13 @@
   --border-strong: #71717a;
   --control-border: #71717a;
 
-  --primary: #9a9bf9;
-  --primary-foreground: #0a0b15;
-  --brand: #9a9bf9;
-  --brand-foreground: #0a0b15;
-  --brand-muted: #25264f;
-  --link: #b3b4fb;
-  --ring: #9a9bf9;
+  --primary: #5eead4;
+  --primary-foreground: #04110f;
+  --brand: #5eead4;
+  --brand-foreground: #04110f;
+  --brand-muted: #0f3a36;
+  --link: #99f6e4;
+  --ring: #5eead4;
 
   --accent: #f5a623;
   --accent-foreground: #09090b;
@@ -209,18 +209,18 @@
   --sidebar-foreground: #d4d4d8;
   --sidebar-foreground-muted: #a1a1aa;
   --sidebar-border: #2a2c45;
-  --sidebar-active-bg: #25264f;
-  --sidebar-active-foreground: #b3b4fb;
-  --sidebar-accent: #9a9bf9;
+  --sidebar-active-bg: #0f3a36;
+  --sidebar-active-foreground: #99f6e4;
+  --sidebar-accent: #5eead4;
 
   --band-bg: #0a0a0d;
   --band-bg-raised: #131318;
   --band-foreground: #cbd5e1;
   --band-foreground-muted: #8b95a8;
   --band-border: #27272a;
-  --band-active-bg: #25264f;
+  --band-active-bg: #0f3a36;
   --band-active-foreground: #ffffff;
-  --band-accent: #9a9bf9;
+  --band-accent: #5eead4;
 
   --status-good: #3dd68c;
   --status-good-bg: #0f2a20;
@@ -761,14 +761,14 @@ tbody.qth-rows > tr:nth-child(n+7) { animation-delay: 180ms; }
 /* Soft ambient wash behind the whole signed-in app. */
 .qth-app-bg {
   background-image:
-    radial-gradient(60rem 28rem at 85% -8rem, rgb(99 102 241 / 0.09), transparent 70%),
-    radial-gradient(40rem 22rem at -5% 0, rgb(139 92 246 / 0.06), transparent 70%);
+    radial-gradient(60rem 28rem at 85% -8rem, rgb(13 148 136 / 0.09), transparent 70%),
+    radial-gradient(40rem 22rem at -5% 0, rgb(14 116 144 / 0.06), transparent 70%);
   background-repeat: no-repeat;
 }
 :root[data-theme="dark"] .qth-app-bg {
   background-image:
-    radial-gradient(60rem 28rem at 85% -8rem, rgb(129 140 248 / 0.12), transparent 70%),
-    radial-gradient(40rem 22rem at -5% 0, rgb(167 139 250 / 0.07), transparent 70%);
+    radial-gradient(60rem 28rem at 85% -8rem, rgb(45 212 191 / 0.12), transparent 70%),
+    radial-gradient(40rem 22rem at -5% 0, rgb(34 211 238 / 0.07), transparent 70%);
 }
 
 /* Sticky glass header. The blur lives on a pseudo-element: backdrop-filter on the header itself would
@@ -799,13 +799,21 @@ html { scroll-behavior: smooth; }
   content: ''; position: absolute; z-index: -1; border-radius: 9999px; filter: blur(70px); pointer-events: none;
   animation: qth-drift 14s ease-in-out infinite;
 }
-.qth-auth-bg::before { width: 34rem; height: 34rem; top: -10rem; right: -8rem; background: rgb(99 102 241 / 0.32); }
+.qth-auth-bg::before { width: 34rem; height: 34rem; top: -10rem; right: -8rem; background: rgb(13 148 136 / 0.32); }
 .qth-auth-bg::after { width: 28rem; height: 28rem; bottom: -9rem; left: -7rem; background: rgb(168 85 247 / 0.26); animation-delay: -7s; }
-.qth-auth-card { animation: qth-rise 560ms var(--ease-out) backwards; box-shadow: 0 24px 60px -20px rgb(67 56 202 / 0.35); }
+.qth-auth-card { animation: qth-rise 560ms var(--ease-out) backwards; box-shadow: 0 24px 60px -20px rgb(15 118 110 / 0.35); }
+
+/* Logo colours are fixed in every theme (see design-system/BRAND.md); kept outside the themed token block. */
+:root {
+  --logo-start: #0f766e;
+  --logo-end: #0369a1;
+  --logo-ink: #ffffff;
+  --logo-tick: #99f6e4;
+}
 
 /* Dark gradient override lives outside the themed token block (themes.test.ts requires every theme to set each token in that block). */
 :root[data-theme="dark"] {
-  --gradient-brand: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+  --gradient-brand: linear-gradient(135deg, #0d9488 0%, #0e7490 100%);
 }
 
 /* Execution step cards settle in when the step list renders. */

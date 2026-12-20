@@ -138,7 +138,7 @@ test('Docs: Copy Markdown, Download .md and Print / PDF work', async ({ page, co
   await page.getByRole('button', { name: /Copy Markdown/ }).click()
   await expect(page.getByText('Markdown copied to the clipboard')).toBeVisible()
   const clip = await page.evaluate(() => navigator.clipboard.readText())
-  expect(clip.startsWith('# QTestHub')).toBe(true)
+  expect(clip.startsWith('# Q-Vera')).toBe(true)
 
   const [download] = await Promise.all([
     page.waitForEvent('download'),

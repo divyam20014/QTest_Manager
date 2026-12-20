@@ -11,6 +11,6 @@ export const HOME_SECTIONS: Array<{ id: string; label: string }> = [
   { id: 'lp-intel-title', label: 'Quality Intelligence' },
   { id: 'lp-enterprise-title', label: 'Enterprise' },
   { id: 'lp-pricing-title', label: 'Pricing' },
-  { id: 'lp-why-title', label: 'Why QTestHub' },
+  { id: 'lp-why-title', label: 'Why Q-Vera' },
   { id: 'lp-faq-title', label: 'FAQ' },
 ]

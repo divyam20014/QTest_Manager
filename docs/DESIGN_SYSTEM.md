@@ -1,12 +1,16 @@
-# QTestHub Design System
+# Q-Vera Design System
 
-Single reference for how the signed-in QTestHub application looks and behaves. It formalises the tokens and components that already exist (flat Swiss/Linear look since ADR-201; the tactile / embossed layer was retired) so new screens stay consistent.
+Single reference for how the signed-in Q-Vera application looks and behaves. It formalises the tokens and components that already exist (flat Swiss/Linear look since ADR-201; the tactile / embossed layer was retired) so new screens stay consistent.
 
 - **Source of truth for tokens:** `frontend/src/index.css`
 - **Shared components:** `frontend/src/components/ui/` and `frontend/src/components/table/`
 - **Living catalogue (dev server only):** `http://localhost:5173/_design-system` — every section renders the real shared component, in light and dark. It is registered only when `import.meta.env.DEV` is true and is absent from production builds.
 - **Guardrails:** `frontend/src/test/designSystem.test.ts` (run with `npm test`)
 - **Scope:** the signed-in app. The public marketing site has its own palette in `routes/marketing/marketing.css` and is deliberately separate.
+
+## Brand (ADR-218)
+
+The product is **Q-Vera**, tagline "Quality you can verify." The default palette is Vera Teal (`--primary` `#0F766E` light, `#5EEAD4` dark; gradient `#0F766E → #0369A1`) and the logo mark is `frontend/src/components/BrandMark.tsx` (a Q whose bowl holds a tick). Full guide: `design-system/BRAND.md`.
 
 ## 1. Principles
 

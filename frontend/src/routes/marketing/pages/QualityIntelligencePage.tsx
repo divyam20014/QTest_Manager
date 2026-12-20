@@ -8,15 +8,15 @@ const QualityIntelligenceCenter = lazy(() => import('../QualityIntelligenceCente
 
 export default function QualityIntelligencePage() {
   usePageMeta(
-    'Quality Intelligence | QTestHub',
-    'Requirement impact analysis, coverage intelligence, defect trends and release readiness in QTestHub, with planned risk-based testing and regression recommendations.',
+    'Quality Intelligence | Q-Vera',
+    'Requirement impact analysis, coverage intelligence, defect trends and release readiness in Q-Vera, with planned risk-based testing and regression recommendations.',
   )
   return (
     <>
       <PageHero
         eyebrow="Quality intelligence"
         title="Better Information. Better Decisions. Better Software Quality."
-        lead="QTestHub's quality intelligence direction helps organizations make more informed decisions from connected testing information. Here is what is available today, and what is on the roadmap."
+        lead="Q-Vera's quality intelligence direction helps organizations make more informed decisions from connected testing information. Here is what is available today, and what is on the roadmap."
       />
 
       <section id="center" className="lp-section lp-soft" aria-labelledby="lp-qc-title">
@@ -25,7 +25,7 @@ export default function QualityIntelligencePage() {
             id="lp-qc-title"
             eyebrow="Quality Intelligence Center"
             title="See the Bigger Picture. Understand Your Software Quality."
-            lead="Requirements, test cases, execution, defects and release readiness are one connected picture in QTestHub. Select a part to see how information flows through it."
+            lead="Requirements, test cases, execution, defects and release readiness are one connected picture in Q-Vera. Select a part to see how information flows through it."
           />
           <div className="mt-12">
             <Suspense fallback={<div className="lp-qc-placeholder" aria-hidden="true" />}>
@@ -52,7 +52,7 @@ export default function QualityIntelligencePage() {
               src="/marketing/readiness.jpg"
               width={1184}
               height={472}
-              alt="QTestHub release readiness panel showing 91.7% execution completion, 83.3% pass rate and 88.9% requirement coverage, with workload and flaky tests"
+              alt="Q-Vera release readiness panel showing 91.7% execution completion, 83.3% pass rate and 88.9% requirement coverage, with workload and flaky tests"
             />
           </div>
         </div>
@@ -62,7 +62,7 @@ export default function QualityIntelligencePage() {
               src="/marketing/traceability.jpg"
               width={1440}
               height={900}
-              alt="QTestHub requirements traceability matrix with coverage per requirement and an uncovered requirement flagged"
+              alt="Q-Vera requirements traceability matrix with coverage per requirement and an uncovered requirement flagged"
             />
           </div>
           <div className="lp-reveal order-1 lg:order-2">

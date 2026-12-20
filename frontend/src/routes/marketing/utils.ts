@@ -38,7 +38,7 @@ export function useRevealOnScroll<T extends HTMLElement>(key: string) {
 }
 
 const DEFAULT_DESCRIPTION =
-  'Manage test cases, test plans, test execution, defects and quality analytics with QTestHub, an integrated enterprise QA management platform.'
+  'Manage test cases, test plans, test execution, defects and quality analytics with Q-Vera, an integrated enterprise QA management platform.'
 
 /** Per-page <title> and meta description, restored when the page unmounts. */
 export function usePageMeta(title: string, description: string = DEFAULT_DESCRIPTION) {

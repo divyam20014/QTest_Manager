@@ -201,7 +201,7 @@ function DocPage({ slug, basePath, queryScope, fetchers, readerLabel }: DocsView
       <PageHeader
         className="brd-noprint"
         title="Documentation"
-        description="Product guides and engineering references, read inside QTestHub."
+        description="Product guides and engineering references, read inside Q-Vera."
         actions={
           <>
             <Button type="button" variant="outline" size="sm" onClick={onCopy} disabled={disabled}>

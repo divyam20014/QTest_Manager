@@ -75,7 +75,7 @@ def render_compliance_report_pdf(report: ComplianceReport) -> bytes:
     )
     story: list = []
 
-    story.append(Paragraph("QTestHub Compliance Report", _TITLE))
+    story.append(Paragraph("Q-Vera Compliance Report", _TITLE))
     story.append(Paragraph(report.tenant_name, _STYLES["Heading3"]))
     period = (
         f"{report.period_from:%Y-%m-%d} to {report.period_to:%Y-%m-%d}"

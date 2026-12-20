@@ -33,7 +33,7 @@ const MENUS: Array<{ id: string; label: string; links: MenuLink[] }> = [
       {
         to: '/platform',
         label: 'Platform Overview',
-        description: 'How QTestHub connects the QA lifecycle',
+        description: 'How Q-Vera connects the QA lifecycle',
         icon: LayoutGrid,
       },
       {
@@ -186,9 +186,9 @@ export function MarketingNav() {
   return (
     <header ref={navRef} className="lp-nav" data-scrolled={scrolled || mobileOpen} data-condensed={scrolled}>
       <nav aria-label="Primary" className="lp-container lp-nav-bar flex items-center justify-between gap-4">
-        <Link to="/" className="flex shrink-0 items-center gap-2.5 text-[var(--lp-on-dark)]" aria-label="QTestHub home">
+        <Link to="/" className="flex shrink-0 items-center gap-2.5 text-[var(--lp-on-dark)]" aria-label="Q-Vera home">
           <LogoMark />
-          <span className="text-[15px] font-semibold tracking-tight">QTestHub</span>
+          <span className="text-[15px] font-semibold tracking-tight">Q-Vera</span>
         </Link>
 
         <ul className="hidden items-center gap-1 lg:flex">

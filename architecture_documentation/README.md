@@ -1,4 +1,4 @@
-# QTestHub — Interactive Architecture Documentation Portal
+# Q-Vera — Interactive Architecture Documentation Portal
 
 Open **`index.html`** directly in Chrome (double-click it, or `File > Open`). No
 build step, no server, no internet connection required — every library is

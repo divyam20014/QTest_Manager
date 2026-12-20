@@ -1,4 +1,4 @@
-# QTestHub Enterprise TMS — Master Spec (Planning Phase)
+# Q-Vera Enterprise TMS — Master Spec (Planning Phase)
 
 Canonical condensed reference. Source of truth is `BRD-QTH-INS-2026-V2.4` (supplied in full by the stakeholder); this file indexes it against the engineering decisions in `ARCHITECTURE_DECISIONS.md` and must not be treated as replacing the BRD's business intent — only as the implementation-facing summary of it.
 

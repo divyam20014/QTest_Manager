@@ -31,7 +31,7 @@ check() {
     fi
 }
 
-echo "=== QTestHub health check (${BASE_URL}) ==="
+echo "=== Q-Vera health check (${BASE_URL}) ==="
 
 # 1. Container-level health, as Docker itself sees it.
 if command -v docker > /dev/null 2>&1; then

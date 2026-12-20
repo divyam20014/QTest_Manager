@@ -141,7 +141,7 @@ def run_sweeps_forever() -> None:
 
 def run_forever() -> None:
     configure_logging(settings.log_level, service_name="qtesthub-worker")
-    logger.info("QTestHub background worker starting up")
+    logger.info("Q-Vera background worker starting up")
     threading.Thread(target=run_sweeps_forever, name="sweeps", daemon=True).start()
     while True:
         db = SessionLocal()

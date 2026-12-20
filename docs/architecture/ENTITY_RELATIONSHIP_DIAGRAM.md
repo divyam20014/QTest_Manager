@@ -1,6 +1,6 @@
 # Entity Relationship Diagram (ERD)
 
-**Purpose**: a complete, source-verified map of every table, primary/foreign key, and relationship in the QTestHub schema.
+**Purpose**: a complete, source-verified map of every table, primary/foreign key, and relationship in the Q-Vera schema.
 **Scope**: all ~40 tables defined across `backend/app/models/` (27 files, every one read in full for this documentation pass) and confirmed against the Alembic migration history (`backend/alembic/versions/`, 40 migration files at time of writing). Split into 3 diagrams for readability — Core (identity/project/test authoring/execution), Defects & Requirements & Traceability, and Platform/Auth-planes/SaaS/AI/Jobs — rather than one unreadable 40-table diagram.
 
 No table or column in this document was invented; every entity below corresponds to an actual SQLAlchemy model class. Nullability/constraint notes reflect the model's actual `CheckConstraint`/`UniqueConstraint`/`nullable=` declarations.

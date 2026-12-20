@@ -33,7 +33,7 @@ const COLUMNS: Array<{
   {
     title: 'Company',
     links: [
-      { to: '/about', label: 'About QTestHub' },
+      { to: '/about', label: 'About Q-Vera' },
       { to: '/contact', label: 'Contact' },
       { to: '/request-demo', label: 'Request a Demo' },
       { to: '/security', label: 'Security' },
@@ -53,12 +53,12 @@ export function MarketingFooter() {
     <footer className="border-t border-[var(--lp-border)] bg-[var(--lp-surface)]">
       <div className="lp-container grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.5fr_repeat(4,1fr)]">
         <div className="sm:col-span-2 lg:col-span-1">
-          <Link to="/" className="inline-flex items-center gap-2.5 text-[var(--lp-ink)]" aria-label="QTestHub home">
+          <Link to="/" className="inline-flex items-center gap-2.5 text-[var(--lp-ink)]" aria-label="Q-Vera home">
             <LogoMark />
-            <span className="text-[15px] font-semibold tracking-tight">QTestHub</span>
+            <span className="text-[15px] font-semibold tracking-tight">Q-Vera</span>
           </Link>
           <p className="mt-3 max-w-xs text-[15px] font-medium text-[var(--lp-ink)]">
-            Quality Isn&rsquo;t Just Tested. It&rsquo;s Engineered.
+            Quality you can verify.
           </p>
           <p className="mt-2 max-w-xs text-[14px] text-[var(--lp-ink-3)]">
             Enterprise quality engineering and test management, from requirements to release.
@@ -89,7 +89,7 @@ export function MarketingFooter() {
       </nav>
       <div className="border-t border-[var(--lp-border)]">
         <div className="lp-container flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-4 text-[14px] text-[var(--lp-ink-3)]">
-          <p>Copyright © {CURRENT_YEAR} QTestHub. All rights reserved.</p>
+          <p>Copyright © {CURRENT_YEAR} Q-Vera. All rights reserved.</p>
           <nav aria-label="Legal" className="flex gap-2">
             <Link to="/privacy" className="lp-footer-link inline-flex min-h-11 items-center px-2">
               Privacy

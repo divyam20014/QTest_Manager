@@ -1,7 +1,7 @@
-# QTestHub — Production Deployment Guide
+# Q-Vera — Production Deployment Guide
 
-Written for: whoever is deploying QTestHub to a real environment for the first
-time (an ops/platform engineer, not a QTestHub end user). Produced as part of
+Written for: whoever is deploying Q-Vera to a real environment for the first
+time (an ops/platform engineer, not a Q-Vera end user). Produced as part of
 Tier 0 (ADR-052) of the post-audit remediation plan.
 
 This guide assumes Docker and Docker Compose (v2) are available on the target

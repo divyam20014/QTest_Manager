@@ -1,4 +1,4 @@
-# QTestHub — Deployment Assessment
+# Q-Vera — Deployment Assessment
 
 Written for: whoever picks up deployment-hardening work on this repo next.
 Produced for the "Production Deployment Preparation" pass (ADR-056), a

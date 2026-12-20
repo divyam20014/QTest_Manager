@@ -9,7 +9,7 @@ import { WEB_URL } from './target'
 // get the role-filtered User Guide. Each test uses its own throwaway tenant.
 
 // Distinctive lines from documents that must never appear in a front-end asset.
-const SENTINELS = ['Database Schema — QTestHub', 'QTestHub — Production Deployment Guide', 'Architecture Decision Records (ADR)']
+const SENTINELS = ['Database Schema — Q-Vera', 'Q-Vera — Production Deployment Guide', 'Architecture Decision Records (ADR)']
 
 async function createTester(request: APIRequestContext, tenant: Awaited<ReturnType<typeof bootstrapTenant>>) {
   const login = await request.post(`${API_BASE_URL}/auth/login`, {
@@ -127,5 +127,5 @@ test('Docs: a Tester has no documentation route or API', async ({ page, request 
   await loginViaUi(page, tenant.tenantId, tester.email, tester.password)
   await page.goto('/platform-admin/docs/database-schema')
   await expect(page.getByText('Sign in to read the documentation')).toBeVisible()
-  await expect(page.getByText('Database Schema — QTestHub')).toHaveCount(0)
+  await expect(page.getByText('Database Schema — Q-Vera')).toHaveCount(0)
 })

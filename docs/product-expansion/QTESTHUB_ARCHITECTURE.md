@@ -1,4 +1,4 @@
-# QTestHub: Recommended Architecture
+# Q-Vera: Recommended Architecture
 
 The current architecture is described in [Current state](QTESTHUB_CURRENT_STATE.md) **[V]**. This document is **[R]**.
 

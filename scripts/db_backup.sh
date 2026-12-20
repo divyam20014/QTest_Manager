@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tier 0 / ADR-052: database backup.
 #
-# Dumps the QTestHub database with pg_dump in the custom ("-Fc") format,
+# Dumps the Q-Vera database with pg_dump in the custom ("-Fc") format,
 # which is compressed and supports selective/parallel restore via
 # pg_restore. Parameterized entirely by env vars -- no credentials are
 # embedded in this script.

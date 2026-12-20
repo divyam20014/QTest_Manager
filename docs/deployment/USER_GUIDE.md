@@ -1,9 +1,9 @@
 <!-- Synced copy of docs/USER_GUIDE.md -- edit the canonical file; re-copy here. -->
 
-# QTestHub — User Guide
+# Q-Vera — User Guide
 
 Written for: an end user inside a customer organization (Tester, Manager, or
-Admin role) using QTestHub day to day. For provisioning/administration tasks,
+Admin role) using Q-Vera day to day. For provisioning/administration tasks,
 see `docs/ADMINISTRATOR_GUIDE.md` instead.
 
 ## Signing in

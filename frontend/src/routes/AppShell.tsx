@@ -17,6 +17,7 @@ import { NAV_REGISTRY, PROFILE_ITEM, USER_GUIDE_ITEM, applyNavConfig, resolveReg
 import { useWorkspaceConfig } from '@/lib/workspaceConfig'
 import { GO_WINDOW_MS, resolveShortcut } from '@/lib/shortcuts'
 import { canAccessPath } from '@/lib/routeAccess'
+import { BrandMark } from '@/components/BrandMark'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/lib/auth'
 import { useIsTablet } from '@/lib/useMediaQuery'
@@ -170,13 +171,11 @@ export function AppShell() {
               className="size-8 shrink-0 rounded-[var(--radius-control)] object-contain"
             />
           ) : (
-            <span className="qth-gradient-brand flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-control)] text-sm font-bold shadow-[0_4px_12px_-2px_rgb(79_70_229/0.5)]">
-              Q
-            </span>
+            <BrandMark className="size-8 shrink-0 drop-shadow-[0_4px_10px_rgb(15_118_110/0.45)]" />
           )}
           {!collapsed && (
             <span className="truncate text-base font-bold tracking-tight text-[var(--foreground)]">
-              {branding?.display_name || 'QTestHub'}
+              {branding?.display_name || 'Q-Vera'}
             </span>
           )}
         </div>

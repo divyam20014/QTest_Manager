@@ -39,7 +39,7 @@ export function AcceptInvite() {
           <CardTitle as="h1" className="text-base text-[var(--foreground)]">
             Accept Invite
           </CardTitle>
-          <p className="text-sm text-[var(--muted-foreground)]">Set your password to activate your QTestHub account.</p>
+          <p className="text-sm text-[var(--muted-foreground)]">Set your password to activate your Q-Vera account.</p>
         </CardHeader>
         <CardContent>
           {acceptMutation.isSuccess ? (

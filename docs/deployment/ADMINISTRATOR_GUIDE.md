@@ -1,7 +1,7 @@
 <!-- Synced copy of docs/ADMINISTRATOR_GUIDE.md -- edit the canonical file;
      re-copy here. See docs/deployment/DEPLOYMENT_ASSESSMENT.md. -->
 
-# QTestHub — Administrator Guide
+# Q-Vera — Administrator Guide
 
 Written for: two different audiences doing two different jobs, split clearly
 below — (1) a **Platform Administrator** who provisions and manages customer

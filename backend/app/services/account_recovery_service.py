@@ -121,8 +121,8 @@ def request_password_reset(db: Session, identify_db: Session, email: str) -> Non
             _send(
                 db,
                 user.email,
-                "Reset your QTestHub password",
-                "Someone asked to reset the password of this QTestHub account. Choose a new one "
+                "Reset your Q-Vera password",
+                "Someone asked to reset the password of this Q-Vera account. Choose a new one "
                 f"here:\n\n{link}\n\nThe link works once and expires in "
                 f"{settings.password_reset_ttl_minutes} minutes. If you did not ask for this, "
                 "ignore this email; your password has not changed.",
@@ -187,8 +187,8 @@ def issue_email_verification(db: Session, user: User) -> str:
     _send(
         db,
         user.email,
-        "Confirm your QTestHub email address",
-        f"Confirm this address to finish creating your QTestHub account:\n\n{link}\n\n"
+        "Confirm your Q-Vera email address",
+        f"Confirm this address to finish creating your Q-Vera account:\n\n{link}\n\n"
         f"The link expires in {settings.email_verification_ttl_hours} hours.",
         link,
     )

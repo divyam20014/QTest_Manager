@@ -1,4 +1,4 @@
-/* QTestHub Architecture Portal — curated content index.
+/* Q-Vera Architecture Portal — curated content index.
    Hand-authored from docs/architecture/*.md (source-verified against the
    actual repository during an earlier documentation pass). This file
    supplies: section descriptions, diagram metadata, component/actor
@@ -8,7 +8,7 @@
 "use strict";
 
 window.QTH_CONTENT = {
-  appName: "QTestHub",
+  appName: "Q-Vera",
   tagline: "Interactive Architecture Documentation",
 
   sections: [
@@ -22,8 +22,8 @@ window.QTH_CONTENT = {
   ],
 
   overview: {
-    title: "QTestHub — Architecture Overview",
-    what: "QTestHub is a multi-tenant, enterprise test-management system purpose-built for insurance-domain QA (BRD domains: Motor, Health, Travel, Life, Property). It is a FastAPI + SQLAlchemy + PostgreSQL backend, a React + TypeScript + Vite frontend, and a Docker Compose deployment (three containers: api, web, worker, plus db). Multi-tenancy is enforced at the database layer via PostgreSQL Row-Level Security keyed on tenant_id, not merely at the application layer.",
+    title: "Q-Vera — Architecture Overview",
+    what: "Q-Vera is a multi-tenant, enterprise test-management system purpose-built for insurance-domain QA (BRD domains: Motor, Health, Travel, Life, Property). It is a FastAPI + SQLAlchemy + PostgreSQL backend, a React + TypeScript + Vite frontend, and a Docker Compose deployment (three containers: api, web, worker, plus db). Multi-tenancy is enforced at the database layer via PostgreSQL Row-Level Security keyed on tenant_id, not merely at the application layer.",
     audience: "Developers, QA engineers, technical architects, project managers, business analysts, application maintenance teams, and technical auditors.",
     methodology: [
       "Enumerated every SQLAlchemy model file under backend/app/models/ (27 files) and read each in full to extract every table, column, constraint, and foreign key — no table or relationship was inferred or assumed.",
@@ -90,7 +90,7 @@ window.QTH_CONTENT = {
     purpose: "Trace how data moves between external entities, processes, and data stores, at increasing levels of detail.",
     scope: "Level 0 (whole-system context), Level 1 (application-wide process map), Level 2 (per-module detail for Test Execution, Defect Management, RBAC/Auth, and AI Assistant Services).",
     levels: [
-      { id: "dfd-level0", label: "Level 0 — Context", note: "External entities: Tenant User, Platform Administrator, CI/CD Pipeline, Report Email Recipients, Gemini AI Provider. QTestHub has exactly one fully machine-to-machine entry point (CI webhook), deliberately separate from the human session-cookie plane." },
+      { id: "dfd-level0", label: "Level 0 — Context", note: "External entities: Tenant User, Platform Administrator, CI/CD Pipeline, Report Email Recipients, Gemini AI Provider. Q-Vera has exactly one fully machine-to-machine entry point (CI webhook), deliberately separate from the human session-cookie plane." },
       { id: "dfd-level1", label: "Level 1 — Application-wide", note: "Process 2.0 (RBAC) is a cross-cutting authorization gate on nearly every other process, not a sequential pipeline stage — modeled with dashed \"authorizes\" edges. Process 10.0 (Audit Logging) is similarly cross-cutting: every mutating process writes to the same insert-only, hash-chained store." },
       { id: "dfd-level2-execution", label: "Level 2 — Test Execution", note: "5.6 (rollup recompute) is a genuine shared sub-routine (_recompute_run_case_status) invoked from two independent entry points — human verdict recording and automated CI ingestion. A real concurrency bug was once found and fixed exactly at this convergence point, resolved with SELECT ... FOR UPDATE." },
       { id: "dfd-level2-defects", label: "Level 2 — Defect Management", note: "Status update is deliberately forward-only (ADR-026) — reopening is modeled as a separate process (defect_service.reopen_defect) rather than a reverse transition, preserving the forward-only invariant everywhere else." },
@@ -142,7 +142,7 @@ window.QTH_CONTENT = {
 
   erd: {
     title: "Entity-Relationship Diagram",
-    purpose: "A complete, source-verified map of every table, primary/foreign key, and relationship in the QTestHub schema.",
+    purpose: "A complete, source-verified map of every table, primary/foreign key, and relationship in the Q-Vera schema.",
     scope: "All ~40 tables defined across backend/app/models/ (27 files, every one read in full), confirmed against the Alembic migration history (40 migration files). Split into 3 diagrams for readability.",
     diagrams: [
       { id: "erd-core", label: "Core: Identity, Project, Test Authoring, Execution" },
