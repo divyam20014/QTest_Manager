@@ -828,7 +828,9 @@ def test_a_failed_job_releases_the_token(client, platform_admin, owner_engine, m
     finally:
         worker.close()
     status = client.get(f"{TC}/import/status/{job_id}").json()["data"]
-    assert status["status"] == "failed" and "worker failure" in status["error"]
+    # An unexpected error is reported generically; the raw text stays in the server log.
+    assert status["status"] == "failed"
+    assert "worker failure" not in status["error"] and "unexpected error" in status["error"]
     assert count_rows(owner_engine, "test_cases") == 0
     monkeypatch.setattr(import_export_service, "_insert_chunks", real)
     monkeypatch.setattr(get_settings(), "import_async_threshold", 2000)

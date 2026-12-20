@@ -148,6 +148,15 @@ def sweep_sla_breaches(db: Session) -> int:
             .scalars()
             .all()
         )
+        # Every recipient in one query, instead of one query per defect and recipient.
+        people = {d.reported_by for d in candidates} | {
+            d.assigned_to for d in candidates if d.assigned_to is not None
+        }
+        emails = (
+            dict(db.execute(select(User.id, User.email).where(User.id.in_(people))).all())
+            if people
+            else {}
+        )
         for defect in candidates:
             _, breached = compute_aging(defect)
             if not breached:
@@ -156,15 +165,14 @@ def sweep_sla_breaches(db: Session) -> int:
             if defect.assigned_to is not None:
                 recipients.add(defect.assigned_to)
             for recipient_id in recipients:
-                user = db.execute(select(User).where(User.id == recipient_id)).scalar_one_or_none()
-                if user is None:
+                if recipient_id not in emails:
                     continue
                 notification_service.notify(
                     db,
                     tenant_id,
                     None,
                     recipient_id,
-                    user.email,
+                    emails[recipient_id],
                     "defect_sla_breach",
                     "A defect has breached its SLA",
                     f'"{defect.title}" has exceeded its SLA budget for {defect.severity} severity.',

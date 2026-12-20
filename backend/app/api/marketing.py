@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.core.platform_auth import require_platform_admin
-from app.core.rate_limit import limiter
+from app.core.rate_limit import auth_limiter
 from app.core.responses import envelope
 from app.models.identity import PlatformAdmin
 from app.schemas.marketing import (
@@ -24,7 +24,7 @@ admin_router = APIRouter(prefix="/platform/leads", tags=["platform"])
 # Unauthenticated, state-changing: throttled per client IP like /auth/signup,
 # and the response is identical whether or not the honeypot tripped.
 @public_router.post("/leads", status_code=201)
-@limiter.limit("5/hour")
+@auth_limiter.limit("5/hour")
 def submit_lead(req: LeadCreateRequest, request: Request, db: Session = Depends(get_db)) -> dict:
     marketing_service.create_lead(db, req)
     return envelope({"received": True})

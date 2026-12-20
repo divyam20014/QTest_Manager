@@ -1,9 +1,17 @@
 from collections.abc import Callable
 
 from slowapi import Limiter
-from slowapi.util import get_remote_address
+from starlette.requests import Request
 
+from app.core.client_ip import resolve_client_ip
 from app.core.config import get_settings
+from app.core.rate_limit_storage import PostgresRateLimitStorage  # noqa: F401  (registers qthpg://)
+
+
+def _rate_limit_key(request: Request) -> str:
+    # Same resolution as the IP allowlist, so behind the shipped proxy each real
+    # client gets its own bucket instead of everyone sharing the proxy's address.
+    return resolve_client_ip(request) or "unknown"
 
 
 def scaled(per_minute: int) -> Callable[[], str]:
@@ -24,25 +32,49 @@ def scaled(per_minute: int) -> Callable[[], str]:
     return _limit
 
 
-# GAP-16: POST /auth/login had no throttling at all, letting an attacker
-# submit unlimited password guesses against a known (tenant_id, email)
-# pair -- only the post-login MFA code had a lockout (FR-AUTH-003). Keyed
-# by client IP (in-memory storage; no Redis/cache layer is in the approved
-# stack) rather than (tenant_id, email), since slowapi's key functions
-# inspect the request/connection, not the JSON body, without extra
-# plumbing -- IP-based throttling is still a real brute-force mitigation
-# and is what the gap's own closing condition names as an acceptable
-# option. Revisit with a per-(tenant_id, email) key if this needs
-# hardening further than a single-process deployment.
-limiter = Limiter(
-    key_func=get_remote_address,
-    # Deployment-hardening pass: a general backstop across every route,
-    # independent of the tighter per-route limits above (login, MFA, CSV
-    # import, attachment upload, platform, invite-accept). Those cover
-    # the specifically sensitive/expensive paths; this exists so a route
-    # nobody thought to add a specific limit to is never completely
-    # unbounded. Generous enough that normal interactive use (and this
-    # project's own Playwright suite) never comes close to it -- it's a
-    # backstop against abuse, not a tight per-route budget.
+class _GeneralLimiter(Limiter):
+    """The in-memory limiter, linked to ``auth_limiter`` so enabling, disabling or resetting
+    it (as the tests do) applies to both."""
+
+    _linked: tuple[Limiter, ...] = ()
+
+    @property
+    def enabled(self) -> bool:
+        return self._enabled
+
+    @enabled.setter
+    def enabled(self, value: bool) -> None:
+        self._enabled = value
+        for other in self._linked:
+            other.enabled = value
+
+    def reset(self) -> None:
+        super().reset()
+        for other in self._linked:
+            other.reset()
+
+
+# GAP-16: POST /auth/login had no throttling at all, letting an attacker submit unlimited
+# password guesses against a known (tenant_id, email) pair. Keyed by client IP.
+#
+# ADR-216: ``auth_limiter`` (use it on login, MFA, signup, password and lead-capture
+# endpoints) counts in Postgres, so the limit holds across all workers and replicas; if
+# the table is unreachable it logs and lets the request through (swallow_errors) rather
+# than locking everyone out. ``limiter`` stays in memory for the general backstop and the
+# per-route expensive-operation limits, which run on every request and must stay cheap.
+auth_limiter = Limiter(
+    key_func=_rate_limit_key,
+    storage_uri="qthpg://",
+    swallow_errors=True,
+    default_limits=[],
+)
+
+limiter = _GeneralLimiter(
+    key_func=_rate_limit_key,
+    # Deployment-hardening pass: a general backstop across every route, independent of the
+    # tighter per-route limits (login, MFA, CSV import, attachment upload, platform,
+    # invite-accept), so a route nobody thought to limit is never completely unbounded.
+    # Generous enough that normal use (and the Playwright suite) never comes close.
     default_limits=["300/minute"],
 )
+limiter._linked = (auth_limiter,)

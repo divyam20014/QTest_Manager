@@ -36,10 +36,12 @@ service instead — see `.env.example` and ADR-053.
 1. Copy `.env.example` (repo root) to `.env`.
 2. Replace every `CHANGE_ME` placeholder with a real, randomly generated
    value. In particular:
-   - `POSTGRES_PASSWORD`, `APP_DB_PASSWORD` — long random strings (e.g.
-     `openssl rand -base64 32`). These are two **different** passwords for
-     two different Postgres roles (ADR-006: the app connects as a
-     least-privilege role, migrations run as the owner role).
+   - `POSTGRES_PASSWORD`, `APP_DB_PASSWORD`, `IDENTIFY_DB_PASSWORD` — long
+     random strings (e.g. `openssl rand -base64 32`). These are three
+     **different** passwords for three different Postgres roles (ADR-006: the
+     app connects as a least-privilege role, migrations run as the owner role;
+     ADR-067: the tenant-less login lookup has its own role). The compose file
+     refuses to start without `IDENTIFY_DB_PASSWORD`.
    - `AI_CREDENTIAL_ENCRYPTION_KEY` — generate with:
      ```
      python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
@@ -49,6 +51,9 @@ service instead — see `.env.example` and ADR-053.
      credentials permanently undecryptable.
    - `CORS_ALLOW_ORIGINS` — the exact origin(s) your frontend is served from,
      as a JSON array string, e.g. `["https://app.example.com"]`.
+   - `APP_BASE_URL` � the public origin (e.g. `https://app.example.com`).
+     Invitation, password-reset and email-confirmation links are built from it
+     (ADR-216); without it the links are relative and useless in an email.
 3. **Never commit `.env`.** It is already listed in `.gitignore`. Treat it as
    a secret: inject it via your platform's secret store (e.g. a Docker
    secret, a Kubernetes Secret, your cloud provider's secrets manager) rather
@@ -65,9 +70,10 @@ docker compose -f docker-compose.prod.yml build
 docker compose -f docker-compose.prod.yml up -d
 ```
 
-This brings up `db` first (waits for its healthcheck), then `api` (which runs
-`alembic upgrade head` automatically on container start — see §4 — then
-waits for its own `/api/v1/ready` healthcheck), then `web`, then `proxy`.
+This brings up `db` first (waits for its healthcheck), then the one-shot
+`migrate` service (runs `alembic upgrade head` and exits — see §4), then `api`
+(starts only after `migrate` succeeded, then waits for its own `/api/v1/ready`
+healthcheck), then `web`, `worker` and `proxy`.
 
 Verify:
 ```bash
@@ -81,17 +87,20 @@ is no seeded tenant) — see `docs/ADMINISTRATOR_GUIDE.md` §1.
 
 ## 4. Database migrations
 
-Migrations run automatically on every `api` container start
-(`alembic upgrade head && uvicorn ...`, see `backend/Dockerfile`). For a
+Migrations run in the one-shot `migrate` service of `docker-compose.prod.yml`
+(`alembic upgrade head`); `api` and `worker` wait for it to complete
+successfully, so replicas never race on a migration and a failed migration
+stops the rollout (`docker compose logs migrate`). The dev compose file and a
+plain `docker run` of the image still migrate on start (`backend/Dockerfile`). For a
 **first deployment** this creates the full schema from scratch. For an
 **upgrade** of an existing deployment:
 
 1. **Back up first** (§5) — always, before any migration.
-2. Pull the new image/code, then `docker compose -f docker-compose.prod.yml up -d api`.
-   The container re-runs `alembic upgrade head`, which only applies
+2. Pull the new image/code, then `docker compose -f docker-compose.prod.yml up -d --build`.
+   The `migrate` service re-runs `alembic upgrade head`, which only applies
    migrations after the currently-recorded revision — already-applied
    migrations are no-ops.
-3. Confirm: `docker compose -f docker-compose.prod.yml logs api | grep -i alembic`
+3. Confirm: `docker compose -f docker-compose.prod.yml logs migrate | grep -i alembic`
    shows the upgrade completing without error, and `/api/v1/ready` returns
    `200`.
 
@@ -110,17 +119,38 @@ See `scripts/db_backup.sh`, `scripts/db_restore.sh`, and
 credentials — they read `POSTGRES_HOST`/`POSTGRES_USER`/`PGPASSWORD`/etc.
 from the calling environment.
 
-**Recommended schedule:** a nightly `db_backup.sh` + `attachments_backup.sh`
-run (e.g. via cron or your platform's scheduled-job feature), with
-`BACKUP_RETENTION_DAYS` (default 14) pruning old dumps automatically. Store
-the resulting files somewhere durable and off-host (e.g. object storage) —
-these scripts write locally; shipping the output elsewhere is a separate,
-environment-specific step.
+**Compose host (ADR-215).** Set `BACKUP_VIA_DOCKER=true` plus `POSTGRES_DB` and
+`POSTGRES_USER`: `db_backup.sh` then dumps inside the `db` container (no host
+Postgres tools, no open database port). Run from the repository root, or set
+`COMPOSE_FILE`. For attachments on the local backend set
+`ATTACHMENTS_VOLUME=qtesthub-prod_qtesthub_attachments` instead of a host path.
 
-**Restore** (`scripts/db_restore.sh <dump-file>`) is destructive — it drops
-and recreates the target database. Run it only against a database you intend
-to overwrite, and run `alembic upgrade head` afterward (§4) to confirm the
-restored schema matches what the running application code expects.
+**Encryption and an off-box copy.** Set `BACKUP_ENCRYPTION_PASSPHRASE` and each
+file is encrypted with AES-256 (PBKDF2) to `*.enc` before it is stored; set
+`BACKUP_S3_BUCKET` (and optionally `BACKUP_S3_PREFIX`, `BACKUP_S3_ENDPOINT_URL`
+for MinIO or R2) and it is copied to the bucket with the AWS CLI. Keep the
+passphrase in your secrets manager, never in the bucket: without it a backup
+cannot be restored. A failed upload or an empty dump makes the script exit
+non-zero, so cron or monitoring notices. Both warn loudly when left unset.
+Remote retention is a bucket lifecycle rule; `BACKUP_RETENTION_DAYS` (default
+14) only prunes local copies.
+
+**Recommended schedule:** a nightly `db_backup.sh` + `attachments_backup.sh`
+run (cron or your platform's scheduler). Do a restore drill into a scratch
+database at least quarterly.
+
+**Restore** (`scripts/db_restore.sh [--yes] <dump-file>[.enc]`) is destructive —
+it drops and recreates the target database. Stop `api` and `worker` first.
+`.enc` files are decrypted with `BACKUP_ENCRYPTION_PASSPHRASE`; `--yes` (or
+`RESTORE_CONFIRM=<db name>`) skips the typed confirmation for runbooks and
+drills. Afterwards run `docker compose -f docker-compose.prod.yml up -d`; the
+`migrate` service brings the restored schema to the current head (§4).
+
+**Resource limits.** Every service has a memory and CPU ceiling so one runaway
+container cannot starve the rest of the host: `API_MEM_LIMIT`/`API_CPUS`,
+`WORKER_*`, `DB_MEM_LIMIT`/`DB_CPUS`, `WEB_*`, `PROXY_*` (defaults 1g/2, 1g/1,
+2g/2, 256m/0.5, 256m/0.5), plus `CLAMAV_MEM_LIMIT`/`CLAMAV_CPUS` (2g/1.0). Size them to the host; a container that hits its
+memory limit is killed and restarted.
 
 There is no object storage layer yet (attachment files live on a Docker
 volume, see `ADR-012`/the implementation audit's finding #3) — the
@@ -171,11 +201,27 @@ clear error listing every problem at once, not just the first) if:
   dev/test and a critical leak in production.
 - `DATABASE_URL` is still the hardcoded local-dev default.
 - `CORS_ALLOW_ORIGINS` is unset, still the local-dev default, or `*`.
+- `MALWARE_SCAN_REQUIRED=true` (the compose default) while `MALWARE_SCAN_HOST`
+  is empty, or `MALWARE_SCAN_FAIL_OPEN=true` (ADR-216).
 
 This is a second, application-level check alongside the `${VAR:?...}` guards
 already in `docker-compose.prod.yml` — it also catches a deployment that runs
 the image some other way (a different orchestrator, a manual `docker run`).
 See `app/core/config.py::validate_for_production`.
+
+**Malware scanning (ADR-216).** `docker-compose.prod.yml` runs a `clamav`
+service (clamd on port 3310) and `api` waits for it to be healthy. Every
+attachment upload is scanned; an infected file, or a scanner that cannot be
+reached, rejects the upload (scanning is required and fails closed). The first
+start downloads virus signatures and can take several minutes (the healthcheck
+allows 5), and clamd needs about 1-2 GB of memory. Signatures live in the
+`qtesthub_clamav` volume and refresh daily. To run without it, remove the
+service and set `MALWARE_SCAN_REQUIRED=false` and `MALWARE_SCAN_HOST=`;
+uploads are then unscanned.
+
+**Rate limits (ADR-216).** The sign-in, reset, signup and platform-login
+limits are counted in Postgres (`rate_limit_counters`), so all API workers
+share them. If Postgres is unreachable the limiter fails open.
 
 **Security-event logging**: failed tenant logins, MFA lockouts, platform-admin
 lockouts, IP-allowlist rejections, and rate-limit trips each emit a
@@ -190,7 +236,8 @@ See `docs/deployment/SECURITY_CONFIGURATION.md` for the full security posture.
 
 ## 8. Connection pooling & scaling notes
 
-`DB_POOL_SIZE`/`DB_MAX_OVERFLOW` (defaults 10/20) control the backend's
+`WEB_CONCURRENCY` (default 4), `DB_POOL_SIZE` and `DB_MAX_OVERFLOW` (both
+default 6, ADR-212) control the backend's
 SQLAlchemy connection pool per `api` container/process. If you scale `api`
 to multiple replicas, remember Postgres's own `max_connections` must
 accommodate `(pool_size + max_overflow) × replica_count` plus headroom for
@@ -213,8 +260,7 @@ a real one with data you want to keep):
 - [ ] `docker compose -f docker-compose.prod.yml up -d --build` succeeds with
       no manual intervention, using only `.env` (no dev defaults, no
       hardcoded credentials in any checked-in file).
-- [ ] `alembic upgrade head` runs cleanly as part of `api`'s startup (check
-      `docker compose logs api`).
+- [ ] The `migrate` service exits 0 (check `docker compose logs migrate`).
 - [ ] `GET /api/v1/ready` returns 200.
 - [ ] The frontend loads at `https://<host>/` and can reach the API through
       the same origin (no CORS errors in the browser console).

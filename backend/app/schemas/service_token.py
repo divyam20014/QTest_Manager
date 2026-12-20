@@ -16,6 +16,7 @@ class ServiceTokenOut(BaseModel):
     created_at: datetime
     last_used_at: datetime | None
     revoked_at: datetime | None
+    expires_at: datetime | None = None
 
     model_config = {"from_attributes": True}
 

@@ -16,6 +16,8 @@ export interface MeResponse {
   // ADR-093: effective for this user (always false for Manager/Admin).
   reports_hidden?: boolean
   tester_case_scope?: boolean
+  // ADR-216: set after an admin reset; the app shows the change-password screen first.
+  must_change_password?: boolean
 }
 
 export function hasPermission(user: MeResponse | null, permission: string): boolean {
@@ -37,35 +39,23 @@ export function isAdmin(user: MeResponse | null): boolean {
   return user.role === 'admin' || hasPermission(user, 'tenant.settings.manage')
 }
 
-// ADR-067: tenant-less login, step 0 -- resolves which tenant(s) an email
-// belongs to before the password/tenant_id is known. Always 200 with a
-// (possibly empty) `matches` list, never a distinct "not found" error, so
-// the UI can't be used to enumerate registered emails.
+// ADR-216: sign-in without naming an organization. The server finds the organizations that
+// accept this email AND password; it names them (`choose_tenant`) only when more than one does.
 export interface TenantMatch {
   tenant_id: string
   tenant_name: string
 }
 
-export interface IdentifyResponse {
-  matches: TenantMatch[]
-}
-
-export function identify(email: string): Promise<IdentifyResponse> {
-  return apiFetch<IdentifyResponse>('/auth/identify', {
-    method: 'POST',
-    body: JSON.stringify({ email }),
-  })
-}
-
 export interface LoginRequest {
-  tenant_id: string
+  tenant_id?: string
   email: string
   password: string
 }
 
 export interface LoginResponse {
-  mfa_required: boolean
+  mfa_required?: boolean
   debug_code?: string
+  choose_tenant?: TenantMatch[]
 }
 
 export function login(req: LoginRequest): Promise<LoginResponse> {
@@ -101,6 +91,10 @@ export interface SignupRequest {
 export interface SignupResponse {
   tenant: { id: string; name: string }
   admin_user_id: string
+  // ADR-216: the first admin must open the emailed link before signing in.
+  verification_required?: boolean
+  // Only with simulated email delivery (dev/test).
+  verification_token?: string | null
 }
 
 export function signup(req: SignupRequest): Promise<SignupResponse> {
@@ -127,4 +121,43 @@ export function revokeOtherSessions(): Promise<{ revoked: number }> {
 
 export function revokeSession(sessionId: string): Promise<{ revoked: boolean }> {
   return apiFetch<{ revoked: boolean }>(`/auth/sessions/${sessionId}`, { method: 'DELETE' })
+}
+
+// ADR-216: emailed single-use links. The two "request" calls answer the same for any address.
+export function forgotPassword(email: string): Promise<{ sent: boolean }> {
+  return apiFetch<{ sent: boolean }>('/auth/forgot-password', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  })
+}
+
+export function resetPassword(token: string, newPassword: string): Promise<{ reset: boolean }> {
+  return apiFetch<{ reset: boolean }>('/auth/reset-password', {
+    method: 'POST',
+    body: JSON.stringify({ token, new_password: newPassword }),
+  })
+}
+
+export function verifyEmail(token: string): Promise<{ verified: boolean }> {
+  return apiFetch<{ verified: boolean }>('/auth/verify-email', {
+    method: 'POST',
+    body: JSON.stringify({ token }),
+  })
+}
+
+export function resendVerification(email: string): Promise<{ sent: boolean }> {
+  return apiFetch<{ sent: boolean }>('/auth/resend-verification', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  })
+}
+
+export function changePassword(
+  currentPassword: string,
+  newPassword: string,
+): Promise<{ changed: boolean }> {
+  return apiFetch<{ changed: boolean }>('/auth/change-password', {
+    method: 'POST',
+    body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+  })
 }

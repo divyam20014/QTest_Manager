@@ -7,8 +7,9 @@ from sqlalchemy.orm import Session
 
 from app.core.audit import record_audit_event
 from app.core.db import set_tenant_context
-from app.core.errors import ConflictError, NotFoundError, ValidationAppError
-from app.core.security import hash_password
+from app.core.errors import ConflictError, ForbiddenError, NotFoundError, ValidationAppError
+from app.core.project_access import permissions_of_role
+from app.core.security import hash_password, verify_password
 from app.models.identity import Role, User
 from app.models.identity import Session as SessionModel
 from app.schemas.user import UserCreateRequest, UserOut, UserUpdateRequest
@@ -88,13 +89,27 @@ def _count_active_admins(db: Session, tenant_id: UUID, exclude_user_id: UUID | N
     return db.execute(query).scalar_one()
 
 
+def ensure_actor_outranks(
+    db: Session, actor_user_id: UUID, *, role_id: UUID, what: str = "assign this role"
+) -> None:
+    """Privilege-escalation guard: a user may only grant a role, or act on an account
+    holding one, whose permissions are all ones the actor holds too. Otherwise anyone
+    with ``user.manage`` could promote themselves or reset an Admin's password."""
+    actor_role_id = db.execute(select(User.role_id).where(User.id == actor_user_id)).scalar_one()
+    missing = permissions_of_role(db, role_id) - permissions_of_role(db, actor_role_id)
+    if missing:
+        raise ForbiddenError(f"You cannot {what}: it carries permissions you do not hold")
+
+
 def create_user(db: Session, tenant_id: UUID, actor_user_id: UUID, req: UserCreateRequest) -> User:
     plan_limits.enforce_seat_limit(db, tenant_id)
+    new_role_id = resolve_role_id(db, tenant_id, role=req.role, role_id=req.role_id)
+    ensure_actor_outranks(db, actor_user_id, role_id=new_role_id)
     user = User(
         tenant_id=tenant_id,
         email=req.email,
         name=req.name,
-        role_id=resolve_role_id(db, tenant_id, role=req.role, role_id=req.role_id),
+        role_id=new_role_id,
         password_hash=hash_password(req.password),
     )
     db.add(user)
@@ -136,6 +151,8 @@ def update_user(
 ) -> User:
     user = _get_user_or_404(db, tenant_id, user_id)
     refuse_if_erased(user)
+    if user.id != actor_user_id:
+        ensure_actor_outranks(db, actor_user_id, role_id=user.role_id, what="modify this user")
 
     # Any role change away from the system Admin role -- whether via the
     # legacy `role` code or a `role_id` pointing at any other role,
@@ -152,9 +169,14 @@ def update_user(
     if req.name is not None:
         user.name = req.name
     if changing_role:
-        user.role_id = resolve_role_id(db, tenant_id, role=req.role, role_id=req.role_id)
+        new_role_id = resolve_role_id(db, tenant_id, role=req.role, role_id=req.role_id)
+        ensure_actor_outranks(db, actor_user_id, role_id=new_role_id)
+        user.role_id = new_role_id
     if req.is_active is not None:
         user.is_active = req.is_active
+    if changing_role or req.is_active is False:
+        # A role change or deactivation must not wait for an open session to expire.
+        _revoke_sessions(db, user.id)
     if req.is_active is False:
         from app.services import allocation_service  # ADR-175
 
@@ -181,6 +203,53 @@ def update_user(
     return user
 
 
+def _revoke_sessions(db: Session, user_id: UUID, *, except_session_id: UUID | None = None) -> None:
+    now = datetime.now(UTC)
+    query = select(SessionModel).where(
+        SessionModel.user_id == user_id, SessionModel.revoked_at.is_(None)
+    )
+    if except_session_id is not None:
+        query = query.where(SessionModel.id != except_session_id)
+    for session_row in db.execute(query).scalars():
+        session_row.revoked_at = now
+
+
+def change_own_password(
+    db: Session,
+    tenant_id: UUID,
+    user_id: UUID,
+    current_session_id: UUID,
+    current_password: str,
+    new_password: str,
+) -> None:
+    """Self-service change: needs the current password, and signs out every other session."""
+    user = _get_user_or_404(db, tenant_id, user_id)
+    if not verify_password(current_password, user.password_hash):
+        raise ValidationAppError(
+            "Current password is incorrect", fields={"current_password": "Incorrect password"}
+        )
+    if verify_password(new_password, user.password_hash):
+        raise ValidationAppError(
+            "Choose a password different from the current one",
+            fields={"new_password": "Must differ from the current password"},
+        )
+    user.password_hash = hash_password(new_password)
+    user.must_change_password = False
+    current_session = db.get(SessionModel, current_session_id)
+    if current_session is not None:
+        current_session.must_change_password = False
+    _revoke_sessions(db, user.id, except_session_id=current_session_id)
+    record_audit_event(
+        db,
+        tenant_id=tenant_id,
+        user_id=user_id,
+        action="user.password_changed",
+        entity_type="user",
+        entity_id=user.id,
+    )
+    db.commit()
+
+
 def deactivate_user(db: Session, tenant_id: UUID, actor_user_id: UUID, user_id: UUID) -> User:
     return update_user(db, tenant_id, actor_user_id, user_id, UserUpdateRequest(is_active=False))
 
@@ -193,7 +262,14 @@ def reset_password(
     can't be bypassed by an already-open session."""
     user = _get_user_or_404(db, tenant_id, user_id)
     refuse_if_erased(user)
+    ensure_actor_outranks(
+        db, actor_user_id, role_id=user.role_id, what="reset this user's password"
+    )
     user.password_hash = hash_password(new_password)
+    # ADR-216: the admin knows this password, so the user must replace it at next sign-in.
+    user.must_change_password = True
+    user.failed_login_count = 0  # a reset also lifts a lockout
+    user.locked_until = None
 
     now = datetime.now(UTC)
     active_sessions = select(SessionModel).where(

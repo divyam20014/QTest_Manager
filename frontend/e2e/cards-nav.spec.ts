@@ -34,7 +34,7 @@ async function seedProject(page: Page) {
 const noOverflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 
-test('cards: flat hover (border only, no lift), the card is one link', async ({ page }) => {
+test('cards: hover lifts the card by 2px and darkens the border, the card is one link', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await signIn(page, 'CardsNavCards')
   await seedProject(page)
@@ -42,7 +42,7 @@ test('cards: flat hover (border only, no lift), the card is one link', async ({ 
   const card = page.locator('[data-interactive]').first()
   await expect(card).toBeVisible()
 
-  // One link target per card: no nested anchors. ADR-201: flat, so hover changes the border and never moves the card.
+  // One link target per card: no nested anchors. ADR-211: hover changes the border and lifts the card by 2px.
   expect(await card.locator('a a').count()).toBe(0)
   const href = await card.locator('a').first().getAttribute('href')
   const box = (await card.boundingBox())!
@@ -51,7 +51,9 @@ test('cards: flat hover (border only, no lift), the card is one link', async ({ 
   const borderBefore = await card.evaluate((el) => getComputedStyle(el).borderTopColor)
   await card.hover({ position: corner })
   await expect.poll(() => card.evaluate((el) => getComputedStyle(el).borderTopColor)).not.toBe(borderBefore)
-  expect(await card.evaluate((el) => getComputedStyle(el).transform)).toBe('none')
+  // ADR-211: hover lifts the card by 2px at most (and never moves the layout box).
+  await expect.poll(() => card.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m42)).toBeLessThan(0)
+  expect(await card.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m42)).toBeGreaterThanOrEqual(-2)
 
   await card.locator('a').first().focus()
   await expect(card.locator('a').first()).toBeFocused()

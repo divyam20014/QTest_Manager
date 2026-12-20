@@ -35,8 +35,12 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
-      - run: npm test
+      # Same tests as `npm test`, plus a coverage report (no threshold yet; see vite.config.ts).
+      - run: npm run test:coverage
       - run: npm run build
+      # The JavaScript needed before the app starts stays under budget, and the docs-only
+      # diagram libraries (elk, cytoscape, mermaid, katex) stay out of it.
+      - run: npm run check:bundle
 
   backend:
     if: github.event_name != 'schedule'
@@ -70,11 +74,14 @@ jobs:
       - run: pip install -r requirements.txt -r requirements-dev.txt
       - name: Lint (errors that break the code)
         run: ruff check . --select E9,F63,F7,F82
+      - name: Lint the application code (full ruleset)
+        run: ruff check app
       - name: Documentation is in sync
         run: python -m scripts.sync_docs --check
       - name: Tests
         run: >-
           python -m pytest tests -q --log-level=CRITICAL --durations=15
+          --cov=app --cov-report=term:skip-covered
           --deselect tests/test_csv_import.py::test_bulk_import_2000_rows_under_2_5_seconds
       # A known miss on the development machine (GAP-69). It depends on the machine's speed.
       - name: Import speed budget (report only)
@@ -108,8 +115,11 @@ jobs:
           python-version: '3.12'
       - name: Python dependencies (pip-audit)
         run: |
-          pip install pip-audit
+          pip install pip-audit==2.10.1
           pip-audit -r backend/requirements.txt
+      - name: Python development dependencies (pip-audit, report only)
+        continue-on-error: true
+        run: pip-audit -r backend/requirements-dev.txt
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -127,6 +137,36 @@ jobs:
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: '1'
+
+  # Configuration checks: the compose files parse with the shipped example environment, the
+  # production images build and scan clean, and no secret is committed.
+  config:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Compose files are valid
+        run: |
+          docker compose -f docker-compose.prod.yml --env-file .env.example config -q
+          docker compose -f docker-compose.yml config -q
+      - name: Build the production frontend image
+        run: docker build -f frontend/Dockerfile.prod -t qtest-web:ci frontend
+      - name: Scan the production frontend image (Trivy)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: qtest-web:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Shell scripts (report only)
+        continue-on-error: true
+        run: shellcheck -S warning scripts/*.sh deployment/scripts/*.sh
+      - name: Secret scan (gitleaks)
+        run: >-
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.21.2
+          detect --source /repo --no-banner --redact
 
   browser:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'

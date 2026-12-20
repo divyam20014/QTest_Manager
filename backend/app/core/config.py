@@ -37,6 +37,45 @@ class Settings(BaseSettings):
     # `scaled`). Dev/e2e only; production must leave it at 1.
     auth_rate_limit_multiplier: int = 1
 
+    # Temporary per-account lockout after repeated wrong passwords. The counter
+    # resets on a successful login, a password reset, or when the lock expires.
+    login_max_failed_attempts: int = 5
+    login_lockout_minutes: int = 15
+
+    # Background job reliability. A job that fails with an unexpected error is retried
+    # (only job types that are safe to repeat, see job_service) up to this many attempts
+    # with exponential backoff; a job stuck "running" longer than job_stale_minutes (the
+    # worker died) is requeued or failed by the reaper.
+    job_max_attempts: int = 3
+    job_retry_backoff_seconds: int = 30
+    job_stale_minutes: int = 60
+
+    # Notification emails are sent after the database transaction commits, on a small
+    # thread pool, so a slow mail server never holds a request or a transaction open.
+    # False sends them inline right after the commit (used by the test suite).
+    email_async: bool = True
+
+    # Finished background jobs lose their input payload (e.g. uploaded CSV text) and
+    # tenant-export archives are deleted after this many days. 0 = keep forever.
+    job_retention_days: int = 14
+
+    # New service tokens expire after this many days (0 = never expire).
+    service_token_ttl_days: int = 90
+
+    # Self-service signups allowed across ALL callers per hour (a global cap on
+    # top of the per-IP limit, so a botnet cannot mint unlimited tenants). 0 = off.
+    signup_max_per_hour: int = 30
+    # ADR-216: a self-service signup must confirm its email address (emailed link) before the
+    # first admin can sign in. Tests turn this off; the dev and production stacks
+    # leaves it on. Invited and admin-created users are never affected.
+    signup_require_email_verification: bool = True
+    # Lifetimes of the emailed single-use links.
+    password_reset_ttl_minutes: int = 30
+    email_verification_ttl_hours: int = 48
+    # Public address of the web app (https://app.example.com), used to build absolute links in
+    # emails. Empty = relative paths, which only work if the mail client knows the host.
+    app_base_url: str = ""
+
     # ADR-011: MFA delivery mode. "simulated" logs/returns the code instead of
     # sending it through a real provider; only ever used outside production.
     mfa_delivery_mode: str = "simulated"
@@ -175,6 +214,9 @@ class Settings(BaseSettings):
     malware_scan_port: int = 3310
     malware_scan_timeout_seconds: float = 10.0
     malware_scan_fail_open: bool = False
+    # ADR-216: when true (the production compose sets it), production refuses to start without
+    # a scanner host or with the scan fail-open, so uploads are never silently unscanned.
+    malware_scan_required: bool = False
 
     # Tier 1 / ADR-053: pluggable attachment storage backend. "local" (the
     # default, unchanged dev/test behavior) writes under attachments_dir;
@@ -202,6 +244,11 @@ class Settings(BaseSettings):
     # front would let anyone spoof their way past an allowlist. False by
     # default (dev/test, no proxy): the raw connection IP is used instead.
     trust_proxy_headers: bool = False
+    # Number of proxies in front of the app that each append to X-Forwarded-For.
+    # The client IP is the entry that many places from the right. 1 = a single
+    # proxy (e.g. only the `web` container); the shipped docker-compose.prod.yml
+    # has two (edge `proxy` -> `web`), so it sets 2.
+    trusted_proxy_count: int = 1
 
     @property
     def sentry_enabled(self) -> bool:
@@ -227,10 +274,12 @@ def validate_for_production(settings: Settings) -> None:
     file is used. This is the same check at the application layer, so an
     operator running the image any other way (a different orchestrator,
     bare `uvicorn`, a forgotten override) still can't boot an insecure
-    production instance. Only runs when ENVIRONMENT=production -- dev/test
+    production instance. Skipped only when ENVIRONMENT is development/test -- dev/test
     must never trip this.
     """
-    if settings.environment != "production":
+    # Fail closed: only the explicit local environments skip the checks, so a
+    # typo or alias such as "prod" or "staging" is validated like production.
+    if settings.environment.strip().lower() in {"development", "test"}:
         return
 
     problems: list[str] = []
@@ -349,6 +398,18 @@ def validate_for_production(settings: Settings) -> None:
             "PLATFORM_STEP_UP_MINUTES must be between 1 and 1440 -- it is how long a "
             "TOTP step-up stays valid for sensitive Platform Admin actions (ADR-083)."
         )
+
+    if settings.malware_scan_required:
+        if not settings.malware_scan_host.strip():
+            problems.append(
+                "MALWARE_SCAN_HOST must be set when MALWARE_SCAN_REQUIRED is true -- uploads "
+                "would otherwise go unscanned (ADR-216)."
+            )
+        if settings.malware_scan_fail_open:
+            problems.append(
+                "MALWARE_SCAN_FAIL_OPEN must be false when MALWARE_SCAN_REQUIRED is true -- "
+                "a scanner outage would let infected files through (ADR-216)."
+            )
 
     if problems:
         raise InsecureProductionConfigError(

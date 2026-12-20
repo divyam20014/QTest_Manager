@@ -79,12 +79,16 @@ def create_invite(
             UserInvite.tenant_id == tenant_id,
             UserInvite.email == req.email,
             UserInvite.accepted_at.is_(None),
+            UserInvite.expires_at > datetime.now(UTC),  # an expired invite is not pending
         )
-    ).scalar_one_or_none()
+    ).scalars().first()
     if existing_pending is not None:
         raise ValidationAppError("An invite for this email is already pending")
 
     role_id = _role_id_for_code(db, req.role)
+    from app.services.user_service import ensure_actor_outranks
+
+    ensure_actor_outranks(db, actor_user_id, role_id=role_id)
     secret = secrets.token_urlsafe(32)
     now = datetime.now(UTC)
     invite = UserInvite(
@@ -111,7 +115,8 @@ def create_invite(
     db.commit()
 
     token = f"{invite.id}.{secret}"
-    invite_link = f"/accept-invite/{token}"
+    base = settings.app_base_url.strip().rstrip("/")  # absolute when APP_BASE_URL is set
+    invite_link = f"{base}/accept-invite/{token}"
     _deliver_invite_email(req.email, invite_link)
 
     return UserInviteOut(

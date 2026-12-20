@@ -208,6 +208,30 @@ class User(Base, TenantScopedMixin):
     pseudonymized_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # Temporary lockout after repeated wrong passwords (auth_service.start_login).
+    failed_login_count: Mapped[int] = mapped_column(
+        SmallInteger, nullable=False, default=0, server_default="0"
+    )
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # ADR-216: set by an admin password reset; the user must choose their own password
+    # before anything else works. Copied onto the session at sign-in.
+    must_change_password: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=sa.text("false")
+    )
+    # Null = the address was never confirmed. Only self-service signup stores NULL; the column
+    # default is "now", so invited, admin-created, SCIM and pre-existing users are verified.
+    email_verified_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, server_default=func.now()
+    )
+    # SHA-256 of the secret part of the emailed single-use links, with their expiry.
+    password_reset_token_hash: Mapped[str | None] = mapped_column(String, nullable=True)
+    password_reset_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    email_verification_token_hash: Mapped[str | None] = mapped_column(String, nullable=True)
+    email_verification_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
 
 class Session(Base, TenantScopedMixin):
@@ -225,6 +249,10 @@ class Session(Base, TenantScopedMixin):
         Boolean, nullable=False, default=False, server_default=sa.text("false")
     )
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Copied from the user at sign-in: while true, only change-password, me and logout work.
+    must_change_password: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=sa.text("false")
+    )
 
 
 class MfaChallenge(Base, TenantScopedMixin):

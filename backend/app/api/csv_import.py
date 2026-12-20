@@ -95,7 +95,13 @@ def get_import_job(
     ctx: SessionContext = Depends(require_permission("testcase.bulk_import_export")),
     db: Session = Depends(get_db),
 ) -> dict:
-    job = job_service.get_job(db, ctx.tenant_id, job_id)
+    job = job_service.get_job(
+        db,
+        ctx.tenant_id,
+        job_id,
+        job_type=job_service.CSV_IMPORT_JOB_TYPE,
+        created_by=ctx.user_id,
+    )
     return envelope(job.model_dump(mode="json"))
 
 

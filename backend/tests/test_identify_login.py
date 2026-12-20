@@ -1,8 +1,6 @@
-"""ADR-067: tenant-less login's identity-resolution step (POST
-/auth/identify). Lets a user resolve which tenant(s) their email belongs
-to before typing a tenant_id -- the existing POST /auth/login and MFA
-verify flow is unchanged and still requires tenant_id, which the frontend
-now supplies from this endpoint's result rather than from the user."""
+"""ADR-216: sign-in without naming an organization (replaces the old POST /auth/identify,
+which told anyone who typed an email which organizations used it). The server now finds the
+organizations that accept the *password*, so nothing is revealed before it is right."""
 
 from fastapi.testclient import TestClient
 
@@ -26,55 +24,66 @@ def _bootstrap_tenant(
     return response.json()["data"]
 
 
-def test_identify_single_match(client: TestClient, platform_admin: dict) -> None:
-    bootstrap = _bootstrap_tenant(client, platform_admin, "Horizon Mutual", "admin@horizon.com")
-    tenant_id = bootstrap["tenant"]["id"]
+def _login(client: TestClient, email: str, password: str, tenant_id: str | None = None):
+    body: dict = {"email": email, "password": password}
+    if tenant_id is not None:
+        body["tenant_id"] = tenant_id
+    return client.post("/api/v1/auth/login", json=body)
 
-    response = client.post("/api/v1/auth/identify", json={"email": "admin@horizon.com"})
+
+def test_identify_endpoint_is_gone(client: TestClient) -> None:
+    assert client.post("/api/v1/auth/identify", json={"email": "a@b.com"}).status_code == 404
+
+
+def test_login_without_tenant_finds_the_single_organization(
+    client: TestClient, platform_admin: dict
+) -> None:
+    _bootstrap_tenant(client, platform_admin, "Horizon Mutual", "admin@horizon.com")
+    response = _login(client, "admin@horizon.com", "AdminPassw0rd!")
     assert response.status_code == 200, response.text
-    matches = response.json()["data"]["matches"]
-    assert matches == [{"tenant_id": tenant_id, "tenant_name": "Horizon Mutual"}]
+    assert response.json()["data"]["mfa_required"] is True
 
 
-def test_identify_no_match_returns_empty_list_not_error(client: TestClient) -> None:
-    """Must never 404/distinguish "no such email" from any other outcome --
-    that would let the UI layer enumerate registered emails."""
-    response = client.post("/api/v1/auth/identify", json={"email": "nobody@example.com"})
-    assert response.status_code == 200
-    assert response.json()["data"]["matches"] == []
+def test_wrong_password_and_unknown_email_look_the_same(
+    client: TestClient, platform_admin: dict
+) -> None:
+    _bootstrap_tenant(client, platform_admin, "Horizon Mutual", "admin@horizon.com")
+    wrong = _login(client, "admin@horizon.com", "NotThePassword1!")
+    unknown = _login(client, "nobody@example.com", "AdminPassw0rd!")
+    assert wrong.status_code == unknown.status_code == 401
+    assert wrong.json()["error"] == unknown.json()["error"]
 
 
-def test_identify_multiple_matches_across_tenants(client: TestClient, platform_admin: dict) -> None:
-    """Same email can legitimately exist under two different tenants
-    (ADR-017: email is unique per-tenant, not globally) -- the picker case."""
+def test_organizations_are_named_only_after_the_password_is_right(
+    client: TestClient, platform_admin: dict
+) -> None:
+    """The same email in two organizations (ADR-017): the picker appears only for the
+    correct password, and the choice then signs in to the chosen one."""
     tenant_a = _bootstrap_tenant(client, platform_admin, "Tenant A", "shared@example.com")
+    tenant_b = _bootstrap_tenant(TestClient(client.app), platform_admin, "Tenant B", "shared@example.com")
 
-    client_b = TestClient(client.app)
-    tenant_b = _bootstrap_tenant(client_b, platform_admin, "Tenant B", "shared@example.com")
+    wrong = _login(client, "shared@example.com", "NotThePassword1!")
+    assert wrong.status_code == 401
+    assert "Tenant" not in wrong.text
 
-    response = client.post("/api/v1/auth/identify", json={"email": "shared@example.com"})
-    assert response.status_code == 200, response.text
-    matches = response.json()["data"]["matches"]
-    assert {m["tenant_id"] for m in matches} == {
-        tenant_a["tenant"]["id"],
-        tenant_b["tenant"]["id"],
-    }
-    assert {m["tenant_name"] for m in matches} == {"Tenant A", "Tenant B"}
+    right = _login(client, "shared@example.com", "AdminPassw0rd!")
+    assert right.status_code == 200, right.text
+    choices = right.json()["data"]["choose_tenant"]
+    assert {c["tenant_id"] for c in choices} == {tenant_a["tenant"]["id"], tenant_b["tenant"]["id"]}
+    assert {c["tenant_name"] for c in choices} == {"Tenant A", "Tenant B"}
+
+    chosen = _login(client, "shared@example.com", "AdminPassw0rd!", tenant_a["tenant"]["id"])
+    assert chosen.status_code == 200 and chosen.json()["data"]["mfa_required"] is True
 
 
-def test_identify_excludes_deactivated_user(client: TestClient, platform_admin: dict) -> None:
+def test_a_deactivated_user_cannot_sign_in_without_a_tenant(
+    client: TestClient, platform_admin: dict
+) -> None:
     bootstrap = _bootstrap_tenant(client, platform_admin, "Horizon Mutual", "admin@horizon.com")
     tenant_id = bootstrap["tenant"]["id"]
-    admin_id = bootstrap["admin_user_id"]
-
-    login_response = client.post(
-        "/api/v1/auth/login",
-        json={"tenant_id": tenant_id, "email": "admin@horizon.com", "password": "AdminPassw0rd!"},
-    )
-    code = login_response.json()["data"]["debug_code"]
-    client.post("/api/v1/auth/mfa/verify", json={"code": code})
-
-    create_response = client.post(
+    login_response = _login(client, "admin@horizon.com", "AdminPassw0rd!", tenant_id)
+    client.post("/api/v1/auth/mfa/verify", json={"code": login_response.json()["data"]["debug_code"]})
+    created = client.post(
         "/api/v1/users",
         json={
             "email": "tester@horizon.com",
@@ -83,34 +92,31 @@ def test_identify_excludes_deactivated_user(client: TestClient, platform_admin: 
             "password": "TesterPassw0rd!",
         },
     )
-    tester_id = create_response.json()["data"]["id"]
-    client.delete(f"/api/v1/users/{tester_id}")
+    client.delete(f"/api/v1/users/{created.json()['data']['id']}")
 
-    response = client.post("/api/v1/auth/identify", json={"email": "tester@horizon.com"})
-    assert response.status_code == 200
-    assert response.json()["data"]["matches"] == []
-
-    # Sanity: the still-active admin in the same tenant is unaffected.
-    response = client.post("/api/v1/auth/identify", json={"email": "admin@horizon.com"})
-    assert response.json()["data"]["matches"] == [
-        {"tenant_id": tenant_id, "tenant_name": "Horizon Mutual"}
-    ]
-    assert admin_id  # bootstrap returned a real admin id, not used further here
+    other = TestClient(client.app)
+    assert _login(other, "tester@horizon.com", "TesterPassw0rd!").status_code == 401
 
 
-def test_identify_is_rate_limited_tighter_than_login(client: TestClient) -> None:
+def test_wrong_passwords_without_a_tenant_still_lock_the_account(
+    client: TestClient, platform_admin: dict
+) -> None:
+    _bootstrap_tenant(client, platform_admin, "Horizon Mutual", "admin@horizon.com")
+    for _ in range(5):
+        assert _login(client, "admin@horizon.com", "NotThePassword1!").status_code == 401
+    # Locked now: even the right password is refused, with the same generic error.
+    locked = _login(client, "admin@horizon.com", "AdminPassw0rd!")
+    assert locked.status_code == 401
+
+
+def test_login_is_rate_limited_per_client(client: TestClient) -> None:
     limiter.enabled = True
     limiter.reset()
     try:
-        responses = [
-            client.post("/api/v1/auth/identify", json={"email": "nobody@example.com"})
-            for _ in range(9)
-        ]
+        responses = [_login(client, "nobody@example.com", "x") for _ in range(11)]
     finally:
         limiter.enabled = False
         limiter.reset()
-
     statuses = [r.status_code for r in responses]
-    assert statuses[:8] == [200] * 8
-    assert statuses[8] == 429
-    assert responses[8].json()["error"]["code"] == "rate_limited"
+    assert statuses[:10] == [401] * 10
+    assert statuses[10] == 429

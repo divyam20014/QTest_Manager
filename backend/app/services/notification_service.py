@@ -9,11 +9,24 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.db import set_tenant_context
+from app.core.email_outbox import queue_email
 from app.core.errors import ConfigurationError, NotFoundError
 from app.models.notification import Notification
 from app.schemas.notification import NotificationEntityType, NotificationOut, NotificationType
 
 MAX_LISTED = 50
+
+
+def ensure_email_configured() -> None:
+    """Misconfiguration is still reported loudly, at the call site (ADR-051): 'real' mode
+    with no SMTP host raises before anything is queued. Only the slow part -- talking to
+    the mail server -- is deferred until after the commit."""
+    settings = get_settings()
+    if settings.notification_email_delivery_mode == "real" and not settings.smtp_host:
+        raise ConfigurationError(
+            "Notification email delivery mode is 'real' but SMTP is not configured "
+            "(smtp_host is empty)"
+        )
 
 
 def _deliver_email(recipient_email: str, title: str, body: str) -> None:
@@ -77,7 +90,9 @@ def notify(
     db.flush()
 
     if recipient_email is not None:
-        _deliver_email(recipient_email, title, body)
+        ensure_email_configured()
+        # Sent after the caller's commit (and not at all if it rolls back).
+        queue_email(db, _deliver_email, recipient_email, title, body)
 
     return notification
 

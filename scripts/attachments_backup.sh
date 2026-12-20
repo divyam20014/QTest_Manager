@@ -10,27 +10,40 @@
 # references/orphan files, which is cosmetic (missing download, not data
 # loss) but worth keeping in sync regardless.
 #
-# Required env var: ATTACHMENTS_DIR (the host path backing the
-# qtesthub_attachments volume; see docker-compose.prod.yml). BACKUP_DIR
+# Required: ATTACHMENTS_DIR (host path) or ATTACHMENTS_VOLUME (docker volume name, e.g.
+# qtesthub-prod_qtesthub_attachments). Encryption and the S3 copy work as in db_backup.sh. BACKUP_DIR
 # defaults to ./backups.
 
 set -euo pipefail
 
-: "${ATTACHMENTS_DIR:?Set ATTACHMENTS_DIR to the attachments volume host path}"
-if [ ! -d "$ATTACHMENTS_DIR" ]; then
-    echo "ATTACHMENTS_DIR does not exist: $ATTACHMENTS_DIR" >&2
-    exit 1
-fi
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=backup_common.sh
+. "${SCRIPT_DIR}/backup_common.sh"
 
 BACKUP_DIR="${BACKUP_DIR:-./backups}"
 mkdir -p "$BACKUP_DIR"
+umask 077
 
 TIMESTAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 OUT_FILE="${BACKUP_DIR}/attachments_${TIMESTAMP}.tar.gz"
 
-echo "Archiving ${ATTACHMENTS_DIR} -> ${OUT_FILE}"
-tar -czf "$OUT_FILE" -C "$ATTACHMENTS_DIR" .
+if [ -n "${ATTACHMENTS_VOLUME:-}" ]; then
+    # Named-volume mode (docker-compose.prod.yml): the volume is called
+    # <project>_qtesthub_attachments, i.e. qtesthub-prod_qtesthub_attachments.
+    echo "Archiving docker volume ${ATTACHMENTS_VOLUME} -> ${OUT_FILE}"
+    docker run --rm -v "${ATTACHMENTS_VOLUME}:/data:ro" alpine:3.20 tar -czf - -C /data . > "$OUT_FILE"
+else
+    : "${ATTACHMENTS_DIR:?Set ATTACHMENTS_DIR (host path) or ATTACHMENTS_VOLUME (docker volume name)}"
+    if [ ! -d "$ATTACHMENTS_DIR" ]; then
+        echo "ATTACHMENTS_DIR does not exist: $ATTACHMENTS_DIR" >&2
+        exit 1
+    fi
+    echo "Archiving ${ATTACHMENTS_DIR} -> ${OUT_FILE}"
+    tar -czf "$OUT_FILE" -C "$ATTACHMENTS_DIR" .
+fi
+[ -s "$OUT_FILE" ] || { echo "Archive is empty: $OUT_FILE" >&2; rm -f "$OUT_FILE"; exit 1; }
 echo "Backup complete: $OUT_FILE ($(du -h "$OUT_FILE" | cut -f1))"
+finalize_backup "$OUT_FILE"
 
 RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-14}"
-find "$BACKUP_DIR" -name 'attachments_*.tar.gz' -mtime "+${RETENTION_DAYS}" -print -delete
+find "$BACKUP_DIR" \( -name 'attachments_*.tar.gz' -o -name 'attachments_*.tar.gz.enc' \) -mtime "+${RETENTION_DAYS}" -print -delete

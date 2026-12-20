@@ -26,7 +26,7 @@ flowchart TB
     end
 
     subgraph WorkerC["Worker Container (worker)"]
-        Worker["app/worker.py\nDB-polling loop\nCI ingestion, SLA sweep,\nscheduled-report sweep"]
+        Worker["app/worker.py\njob loop + sweep thread\n(retries, reaper, SLA,\nreports, advisory locks)"]
     end
 
     subgraph DataPlane["Data Plane"]

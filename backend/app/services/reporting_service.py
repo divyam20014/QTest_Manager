@@ -9,7 +9,7 @@ from sqlalchemy import and_, case, column, exists, func, null, or_, select, tabl
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.core.errors import ForbiddenError, NotFoundError
+from app.core.errors import ForbiddenError, NotFoundError, ValidationAppError
 from app.core.field_standards import (
     CLOSED_DEFECT_STATUSES,
     EXECUTION_STATUS_BY_RUN_CASE_STATUS,
@@ -1293,6 +1293,10 @@ def get_flaky_tests(
 _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 
 
+# The matrix is built in memory and fans out per requirement, so it has a ceiling.
+TRACEABILITY_MAX_REQUIREMENTS = 5000
+
+
 @cached_report("traceability_matrix")
 def get_traceability_matrix(
     db: Session,
@@ -1324,8 +1328,19 @@ def get_traceability_matrix(
         )
         scope.append(Requirement.task_id.in_(task_ids))
     requirements = list(
-        db.execute(select(Requirement).where(*scope).order_by(Requirement.created_at)).scalars()
+        db.execute(
+            select(Requirement)
+            .where(*scope)
+            .order_by(Requirement.created_at)
+            .limit(TRACEABILITY_MAX_REQUIREMENTS + 1)
+        ).scalars()
     )
+    if len(requirements) > TRACEABILITY_MAX_REQUIREMENTS:
+        # Refuse rather than silently drop rows: a matrix that omits requirements looks complete.
+        raise ValidationAppError(
+            f"This project has more than {TRACEABILITY_MAX_REQUIREMENTS} requirements. "
+            "Narrow the matrix to one task."
+        )
     owner_ids = {r.task_id for r in requirements if r.task_id is not None}
     task_labels = (
         {

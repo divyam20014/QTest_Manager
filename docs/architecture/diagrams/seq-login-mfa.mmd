@@ -1,6 +1,6 @@
 %% Sequence: Login + MFA
 %% Source: backend/app/api/auth.py (login, verify_mfa), backend/app/services/auth_service.py,
-%%         backend/app/core/auth.py, frontend/src/routes/Login.tsx
+%%         backend/app/core/auth.py, backend/app/core/client_ip.py, frontend/src/routes/Login.tsx
 sequenceDiagram
     actor U as User (Browser)
     participant FE as React SPA (Login.tsx)
@@ -8,25 +8,40 @@ sequenceDiagram
     participant SVC as auth_service
     participant DB as PostgreSQL
 
-    U->>FE: Enter tenant_id, email, password
-    FE->>API: POST /api/v1/auth/login
-    API->>API: slowapi rate limit check (10/min per IP)
-    API->>SVC: start_login(tenant_id, email, password, request)
-    SVC->>DB: SELECT tenants.status WHERE id=tenant_id
+    U->>FE: Enter email, password (no organisation id, ADR-216)
+    FE->>API: POST /api/v1/auth/login {email, password, tenant_id?}
+    API->>API: Postgres-backed rate limit (10/min per client IP, shared by all workers)
+    alt tenant_id sent (remembered organisation)
+        API->>SVC: start_login(tenant_id, email, password)
+    else no tenant_id
+        API->>DB: identify role: candidate tenants for email (max 5)
+        API->>SVC: discover_login_tenants (verify password per candidate, dummy hash if none)
+        alt no organisation accepts the credentials
+            SVC->>DB: register failed attempt on every candidate
+            API-->>FE: 401 generic error (no enumeration)
+        else several accept
+            API-->>FE: choose_tenant list, FE re-posts with the chosen tenant_id
+        else exactly one
+            API->>SVC: start_login(tenant_id, email, password)
+        end
+    end
+    SVC->>DB: SELECT tenants.status, users WHERE tenant_id, email
     alt tenant not approved
         SVC-->>API: 403 Forbidden (tenant suspended/pending)
         API-->>FE: error envelope
-    else tenant approved
-        SVC->>DB: SELECT users WHERE tenant_id, email
-        alt invalid credentials
-            SVC-->>API: 401 Unauthorized (generic, no enumeration - ADR-017)
-        else valid credentials
-            SVC->>DB: INSERT sessions (mfa_verified=false)
-            SVC->>DB: INSERT mfa_challenges (code_hash, expires_at)
-            Note over SVC: MFA_DELIVERY_MODE=simulated:<br/>code returned in response.<br/>=real: emailed via SMTP (app/core/mfa.py)
-            SVC-->>API: session_row, debug_code (simulated only)
-            API-->>FE: Set-Cookie qth_session, body {mfa_required:true, debug_code?}
-        end
+    else account locked (locked_until in the future, ADR-212)
+        SVC-->>API: 401 Unauthorized (same generic error)
+    else invalid credentials
+        SVC->>DB: failed_login_count + 1 (lock 15 min at 5)
+        SVC-->>API: 401 Unauthorized (generic, no enumeration - ADR-017)
+    else email not confirmed (self-service signup, correct password)
+        SVC-->>API: 403 email_not_verified (FE offers "send the link again")
+    else valid credentials
+        SVC->>DB: INSERT sessions (mfa_verified=false, must_change_password copied from user)
+        SVC->>DB: INSERT mfa_challenges (code_hash, expires_at)
+        Note over SVC: MFA_DELIVERY_MODE=simulated:<br/>code returned in response.<br/>=real: emailed via SMTP (app/core/mfa.py)
+        SVC-->>API: session_row, debug_code (simulated only)
+        API-->>FE: Set-Cookie qth_session, body {mfa_required:true, debug_code?}
     end
     FE->>U: Show MFA code entry screen
     U->>FE: Enter 6-digit code
@@ -44,5 +59,6 @@ sequenceDiagram
     end
     FE->>API: GET /api/v1/auth/me
     API->>API: get_current_context (parse cookie, resolve SessionContext)
-    API-->>FE: user, tenant_id, role, permissions[]
+    API-->>FE: user, tenant_id, role, permissions[], must_change_password
+    Note over FE,API: must_change_password=true (after an admin reset): every route except<br/>change-password, me and logout returns 403 password_change_required
     FE->>U: Redirect to Dashboard

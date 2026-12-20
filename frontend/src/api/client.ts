@@ -30,29 +30,86 @@ export function isForbidden(error: unknown): boolean {
   return error instanceof ApiError && error.status === 403
 }
 
-export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+/** Default ceiling for one request; long operations (uploads, exports) are queued as jobs. */
+export const DEFAULT_TIMEOUT_MS = 60_000
+
+export interface ApiFetchOptions {
+  /** Abort the request after this many milliseconds (default {@link DEFAULT_TIMEOUT_MS}). */
+  timeoutMs?: number
+}
+
+/**
+ * Parses a response body that should be the API envelope. A proxy error page (502/504 HTML),
+ * an empty body (204) or anything else that is not JSON must surface as an `ApiError`, not as
+ * a raw `SyntaxError` the UI cannot present.
+ */
+async function readEnvelope<T>(response: Response): Promise<ApiEnvelope<T> | null> {
+  if (response.status === 204 || response.status === 205) return null
+  try {
+    return (await response.json()) as ApiEnvelope<T>
+  } catch {
+    if (response.ok) {
+      throw new ApiError('The server sent an unexpected response', 'invalid_response', response.status)
+    }
+    return null
+  }
+}
+
+export async function apiFetch<T>(
+  path: string,
+  init?: RequestInit,
+  options?: ApiFetchOptions,
+): Promise<T> {
   // Let the browser set multipart/form-data (with boundary) itself; only
   // default to JSON when the caller isn't already sending FormData.
   const isFormData = init?.body instanceof FormData
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    credentials: 'include',
-    headers: { ...(isFormData ? {} : { 'Content-Type': 'application/json' }), ...init?.headers },
-    ...init,
-  })
 
-  const body = (await response.json()) as ApiEnvelope<T>
+  // One abort path for both the caller's signal (React Query cancels stale queries) and
+  // our own timeout.
+  const controller = new AbortController()
+  const callerSignal = init?.signal
+  const onCallerAbort = () => controller.abort(callerSignal?.reason)
+  if (callerSignal?.aborted) controller.abort(callerSignal.reason)
+  else callerSignal?.addEventListener('abort', onCallerAbort, { once: true })
+  let timedOut = false
+  const timer = setTimeout(() => {
+    timedOut = true
+    controller.abort()
+  }, options?.timeoutMs ?? DEFAULT_TIMEOUT_MS)
 
-  if (!response.ok || body.error) {
-    const code = body.error?.code ?? 'unknown'
-    const message = body.error?.message ?? 'Request failed'
+  let response: Response
+  let body: ApiEnvelope<T> | null
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      credentials: 'include',
+      headers: { ...(isFormData ? {} : { 'Content-Type': 'application/json' }), ...init?.headers },
+      ...init,
+      signal: controller.signal,
+    })
+    body = await readEnvelope<T>(response)
+  } catch (error) {
+    if (timedOut) throw new ApiError('The request timed out. Please try again.', 'timeout')
+    throw error
+  } finally {
+    clearTimeout(timer)
+    callerSignal?.removeEventListener('abort', onCallerAbort)
+  }
+
+  if (!response.ok || body?.error) {
+    const code = body?.error?.code ?? 'unknown'
+    const message =
+      body?.error?.message ??
+      (response.status >= 500
+        ? `The server is not responding properly (${response.status}). Please try again.`
+        : 'Request failed')
     logger.error(`API ${init?.method ?? 'GET'} ${path} failed (${response.status})`, {
       code,
       message,
     })
-    throw new ApiError(message, code, response.status, body.error?.fields)
+    throw new ApiError(message, code, response.status, body?.error?.fields)
   }
 
-  return body.data as T
+  return (body?.data ?? null) as T
 }
 
 function filenameFromDisposition(header: string | null, fallback: string): string {

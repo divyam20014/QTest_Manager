@@ -18,7 +18,7 @@ sequenceDiagram
 
     U->>FE: Enter tenant_id, email, password
     FE->>API: POST /api/v1/auth/login
-    API->>API: slowapi rate limit check (10/min per IP)
+    API->>API: slowapi rate limit check (10/min per resolved client IP)
     API->>SVC: start_login(tenant_id, email, password, request)
     SVC->>DB: SELECT tenants.status WHERE id=tenant_id
     alt tenant not approved
@@ -26,7 +26,10 @@ sequenceDiagram
         API-->>FE: error envelope
     else tenant approved
         SVC->>DB: SELECT users WHERE tenant_id, email
-        alt invalid credentials
+        alt account locked (locked_until in the future, ADR-212)
+            SVC-->>API: 401 Unauthorized (same generic error)
+        else invalid credentials
+            SVC->>DB: failed_login_count + 1 (lock 15 min at 5)
             SVC-->>API: 401 Unauthorized (generic, no enumeration - ADR-017)
         else valid credentials
             SVC->>DB: INSERT sessions (mfa_verified=false)
@@ -378,7 +381,7 @@ sequenceDiagram
     actor Admin as Tenant Admin
     participant API as FastAPI (report_schedule.py)
     participant DB as PostgreSQL
-    participant Worker as app/worker.py (poll loop)
+    participant Worker as app/worker.py (sweep thread, advisory lock)
     participant SVC as report_schedule_service
     participant PDF as app/core/pdf_report.py (reportlab)
     participant SMTP as SMTP Server
@@ -392,11 +395,12 @@ sequenceDiagram
         SVC->>DB: SELECT report_schedules WHERE enabled\nAND due (cadence vs last_run_at)
         loop for each due schedule, per tenant
             SVC->>DB: set_tenant_context(db, schedule.tenant_id)
+            SVC->>DB: claim: last_run_at=now() under FOR UPDATE SKIP LOCKED, COMMIT (ADR-213)
             SVC->>DB: gather compliance report data\n(reuses reporting_service aggregation)
             SVC->>PDF: render_compliance_pdf(report_data)
             PDF-->>SVC: PDF bytes
             SVC->>SMTP: send email (PDF attachment) to recipient_emails
-            SVC->>DB: UPDATE report_schedules SET last_run_at=now()
+            Note over SVC,DB: if build or send fails, last_run_at is restored and the next sweep retries
         end
     end
 

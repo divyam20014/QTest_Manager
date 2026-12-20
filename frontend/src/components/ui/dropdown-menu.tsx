@@ -2,6 +2,8 @@ import { type KeyboardEvent, type ReactNode, type Ref, useEffect, useId, useRef,
 
 import { cn } from '@/lib/utils'
 
+import { Portal } from './portal'
+
 export type DropdownMenuItem =
   | { type: 'separator' }
   | {
@@ -67,7 +69,9 @@ export function DropdownMenu({
     const list = entries()
     ;(pendingFocus.current === 'last' ? list[list.length - 1] : list[0])?.focus()
     function onDown(e: MouseEvent) {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false)
+      // A fixed menu is rendered under <body>, outside the root, so it counts as inside too.
+      const target = e.target as Node
+      if (!rootRef.current?.contains(target) && !menuRef.current?.contains(target)) setOpen(false)
     }
     document.addEventListener('mousedown', onDown)
     function onMove(e: Event) {
@@ -133,6 +137,10 @@ export function DropdownMenu({
     next?.focus()
   }
 
+  // A `fixed` menu goes under <body>: a card that lifts on hover has a transform, which would make it
+  // the containing block of the menu and push the menu out of the viewport.
+  const wrapMenu = (menu: ReactNode) => (fixed ? <Portal>{menu}</Portal> : menu)
+
   return (
     <span ref={rootRef} className={cn('relative inline-flex', className)}>
       {trigger({
@@ -148,7 +156,7 @@ export function DropdownMenu({
         },
         onKeyDown: onTriggerKeyDown,
       })}
-      {open && (
+      {open && wrapMenu(
         <div
           ref={menuRef}
           id={`${uid}-menu`}
@@ -199,7 +207,7 @@ export function DropdownMenu({
               </div>
             ),
           )}
-        </div>
+        </div>,
       )}
     </span>
   )

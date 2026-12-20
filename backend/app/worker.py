@@ -6,11 +6,13 @@ container alongside `api` in both docker-compose.yml and
 docker-compose.prod.yml.
 """
 
+import threading
 import time
 
 from app.core.config import get_settings
 from app.core.db import SessionLocal
 from app.core.logging import configure_logging, logger
+from app.core.sweep_lock import sweep_lock
 from app.services import (
     allocation_service,
     audit_checkpoint_service,
@@ -39,18 +41,108 @@ _REPORT_SCHEDULE_SWEEP_INTERVAL_SECONDS = 900.0
 # reminders that are sent once per case.
 _ALLOCATION_REMINDER_SWEEP_INTERVAL_SECONDS = 3600.0
 
+# Retention of finished-job payloads and export archives (job_retention_days).
+_JOB_PURGE_SWEEP_INTERVAL_SECONDS = 3600.0
+
+# Jobs stuck "running" because their worker died (job_stale_minutes) are found this often.
+_STALE_JOB_SWEEP_INTERVAL_SECONDS = 60.0
+
 # ADR-085: signed audit-chain checkpoints. Cadence comes from
 # AUDIT_CHECKPOINT_INTERVAL_SECONDS (0 disables); a scope with no new events
 # is skipped, so a short interval costs one cheap head lookup per scope.
 
 
+def _run_sweep(name: str, work, describe) -> None:
+    """One periodic sweep: only one worker replica runs it at a time (advisory lock), a
+    failure is logged and never stops the loop."""
+    try:
+        with sweep_lock(name) as acquired:
+            if not acquired:
+                return  # another replica is running this sweep
+            db = SessionLocal()
+            try:
+                result = work(db)
+                message = describe(result)
+                if message:
+                    logger.info(message)
+            except Exception:
+                logger.exception(f"Unhandled error in {name} sweep")
+                db.rollback()
+            finally:
+                db.close()
+    except Exception:
+        logger.exception(f"Could not run the {name} sweep")
+
+
+def _log_checkpoints(runs) -> str | None:
+    for run in runs:
+        if run.status in ("refused", "error"):
+            logger.error(
+                "security_event=audit_checkpoint_not_written scope=%s status=%s",
+                run.scope,
+                run.status,
+            )
+    made = sum(r.status == "created" for r in runs)
+    return f"Audit checkpoint run wrote {made} checkpoint(s)" if made else None
+
+
+def run_sweeps_forever() -> None:
+    """The periodic sweeps, on their own thread: a long export or import in the job loop
+    must not delay an SLA breach, a due report or the stale-job reaper."""
+    last: dict[str, float] = {}
+    start = time.monotonic()
+    last["checkpoints"] = start
+    schedule = [
+        (
+            "stale-jobs",
+            _STALE_JOB_SWEEP_INTERVAL_SECONDS,
+            job_service.requeue_stale_jobs,
+            lambda n: f"Job reaper requeued or failed {n} stale job(s)" if n else None,
+        ),
+        (
+            "sla-breach",
+            _SLA_SWEEP_INTERVAL_SECONDS,
+            defect_service.sweep_sla_breaches,
+            lambda n: f"SLA-breach sweep sent {n} notification(s)" if n else None,
+        ),
+        (
+            "allocation-reminders",
+            _ALLOCATION_REMINDER_SWEEP_INTERVAL_SECONDS,
+            allocation_service.sweep_reminders,
+            lambda n: f"Allocation reminder sweep sent {n} notification(s)" if n else None,
+        ),
+        (
+            "job-retention",
+            _JOB_PURGE_SWEEP_INTERVAL_SECONDS,
+            job_service.purge_finished_jobs,
+            lambda n: f"Job retention sweep purged {n} job(s)" if n else None,
+        ),
+        (
+            "report-schedules",
+            _REPORT_SCHEDULE_SWEEP_INTERVAL_SECONDS,
+            report_schedule_service.run_due_schedules,
+            lambda n: f"Report-schedule sweep sent {n} report(s)" if n else None,
+        ),
+    ]
+    while True:
+        now = time.monotonic()
+        for name, interval, work, describe in schedule:
+            if now - last.get(name, 0.0) >= interval:
+                last[name] = now
+                _run_sweep(name, work, describe)
+        checkpoint_interval = settings.audit_checkpoint_interval_seconds
+        if checkpoint_interval > 0 and now - last["checkpoints"] >= checkpoint_interval:
+            last["checkpoints"] = now
+            _run_sweep(
+                "audit-checkpoints", audit_checkpoint_service.run_checkpoints, _log_checkpoints
+            )
+        time.sleep(5.0)
+
+
 def run_forever() -> None:
     configure_logging(settings.log_level, service_name="qtesthub-worker")
     logger.info("QTestHub background worker starting up")
-    last_sla_sweep = 0.0
-    last_report_sweep = 0.0
-    last_allocation_sweep = 0.0
-    last_checkpoint_run = time.monotonic()
+    threading.Thread(target=run_sweeps_forever, name="sweeps", daemon=True).start()
     while True:
         db = SessionLocal()
         try:
@@ -61,68 +153,6 @@ def run_forever() -> None:
             claimed = False
         finally:
             db.close()
-
-        now = time.monotonic()
-        if now - last_sla_sweep >= _SLA_SWEEP_INTERVAL_SECONDS:
-            last_sla_sweep = now
-            db = SessionLocal()
-            try:
-                sent = defect_service.sweep_sla_breaches(db)
-                if sent:
-                    logger.info(f"SLA-breach sweep sent {sent} notification(s)")
-            except Exception:
-                logger.exception("Unhandled error in SLA-breach sweep")
-                db.rollback()
-            finally:
-                db.close()
-
-        if now - last_allocation_sweep >= _ALLOCATION_REMINDER_SWEEP_INTERVAL_SECONDS:
-            last_allocation_sweep = now
-            db = SessionLocal()
-            try:
-                sent = allocation_service.sweep_reminders(db)
-                if sent:
-                    logger.info(f"Allocation reminder sweep sent {sent} notification(s)")
-            except Exception:
-                logger.exception("Unhandled error in allocation reminder sweep")
-                db.rollback()
-            finally:
-                db.close()
-
-        if now - last_report_sweep >= _REPORT_SCHEDULE_SWEEP_INTERVAL_SECONDS:
-            last_report_sweep = now
-            db = SessionLocal()
-            try:
-                sent = report_schedule_service.run_due_schedules(db)
-                if sent:
-                    logger.info(f"Report-schedule sweep sent {sent} report(s)")
-            except Exception:
-                logger.exception("Unhandled error in report-schedule sweep")
-                db.rollback()
-            finally:
-                db.close()
-
-        checkpoint_interval = settings.audit_checkpoint_interval_seconds
-        if checkpoint_interval > 0 and now - last_checkpoint_run >= checkpoint_interval:
-            last_checkpoint_run = now
-            db = SessionLocal()
-            try:
-                runs = audit_checkpoint_service.run_checkpoints(db)
-                made = sum(r.status == "created" for r in runs)
-                if made:
-                    logger.info(f"Audit checkpoint run wrote {made} checkpoint(s)")
-                for run in runs:
-                    if run.status in ("refused", "error"):
-                        logger.error(
-                            "security_event=audit_checkpoint_not_written scope=%s status=%s",
-                            run.scope,
-                            run.status,
-                        )
-            except Exception:
-                logger.exception("Unhandled error in audit checkpoint run")
-                db.rollback()
-            finally:
-                db.close()
 
         if not claimed:
             time.sleep(settings.worker_poll_interval_seconds)

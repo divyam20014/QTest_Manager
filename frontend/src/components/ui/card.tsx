@@ -3,9 +3,9 @@ import { type HTMLAttributes, forwardRef } from 'react'
 import { cn } from '@/lib/utils'
 
 /**
- * The one card surface (ADR-201): flat, 1px border, no shadow. `interactive` is for a
- * summary card that is a single link (KPI tiles): padding, a border that darkens on
- * hover, and a pressed tint. No lift, no shadow, no transform.
+ * The one card surface (ADR-201, refined by ADR-211): 1px border, soft shadow. `interactive` is for a
+ * summary card that is a single link (KPI tiles): padding, a 2px lift with a deeper shadow and
+ * brand border on hover (`qth-lift`, ADR-211), and a pressed tint.
  */
 export const Card = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement> & { interactive?: boolean }>(
   ({ className, interactive, ...props }, ref) => (

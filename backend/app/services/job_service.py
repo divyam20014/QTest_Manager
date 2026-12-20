@@ -1,15 +1,40 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.db import set_tenant_context
 from app.core.errors import AppError, NotFoundError
+from app.core.logging import logger
+from app.core.storage import get_storage_backend
 from app.models.background_job import BackgroundJob
 from app.schemas.job import JobOut
 
 CSV_IMPORT_JOB_TYPE = "csv_import"
+
+# Job types that are safe to run again after a crash or a transient error: they only read
+# data and write a fresh archive. Imports are NOT in this set -- a half-finished import
+# that is re-run would create its rows twice -- so they fail once and the user re-runs them.
+_RETRYABLE_JOB_TYPES = frozenset({"tenant_export", "repository_export"})
+_STOPPED_MESSAGE = "The worker stopped while running this job. Please start it again."
+
+
+def _is_retryable(job: BackgroundJob) -> bool:
+    return (
+        job.job_type in _RETRYABLE_JOB_TYPES
+        and job.attempts < get_settings().job_max_attempts
+    )
+
+
+def _schedule_retry(job: BackgroundJob, now: datetime) -> None:
+    settings = get_settings()
+    delay = settings.job_retry_backoff_seconds * (2 ** max(job.attempts - 1, 0))
+    job.status = "queued"
+    job.run_after = now + timedelta(seconds=delay)
+    job.started_at = None
+    job.error = None
 
 
 def enqueue(
@@ -39,9 +64,13 @@ def claim_one(db: Session) -> BackgroundJob | None:
     right away -- the 'running' status itself, not the lock, is what
     prevents a second claim.
     """
+    now = datetime.now(UTC)
     job = db.execute(
         select(BackgroundJob)
-        .where(BackgroundJob.status == "queued")
+        .where(
+            BackgroundJob.status == "queued",
+            or_(BackgroundJob.run_after.is_(None), BackgroundJob.run_after <= now),
+        )
         .order_by(BackgroundJob.created_at)
         .limit(1)
         .with_for_update(skip_locked=True)
@@ -50,10 +79,39 @@ def claim_one(db: Session) -> BackgroundJob | None:
         return None
 
     job.status = "running"
-    job.started_at = datetime.now(UTC)
+    job.started_at = now
+    job.run_after = None
     job.attempts += 1
     db.commit()
     return job
+
+
+def requeue_stale_jobs(db: Session) -> int:
+    """Reaper for jobs whose worker died: a job still "running" long after it started
+    is put back in the queue (when it is safe to repeat and attempts remain) or failed
+    with a clear message. Returns how many jobs it touched."""
+    now = datetime.now(UTC)
+    cutoff = now - timedelta(minutes=get_settings().job_stale_minutes)
+    stale = (
+        db.execute(
+            select(BackgroundJob)
+            .where(BackgroundJob.status == "running", BackgroundJob.started_at < cutoff)
+            .with_for_update(skip_locked=True)
+        )
+        .scalars()
+        .all()
+    )
+    for job in stale:
+        if _is_retryable(job):
+            _schedule_retry(job, now)
+            logger.warning("requeued stale job job_id=%s type=%s", job.id, job.job_type)
+        else:
+            job.status = "failed"
+            job.error = _STOPPED_MESSAGE
+            job.finished_at = now
+            logger.error("failed stale job job_id=%s type=%s", job.id, job.job_type)
+    db.commit()
+    return len(stale)
 
 
 def run_job(db: Session, job: BackgroundJob) -> None:
@@ -102,14 +160,56 @@ def run_job(db: Session, job: BackgroundJob) -> None:
         set_tenant_context(db, str(job.tenant_id))
         job.status = "failed"
         job.error = exc.message
-    except Exception as exc:  # noqa: BLE001 -- a job must never crash the worker loop
+    except Exception:  # noqa: BLE001 -- a job must never crash the worker loop
         db.rollback()
         set_tenant_context(db, str(job.tenant_id))
+        logger.exception("background job failed job_id=%s type=%s", job.id, job.job_type)
+        if _is_retryable(job):
+            _schedule_retry(job, datetime.now(UTC))
+            db.commit()
+            return
         job.status = "failed"
-        job.error = str(exc)
+        # Raw exception text (SQL, driver, file paths) must not reach the
+        # tenant-visible job result; the traceback goes to the server log.
+        job.error = "The job failed due to an unexpected error. Contact support with the job id."
 
     job.finished_at = datetime.now(UTC)
     db.commit()
+
+
+def purge_finished_jobs(db: Session, batch: int = 200) -> int:
+    """Retention sweep: a finished job older than ``job_retention_days`` no longer
+    needs its input payload (uploaded CSV text can hold test data) and a tenant
+    export archive should not live forever. Returns how many jobs were purged."""
+    days = get_settings().job_retention_days
+    if days <= 0:
+        return 0
+    cutoff = datetime.now(UTC) - timedelta(days=days)
+    jobs = (
+        db.execute(
+            select(BackgroundJob)
+            .where(
+                BackgroundJob.status.in_(("succeeded", "failed")),
+                BackgroundJob.finished_at < cutoff,
+                or_(BackgroundJob.payload != {}, and_(BackgroundJob.job_type == "tenant_export",
+                    BackgroundJob.result.has_key("storage_ref"))),
+            )
+            .limit(batch)
+        )
+        .scalars()
+        .all()
+    )
+    for job in jobs:
+        ref = (job.result or {}).get("storage_ref") if job.job_type == "tenant_export" else None
+        if ref:
+            try:
+                get_storage_backend().delete(ref)
+            except Exception:  # noqa: BLE001 -- a missing file must not block the purge
+                logger.warning("could not delete expired export job_id=%s", job.id)
+            job.result = {"expired": True}
+        job.payload = {}
+    db.commit()
+    return len(jobs)
 
 
 def run_once(db: Session) -> bool:
@@ -134,15 +234,29 @@ def _to_out(job: BackgroundJob) -> JobOut:
     )
 
 
-def get_job(db: Session, tenant_id: UUID, job_id: UUID) -> JobOut:
+def get_job(
+    db: Session,
+    tenant_id: UUID,
+    job_id: UUID,
+    *,
+    job_type: str | None = None,
+    created_by: UUID | None = None,
+) -> JobOut:
     """Tenant-scoped at the service layer (background_jobs has no RLS --
     see the model's docstring), the same unguessable-id-plus-explicit-
-    filter trust model Session already uses."""
-    job = db.execute(
-        select(BackgroundJob).where(
-            BackgroundJob.tenant_id == tenant_id, BackgroundJob.id == job_id
-        )
-    ).scalar_one_or_none()
+    filter trust model Session already uses.
+
+    Callers should also pass ``job_type`` (so an endpoint for one kind of job
+    cannot read another kind, e.g. a tenant export) and, for per-user jobs,
+    ``created_by`` (so one user cannot read another user's import report)."""
+    stmt = select(BackgroundJob).where(
+        BackgroundJob.tenant_id == tenant_id, BackgroundJob.id == job_id
+    )
+    if job_type is not None:
+        stmt = stmt.where(BackgroundJob.job_type == job_type)
+    if created_by is not None:
+        stmt = stmt.where(BackgroundJob.created_by == created_by)
+    job = db.execute(stmt).scalar_one_or_none()
     if job is None:
         raise NotFoundError("Job not found")
     return _to_out(job)

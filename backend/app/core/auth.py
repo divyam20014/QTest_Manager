@@ -6,9 +6,11 @@ from fastapi import Depends, Request, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.client_ip import resolve_client_ip
 from app.core.config import get_settings
+from app.core.csrf import enforce_same_origin
 from app.core.db import get_db, set_tenant_context
-from app.core.errors import ForbiddenError, UnauthorizedError
+from app.core.errors import AppError, ForbiddenError, UnauthorizedError
 from app.core.pii import viewer_for
 from app.core.policy import (
     apply_access_rules,
@@ -65,14 +67,9 @@ class SessionContext:
 
 def client_ip(request: Request) -> str | None:
     """Tier 4 / ADR-054: resolves the caller's IP for allowlist enforcement
-    (PV-11.3). Only honors X-Forwarded-For when `trust_proxy_headers` is on
-    -- see config.py's note on why a bare client-supplied header is never
-    trusted by default."""
-    if settings.trust_proxy_headers:
-        forwarded = request.headers.get("x-forwarded-for")
-        if forwarded:
-            return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else None
+    (PV-11.3). Only honors X-Forwarded-For when `trust_proxy_headers` is on,
+    and then takes the hop our own proxies added (see core/client_ip.py)."""
+    return resolve_client_ip(request)
 
 
 def _enforce_ip_allowlist(db: Session, tenant_id: UUID, request: Request) -> None:
@@ -123,11 +120,18 @@ def _load_role_and_permissions(
     return tier_of(role_row.code, permission_codes), display_role, permission_codes
 
 
+# ADR-216: while a user must choose a new password (after an admin reset) only these work.
+_ALLOWED_WHEN_PASSWORD_CHANGE_DUE = frozenset(
+    {"/api/v1/auth/change-password", "/api/v1/auth/me", "/api/v1/auth/logout"}
+)
+
+
 def get_current_context(request: Request, db: Session = Depends(get_db)) -> SessionContext:
     """Resolves the session cookie into a tenant-bound context (ADR-015: the
     sessions table itself is looked up without tenant RLS; once resolved,
     its tenant_id becomes the trusted context for every other query this
     request makes)."""
+    enforce_same_origin(request)  # CSRF: reject a foreign Origin on state-changing calls
     session_id = parse_session_cookie(request)
 
     session_row = db.execute(
@@ -140,6 +144,13 @@ def get_current_context(request: Request, db: Session = Depends(get_db)) -> Sess
     if session_row.expires_at < datetime.now(UTC):
         raise UnauthorizedError("Session expired")
     enforce_mfa_verified(session_row)
+    password_change_due = session_row.must_change_password
+    if password_change_due and request.url.path not in _ALLOWED_WHEN_PASSWORD_CHANGE_DUE:
+        raise AppError(
+            "password_change_required",
+            "You must choose a new password before continuing.",
+            status_code=403,
+        )
 
     now = datetime.now(UTC)
     idle_cutoff = now - timedelta(minutes=settings.session_ttl_minutes)
@@ -311,9 +322,17 @@ def require_any_permission(*codes: str):
     read (e.g. listing users: Admin via user.manage, Manager via
     project.members.manage)."""
 
-    def _checker(ctx: SessionContext = Depends(get_current_context)) -> SessionContext:
-        if not any(code in ctx.permissions for code in codes):
+    def _checker(
+        request: Request,
+        ctx: SessionContext = Depends(get_current_context),
+        db: Session = Depends(get_db),
+    ) -> SessionContext:
+        granted = next((code for code in codes if code in ctx.permissions), None)
+        if granted is None:
             raise ForbiddenError(f"Missing permission: one of {codes}")
+        # Same release-freeze / access-rule enforcement as `require_permission`
+        # (ADR-092); read-only methods return before touching the database.
+        apply_access_rules(ctx, request, db, granted)
         return ctx
 
     return _checker

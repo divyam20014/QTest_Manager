@@ -32,7 +32,7 @@ def enforce_same_origin(request: Request) -> None:
         return
     origin = request.headers.get("origin")
     if origin is not None and origin not in settings.cors_allow_origins:
-        raise ForbiddenError("Cross-origin request rejected")
+        raise ForbiddenError("Cross-origin request rejected")  # same rule as core/csrf.py
 
 
 def platform_session_token(request: Request) -> str | None:

@@ -44,3 +44,5 @@ class BackgroundJob(Base, TenantScopedMixin):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Retry scheduling: a queued job is not claimed before this time (NULL = now).
+    run_after: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

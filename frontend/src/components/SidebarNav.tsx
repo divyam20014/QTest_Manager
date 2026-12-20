@@ -207,7 +207,7 @@ export function SidebarLink({
       {badge && !collapsed && (
         <span
           aria-hidden="true"
-          className="ml-auto rounded-full bg-[var(--sidebar-accent)]/12 px-2 text-[11px] font-semibold leading-5 text-[var(--sidebar-accent)]"
+          className="ml-auto rounded-full bg-[var(--sidebar-accent)]/12 px-2 text-xs font-semibold leading-5 text-[var(--sidebar-accent)]"
         >
           {badge}
         </span>
@@ -477,7 +477,7 @@ function PinnedSection({
         className={cn(
           ROW,
           FOCUS,
-          'h-7 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--sidebar-foreground-muted)] hover:bg-transparent',
+          'h-7 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--sidebar-foreground-muted)] hover:bg-transparent',
         )}
       >
         <span className="truncate">{label}</span>
@@ -550,7 +550,7 @@ export function SidebarNav({
                 className={cn(
                   ROW,
                   FOCUS,
-                  'h-7 gap-1.5 text-left text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--sidebar-foreground-muted)] hover:bg-transparent',
+                  'h-7 gap-1.5 text-left text-xs font-semibold uppercase tracking-[0.12em] text-[var(--sidebar-foreground-muted)] hover:bg-transparent',
                 )}
               >
                 <span id={`nav-group-${group.id}`} className="min-w-0 truncate">

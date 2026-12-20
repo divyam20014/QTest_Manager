@@ -68,7 +68,7 @@ export function KpiCard({
           <Link
             to={href}
             aria-label={kpiAriaLabel(label, value, trend)}
-            className="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)] after:absolute after:inset-0 after:rounded-[var(--radius-panel)] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[var(--ring)]"
+            className="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)] after:absolute after:inset-0 after:rounded-[var(--radius-card)] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[var(--ring)]"
           >
             {label}
           </Link>

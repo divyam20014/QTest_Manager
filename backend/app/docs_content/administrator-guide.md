@@ -114,6 +114,11 @@ a tenant does not delete any data — it is reversible.
   `scripts/db_backup.sh`/`db_restore.sh`/`attachments_backup.sh`. Run on the
   documented schedule; verify restores periodically against a scratch
   environment, not just on the day you actually need one.
+  The `scripts/` versions can dump inside the compose `db` container, encrypt
+  with `BACKUP_ENCRYPTION_PASSPHRASE` and copy to S3 (`BACKUP_S3_BUCKET`); keep
+  the passphrase outside the bucket (ADR-215). Schema migrations run in the
+  one-shot `migrate` service: if `api` does not start after an upgrade, read
+  `docker compose logs migrate`.
 - **Monitoring**: `GET /api/v1/ready` for readiness, container stdout (JSON
   lines, one per log event, each carrying a `request_id`) for logs, and the
   optional Sentry integration (`SENTRY_DSN`) for error alerting. See
@@ -190,6 +195,44 @@ manager. The file is checked first and every row is shown as ready or with the
 reason it will be skipped; **Send invites** then invites only the ready rows.
 Where no email provider is configured the dialog offers the invite links as a
 CSV to hand out.
+
+**Who can change whom (ADR-212).** You can only create, invite, promote, edit or
+reset the password of a user whose role holds permissions you hold as well. In
+practice only an Admin can touch an Admin, so a delegated `user.manage` role
+cannot be used to climb to Admin. Changing someone's role or deactivating them
+signs them out of every open session at once.
+
+**Locked accounts and passwords.** After 5 wrong passwords in a row (ADR-212) a
+user is locked out for 15 minutes; they see the same "Invalid tenant, email, or
+password" message as for a wrong password. The counter resets after a
+successful sign-in. Resetting their password (**Reset password** on their row)
+lifts the lock immediately and signs them out everywhere. The password you set
+is temporary: at their next sign-in the user must replace it before anything
+else works (ADR-216). Users who forget their password can use **Forgot your
+password?** on the sign-in screen (single-use emailed link, 30 minutes); set
+`APP_BASE_URL` so the links are absolute. A new organization's first Admin must
+open the emailed confirmation link before signing in
+(`SIGNUP_REQUIRE_EMAIL_VERIFICATION`). Any user can change their own password
+with `POST /auth/change-password` (current password required; all their other
+sessions are signed out).
+
+**Service tokens (CI).** New tokens expire after 90 days (the list shows the
+expiry; `SERVICE_TOKEN_TTL_DAYS` changes it). Create a replacement before the
+old one expires and revoke the old one. A token stops working while its
+organization is suspended. Tokens created before ADR-212 do not expire; revoke
+and recreate them to move to the new format.
+
+**Exports and imports that fail (ADR-213).** A tenant export that fails with an
+unexpected error is retried automatically (up to 3 attempts, a short wait between
+them), and one whose worker stopped is requeued, so the status can read *queued*
+again for a few minutes. An import is never retried: if it ends *failed* with
+"The worker stopped while running this job" or "unexpected error", start it again.
+The message shown for an unexpected error is deliberately generic; give your
+operator the job id and they will find the cause in the server log.
+
+**Retention of imports and exports.** Finished jobs lose their uploaded input
+after 14 days and tenant-export archives are deleted after 14 days
+(`JOB_RETENTION_DAYS`), so download an export promptly.
 
 Each person sees a **Getting started** card on the Dashboard with three steps
 for their role (for example, a tester: write a test case, execute a test, log a

@@ -9,7 +9,7 @@ from app.core.config import get_settings
 from app.core.db import get_db
 from app.core.errors import UnauthorizedError, ValidationAppError
 from app.core.platform_auth import enforce_same_origin, platform_session_token
-from app.core.rate_limit import limiter, scaled
+from app.core.rate_limit import auth_limiter, scaled
 from app.core.responses import envelope
 from app.models.identity import PlatformAdmin, PlatformSession
 from app.schemas.platform_auth import (
@@ -80,7 +80,7 @@ def _clear_cookie(response: Response) -> None:
 
 
 @router.post("/login")
-@limiter.limit(scaled(10))
+@auth_limiter.limit(scaled(10))
 def login(
     req: PlatformLoginRequest,
     request: Request,
@@ -129,7 +129,7 @@ def me(request: Request, db: Session = Depends(get_db)) -> dict:
 
 
 @router.post("/mfa/enroll/start")
-@limiter.limit(scaled(10))
+@auth_limiter.limit(scaled(10))
 def enrol_start(
     req: PlatformEnrolStartRequest,
     request: Request,
@@ -149,7 +149,7 @@ def enrol_start(
 
 
 @router.post("/mfa/enroll/verify")
-@limiter.limit(scaled(10))
+@auth_limiter.limit(scaled(10))
 def enrol_verify(
     req: PlatformEnrolVerifyRequest,
     request: Request,
@@ -168,7 +168,7 @@ def enrol_verify(
 
 
 @router.post("/mfa/verify")
-@limiter.limit(scaled(10))
+@auth_limiter.limit(scaled(10))
 def mfa_verify(
     req: PlatformMfaVerifyRequest,
     request: Request,
@@ -192,7 +192,7 @@ def mfa_verify(
 
 
 @router.post("/password/change")
-@limiter.limit(scaled(5))
+@auth_limiter.limit(scaled(5))
 def change_password(
     req: PlatformPasswordChangeRequest,
     request: Request,
@@ -216,7 +216,7 @@ def change_password(
 
 
 @router.post("/password/reset")
-@limiter.limit(scaled(10))
+@auth_limiter.limit(scaled(10))
 def reset_password(
     req: PlatformPasswordResetRequest,
     request: Request,
@@ -240,7 +240,7 @@ def reset_password(
 
 
 @router.post("/step-up")
-@limiter.limit(scaled(10))
+@auth_limiter.limit(scaled(10))
 def step_up(
     req: PlatformStepUpRequest,
     request: Request,

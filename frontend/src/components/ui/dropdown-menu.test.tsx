@@ -26,6 +26,33 @@ function Menu({ onDelete = () => {} }: { onDelete?: () => void }) {
 }
 
 describe('DropdownMenu', () => {
+  it('renders a fixed menu under <body> so a transformed ancestor cannot move it, and a click inside keeps it open', () => {
+    const onSelect = vi.fn()
+    render(
+      <div data-testid="lifted" style={{ transform: 'translateY(-2px)' }}>
+        <DropdownMenu
+          fixed
+          label="Move to"
+          trigger={(p) => (
+            <IconButton aria-label="Move" {...p}>
+              <MoreHorizontal />
+            </IconButton>
+          )}
+          items={[{ label: 'Assigned', onSelect }]}
+        />
+      </div>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Move' }))
+    const menu = screen.getByRole('menu', { name: 'Move to' })
+    expect(screen.getByTestId('lifted').contains(menu)).toBe(false)
+    expect(menu.parentElement).toBe(document.body)
+    // The outside-click handler must treat the portalled menu as inside.
+    fireEvent.mouseDown(screen.getByRole('menuitem', { name: 'Assigned' }))
+    expect(screen.getByRole('menu', { name: 'Move to' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Assigned' }))
+    expect(onSelect).toHaveBeenCalledTimes(1)
+  })
+
   it('opens with role=menu, focuses first item, arrows rove (skipping disabled)', () => {
     render(<Menu />)
     const trigger = screen.getByRole('button', { name: 'Actions' })

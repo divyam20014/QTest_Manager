@@ -55,11 +55,11 @@ from app.schemas.repository import (
     RepoBulkResult,
     RepoCaseCreate,
     RepoCaseListResponse,
-    RepoTrashItem,
-    RepoTrashResponse,
     RepoCaseOut,
     RepoCaseSummary,
     RepoCaseUpdate,
+    RepoTrashItem,
+    RepoTrashResponse,
 )
 from app.schemas.test_case import StepIn
 from app.services import display_id_service, field_option_service, plan_limits
@@ -1268,7 +1268,9 @@ def list_trash(db: Session, tenant_id: UUID, *, page: int, page_size: int) -> Re
         modules = {
             m.id: m
             for m in db.execute(
-                select(RepoModule).where(RepoModule.tenant_id == tenant_id, RepoModule.id.in_(wanted))
+                select(RepoModule).where(
+                    RepoModule.tenant_id == tenant_id, RepoModule.id.in_(wanted)
+                )
             ).scalars()
         }
     items = [

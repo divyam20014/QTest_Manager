@@ -30,7 +30,9 @@ def get_export_job(
     ctx: SessionContext = Depends(require_permission("tenant.settings.manage")),
     db: Session = Depends(get_db),
 ) -> dict:
-    job = job_service.get_job(db, ctx.tenant_id, job_id)
+    job = job_service.get_job(
+        db, ctx.tenant_id, job_id, job_type=export_service.TENANT_EXPORT_JOB_TYPE
+    )
     return envelope(job.model_dump(mode="json"))
 
 

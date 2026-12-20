@@ -23,28 +23,37 @@ function renderLogin() {
   )
 }
 
-function stubFetch(
-  handlers: Partial<Record<'identify' | 'login', (init?: RequestInit) => Response | Promise<Response>>>,
-) {
+function envelope(data: unknown, status = 200): Response {
+  return new Response(JSON.stringify({ data, error: null }), { status })
+}
+
+function failure(code: string, message: string, status: number): Response {
+  return new Response(JSON.stringify({ data: null, error: { code, message } }), { status })
+}
+
+type Handler = (body: Record<string, unknown>) => Response | Promise<Response>
+
+function stubFetch(handlers: Partial<Record<'login' | 'resend', Handler>>) {
+  const calls: { url: string; body: Record<string, unknown> }[] = []
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = typeof input === 'string' ? input : input.toString()
-      if (url.endsWith('/auth/me')) {
-        return {
-          ok: false,
-          json: async () => ({ data: null, error: { code: 'unauthorized', message: 'Not authenticated' } }),
-        } as Response
-      }
-      if (url.endsWith('/auth/identify') && handlers.identify) {
-        return handlers.identify(init)
-      }
-      if (url.endsWith('/auth/login') && handlers.login) {
-        return handlers.login(init)
-      }
+      if (url.endsWith('/auth/me')) return failure('unauthorized', 'Not authenticated', 401)
+      const body = init?.body ? (JSON.parse(init.body as string) as Record<string, unknown>) : {}
+      calls.push({ url, body })
+      if (url.endsWith('/auth/login') && handlers.login) return handlers.login(body)
+      if (url.endsWith('/auth/resend-verification') && handlers.resend) return handlers.resend(body)
       throw new Error(`Unexpected fetch to ${url}`)
     }),
   )
+  return calls
+}
+
+async function enterEmail(user: ReturnType<typeof userEvent.setup>, email: string) {
+  await waitFor(() => expect(screen.getByLabelText('Email')).toBeInTheDocument())
+  await user.type(screen.getByLabelText('Email'), email)
+  await user.click(screen.getByRole('button', { name: 'Continue to password' }))
 }
 
 describe('Login', () => {
@@ -53,36 +62,20 @@ describe('Login', () => {
     localStorage.clear()
   })
 
-  it('resolves a single-tenant email, then submits credentials and advances to MFA', async () => {
+  it('goes straight to the password step without looking the address up, then reaches MFA', async () => {
     const user = userEvent.setup()
-    stubFetch({
-      identify: async () =>
-        ({
-          ok: true,
-          json: async () => ({
-            data: { matches: [{ tenant_id: TENANT_ID, tenant_name: 'Horizon Mutual' }] },
-            error: null,
-          }),
-        }) as Response,
-      login: async (init) => {
-        expect(JSON.parse(init?.body as string)).toMatchObject({
-          tenant_id: TENANT_ID,
-          email: 'admin@horizon.com',
-        })
-        return {
-          ok: true,
-          json: async () => ({ data: { mfa_required: true, debug_code: '123456' }, error: null }),
-        } as Response
+    const calls = stubFetch({
+      login: (body) => {
+        expect(body).toMatchObject({ email: 'admin@horizon.com', password: 'AdminPassw0rd!' })
+        expect(body).not.toHaveProperty('tenant_id')
+        return envelope({ mfa_required: true, debug_code: '123456' })
       },
     })
     renderLogin()
+    await enterEmail(user, 'admin@horizon.com')
 
-    await waitFor(() => expect(screen.getByLabelText('Email')).toBeInTheDocument())
-    await user.type(screen.getByLabelText('Email'), 'admin@horizon.com')
-    await user.click(screen.getByRole('button', { name: 'Continue to password' }))
-
-    expect(await screen.findByText(/signing in to/i)).toBeInTheDocument()
-    expect(screen.getByText('Horizon Mutual')).toBeInTheDocument()
+    expect(await screen.findByText(/signing in as/i)).toBeInTheDocument()
+    expect(calls).toHaveLength(0) // nothing about the address was sent yet
 
     await user.type(screen.getByLabelText('Password'), 'AdminPassw0rd!')
     await user.click(screen.getByRole('button', { name: 'Sign in' }))
@@ -91,97 +84,111 @@ describe('Login', () => {
     expect(await screen.findByText('123456')).toBeInTheDocument()
   })
 
-  it('shows an organization picker when the email matches more than one tenant', async () => {
+  it('shows the organization picker only after the password was right, then signs in to the choice', async () => {
     const user = userEvent.setup()
-    stubFetch({
-      identify: async () =>
-        ({
-          ok: true,
-          json: async () => ({
-            data: {
-              matches: [
+    const calls = stubFetch({
+      login: (body) =>
+        body.tenant_id
+          ? envelope({ mfa_required: true, debug_code: '654321' })
+          : envelope({
+              choose_tenant: [
                 { tenant_id: TENANT_ID, tenant_name: 'Tenant A' },
                 { tenant_id: TENANT_ID_B, tenant_name: 'Tenant B' },
               ],
-            },
-            error: null,
-          }),
-        }) as Response,
+            }),
     })
     renderLogin()
-
-    await waitFor(() => expect(screen.getByLabelText('Email')).toBeInTheDocument())
-    await user.type(screen.getByLabelText('Email'), 'shared@example.com')
-    await user.click(screen.getByRole('button', { name: 'Continue to password' }))
+    await enterEmail(user, 'shared@example.com')
+    await user.type(await screen.findByLabelText('Password'), 'SharedPassw0rd!')
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
 
     expect(await screen.findByText(/choose which one to sign in to/i)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Tenant A' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Tenant B' })).toBeInTheDocument()
-
     await user.click(screen.getByRole('button', { name: 'Tenant B' }))
-    expect(await screen.findByLabelText('Password')).toBeInTheDocument()
+
+    expect(await screen.findByText(/enter your verification code/i)).toBeInTheDocument()
+    expect(calls.at(-1)?.body).toMatchObject({
+      tenant_id: TENANT_ID_B,
+      email: 'shared@example.com',
+      password: 'SharedPassw0rd!',
+    })
+    expect(localStorage.getItem('qth_remembered_tenants')).toContain(TENANT_ID_B)
   })
 
-  it('shows a generic error when the email matches no tenant, never a distinct message', async () => {
+  it('shows the server message for a wrong password and stays on the password step', async () => {
     const user = userEvent.setup()
     stubFetch({
-      identify: async () =>
-        ({ ok: true, json: async () => ({ data: { matches: [] }, error: null }) }) as Response,
+      login: () => failure('unauthorized', 'Invalid tenant, email, or password', 401),
     })
     renderLogin()
+    await enterEmail(user, 'nobody@example.com')
+    await user.type(await screen.findByLabelText('Password'), 'wrong')
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
 
-    await waitFor(() => expect(screen.getByLabelText('Email')).toBeInTheDocument())
-    await user.type(screen.getByLabelText('Email'), 'nobody@example.com')
-    await user.click(screen.getByRole('button', { name: 'Continue to password' }))
-
-    expect(await screen.findByText('Invalid email or password')).toBeInTheDocument()
-    // Stays on the email step -- there is no tenant to log into.
-    expect(screen.getByLabelText('Email')).toBeInTheDocument()
+    expect(await screen.findByText('Invalid tenant, email, or password')).toBeInTheDocument()
+    expect(screen.getByLabelText('Password')).toBeInTheDocument()
   })
 
-  it('skips the identify call on a remembered tenant for the same email', async () => {
+  it('sends the remembered organization with the sign-in', async () => {
     const user = userEvent.setup()
     localStorage.setItem(
       'qth_remembered_tenants',
       JSON.stringify({ 'admin@horizon.com': { tenantId: TENANT_ID, tenantName: 'Horizon Mutual' } }),
     )
-    const identifySpy = vi.fn()
-    stubFetch({ identify: identifySpy })
+    const calls = stubFetch({ login: () => envelope({ mfa_required: true }) })
     renderLogin()
+    await enterEmail(user, 'admin@horizon.com')
 
-    await waitFor(() => expect(screen.getByLabelText('Email')).toBeInTheDocument())
-    await user.type(screen.getByLabelText('Email'), 'admin@horizon.com')
-    await user.click(screen.getByRole('button', { name: 'Continue to password' }))
-
-    expect(await screen.findByLabelText('Password')).toBeInTheDocument()
-    expect(identifySpy).not.toHaveBeenCalled()
+    expect(await screen.findByText('Horizon Mutual')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Password'), 'AdminPassw0rd!')
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+    await screen.findByText(/enter your verification code/i)
+    expect(calls[0].body).toMatchObject({ tenant_id: TENANT_ID })
   })
 
-  it('"switch organization" clears the remembered tenant and re-resolves', async () => {
+  it('"switch organization" forgets the remembered tenant so the next sign-in names none', async () => {
     const user = userEvent.setup()
     localStorage.setItem(
       'qth_remembered_tenants',
       JSON.stringify({ 'admin@horizon.com': { tenantId: TENANT_ID, tenantName: 'Stale Org' } }),
     )
-    stubFetch({
-      identify: async () =>
-        ({
-          ok: true,
-          json: async () => ({
-            data: { matches: [{ tenant_id: TENANT_ID_B, tenant_name: 'Correct Org' }] },
-            error: null,
-          }),
-        }) as Response,
+    const calls = stubFetch({ login: () => envelope({ mfa_required: true }) })
+    renderLogin()
+    await enterEmail(user, 'admin@horizon.com')
+
+    await user.click(await screen.findByRole('button', { name: /switch organization/i }))
+    expect(await screen.findByText(/signing in as/i)).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Password'), 'AdminPassw0rd!')
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+    await screen.findByText(/enter your verification code/i)
+    expect(calls[0].body).not.toHaveProperty('tenant_id')
+    expect(localStorage.getItem('qth_remembered_tenants')).not.toContain('Stale Org')
+  })
+
+  it('offers to resend the confirmation link when the email was never confirmed', async () => {
+    const user = userEvent.setup()
+    const calls = stubFetch({
+      login: () => failure('email_not_verified', 'Confirm your email address first.', 403),
+      resend: () => envelope({ sent: true }),
     })
     renderLogin()
+    await enterEmail(user, 'new@example.com')
+    await user.type(await screen.findByLabelText('Password'), 'FoundingAdmin1!')
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
 
-    await waitFor(() => expect(screen.getByLabelText('Email')).toBeInTheDocument())
-    await user.type(screen.getByLabelText('Email'), 'admin@horizon.com')
-    await user.click(screen.getByRole('button', { name: 'Continue to password' }))
+    await user.click(await screen.findByRole('button', { name: /send the confirmation link again/i }))
+    expect(await screen.findByText(/new link is on its way/i)).toBeInTheDocument()
+    expect(calls.at(-1)?.url).toContain('/auth/resend-verification')
+    expect(calls.at(-1)?.body).toEqual({ email: 'new@example.com' })
+  })
 
-    expect(await screen.findByText('Stale Org')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /switch organization/i }))
-
-    expect(await screen.findByText('Correct Org')).toBeInTheDocument()
+  it('links to the forgot-password page from the password step', async () => {
+    const user = userEvent.setup()
+    stubFetch({})
+    renderLogin()
+    await enterEmail(user, 'admin@horizon.com')
+    expect(await screen.findByRole('link', { name: /forgot your password/i })).toHaveAttribute(
+      'href',
+      '/forgot-password',
+    )
   })
 })

@@ -11,28 +11,32 @@ from app.core.auth import (
     parse_session_cookie,
     set_session_cookie,
 )
-from app.core.db import get_db, get_identify_db
-from app.core.logging import logger
-from app.core.pii import mask_email
-from app.core.rate_limit import limiter, scaled
+from app.core.config import get_settings
+from app.core.db import get_db, get_identify_db, set_tenant_context
+from app.core.errors import UnauthorizedError
+from app.core.rate_limit import auth_limiter, scaled
 from app.core.responses import envelope
 from app.models.identity import User
 from app.schemas.auth import (
-    IdentifyRequest,
-    IdentifyResponse,
+    ChangePasswordRequest,
+    ForgotPasswordRequest,
     LoginRequest,
     MeResponse,
     MfaVerifyRequest,
+    ResetPasswordRequest,
     SessionOut,
     TenantMatchOut,
+    VerifyEmailRequest,
 )
 from app.schemas.platform import TenantCreateRequest, TenantCreateResponse, TenantOut
 from app.services import (
+    account_recovery_service,
     auth_service,
     identify_service,
     platform_service,
     sample_data_service,
     tester_visibility,
+    user_service,
 )
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -48,56 +52,105 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 # is a fundamental security control here, not onboarding friction to
 # bypass for a smoother signup funnel.
 @router.post("/signup")
-@limiter.limit("5/hour")
+@auth_limiter.limit("5/hour")
 def signup(req: TenantCreateRequest, request: Request, db: Session = Depends(get_db)) -> dict:
+    platform_service.enforce_signup_capacity(db)
     tenant, admin = platform_service.create_tenant_with_admin(db, req, platform_admin_id=None)
     sample_data_service.seed_sample_project(db, tenant.id, admin.id)
+    settings = get_settings()
+    verification_required = settings.signup_require_email_verification
+    verification_token: str | None = None
+    if verification_required:
+        # ADR-216: the first admin cannot sign in until the emailed link is used.
+        set_tenant_context(db, str(tenant.id))  # the context is per transaction
+        admin.email_verified_at = None
+        verification_token = account_recovery_service.issue_email_verification(db, admin)
     db.commit()
     return envelope(
         TenantCreateResponse(
-            tenant=TenantOut.model_validate(tenant), admin_user_id=admin.id
+            tenant=TenantOut.model_validate(tenant),
+            admin_user_id=admin.id,
+            verification_required=verification_required,
+            verification_token=(
+                verification_token
+                if settings.notification_email_delivery_mode != "real"
+                else None
+            ),
         ).model_dump(mode="json")
     )
 
 
-# ADR-067: tenant-less login, step 0. Previously the login form required a
-# raw tenant_id UUID up front (ADR-017: email is only unique per-tenant, so
-# the users table -- RLS-scoped -- can't be queried without it). This lets
-# the user type only their email first; the frontend then either
-# auto-continues (single match) or shows an org picker (multiple matches)
-# before the existing, unchanged POST /auth/login. Tighter-than-login rate
-# limit: this is unauthenticated and enumeration-adjacent, called on every
-# login attempt rather than only on invalid ones.
-#
-# Not audit-logged: audit_logs.tenant_id is NOT NULL (TenantScopedMixin),
-# and this endpoint runs by definition before any tenant is known -- there
-# is no tenant row to attribute the event to. A security-relevant log line
-# (below) covers the same need without forcing a schema change.
-@router.post("/identify")
-@limiter.limit(scaled(8))
-def identify(
-    req: IdentifyRequest, request: Request, db: Session = Depends(get_identify_db)
+# ADR-216: emailed single-use links. The two "request" endpoints answer identically whether or
+# not the address exists; the others reveal nothing beyond "invalid or expired".
+@router.post("/forgot-password")
+@auth_limiter.limit(scaled(5))
+def forgot_password(
+    req: ForgotPasswordRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    identify_db: Session = Depends(get_identify_db),
 ) -> dict:
-    matches = identify_service.resolve_tenants_for_email(db, req.email)
-    if not matches:
-        logger.info("security_event=identify_no_match email=%s", mask_email(req.email))
-    return envelope(
-        IdentifyResponse(
-            matches=[
-                TenantMatchOut(tenant_id=tenant_id, tenant_name=tenant_name)
-                for tenant_id, tenant_name in matches
-            ]
-        ).model_dump(mode="json")
-    )
+    account_recovery_service.request_password_reset(db, identify_db, req.email)
+    return envelope({"sent": True})
+
+
+@router.post("/reset-password")
+@auth_limiter.limit(scaled(10))
+def reset_password(
+    req: ResetPasswordRequest, request: Request, db: Session = Depends(get_db)
+) -> dict:
+    account_recovery_service.reset_password_with_link(db, req.token, req.new_password)
+    return envelope({"reset": True})
+
+
+@router.post("/verify-email")
+@auth_limiter.limit(scaled(10))
+def verify_email(req: VerifyEmailRequest, request: Request, db: Session = Depends(get_db)) -> dict:
+    account_recovery_service.verify_email_with_link(db, req.token)
+    return envelope({"verified": True})
+
+
+@router.post("/resend-verification")
+@auth_limiter.limit(scaled(5))
+def resend_verification(
+    req: ForgotPasswordRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    identify_db: Session = Depends(get_identify_db),
+) -> dict:
+    account_recovery_service.resend_email_verification(db, identify_db, req.email)
+    return envelope({"sent": True})
 
 
 @router.post("/login")
-@limiter.limit(scaled(10))
+@auth_limiter.limit(scaled(10))
 def login(
-    req: LoginRequest, request: Request, response: Response, db: Session = Depends(get_db)
+    req: LoginRequest,
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+    identify_db: Session = Depends(get_identify_db),
 ) -> dict:
+    tenant_id = req.tenant_id
+    if tenant_id is None:
+        # ADR-216 (replaces the old /auth/identify lookup, which named organizations to anyone
+        # who typed an email): find the organizations that accept this password.
+        candidates = identify_service.resolve_tenants_for_email(identify_db, req.email)[:5]
+        accepted = auth_service.discover_login_tenants(db, candidates, req.email, req.password)
+        if not accepted:
+            raise UnauthorizedError("Invalid tenant, email, or password")
+        if len(accepted) > 1:
+            return envelope(
+                {
+                    "choose_tenant": [
+                        TenantMatchOut(tenant_id=t, tenant_name=n).model_dump(mode="json")
+                        for t, n in accepted
+                    ]
+                }
+            )
+        tenant_id = accepted[0][0]
     session_row, debug_code = auth_service.start_login(
-        db, req.tenant_id, req.email, req.password, request
+        db, tenant_id, req.email, req.password, request
     )
     set_session_cookie(response, session_row.id)
     payload: dict = {"mfa_required": True}
@@ -107,7 +160,7 @@ def login(
 
 
 @router.post("/mfa/verify")
-@limiter.limit(scaled(10))
+@auth_limiter.limit(scaled(10))
 def verify_mfa(
     req: MfaVerifyRequest, request: Request, response: Response, db: Session = Depends(get_db)
 ) -> dict:
@@ -128,6 +181,21 @@ def logout(
     return envelope({"logged_out": True})
 
 
+@router.post("/change-password")
+@auth_limiter.limit(scaled(10))
+def change_password(
+    req: ChangePasswordRequest,
+    request: Request,
+    ctx: SessionContext = Depends(get_current_context),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Self-service password change; every other session of the user is signed out."""
+    user_service.change_own_password(
+        db, ctx.tenant_id, ctx.user_id, ctx.session_id, req.current_password, req.new_password
+    )
+    return envelope({"changed": True})
+
+
 @router.get("/me")
 def me(ctx: SessionContext = Depends(get_current_context), db: Session = Depends(get_db)) -> dict:
     user = db.execute(select(User).where(User.id == ctx.user_id)).scalar_one()
@@ -141,6 +209,7 @@ def me(ctx: SessionContext = Depends(get_current_context), db: Session = Depends
             permissions=sorted(ctx.permissions),
             reports_hidden=tester_visibility.reports_hidden(db, ctx.tenant_id, ctx.role_code),
             tester_case_scope=tester_visibility.case_scope_active(db, ctx.tenant_id, ctx.role_code),
+            must_change_password=user.must_change_password,
         ).model_dump()
     )
 

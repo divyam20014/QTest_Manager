@@ -69,7 +69,8 @@ a tenant does not delete any data — it is reversible.
 ### 1.3 Operational tasks
 
 - **Backups/restore**: see `docs/PRODUCTION_DEPLOYMENT_GUIDE.md` §5 and
-  `scripts/db_backup.sh`/`db_restore.sh`/`attachments_backup.sh`. Run on the
+  `scripts/db_backup.sh`/`db_restore.sh`/`attachments_backup.sh` (these can dump in the compose `db`
+  container, encrypt and copy to S3, ADR-215; schema migrations run in the `migrate` service). Run on the
   documented schedule; verify restores periodically against a scratch
   environment, not just on the day you actually need one.
 - **Monitoring**: `GET /api/v1/ready` for readiness, container stdout (JSON

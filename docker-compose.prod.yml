@@ -14,10 +14,20 @@
 # project name.
 name: qtesthub-prod
 
+# Bounded json-file logs for every service (otherwise they grow without limit).
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   db:
+    logging: *default-logging
     image: postgres:16-alpine
     restart: unless-stopped
+    mem_limit: ${DB_MEM_LIMIT:-2g}
+    cpus: ${DB_CPUS:-2.0}
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
@@ -32,7 +42,48 @@ services:
       timeout: 5s
       retries: 10
 
+  # ADR-216: ClamAV daemon that scans every upload (INSTREAM over TCP 3310, internal network only).
+  # First start downloads the signature database (a few minutes), so `api` waits for the healthcheck.
+  clamav:
+    logging: *default-logging
+    image: clamav/clamav:1.4
+    restart: unless-stopped
+    mem_limit: ${CLAMAV_MEM_LIMIT:-2g}
+    cpus: ${CLAMAV_CPUS:-1.0}
+    volumes:
+      - qtesthub_clamav:/var/lib/clamav
+    healthcheck:
+      test: ["CMD-SHELL", "clamdcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 300s
+
+  # One-shot schema migration. `api` and `worker` wait for it to finish, so replicas never race
+  # on `alembic upgrade head` and a failed migration stops the rollout instead of looping.
+  migrate:
+    logging: *default-logging
+    build:
+      context: ./backend
+    restart: "no"
+    command: ["su", "app", "-s", "/bin/sh", "-c", "alembic upgrade head"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://qtesthub_app:${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env}@db:5432/${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      MIGRATION_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:?Set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+      IDENTIFY_DATABASE_URL: postgresql+psycopg://qtesthub_identify:${IDENTIFY_DB_PASSWORD:?Set IDENTIFY_DB_PASSWORD in .env}@db:5432/${POSTGRES_DB}
+      IDENTIFY_DB_PASSWORD: ${IDENTIFY_DB_PASSWORD}
+      ENVIRONMENT: production
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:?Set CORS_ALLOW_ORIGINS in .env, e.g. https://app.example.com}
+      AI_CREDENTIAL_ENCRYPTION_KEY: ${AI_CREDENTIAL_ENCRYPTION_KEY:?Set AI_CREDENTIAL_ENCRYPTION_KEY in .env}
+      AUDIT_CHECKPOINT_HMAC_KEY: ${AUDIT_CHECKPOINT_HMAC_KEY:?Set AUDIT_CHECKPOINT_HMAC_KEY in .env (>= 32 chars, unique)}
+    depends_on:
+      db:
+        condition: service_healthy
+
   api:
+    logging: *default-logging
     build:
       context: ./backend
     restart: unless-stopped
@@ -53,11 +104,39 @@ services:
       SMTP_USERNAME: ${SMTP_USERNAME:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-no-reply@example.com}
+      SMTP_USE_TLS: ${SMTP_USE_TLS:-true}
+      # ADR-053: attachment storage backend + tenant user-invite lifetime.
+      STORAGE_BACKEND: ${STORAGE_BACKEND:-local}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+      USER_INVITE_TTL_HOURS: ${USER_INVITE_TTL_HOURS:-72}
       CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:?Set CORS_ALLOW_ORIGINS in .env, e.g. https://app.example.com}
       AI_CREDENTIAL_ENCRYPTION_KEY: ${AI_CREDENTIAL_ENCRYPTION_KEY:?Set AI_CREDENTIAL_ENCRYPTION_KEY in .env}
       # ADR-085: signs audit-chain checkpoints; keep it outside the database.
       AUDIT_CHECKPOINT_HMAC_KEY: ${AUDIT_CHECKPOINT_HMAC_KEY:?Set AUDIT_CHECKPOINT_HMAC_KEY in .env (>= 32 chars, unique)}
       SENTRY_DSN: ${SENTRY_DSN:-}
+      # Client IP for rate limits and IP allowlists. Two proxies append to
+      # X-Forwarded-For here (edge `proxy` -> `web`), and the edge overwrites any
+      # client-supplied value, so the real client is the 2nd entry from the right.
+      # Change TRUSTED_PROXY_COUNT if you put another proxy/CDN in front.
+      TRUST_PROXY_HEADERS: ${TRUST_PROXY_HEADERS:-true}
+      TRUSTED_PROXY_COUNT: ${TRUSTED_PROXY_COUNT:-2}
+      # ADR-212: account lockout, service-token lifetime and the global signup cap.
+      LOGIN_MAX_FAILED_ATTEMPTS: ${LOGIN_MAX_FAILED_ATTEMPTS:-5}
+      LOGIN_LOCKOUT_MINUTES: ${LOGIN_LOCKOUT_MINUTES:-15}
+      SERVICE_TOKEN_TTL_DAYS: ${SERVICE_TOKEN_TTL_DAYS:-90}
+      SIGNUP_MAX_PER_HOUR: ${SIGNUP_MAX_PER_HOUR:-30}
+      # ADR-213: send notification emails after the commit, on a background thread pool.
+      EMAIL_ASYNC: ${EMAIL_ASYNC:-true}
+      # ADR-216: public origin used in emailed links (invitation, password reset, address
+      # confirmation), and the account-recovery settings.
+      APP_BASE_URL: ${APP_BASE_URL:-}
+      SIGNUP_REQUIRE_EMAIL_VERIFICATION: ${SIGNUP_REQUIRE_EMAIL_VERIFICATION:-true}
+      PASSWORD_RESET_TTL_MINUTES: ${PASSWORD_RESET_TTL_MINUTES:-30}
+      EMAIL_VERIFICATION_TTL_HOURS: ${EMAIL_VERIFICATION_TTL_HOURS:-48}
       # ADR-113: uvicorn worker processes, each with its own pool. 4 x (6 + 6) = 48
       # API connections max (+ worker and identify pools) stays under Postgres'
       # default max_connections of 100; raise both together, never one alone.
@@ -68,9 +147,22 @@ services:
       REPORT_CACHE_TTL_SECONDS: ${REPORT_CACHE_TTL_SECONDS:-20}
       # ADR-117: failing a step needs an Actual Result (the Execution Console asks for it).
       REQUIRE_ACTUAL_RESULT_ON_FAIL: ${REQUIRE_ACTUAL_RESULT_ON_FAIL:-true}
+      # ADR-216: every upload is scanned; set MALWARE_SCAN_REQUIRED=false only if you remove the
+      # `clamav` service, and accept that uploads are then unscanned.
+      MALWARE_SCAN_REQUIRED: ${MALWARE_SCAN_REQUIRED:-true}
+      MALWARE_SCAN_HOST: ${MALWARE_SCAN_HOST-clamav}
+      MALWARE_SCAN_TIMEOUT_SECONDS: ${MALWARE_SCAN_TIMEOUT_SECONDS:-30}
+    # The schema is migrated by the one-shot `migrate` service, so no `alembic upgrade head` here.
+    command: ["sh", "-c", "chown -R app:app /data/attachments && su app -s /bin/sh -c 'uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers ${WEB_CONCURRENCY:-4} --timeout-keep-alive 30'"]
     depends_on:
       db:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      clamav:
+        condition: service_healthy
+    mem_limit: ${API_MEM_LIMIT:-1g}
+    cpus: ${API_CPUS:-2.0}
     volumes:
       - qtesthub_attachments:/data/attachments
     healthcheck:
@@ -81,12 +173,15 @@ services:
       start_period: 15s
 
   web:
+    logging: *default-logging
     build:
       context: ./frontend
       dockerfile: Dockerfile.prod
       args:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api/v1}
     restart: unless-stopped
+    mem_limit: ${WEB_MEM_LIMIT:-256m}
+    cpus: ${WEB_CPUS:-0.5}
     depends_on:
       api:
         condition: service_healthy
@@ -101,6 +196,7 @@ services:
   # same image as `api`, different entrypoint. No Celery/Redis -- this
   # stack has no cache/broker layer.
   worker:
+    logging: *default-logging
     build:
       context: ./backend
     # Tier 4 / ADR-054: mirrors the api service's own CMD -- see the
@@ -113,13 +209,41 @@ services:
       ENVIRONMENT: production
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       SENTRY_DSN: ${SENTRY_DSN:-}
-      # ADR-113: no per-statement ceiling for the job worker's long single statements.
-      DB_STATEMENT_TIMEOUT_MS: ${WORKER_DB_STATEMENT_TIMEOUT_MS:-0}
+      # The worker writes attachments/exports and sends mail, so it needs the same
+      # storage and SMTP settings as the api (otherwise STORAGE_BACKEND=s3 is ignored).
+      STORAGE_BACKEND: ${STORAGE_BACKEND:-local}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+      NOTIFICATION_EMAIL_DELIVERY_MODE: ${NOTIFICATION_EMAIL_DELIVERY_MODE:-real}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-no-reply@example.com}
+      SMTP_USE_TLS: ${SMTP_USE_TLS:-true}
+      USER_INVITE_TTL_HOURS: ${USER_INVITE_TTL_HOURS:-72}
+      # ADR-212: finished-job payloads and tenant-export archives are purged after this.
+      JOB_RETENTION_DAYS: ${JOB_RETENTION_DAYS:-14}
+      # ADR-213: retries for exports, and how long "running" may last before the reaper acts.
+      JOB_MAX_ATTEMPTS: ${JOB_MAX_ATTEMPTS:-3}
+      JOB_RETRY_BACKOFF_SECONDS: ${JOB_RETRY_BACKOFF_SECONDS:-30}
+      JOB_STALE_MINUTES: ${JOB_STALE_MINUTES:-60}
+      EMAIL_ASYNC: ${EMAIL_ASYNC:-true}
+      APP_BASE_URL: ${APP_BASE_URL:-}
+      DB_POOL_SIZE: ${DB_POOL_SIZE:-6}
+      DB_MAX_OVERFLOW: ${DB_MAX_OVERFLOW:-6}
+      # ADR-113: a generous (30 min) per-statement ceiling for the job worker; 0 = none.
+      DB_STATEMENT_TIMEOUT_MS: ${WORKER_DB_STATEMENT_TIMEOUT_MS:-1800000}
       # ADR-085: the worker writes the periodic audit checkpoints.
       AUDIT_CHECKPOINT_HMAC_KEY: ${AUDIT_CHECKPOINT_HMAC_KEY:?Set AUDIT_CHECKPOINT_HMAC_KEY in .env (>= 32 chars, unique)}
     depends_on:
       api:
         condition: service_healthy
+    mem_limit: ${WORKER_MEM_LIMIT:-1g}
+    cpus: ${WORKER_CPUS:-1.0}
     # Tier 4 / ADR-054: only needed when STORAGE_BACKEND=local (the
     # default) -- a worker job (e.g. tenant export) writing through
     # app/core/storage.py's LocalFilesystemStorage must land on the same
@@ -151,8 +275,11 @@ services:
       start_period: 10s
 
   proxy:
+    logging: *default-logging
     image: nginx:1.27-alpine
     restart: unless-stopped
+    mem_limit: ${PROXY_MEM_LIMIT:-256m}
+    cpus: ${PROXY_CPUS:-0.5}
     depends_on:
       web:
         condition: service_healthy
@@ -167,4 +294,5 @@ services:
 
 volumes:
   qtesthub_pgdata:
+  qtesthub_clamav:
   qtesthub_attachments:

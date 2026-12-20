@@ -30,6 +30,7 @@ TABLES_WITHOUT_TENANT_ID = {
     "platform_admin_recovery_codes": "the provider's credentials",
     "platform_sessions": "the provider's sessions",
     "platform_audit_events": "the provider's audit log",
+    "rate_limit_counters": "request-rate counters keyed by route and client; no tenant data (ADR-216)",
     # ADR-163: the provider's global test case library. Not tenant data; row-level security
     # keyed on app.platform_admin lets tenants read published rows and nobody but the
     # platform routes write (tests/test_global_library.py).

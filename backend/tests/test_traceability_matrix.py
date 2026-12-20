@@ -178,3 +178,18 @@ def test_traceability_matrix_rejects_inaccessible_project(
 
     cross_tenant = other_client.get(f"/api/v1/reports/traceability-matrix?project_id={project_id}")
     assert cross_tenant.status_code in (403, 404)
+
+
+def test_traceability_matrix_refuses_instead_of_truncating_past_its_ceiling(
+    client: TestClient, platform_admin: dict, monkeypatch
+) -> None:
+    from app.services import reporting_service
+
+    _, project_id = _setup_admin_and_project(client, platform_admin)
+    _create_requirement(client, project_id, "First")
+    _create_requirement(client, project_id, "Second")
+    monkeypatch.setattr(reporting_service, "TRACEABILITY_MAX_REQUIREMENTS", 1)
+
+    response = client.get(f"/api/v1/reports/traceability-matrix?project_id={project_id}")
+    assert response.status_code == 422, response.text
+    assert "Narrow the matrix" in response.json()["error"]["message"]

@@ -6,6 +6,13 @@ attachment, with no corresponding file in the attachments backup (or vice
 versa), is a dangling reference. This is cosmetic (a broken download link),
 not silent data corruption, but it's still worth keeping in sync.
 
+> **Two script sets.** `scripts/db_backup.sh`, `db_restore.sh` and `attachments_backup.sh` (repository
+> root) are the ones to use on the production compose host (ADR-215): they can run inside the `db`
+> container (`BACKUP_VIA_DOCKER=true`), archive the named attachments volume (`ATTACHMENTS_VOLUME`),
+> encrypt (`BACKUP_ENCRYPTION_PASSPHRASE`, AES-256) and copy to S3 (`BACKUP_S3_BUCKET`), and the restore
+> accepts `.enc` files and `--yes`. See `docs/PRODUCTION_DEPLOYMENT_GUIDE.md` §5. The `deployment/scripts/`
+> versions described below remain for hosts with the Postgres client tools and no S3 copy.
+
 ## 1. Database backup
 
 ```bash

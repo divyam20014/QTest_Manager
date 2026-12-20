@@ -14,6 +14,9 @@ import { MarketingRoute } from '@/routes/MarketingRoute'
 import { MARKETING_PATHS } from '@/routes/marketingPaths'
 
 const AcceptInvite = lazyRoute(() => import('@/routes/AcceptInvite'), 'AcceptInvite')
+const ForgotPassword = lazyRoute(() => import('@/routes/AccountRecovery'), 'ForgotPassword')
+const ResetPassword = lazyRoute(() => import('@/routes/AccountRecovery'), 'ResetPassword')
+const VerifyEmail = lazyRoute(() => import('@/routes/AccountRecovery'), 'VerifyEmail')
 const AppShell = lazyRoute(() => import('@/routes/AppShell'), 'AppShell')
 const Login = lazyRoute(() => import('@/routes/Login'), 'Login')
 const Signup = lazyRoute(() => import('@/routes/Signup'), 'Signup')
@@ -147,6 +150,9 @@ export function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
       <Route path="/accept-invite/:token" element={<AcceptInvite />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password/:token" element={<ResetPassword />} />
+      <Route path="/verify-email/:token" element={<VerifyEmail />} />
       <Route path="/platform-admin" element={<PlatformAdmin />} />
       <Route path="/platform-admin/docs" element={<PlatformDocs />} />
       <Route path="/platform-admin/docs/:docId" element={<PlatformDocs />} />

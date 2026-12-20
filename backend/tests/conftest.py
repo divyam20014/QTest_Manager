@@ -20,6 +20,9 @@ os.environ["IDENTIFY_DATABASE_URL"] = (
     f"postgresql+psycopg://qtesthub_identify:qtesthub_identify@localhost:5432/{TEST_DB_NAME}"
 )
 os.environ["MFA_DELIVERY_MODE"] = "simulated"
+# Send notification emails inline (after commit) so tests can assert on them.
+os.environ["EMAIL_ASYNC"] = "false"
+os.environ["SIGNUP_REQUIRE_EMAIL_VERIFICATION"] = "false"
 # ADR-113: report results must reflect every write immediately in tests; the
 # cache itself is covered by tests/test_perf_optimisations.py.
 os.environ["REPORT_CACHE_TTL_SECONDS"] = "0"

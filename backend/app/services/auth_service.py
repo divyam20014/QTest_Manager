@@ -9,7 +9,13 @@ from app.core.audit import record_audit_event
 from app.core.auth import _enforce_ip_allowlist
 from app.core.config import get_settings
 from app.core.db import set_tenant_context
-from app.core.errors import ConflictError, ForbiddenError, NotFoundError, UnauthorizedError
+from app.core.errors import (
+    AppError,
+    ConflictError,
+    ForbiddenError,
+    NotFoundError,
+    UnauthorizedError,
+)
 from app.core.logging import logger
 from app.core.mfa import generate_otp_code, send_mfa_code
 from app.core.pii import mask_email
@@ -42,6 +48,79 @@ def _require_approved_tenant(db: Session, tenant_id: UUID) -> None:
         raise ForbiddenError(message)
 
 
+_DUMMY_HASH: str | None = None
+
+
+def _dummy_hash() -> str:
+    global _DUMMY_HASH
+    if _DUMMY_HASH is None:
+        _DUMMY_HASH = hash_password("not-a-real-password")
+    return _DUMMY_HASH
+
+
+def _register_failed_login(db: Session, user: User, now: datetime) -> None:
+    """Counts a wrong password and, at the limit, locks the account temporarily.
+    Committed immediately: the caller raises right after, which would otherwise
+    roll the counter back."""
+    user.failed_login_count = (user.failed_login_count or 0) + 1
+    if user.failed_login_count >= settings.login_max_failed_attempts:
+        user.locked_until = now + timedelta(minutes=settings.login_lockout_minutes)
+        user.failed_login_count = 0
+        logger.warning(
+            "security_event=account_locked tenant_id=%s user_id=%s minutes=%s",
+            user.tenant_id,
+            user.id,
+            settings.login_lockout_minutes,
+        )
+        record_audit_event(
+            db,
+            tenant_id=user.tenant_id,
+            user_id=user.id,
+            action="auth.account_locked",
+            entity_type="user",
+            entity_id=user.id,
+            metadata={"minutes": settings.login_lockout_minutes},
+        )
+    db.commit()
+
+
+def discover_login_tenants(
+    db: Session, candidates: list[tuple[UUID, str]], email: str, password: str
+) -> list[tuple[UUID, str]]:
+    """Sign-in without a named organization (ADR-216): which of the organizations that use
+    this address accept this password? Nothing is revealed before the password is right: the
+    caller gets an empty list for an unknown address, a locked account or a wrong password
+    alike, after the same amount of hashing work. A wrong password counts against every
+    candidate account's lockout, exactly as if it had been typed for each organization."""
+    now = datetime.now(UTC)
+    accepted: list[tuple[UUID, str]] = []
+    failed: list[User] = []
+    if not candidates:
+        verify_password(password, _dummy_hash())
+        return []
+    for tenant_id, name in candidates:
+        set_tenant_context(db, str(tenant_id))
+        user = db.execute(
+            select(User).where(
+                User.tenant_id == tenant_id, User.email == email, User.is_active.is_(True)
+            )
+        ).scalar_one_or_none()
+        if user is None:
+            verify_password(password, _dummy_hash())
+            continue
+        locked = user.locked_until is not None and user.locked_until > now
+        ok = verify_password(password, user.password_hash)
+        if ok and not locked:
+            accepted.append((tenant_id, name))
+        elif not ok and not locked:
+            failed.append(user)
+    if not accepted:
+        for user in failed:
+            set_tenant_context(db, str(user.tenant_id))
+            _register_failed_login(db, user, now)
+    return accepted
+
+
 def start_login(
     db: Session, tenant_id: UUID, email: str, password: str, request: Request | None = None
 ) -> tuple[SessionModel, str | None]:
@@ -59,11 +138,42 @@ def start_login(
         )
     ).scalar_one_or_none()
 
-    if user is None or not verify_password(password, user.password_hash):
+    now = datetime.now(UTC)
+    if user is not None and user.locked_until is not None and user.locked_until > now:
+        # Locked accounts get the same generic error as a wrong password, so the
+        # lock itself does not confirm that the account exists. The password is
+        # still hashed so the response time matches the other failures.
+        verify_password(password, user.password_hash)
+        logger.warning(
+            "security_event=login_blocked_locked tenant_id=%s email=%s",
+            tenant_id,
+            mask_email(email),
+        )
+        raise UnauthorizedError(_GENERIC_LOGIN_ERROR)
+
+    # An unknown user still pays for one hash verification, so response time does
+    # not reveal whether the email exists in this tenant.
+    stored_hash = user.password_hash if user is not None else _dummy_hash()
+    password_ok = verify_password(password, stored_hash)
+    if user is None or not password_ok:
         logger.warning(
             "security_event=login_failed tenant_id=%s email=%s", tenant_id, mask_email(email)
         )
+        if user is not None:
+            _register_failed_login(db, user, now)
         raise UnauthorizedError(_GENERIC_LOGIN_ERROR)
+
+    if user.failed_login_count or user.locked_until is not None:
+        user.failed_login_count = 0
+        user.locked_until = None
+
+    if user.email_verified_at is None:
+        # Only reachable with the right password, so it does not reveal that the account exists.
+        raise AppError(
+            "email_not_verified",
+            "Confirm your email address first: open the link we sent you, or request a new one.",
+            status_code=403,
+        )
 
     _require_approved_tenant(db, tenant_id)
     # Tier 4 / ADR-054: PV-11.3 -- blocked before any session/MFA challenge
@@ -77,6 +187,7 @@ def start_login(
         user_id=user.id,
         expires_at=now + timedelta(minutes=MFA_CODE_TTL_MINUTES),
         mfa_verified=False,
+        must_change_password=user.must_change_password,
     )
     db.add(session_row)
     db.flush()
@@ -169,6 +280,7 @@ def verify_mfa(db: Session, session_id: UUID, code: str) -> SessionModel:
         expires_at=now + timedelta(hours=settings.session_absolute_ttl_hours),
         last_seen_at=now,
         mfa_verified=True,
+        must_change_password=session_row.must_change_password,
     )
     db.add(new_session)
     session_row.revoked_at = now

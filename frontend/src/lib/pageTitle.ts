@@ -53,6 +53,8 @@ function isId(segment: string) {
 
 export function getPageTitle(pathname: string): string {
   if (pathname.startsWith('/accept-invite')) return 'Accept Invitation'
+  if (pathname.startsWith('/reset-password') || pathname === '/forgot-password') return 'Reset Password'
+  if (pathname.startsWith('/verify-email')) return 'Confirm Email'
   if (pathname === '/user-guide') return 'User Guide'
   if (EXACT_TITLES[pathname]) return EXACT_TITLES[pathname]
   if (/^\/defects\/[^/]+\/edit$/.test(pathname)) return 'Edit Defect'

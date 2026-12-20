@@ -11,13 +11,14 @@ from datetime import UTC, datetime, timedelta
 from email.message import EmailMessage
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.core.auth import _load_role_and_permissions
 from app.core.config import get_settings
 from app.core.db import set_tenant_context
 from app.core.errors import ConfigurationError, NotFoundError, UnauthorizedError
+from app.core.logging import logger
 from app.core.pdf_report import render_compliance_report_pdf
 from app.models.identity import User
 from app.models.report_schedule import ReportSchedule
@@ -166,13 +167,42 @@ def run_due_schedules(db: Session) -> int:
                 role_code, _, _ = _load_role_and_permissions(db, tenant_id, schedule.created_by)
             except UnauthorizedError:
                 continue
-            report = reporting_service.get_compliance_report(
-                db, tenant_id, reporting_officer, role_code, schedule.created_by
-            )
-            pdf_bytes = render_compliance_report_pdf(report)
-            _send_report_email(schedule.recipient_emails, pdf_bytes, tenant.name)
-            schedule.last_run_at = now
+            # Claim the run BEFORE sending: record last_run_at under a row lock and
+            # commit, so a crash or a second worker can never send the same report twice.
+            # If building or sending fails the claim is released, so it is retried on
+            # the next sweep instead of being silently skipped until the next cadence.
+            claimed = db.execute(
+                select(ReportSchedule)
+                .where(ReportSchedule.id == schedule.id)
+                .with_for_update(skip_locked=True)
+            ).scalar_one_or_none()
+            if claimed is None or (
+                claimed.last_run_at is not None and now - claimed.last_run_at < interval
+            ):
+                db.rollback()
+                set_tenant_context(db, str(tenant_id))
+                continue
+            previous_run_at = claimed.last_run_at
+            claimed.last_run_at = now
             db.commit()
             set_tenant_context(db, str(tenant_id))
+            try:
+                report = reporting_service.get_compliance_report(
+                    db, tenant_id, reporting_officer, role_code, schedule.created_by
+                )
+                pdf_bytes = render_compliance_report_pdf(report)
+                _send_report_email(schedule.recipient_emails, pdf_bytes, tenant.name)
+            except Exception:  # noqa: BLE001 -- one bad schedule must not stop the sweep
+                logger.exception("scheduled report failed schedule_id=%s", schedule.id)
+                db.rollback()
+                set_tenant_context(db, str(tenant_id))
+                db.execute(
+                    update(ReportSchedule)
+                    .where(ReportSchedule.id == schedule.id)
+                    .values(last_run_at=previous_run_at)
+                )
+                db.commit()
+                set_tenant_context(db, str(tenant_id))
+                continue
             sent += 1
     return sent

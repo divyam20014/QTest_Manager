@@ -47,6 +47,10 @@ class TenantDataRegionUpdateRequest(BaseModel):
 class TenantCreateResponse(BaseModel):
     tenant: TenantOut
     admin_user_id: UUID
+    # ADR-216: self-service signup only; the admin cannot sign in until the emailed link is used.
+    verification_required: bool = False
+    # Simulated email delivery only (dev/test), like the MFA debug code.
+    verification_token: str | None = None
 
 
 class TenantStatusUpdateRequest(BaseModel):

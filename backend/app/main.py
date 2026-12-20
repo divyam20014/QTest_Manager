@@ -1,4 +1,5 @@
 import json
+import re
 import time
 import uuid
 from collections.abc import AsyncIterator
@@ -113,6 +114,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 # The interactive API docs and the schema list every route and field: only in development.
+_REQUEST_ID_RE = re.compile(r"[A-Za-z0-9._-]{1,128}")
 _dev = settings.environment == "development"
 app = FastAPI(
     title=settings.app_name,
@@ -230,7 +232,9 @@ async def correlation_id(request: Request, call_next):
     # just this middleware) can be correlated, and so a client/proxy that
     # already generated one upstream is honored rather than overwritten.
     incoming = request.headers.get("x-request-id")
-    request_id = incoming if incoming else str(uuid.uuid4())
+    # Only well-formed ids are echoed: an unbounded or odd-charset client value
+    # would otherwise be written verbatim into every log line and response.
+    request_id = incoming if incoming and _REQUEST_ID_RE.fullmatch(incoming) else str(uuid.uuid4())
     token = request_id_var.set(request_id)
     try:
         response = await call_next(request)

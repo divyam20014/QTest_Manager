@@ -34,8 +34,11 @@ export function Signup() {
         admin_password: adminPassword,
         ...(primaryDomain ? { primary_domain: primaryDomain } : {}),
       }),
-    onSuccess: () => {
-      setTimeout(() => navigate('/login', { replace: true }), 1800)
+    onSuccess: (data) => {
+      // With email verification on, stay here so the "check your email" notice can be read.
+      if (!data.verification_required) {
+        setTimeout(() => navigate('/login', { replace: true }), 1800)
+      }
     },
   })
 
@@ -54,7 +57,31 @@ export function Signup() {
         </CardHeader>
         <CardContent>
           {signupMutation.isSuccess ? (
-            <p className="text-sm text-[var(--status-good)]">Account created. Redirecting to sign in…</p>
+            signupMutation.data?.verification_required ? (
+              <div className="flex flex-col gap-3 text-sm">
+                <p className="text-[var(--status-good)]">Account created.</p>
+                <p>
+                  We sent a confirmation link to <span className="font-medium">{adminEmail}</span>. Open it,
+                  then sign in.
+                </p>
+                {signupMutation.data.verification_token && (
+                  <p className="rounded-[var(--radius-control)] bg-[var(--muted)] p-2 text-xs text-[var(--muted-foreground)]">
+                    Dev mode:{' '}
+                    <Link
+                      className="underline"
+                      to={`/verify-email/${signupMutation.data.verification_token}`}
+                    >
+                      confirm the email now
+                    </Link>
+                  </p>
+                )}
+                <Link to="/login" className="underline">
+                  Go to sign in
+                </Link>
+              </div>
+            ) : (
+              <p className="text-sm text-[var(--status-good)]">Account created. Redirecting to sign in…</p>
+            )
           ) : (
             <form
               className="flex flex-col gap-4"

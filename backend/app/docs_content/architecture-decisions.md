@@ -589,6 +589,8 @@ Testing: `test_subscriptions.py` (default Trial on tenant creation, platform-adm
 
 ## ADR-054: Tier 4 — Enterprise SaaS foundations (tenant branding, IP allowlist, data residency readiness, tenant-wide data export, SSO via OIDC, SCIM provisioning)
 
+> **Update (ADR-212):** the client IP is now taken from the right-hand end of `X-Forwarded-For` (`TRUSTED_PROXY_COUNT`), not the leftmost entry described below, and the rate limiter uses the same resolver.
+
 **Status:** Decided and implemented; the SSO and SCIM parts were later removed (ADR-160) — the fourth tier of the post-audit remediation plan, following on from Tiers 0-3. Covers six items: Tenant branding (PV-11.4), Tenant-wide data export (PV-11.5), IP restriction/allowlisting (PV-11.3), SSO (PV-11.1), SCIM provisioning (PV-11.2), Data residency readiness (PV-11.6). Automation/CI-CD's machine-to-machine auth plane and external defect-tracker sync were explicitly descoped from this tier by the user and remain untouched.
 
 **Decisions:**
@@ -870,6 +872,8 @@ Frontend: `SharedStepsDialog.tsx` (CRUD, reachable via a "Shared Steps" button o
 ---
 
 ## ADR-067: Tenant-less login — identity resolution by email (options b+c of a 3-option analysis)
+
+> **Superseded in part by ADR-216.** The `/auth/identify` endpoint described here was removed because it named organizations to anyone who typed an email; `/auth/login` now resolves the organization from the password.
 
 **Status:** Decided and implemented, user-approved after an explicit analysis-first request ("do not implement, analyse... suggest a plan").
 
@@ -2720,3 +2724,144 @@ The importer's project check used the role's name, so only the role code `tester
 **Decision.** Keep the token architecture and change the values. Indigo brand (`#4338CA`, dark `#9A9BF9`) with a violet gradient token (`--gradient-brand`) for the primary button, logo, active navigation bar and progress fills; tinted page background; Plus Jakarta Sans with Inter as the fallback; radii control 8px, card 14px, dialog 18px; two-layer card shadows (`--shadow-card`, `--shadow-card-hover`). A motion layer in `index.css`: `.qth-page-enter` (route content, keyed by pathname), `.qth-stagger`, `tbody.qth-rows`, `.qth-grow`, `.qth-shimmer`, `.qth-lift`, `.qth-pop`, `.qth-auth-bg`, plus a `CountUp` component for KPI numbers. All entrances are transform-only and use fill-mode `backwards`, so no transform stays on a page wrapper (it would trap fixed-position descendants) and axe never scans half-transparent text. Reduced motion collapses all of it through the existing catch-all.
 
 **Consequences.** No route, API or behaviour change. The cockpit token set zeroes the new shadows. `--gradient-brand` has its dark value in a second `:root[data-theme="dark"]` block because `themes.test.ts` requires every theme to set each token in the first one. Page-height calculations in the Repository and Execution Console were adjusted for the larger main padding (`md:p-8`).
+
+
+## ADR-212: Security and deployment hardening round (client IP, lockout, CSRF, service tokens, escalation guard)
+
+**Status:** Accepted
+
+**Context.** A read-only audit of the backend, frontend and deployment files found these problems. Behind the shipped nginx every user shared one rate-limit bucket and IP allowlists saw the proxy's address. With `TRUST_PROXY_HEADERS` on, a client could spoof its IP through `X-Forwarded-For`. Password guessing was limited only per IP. Service-token checks ran an Argon2 verify against every token of a tenant and ignored the tenant's status. Anyone with `user.manage` could promote themselves or reset an Admin's password. Any user with the bulk import/export permission could read any job in the tenant, with raw exception text. The prod compose file did not pass the S3 and SMTP settings, and `.env.example` lacked `IDENTIFY_DB_PASSWORD`.
+
+**Decision.**
+- **Client IP.** `app/core/client_ip.py` is the single resolver for the IP allowlist, audit logging and the rate limiter. `X-Forwarded-For` is read only when `TRUST_PROXY_HEADERS=true`, and the client is the entry `TRUSTED_PROXY_COUNT` places from the right (default 1; the prod compose file sets 2 for edge proxy plus `web`). Left-hand entries are client-controlled and are never used. The edge nginx overwrites `X-Forwarded-For` with `$remote_addr`. This refines ADR-054, which took the leftmost entry.
+- **Account lockout.** Five wrong passwords lock a tenant account for 15 minutes (`LOGIN_MAX_FAILED_ATTEMPTS`, `LOGIN_LOCKOUT_MINUTES`). A locked account gets the same generic error as a wrong password. The counter resets on a good login, on an Admin password reset or when the lock expires; locking is audited as `auth.account_locked`. An unknown email still pays for one hash verification so response time does not reveal whether it exists. Migration `d1f3a5c7e9b2` adds `users.failed_login_count` and `users.locked_until`.
+- **CSRF.** `get_current_context` calls `core/csrf.enforce_same_origin`: a state-changing request whose `Origin` header is not in `CORS_ALLOW_ORIGINS` gets 403. Requests with no `Origin` (curl, CI) pass. The platform plane already did this.
+- **Service tokens.** New tokens are `<token id>.<secret>`, so authentication verifies one hash. They expire after `SERVICE_TOKEN_TTL_DAYS` (default 90; 0 = never) via the new `service_tokens.expires_at`. A token of a tenant that is not `approved` is refused. Tokens issued before this change keep working (legacy scan, no expiry) until revoked.
+- **Escalation guard.** `user_service.ensure_actor_outranks`: a user may only create, invite, promote, modify or reset a user whose role permissions are all held by the actor. Role changes and deactivation revoke the user's sessions.
+- **Password change.** `POST /auth/change-password` (current password required, other sessions signed out, audited `user.password_changed`).
+- **Other fixes.**
+  - `require_any_permission` now enforces access rules (release freeze) like `require_permission` (ADR-092).
+  - Job status endpoints filter by job type, and the CSV import one also by creator. A failed job stores a generic message; the traceback goes to the log.
+  - Download `Content-Disposition` uses RFC 6266/5987 with a sanitised name, plus `nosniff`.
+  - Only well-formed `X-Request-ID` values (1 to 128 of `A-Za-z0-9._-`) are echoed.
+  - Expired invites no longer block a new invite.
+  - Self-service signup has a global cap (`SIGNUP_MAX_PER_HOUR`, default 30; 429 when exceeded).
+  - `validate_for_production` runs for every `ENVIRONMENT` except `development` and `test`.
+  - An hourly worker sweep clears finished jobs' payloads and deletes tenant-export archives after `JOB_RETENTION_DAYS` (default 14; 0 = keep).
+- **Deployment.**
+  - The prod compose file passes the storage, S3, SMTP, invite and pool settings to `api` and `worker`, and rotates logs (10 MB x 5).
+  - `.env.example` gains `IDENTIFY_DB_PASSWORD` and pool defaults of 6 and 6 (4 workers x 12 = 48 connections).
+  - The edge nginx uses the Mozilla intermediate ECDHE cipher list and session settings.
+  - `frontend/nginx.conf` repeats the security headers on static assets, revalidates `theme-init.js` and `site.webmanifest`, adds proxy timeouts and `/healthz`.
+  - The dev compose file binds ports to `127.0.0.1`.
+  - The `index.html` font preload that pointed into `node_modules` is removed.
+
+**Consequences.**
+- A real client now gets its own rate-limit bucket and its own allowlist check. Operators who put another proxy or CDN in front must raise `TRUSTED_PROXY_COUNT`.
+- `TRUSTED_PROXY_COUNT` must match the real proxy chain: too small gives a proxy's address, too large can fall back to an earlier, client-influenced entry.
+- An attacker can deliberately lock a known user for 15 minutes; the per-IP limits and the temporary nature of the lock bound that.
+- Not done at the time (all closed by ADR-216; GAP-102): forced password change after an admin reset (needs a frontend screen), mandatory malware scanning in production (needs a ClamAV service in the compose file), shared rate-limit storage across workers, email verification at signup, a forgot-password email flow, and the organisation disclosure of `/auth/identify`.
+- Backups, certificate renewal, image pinning, non-root containers, one-shot migrations and CI additions from the same audit are still open.
+- A tenant export no longer survives past the retention period, so an Admin who wants an older archive must download it in time.
+
+## ADR-213: Background worker and email reliability
+
+**Status:** Accepted
+
+**Context.** The audit found that a worker killed mid-job left the job "running" forever and nothing retried; that two worker replicas both ran every periodic sweep, so a due report or SLA notification could be sent twice; that a scheduled report was emailed before `last_run_at` was saved, so a crash re-sent it; that notification emails were sent over SMTP inside the request's database transaction (a slow mail server held the request open, and an email left even when the action rolled back); that one long job delayed every sweep because they shared a loop; and that a tenant export held every row and the whole archive in memory.
+
+**Decision.**
+- **Email outbox.** `app/core/email_outbox.py`: `queue_email(db, fn, *args)` runs the call only after that session commits (a rollback discards it). Delivery runs on a two-thread pool (`EMAIL_ASYNC`, default true) or inline right after the commit (false, used by the tests). A delivery error is logged and never aborts the action. `notification_service.notify` uses it. A missing SMTP host in "real" mode still fails loudly at the call site (`ensure_email_configured`, ADR-051): only the mail-server call is deferred.
+- **Job retries.** Exports (`tenant_export`, `repository_export`) that fail with an unexpected error go back to `queued` with `run_after` set by exponential backoff (`JOB_RETRY_BACKOFF_SECONDS` x 2^(attempt-1)), up to `JOB_MAX_ATTEMPTS` (3); the worker does not claim a job before `run_after`. Imports are never retried, because repeating one would create its rows twice; they fail once and the user re-runs them. Business errors (`AppError`) are never retried. Migration `e2a4c6e8b0d3` adds `background_jobs.run_after`.
+- **Reaper.** `job_service.requeue_stale_jobs`, every 60 s: a job "running" for more than `JOB_STALE_MINUTES` (60) is requeued when it is safe to repeat and attempts remain, otherwise failed with "The worker stopped while running this job. Please start it again."
+- **One runner per sweep.** `app/core/sweep_lock.py`: a Postgres session-level advisory lock on a dedicated connection. Each sweep (stale jobs, SLA breaches, allocation reminders, job retention, report schedules, audit checkpoints) runs only on the replica that holds its lock; the others skip that round.
+- **Separate sweep thread.** The worker runs the job loop in the main thread and all sweeps on a second thread, so a long export or import no longer delays them.
+- **Claim before send.** A due report schedule is claimed (`last_run_at` saved and committed under `FOR UPDATE SKIP LOCKED`) before the PDF is built and emailed. If building or sending fails the previous `last_run_at` is restored, so the next sweep retries instead of waiting a full cadence. One failing schedule no longer stops the others.
+- **SLA sweep.** Recipient emails are loaded in one query, not one per defect and recipient; the emails go out after each tenant's commit through the outbox.
+- **Streaming export.** `export_service.run_export` writes each table into the zip in batches of 1000 (`yield_per`) in a spooled temp file, keeps the recorded `size_bytes` equal to the real archive size, and names the archive with a random id instead of a timestamp.
+- **Limits.** The worker's per-statement timeout defaults to 30 minutes (`WORKER_DB_STATEMENT_TIMEOUT_MS=1800000`; 0 = none), the login-lookup (`identify`) pool allows 3 extra connections and waits at most 10 s.
+
+**Consequences.**
+- A killed worker no longer strands an export, and a flapping mail server no longer slows or fails requests.
+- Replicas can be added without duplicate notifications or reports.
+- A crash after a report is claimed but before it is sent skips that one run only if the process dies between the two steps; a handled failure is retried.
+- Still open: the finished export is read into memory once when saved and again when downloaded (the storage interface takes bytes), the SLA sweep still loads one tenant's open defects at once, the very large service files are not split, and the worker emits no metrics.
+- Retries and the reaper apply only to the two export job types. Any new job type must be added to `_RETRYABLE_JOB_TYPES` in `job_service.py` only if running it twice is harmless.
+
+## ADR-214: Scale and quality round (API client, bundle budget, CI gates, dependency hygiene)
+
+**Status:** Accepted
+
+**Context.** The audit found that `apiFetch` threw a raw `SyntaxError` on a proxy HTML error page or an empty body, and had no timeout; that most queries refetched on every screen change; that nothing watched bundle size (the diagram libraries are 1.5 MB and 630 KB); that CI ran only a minimal lint, no coverage, no compose or image checks, no secret scan and no dependency updates; that the migration history could grow two heads unnoticed; that `ruff` had open findings in `app/`; that build-only packages sat in `dependencies`; and that the traceability matrix had no ceiling.
+
+**Decision.**
+- **API client.** `apiFetch` parses the body with `response.json()` and treats a parse failure as a non-envelope response (the existing component tests mock `fetch` with `.json()` only, so reading `text()` would have broken them). A non-JSON error response (502/504 page) becomes an `ApiError` with the status and a plain message, a 2xx that is not JSON becomes `invalid_response`, and an empty body (204) returns `null`. Every request has a 60 s timeout (`DEFAULT_TIMEOUT_MS`, overridable per call with a third argument) that raises `ApiError('timeout')`, and the caller's `AbortSignal` (React Query's) is honoured.
+- **Query defaults.** `staleTime` is 30 s for every query, so screen changes do not refetch what was just loaded. Mutations still invalidate explicitly; a query that needs live data sets its own `staleTime` or `refetchInterval`.
+- **Bundle budget.** `npm run check:bundle` (`scripts/check-bundle.mjs`, run in CI after the build) fails when the JavaScript referenced by `dist/index.html` (entry plus preloads, about 424 KB) exceeds 520 KB, or when `elk`, `cytoscape`, `mermaid` or `katex` appears in it. Those stay behind the dynamic import in `MermaidDiagram.tsx`, so the 1.5 MB and 630 KB chunks load only on the documentation pages.
+- **Coverage.** `npm run test:coverage` (`@vitest/coverage-v8`) and `pytest --cov=app` (`pytest-cov`) record a baseline; there is no threshold yet.
+- **Dependencies.** `tailwindcss` and `@tailwindcss/vite` move to `devDependencies`; `engines.node` is `>=22`; `.github/dependabot.yml` opens weekly update pull requests for pip, npm, GitHub Actions and both Dockerfiles; `pip-audit` is pinned and also reports on the development requirements.
+- **CI.** Blocking: full `ruff` on `app/` (the open findings were fixed), the bundle check, and a new `config` job that validates both compose files against `.env.example`, builds and Trivy-scans the production frontend image, and runs gitleaks. Report only: `shellcheck` on the scripts, `pip-audit` of the development requirements, plus the formatting and mypy steps that were already report only.
+- **Migrations.** `tests/test_migration_history.py` fails on more than one head or a revision file outside the chain.
+- **Traceability matrix.** It refuses (422, "Narrow the matrix to one task") above 5000 requirements instead of building an unbounded in-memory report or silently dropping rows.
+- **`robots.txt`** is served (`Allow: /`, `Disallow: /api/`).
+
+**Consequences.**
+- A gateway error now shows a readable message instead of nothing; a request that never answers ends after a minute.
+- Data on screen can be up to 30 s old unless something invalidates it; that is deliberate.
+- The sidebar's three `text-[11px]` labels became `text-xs` (12px) so the type-scale ratchet in `designSystem.test.ts` passes again; the failure came from the earlier sidebar redesign, not from this round.
+- Verified: full frontend suite 658/659 before that fix (the one failure), type-check, oxlint (warnings only), production build and bundle check (423.8 KB of 520 KB) pass; backend `ruff check app`, the migration-history test and the traceability cap test pass. CI itself has not run these workflow changes yet.
+- A change that pulls a diagram library into the first page load, or grows it past the budget, fails the build. Raise `BUDGET_BYTES` in the script only with a reason.
+- Checked and found already fine, so unchanged: list endpoints already cap `page_size` with `le=`; every `<img>` already has dimensions, `decoding` and lazy loading; the AI client code is live (user menu, mobile navigation, defect and requirement screens), not dead.
+- Not done, recorded in `KNOWN_GAPS.md` (GAP-104): splitting the very large components and service files, a shared list-page hook, moving the large forms to react-hook-form, pre-rendering the marketing pages with a sitemap, canonical and absolute `og:image` URLs (they need the public domain), WebP/AVIF images, brotli, `alembic check` for model and index drift, a coverage threshold, and i18n.
+
+## ADR-215: Infrastructure and operations round (migrate service, backups, resource limits)
+
+**Status:** Accepted
+
+**Context.** The audit found that every `api` start ran `alembic upgrade head` (two replicas could race, and a failing migration looped the container), that nothing limited a container's memory or CPU, and that the backup scripts needed host Postgres tools and an open database port, wrote only locally, were unencrypted, and could not be restored without a typed prompt.
+
+**Decision.**
+- **One-shot `migrate` service** in `docker-compose.prod.yml` (same image, `restart: "no"`, runs `alembic upgrade head` as the `app` user). `api` waits for `service_completed_successfully`; `worker` follows `api`. The `api` command in the prod compose no longer migrates. `backend/Dockerfile` keeps migrate-on-start so the dev compose file and a plain `docker run` still work.
+- **Resource limits** (`mem_limit`, `cpus`) on all services, each overridable by an env variable (`API_MEM_LIMIT`, `WORKER_CPUS`, ...).
+- **Backups.** `scripts/backup_common.sh` adds `finalize_backup` (optional AES-256 encryption with PBKDF2 via `BACKUP_ENCRYPTION_PASSPHRASE`, optional AWS CLI copy to `BACKUP_S3_BUCKET`, with `BACKUP_S3_ENDPOINT_URL` for S3-compatible stores) and `compose_cmd`. `db_backup.sh` can dump inside the `db` container (`BACKUP_VIA_DOCKER=true`); `attachments_backup.sh` can archive a named volume (`ATTACHMENTS_VOLUME`). An empty dump or archive, or a failed upload, fails the script. Files are created with `umask 077`. `db_restore.sh` accepts `.enc` files, `--yes` / `RESTORE_CONFIRM`, docker mode, and quotes the database name.
+
+**Consequences.**
+- A bad migration stops the rollout with the old containers still running, and the log is in one place (`logs migrate`).
+- Backups can leave the host encrypted, and a restore can be scripted for drills. Without the passphrase an encrypted backup is unrecoverable, so it must be stored separately.
+- A container that exceeds its memory limit is killed; the defaults are conservative starting points to be sized per host.
+- Checked and left unchanged: `api` and `worker` already drop to a non-root user (`su app`) after fixing volume ownership, so no new non-root work was needed.
+- Not done, recorded in `KNOWN_GAPS.md` (GAP-105): image digest pinning, certbot renewal with OCSP stapling, and remote retention automation.
+
+## ADR-216: Remaining security round (shared rate limits, scanner, account recovery, verification)
+
+**Status:** Accepted
+
+**Context.** ADR-212 left six items open (GAP-102): rate-limit counters were per process, malware scanning was optional and had no service in the production compose file, an admin-set password never had to be replaced, signup did not verify the email address, tenant users had no way to recover a forgotten password, and `/auth/identify` told anyone who typed an email which organizations used it.
+
+**Decision.**
+- **Shared rate limits.** A second slowapi limiter, `auth_limiter`, counts in the Postgres table `rate_limit_counters` (UNLOGGED, one fixed-window counter per key, written by an upsert; custom `limits` storage `qthpg://` in `core/rate_limit_storage.py`). It guards sign-in, MFA, signup, forgot/reset/verify/resend, invite accept, lead capture and the Platform Admin sign-in endpoints, so the limit holds across all workers and replicas. If the table is unreachable the limiter logs and lets the request through (`swallow_errors`) rather than locking everyone out. The 300/minute backstop and the per-route expensive-operation limits stay in memory: they run on every request and must not cost a query. `limiter.enabled` and `limiter.reset()` are linked to `auth_limiter`, so existing tests work unchanged. Migration `a7c3e5f1b9d2`.
+- **Malware scan required.** `docker-compose.prod.yml` gains a `clamav` service (`clamav/clamav:1.4`, signature volume, healthcheck, 2 GB default limit); `api` waits for it and sets `MALWARE_SCAN_HOST=clamav` and `MALWARE_SCAN_REQUIRED=true`. With `MALWARE_SCAN_REQUIRED` the application refuses to start in production without a scanner host or with `MALWARE_SCAN_FAIL_OPEN=true`. An unreachable scanner already refused uploads (ADR-186).
+- **Forgot password.** `POST /auth/forgot-password` always answers `{sent: true}`. For each active account with that address (found through the identify role, so an address in several organizations gets one link each) it stores the SHA-256 of a secret on the user (`password_reset_token_hash`, expiry 30 minutes, `PASSWORD_RESET_TTL_MINUTES`) and emails `<APP_BASE_URL>/reset-password/<tenant>.<user>.<secret>`. `POST /auth/reset-password` checks the secret in constant time, applies the password policy, refuses the current password, clears the link (single use), the lockout and the forced-change flag, ends every session, and marks the address verified. A mail misconfiguration is logged and does not change the answer, so errors cannot reveal which addresses exist.
+- **Forced change.** An admin reset sets `users.must_change_password`; sign-in copies it to `sessions.must_change_password`, so the per-request check reads a row it has already loaded. While it is set only `change-password`, `me` and `logout` work; everything else returns 403 `password_change_required`. `GET /auth/me` reports the flag and the frontend shows the change-password screen instead of the app. A successful change (or a reset by link) clears it. Only an admin reset sets it; accounts an admin creates with a password are not forced (that would break every provisioning script).
+- **Signup verification.** With `SIGNUP_REQUIRE_EMAIL_VERIFICATION` (default on; tests turn it off) the first admin is created with `email_verified_at = NULL` and an emailed link (`/verify-email/<token>`, 48 hours). Until it is used, sign-in with the right password answers 403 `email_not_verified` (a wrong password still gets the generic 401), and the sign-in screen offers `POST /auth/resend-verification` (same answer for any address). The column defaults to now, so existing, invited, admin-created and SCIM users are verified. In simulated email delivery the signup response carries `verification_token`, like the MFA debug code.
+- **No more `/auth/identify`.** It is removed. `POST /auth/login` takes an optional `tenant_id`; without one the server finds the organizations that use the address (at most five), checks the password against each, and proceeds if exactly one accepts it. If more than one accepts it, it returns `choose_tenant` (names only after a correct password) and the client repeats the request with the chosen `tenant_id`. An unknown address, a wrong password and a locked account give the same 401 after the same hashing work; a wrong password counts toward the lockout of every candidate account. The login screen no longer calls the server at the email step.
+- `APP_BASE_URL` builds absolute links in reset, verification and invite emails (relative paths otherwise).
+
+**Consequences.**
+- Counters survive restarts and are shared, at the cost of one small statement per limited request on the sensitive endpoints; the table is unlogged, so a database crash resets it.
+- Production now needs about 2 GB more memory for ClamAV and a few minutes on first start for signatures.
+- A user in several organizations with the same password sees the picker only after signing in correctly; the multiple-organization case has one extra request.
+- Emailed links work once; reset links are stored hashed, so a database read does not give an attacker a usable link.
+- The tenant export leaves out the new recovery columns (`must_change_password`, reset and verification hashes and expiries), and `rate_limit_counters` is registered as a table without a tenant id (the schema tests caught both).
+- Not done, recorded in `KNOWN_GAPS.md` (GAP-106): a voluntary change-password form in My Account (the endpoint exists), CAPTCHA on signup and forgot-password, and cleanup of expired link hashes (they are overwritten by the next request and are harmless once expired).
+
+
+## ADR-217: Fixes for the board "Move to" menu and the card link overlay (found by e2e)
+
+**Status:** Accepted
+
+**Context.** A full browser run after ADR-216 had six failures that also failed on a clean checkout. Four came from one fault: the board's "Move to" menu is `position: fixed` and sits inside a card, and since ADR-211 a hovered card has a transform (`hover:-translate-y-0.5`). A transformed ancestor becomes the containing block of a fixed child, so the menu's viewport coordinates were applied relative to the card and the menu opened outside the window. A person could not move a card with the menu. A fifth failure was a stale test: ADR-211 added a 2px hover lift to interactive cards, and `cards-nav.spec.ts` still asserted the flat ADR-201 rule. Behind it was a real defect: the stretched link on a summary card used the dialog radius (18px) while the card uses 14px, so a click 6px from the card's corner hit the bare card and did nothing.
+
+**Decision.** `DropdownMenu` with `fixed` renders its menu through `Portal` under `<body>` (the outside-click handler treats the portalled menu as inside). The link overlay on KPI cards and responsive-table cards uses `--radius-card`. `cards-nav.spec.ts` now asserts a lift of at most 2px, and the `Card` comment describes ADR-211's behaviour.
+
+**Consequences.** The board, test-run and defect "Move to" menus work again (`views.spec.ts`, 9 of 9). Other fixed menus gain the same protection. A sixth failure, an intermittent 3px sideways scroll in the Defects table at 1280px (`defect-standard.spec.ts`), was marginal layout: the other columns need about 889px and the Title column had a 5.5rem (88px) minimum, so the table needed 977px in a 974px container. The Title minimum is now 4.5rem and the test waits for the web font before measuring. Still failing on a clean checkout and not touched here: "fail a step" in `defect-standard.spec.ts` (the Report Defect dialog does not open after the last step is failed when the test runs on its own).

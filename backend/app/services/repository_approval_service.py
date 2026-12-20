@@ -40,6 +40,12 @@ from app.models.repository_approval import (
     TestCaseApprovalDecision,
 )
 from app.models.test_case import TestCase, TestCaseVersion
+from app.schemas.repository import (
+    RepoBulkItem,
+    RepoBulkResult,
+    RepoBulkReviewRequest,
+    RepoReviewScope,
+)
 from app.schemas.repository_approval import (
     ApprovalOut,
     ApproverRole,
@@ -51,12 +57,6 @@ from app.schemas.repository_approval import (
     WorkflowIn,
     WorkflowOut,
     WorkflowStepOut,
-)
-from app.schemas.repository import (
-    RepoBulkItem,
-    RepoBulkResult,
-    RepoBulkReviewRequest,
-    RepoReviewScope,
 )
 from app.schemas.test_case import TestCaseHistoryEntryOut, TestCaseVersionOut
 from app.services import notification_service

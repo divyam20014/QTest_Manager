@@ -10,7 +10,9 @@ DEFAULT_PROJECT_DOMAINS = ("Motor", "Health", "Travel", "Life", "Property")
 # What reports call a project without a domain. No organization may use it as a domain.
 NO_DOMAIN = "No domain"
 DOMAIN_MAX_CHARS = 60
-PROJECT_NAME_MAX_CHARS = 255  # same ceiling as a test case title; an unbounded name reached the unique index and returned HTTP 500
+# Same ceiling as a test case title; an unbounded name reached the unique index and returned
+# HTTP 500.
+PROJECT_NAME_MAX_CHARS = 255
 MAX_PROJECT_DOMAINS = 30
 
 Priority = Literal["Low", "Medium", "High", "Critical"]

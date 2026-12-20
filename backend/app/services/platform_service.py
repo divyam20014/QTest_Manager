@@ -1,12 +1,13 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import String, cast, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.audit import record_audit_event
+from app.core.config import get_settings
 from app.core.db import set_tenant_context
-from app.core.errors import ConflictError, NotFoundError
+from app.core.errors import ConflictError, NotFoundError, RateLimitedError
 from app.core.logging import logger
 from app.core.pii import mask_email
 from app.core.security import hash_password
@@ -27,6 +28,18 @@ _DEFAULT_PLAN_CODE = "trial"
 _SESSION_REVOKING_STATUSES = {"suspended", "inactive"}
 
 DEFAULT_PAGE_SIZE = 25
+
+
+def enforce_signup_capacity(db: Session) -> None:
+    """Global ceiling on tenants created per hour (``signup_max_per_hour``), on top
+    of the per-IP rate limit: many source IPs cannot mint unlimited organizations."""
+    limit = get_settings().signup_max_per_hour
+    if limit <= 0:
+        return
+    since = datetime.now(UTC) - timedelta(hours=1)
+    recent = db.execute(select(func.count(Tenant.id)).where(Tenant.created_at > since)).scalar_one()
+    if recent >= limit:
+        raise RateLimitedError("Sign-ups are temporarily unavailable. Please try again later.")
 
 
 def create_tenant_with_admin(

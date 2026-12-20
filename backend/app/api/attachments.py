@@ -1,3 +1,5 @@
+import re
+from urllib.parse import quote
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Request, UploadFile
@@ -226,8 +228,21 @@ def download_attachment(
     return Response(
         content=contents,
         media_type=attachment.mime_type,
-        headers={"Content-Disposition": f'attachment; filename="{attachment.file_name}"'},
+        headers={
+            "Content-Disposition": _content_disposition(attachment.file_name),
+            "X-Content-Type-Options": "nosniff",
+        },
     )
+
+
+def _content_disposition(file_name: str) -> str:
+    """RFC 6266/5987 header for an uploaded (so untrusted) file name: an ASCII
+    fallback with quotes, backslashes and control characters stripped, plus the
+    UTF-8 ``filename*`` form, so a name containing ``"`` or non-latin-1 text can
+    neither break the header nor inject another one."""
+    cleaned = re.sub(r'[\x00-\x1f\x7f"\\/]', "_", file_name).strip() or "download"
+    ascii_name = cleaned.encode("ascii", "replace").decode("ascii").replace("?", "_")
+    return f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(cleaned, safe='')}"
 
 
 @router.delete(

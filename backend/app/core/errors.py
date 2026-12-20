@@ -40,6 +40,11 @@ class ValidationAppError(AppError):
         self.fields = fields
 
 
+class RateLimitedError(AppError):
+    def __init__(self, message: str = "Too many requests") -> None:
+        super().__init__("rate_limited", message, status_code=429)
+
+
 class ConflictError(AppError):
     def __init__(self, message: str) -> None:
         super().__init__("conflict", message, status_code=409)

@@ -23,13 +23,13 @@ the reason. A test compares both lists with the database, so a new table
 cannot be left out by accident.
 """
 
-import io
 import json
+import tempfile
 import zipfile
 from datetime import date, datetime, time
 from decimal import Decimal
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from sqlalchemy import or_, select
 from sqlalchemy.orm import DeclarativeBase, Session
@@ -106,6 +106,12 @@ _EXCLUDED_COLUMNS = {
     "code_hash",
     "client_secret_encrypted",
     "ai_api_key_encrypted",
+    # ADR-216: account-recovery state, not the tenant's data.
+    "must_change_password",
+    "password_reset_token_hash",
+    "password_reset_expires_at",
+    "email_verification_token_hash",
+    "email_verification_expires_at",
 }
 
 # ADR-138: tables that are deliberately not in a tenant's export.
@@ -115,6 +121,7 @@ EXCLUDED_TABLES: dict[str, str] = {
     "user_invites": "invitation tokens (credentials)",
     "service_tokens": "integration tokens (credentials)",
     "background_jobs": "internal job queue, with internal file references",
+    "rate_limit_counters": "short-lived request-rate counters (ADR-216)",
     "idempotency_keys": "short-lived request de-duplication",
     "import_sessions": "uploads waiting to be committed",
     "entity_counters": "counters behind display IDs; the IDs are on the records",
@@ -288,6 +295,24 @@ def _write_table(
     archive.writestr(f"{name}.json", json.dumps(rows, default=_json_default, indent=2))
 
 
+_EXPORT_BATCH_SIZE = 1000
+
+
+def _stream_table(
+    archive: zipfile.ZipFile, manifest: dict[str, int], name: str, rows: Any
+) -> None:
+    """Writes one table as a JSON array, one row at a time, straight into the archive."""
+    count = 0
+    with archive.open(f"{name}.json", "w", force_zip64=True) as out:
+        out.write(b"[")
+        for row in rows:
+            out.write(b",\n" if count else b"\n")
+            out.write(json.dumps(_row_to_dict(row), default=_json_default, indent=2).encode())
+            count += 1
+        out.write(b"\n]" if count else b"]")
+    manifest[name] = count
+
+
 def request_export(db: Session, tenant_id: UUID, actor_user_id: UUID) -> BackgroundJob:
     return job_service.enqueue(db, tenant_id, actor_user_id, TENANT_EXPORT_JOB_TYPE, {})
 
@@ -296,21 +321,23 @@ def run_export(db: Session, tenant_id: UUID) -> dict:
     """Called by the worker (job_service.run_job) with tenant context
     already set. Returns the job `result` payload."""
     manifest: dict[str, int] = {}
-    buffer = io.BytesIO()
+    # The archive is built in a temp file (kept in memory only up to a few MB), and each
+    # table is streamed into it in batches, so memory stays flat however large the tenant.
+    buffer = tempfile.SpooledTemporaryFile(max_size=8 * 1024 * 1024)  # noqa: SIM115
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
         for name, model in _EXPORT_MODELS:
             # include_deleted: a tenant data export must be complete, including
             # soft-deleted runs/defects (ADR-070); the rows carry deleted_at.
-            rows = (
-                db.execute(
-                    select(model)
-                    .where(model.tenant_id == tenant_id)  # type: ignore[attr-defined]
-                    .execution_options(include_deleted=True, include_repository=True)
+            rows = db.execute(
+                select(model)
+                .where(model.tenant_id == tenant_id)  # type: ignore[attr-defined]
+                .execution_options(
+                    include_deleted=True, include_repository=True, yield_per=_EXPORT_BATCH_SIZE
                 )
-                .scalars()
-                .all()
-            )
-            _write_table(archive, manifest, name, [_row_to_dict(row) for row in rows])
+            ).scalars()
+            # Not expunged: the session also holds the running job's own row, and the
+            # identity map only keeps unreferenced clean rows weakly, so batches are freed.
+            _stream_table(archive, manifest, name, rows)
         for name, payload in _special_rows(db, tenant_id).items():
             _write_table(archive, manifest, name, payload)
         manifest_payload = {
@@ -320,10 +347,15 @@ def run_export(db: Session, tenant_id: UUID) -> dict:
         }
         archive.writestr("manifest.json", json.dumps(manifest_payload, indent=2))
 
+    size_bytes = buffer.tell()
+    buffer.seek(0)
     storage = get_storage_backend()
-    key = f"tenants/{tenant_id}/exports/{datetime.utcnow().timestamp()}.zip"
-    reference = storage.save(key, buffer.getvalue())
-    return {"storage_ref": reference, "manifest": manifest, "size_bytes": buffer.tell()}
+    key = f"tenants/{tenant_id}/exports/{uuid4().hex}.zip"
+    try:
+        reference = storage.save(key, buffer.read())
+    finally:
+        buffer.close()
+    return {"storage_ref": reference, "manifest": manifest, "size_bytes": size_bytes}
 
 
 def get_export_download(db: Session, tenant_id: UUID, job_id: UUID) -> tuple[bytes, str]:
@@ -339,6 +371,8 @@ def get_export_download(db: Session, tenant_id: UUID, job_id: UUID) -> tuple[byt
     if job.status != "succeeded" or job.result is None:
         raise ForbiddenError("Export is not ready yet")
 
+    if "storage_ref" not in job.result:
+        raise NotFoundError("This export has expired; request a new one")
     set_tenant_context(db, str(tenant_id))
     storage = get_storage_backend()
     contents = storage.read(job.result["storage_ref"])

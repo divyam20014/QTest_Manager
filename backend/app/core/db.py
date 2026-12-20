@@ -71,7 +71,15 @@ def set_platform_context(db: Session) -> None:
 # never use this session for anything authenticated, tenant-scoped, or
 # state-changing, since it bypasses RLS entirely and has no tenant
 # isolation of its own.
-identify_engine = create_engine(settings.identify_database_url, pool_pre_ping=True, pool_size=2)
+identify_engine = create_engine(
+    settings.identify_database_url,
+    pool_pre_ping=True,
+    pool_size=2,
+    # Burst headroom and a bounded wait, so a login spike queues briefly and then fails
+    # fast instead of stalling every sign-in behind two connections.
+    max_overflow=3,
+    pool_timeout=10,
+)
 IdentifySessionLocal = sessionmaker(
     bind=identify_engine, autoflush=False, autocommit=False, expire_on_commit=False
 )

@@ -568,6 +568,8 @@ test('responsive: the form, list and detail fit 768 and 375 without sideways scr
         if (path === '/defects' && width >= 1280) {
           const table = page.getByRole('table', { name: 'Defects' })
           await expect(table).toBeVisible()
+          // Column widths depend on the web font; measure after it has loaded.
+          await page.evaluate(() => document.fonts.ready)
           expect(await table.evaluate((el) => el.parentElement!.scrollWidth - el.parentElement!.clientWidth)).toBeLessThanOrEqual(0)
         }
       }

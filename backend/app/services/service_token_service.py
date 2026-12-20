@@ -11,17 +11,19 @@ authorizes the one capability (`ci_results`) it was issued for.
 """
 
 import secrets
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.audit import record_audit_event
+from app.core.config import get_settings
 from app.core.db import set_tenant_context
 from app.core.errors import NotFoundError
 from app.core.security import hash_password, verify_password
 from app.models.service_token import ServiceToken
+from app.models.tenant import Tenant
 
 _VALID_SCOPES = ("ci_results",)
 
@@ -35,10 +37,21 @@ def create_token(
         raise ValidationAppError(f"Unknown scope '{scope}'")
 
     set_tenant_context(db, str(tenant_id))
-    raw = secrets.token_urlsafe(32)
-    token = ServiceToken(tenant_id=tenant_id, name=name, scope=scope, token_hash=hash_password(raw))
+    secret = secrets.token_urlsafe(32)
+    ttl_days = get_settings().service_token_ttl_days
+    token = ServiceToken(
+        tenant_id=tenant_id,
+        name=name,
+        scope=scope,
+        token_hash="",  # set below, once the id the token embeds is known
+        expires_at=(datetime.now(UTC) + timedelta(days=ttl_days)) if ttl_days > 0 else None,
+    )
     db.add(token)
     db.flush()
+    # "<token id>.<secret>": authenticate() can then verify exactly one hash instead
+    # of an Argon2 check against every token the tenant has.
+    raw = f"{token.id}.{secret}"
+    token.token_hash = hash_password(raw)
     record_audit_event(
         db,
         tenant_id=tenant_id,
@@ -90,19 +103,43 @@ def authenticate(
     row (for audit attribution and last_used_at bookkeeping) only if it is
     unrevoked AND carries the exact scope the calling route requires."""
     set_tenant_context(db, str(tenant_id))
-    tokens = db.execute(
-        select(ServiceToken).where(
-            ServiceToken.tenant_id == tenant_id, ServiceToken.revoked_at.is_(None)
-        )
-    ).scalars()
-    for token in tokens:
+    # A suspended / pending / deactivated organization's CI tokens stop working
+    # (the same gate human logins already have).
+    tenant_status = db.execute(
+        select(Tenant.status).where(Tenant.id == tenant_id)
+    ).scalar_one_or_none()
+    if tenant_status != "approved":
+        return None
+    now = datetime.now(UTC)
+    query = select(ServiceToken).where(
+        ServiceToken.tenant_id == tenant_id, ServiceToken.revoked_at.is_(None)
+    )
+    token_id = _embedded_token_id(raw_token)
+    if token_id is not None:
+        candidates = db.execute(query.where(ServiceToken.id == token_id)).scalars()
+    else:
+        # Legacy token issued before ids were embedded: scan the tenant's tokens.
+        candidates = db.execute(query).scalars()
+    for token in candidates:
         if verify_password(raw_token, token.token_hash):
             if token.scope != required_scope:
                 return None
-            token.last_used_at = datetime.now(UTC)
+            if token.expires_at is not None and token.expires_at <= now:
+                return None
+            token.last_used_at = now
             db.commit()
             return token
     return None
+
+
+def _embedded_token_id(raw_token: str) -> UUID | None:
+    head, sep, _ = raw_token.partition(".")
+    if not sep:
+        return None
+    try:
+        return UUID(head)
+    except ValueError:
+        return None
 
 
 __all__ = ["create_token", "list_tokens", "revoke_token", "authenticate"]

@@ -6,7 +6,7 @@ import { bootstrapTenant, loginViaUi } from './fixtures'
 // keyboard containment behind the unsaved-changes prompt, arrow-key tabs, and
 // reduced-motion support for JS-driven chart animation.
 
-test('signed-in app uses Inter and lazy route chunks load without console errors', async ({ page, request }) => {
+test('signed-in app uses Plus Jakarta Sans and lazy route chunks load without console errors', async ({ page, request }) => {
   const tenant = await bootstrapTenant(request, 'PhaseG')
   await loginViaUi(page, tenant.tenantId, tenant.adminEmail, tenant.adminPassword)
   // Start listening after sign-in: the pre-login /auth/me 401 is expected.
@@ -17,9 +17,10 @@ test('signed-in app uses Inter and lazy route chunks load without console errors
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
 
   const family = await page.evaluate(() => getComputedStyle(document.body).fontFamily)
-  expect(family).toContain('Inter Variable')
+  // ADR-211: Plus Jakarta Sans is the primary face, Inter only the fallback.
+  expect(family).toContain('Plus Jakarta Sans Variable')
   await page.evaluate(() => document.fonts.ready)
-  const loaded = await page.evaluate(() => document.fonts.check('14px "Inter Variable"'))
+  const loaded = await page.evaluate(() => document.fonts.check('14px "Plus Jakarta Sans Variable"'))
   expect(loaded).toBe(true)
 
   // Navigate across lazily loaded routes and a deep link; every one must render a heading.

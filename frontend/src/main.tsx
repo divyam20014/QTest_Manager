@@ -15,7 +15,13 @@ import './index.css'
 // answer cannot change, and the retries only repeat the refusal in the console.
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { retry: (failureCount, error) => !isForbidden(error) && failureCount < 3 },
+    queries: {
+      retry: (failureCount, error) => !isForbidden(error) && failureCount < 3,
+      // Data counts as fresh for 30 s, so moving between screens does not refetch what was just
+      // loaded. Mutations still invalidate their own keys explicitly, and a query that needs
+      // live data sets its own `staleTime`/`refetchInterval`.
+      staleTime: 30_000,
+    },
   },
 })
 

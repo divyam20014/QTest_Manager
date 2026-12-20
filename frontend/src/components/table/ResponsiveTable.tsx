@@ -66,7 +66,7 @@ export interface RowSelection<T> {
  * whole card so the entire card is one big tap target, while the selection
  * checkbox and action buttons (z-10) stay independently tappable. */
 export const CARD_LINK_CLASS =
-  'flex min-h-11 items-center break-words py-1 text-base font-medium leading-snug after:absolute after:inset-0 after:rounded-[var(--radius-panel)] focus-visible:outline-none after:focus-visible:outline after:focus-visible:outline-2 after:focus-visible:outline-[var(--ring)]'
+  'flex min-h-11 items-center break-words py-1 text-base font-medium leading-snug after:absolute after:inset-0 after:rounded-[var(--radius-card)] focus-visible:outline-none after:focus-visible:outline after:focus-visible:outline-2 after:focus-visible:outline-[var(--ring)]'
 
 interface ResponsiveTableProps<T> {
   rows: T[]

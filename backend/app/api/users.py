@@ -10,7 +10,7 @@ from app.core.auth import (
     require_permission,
 )
 from app.core.db import get_db
-from app.core.rate_limit import limiter, scaled
+from app.core.rate_limit import auth_limiter, limiter, scaled
 from app.core.responses import envelope
 from app.schemas.user import (
     BulkInviteRequest,
@@ -126,7 +126,7 @@ def bulk_invite_users(
 
 
 @router.post("/invite/{token}/accept")
-@limiter.limit("10/minute")
+@auth_limiter.limit("10/minute")
 def accept_invite(
     request: Request,
     token: str,

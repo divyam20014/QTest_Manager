@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 
-import { identify, login, verifyMfa } from '@/api/auth'
+import { type TenantMatch, login, resendVerification, verifyMfa } from '@/api/auth'
 import { ApiError } from '@/api/client'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -71,19 +71,14 @@ type PasswordForm = z.infer<typeof passwordSchema>
 const codeSchema = z.object({ code: z.string().length(6, 'Enter the 6-digit code') })
 type CodeForm = z.infer<typeof codeSchema>
 
-// Generic on purpose (ADR-067/ADR-017): must never read differently than a
-// wrong-password response, so the UI layer can't be used to enumerate
-// registered emails any more than the network layer already can't.
-const GENERIC_IDENTIFY_ERROR = 'Invalid email or password'
-
 type Step = 'email' | 'org-picker' | 'password' | 'mfa'
 
 export function Login() {
   const [step, setStep] = useState<Step>('email')
   const [email, setEmail] = useState('')
-  const [tenantMatches, setTenantMatches] = useState<{ tenant_id: string; tenant_name: string }[]>([])
+  const [tenantMatches, setTenantMatches] = useState<TenantMatch[]>([])
+  const [pendingPassword, setPendingPassword] = useState('')
   const [resolvedTenant, setResolvedTenant] = useState<RememberedTenant | null>(null)
-  const [identifyError, setIdentifyError] = useState<string | null>(null)
   const [debugCode, setDebugCode] = useState<string | null>(null)
   const navigate = useNavigate()
   const { refresh } = useAuth()
@@ -92,34 +87,17 @@ export function Login() {
   const passwordForm = useForm<PasswordForm>({ resolver: zodResolver(passwordSchema) })
   const codeForm = useForm<CodeForm>({ resolver: zodResolver(codeSchema) })
 
-  const identifyMutation = useMutation({
-    mutationFn: identify,
-    onSuccess: (data, submittedEmail) => {
-      if (data.matches.length === 0) {
-        setIdentifyError(GENERIC_IDENTIFY_ERROR)
-        return
-      }
-      setIdentifyError(null)
-      if (data.matches.length === 1) {
-        const match = data.matches[0]
-        const tenant = { tenantId: match.tenant_id, tenantName: match.tenant_name }
-        setResolvedTenant(tenant)
-        rememberTenant(submittedEmail, tenant)
-        setStep('password')
-      } else {
-        setTenantMatches(data.matches)
-        setStep('org-picker')
-      }
-    },
-    onError: () => {
-      // Network/server error -- same generic copy, never a distinct message.
-      setIdentifyError(GENERIC_IDENTIFY_ERROR)
-    },
-  })
-
   const loginMutation = useMutation({
     mutationFn: login,
-    onSuccess: (data) => {
+    onSuccess: (data, variables) => {
+      if (data.choose_tenant && data.choose_tenant.length > 0) {
+        // Only returned once the password was right for more than one organization (ADR-216).
+        setPendingPassword(variables.password)
+        setTenantMatches(data.choose_tenant)
+        setStep('org-picker')
+        return
+      }
+      setPendingPassword('')
       setDebugCode(data.debug_code ?? null)
       // Belt-and-suspenders against the "prefilled code" report -- genuinely
       // blank on every entry into this step, not whatever a previous
@@ -128,6 +106,8 @@ export function Login() {
       setStep('mfa')
     },
   })
+
+  const resendMutation = useMutation({ mutationFn: () => resendVerification(email) })
 
   const verifyMutation = useMutation({
     mutationFn: (code: string) => verifyMfa(code),
@@ -139,39 +119,38 @@ export function Login() {
 
   function submitEmail(values: EmailForm) {
     setEmail(values.email)
-    const remembered = readRememberedTenant(values.email)
-    if (remembered) {
-      setResolvedTenant(remembered)
-      setIdentifyError(null)
-      setStep('password')
-      return
-    }
-    identifyMutation.mutate(values.email)
+    // A remembered organization is sent along; otherwise the server works it out from the
+    // password (ADR-216), so nothing about the address is looked up at this step.
+    setResolvedTenant(readRememberedTenant(values.email))
+    loginMutation.reset()
+    setStep('password')
   }
 
-  function pickTenant(match: { tenant_id: string; tenant_name: string }) {
+  function pickTenant(match: TenantMatch) {
     const tenant = { tenantId: match.tenant_id, tenantName: match.tenant_name }
     setResolvedTenant(tenant)
     rememberTenant(email, tenant)
-    setStep('password')
+    loginMutation.mutate({ tenant_id: match.tenant_id, email, password: pendingPassword })
   }
 
   function switchOrganization() {
     forgetRememberedTenant(email)
     setResolvedTenant(null)
-    setIdentifyError(null)
+    loginMutation.reset()
     passwordForm.reset({ password: '' })
-    identifyMutation.mutate(email)
   }
 
   function backToEmail() {
     setStep('email')
-    setIdentifyError(null)
+    setPendingPassword('')
+    loginMutation.reset()
     passwordForm.reset({ password: '' })
   }
 
   const credentialsError =
     loginMutation.error instanceof ApiError ? loginMutation.error.message : null
+  const needsVerification =
+    loginMutation.error instanceof ApiError && loginMutation.error.code === 'email_not_verified'
   const codeError = verifyMutation.error instanceof ApiError ? verifyMutation.error.message : null
 
   return (
@@ -215,17 +194,14 @@ export function Login() {
                   </p>
                 )}
               </div>
-              <FormError>{identifyError}</FormError>
-              <Button type="submit" loading={identifyMutation.isPending}>
-                {identifyMutation.isPending ? 'Checking…' : 'Continue to password'}
-              </Button>
+              <Button type="submit">Continue to password</Button>
             </form>
           )}
 
           {step === 'org-picker' && (
             <div className="flex flex-col gap-3">
               <p className="text-xs text-[var(--muted-foreground)]">
-                {email} is used in more than one organization. Choose which one to sign in to.
+                Your details match more than one organization. Choose which one to sign in to.
               </p>
               {tenantMatches.map((match) => (
                 <Button
@@ -241,30 +217,37 @@ export function Login() {
               <Button type="button" variant="ghost" onClick={backToEmail}>
                 Back
               </Button>
+              <FormError>{credentialsError}</FormError>
             </div>
           )}
 
-          {step === 'password' && resolvedTenant && (
+          {step === 'password' && (
             <form
               className="flex flex-col gap-4"
               onSubmit={passwordForm.handleSubmit((values) =>
                 loginMutation.mutate({
-                  tenant_id: resolvedTenant.tenantId,
+                  ...(resolvedTenant ? { tenant_id: resolvedTenant.tenantId } : {}),
                   email,
                   password: values.password,
                 })
               )}
             >
               <p className="text-xs text-[var(--muted-foreground)]">
-                Signing in to <span className="font-medium">{resolvedTenant.tenantName}</span> as{' '}
-                {email}.{' '}
-                <button
-                  type="button"
-                  className="underline hover:text-[var(--foreground)]"
-                  onClick={switchOrganization}
-                >
-                  Not you? Switch organization
-                </button>
+                {resolvedTenant ? (
+                  <>
+                    Signing in to <span className="font-medium">{resolvedTenant.tenantName}</span> as{' '}
+                    {email}.{' '}
+                    <button
+                      type="button"
+                      className="underline hover:text-[var(--foreground)]"
+                      onClick={switchOrganization}
+                    >
+                      Not you? Switch organization
+                    </button>
+                  </>
+                ) : (
+                  <>Signing in as {email}.</>
+                )}
               </p>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="password">Password</Label>
@@ -276,9 +259,29 @@ export function Login() {
                 />
               </div>
               <FormError>{credentialsError}</FormError>
+              {needsVerification && (
+                <p className="text-xs text-[var(--muted-foreground)]">
+                  {resendMutation.isSuccess ? (
+                    'If that address needs confirming, a new link is on its way.'
+                  ) : (
+                    <button
+                      type="button"
+                      className="underline hover:text-[var(--foreground)]"
+                      onClick={() => resendMutation.mutate()}
+                    >
+                      Send the confirmation link again
+                    </button>
+                  )}
+                </p>
+              )}
               <Button type="submit" loading={loginMutation.isPending}>
                 {loginMutation.isPending ? 'Signing in…' : 'Sign in'}
               </Button>
+              <p className="text-center text-xs">
+                <Link to="/forgot-password" className="underline hover:text-[var(--foreground)]">
+                  Forgot your password?
+                </Link>
+              </p>
               <Button type="button" variant="ghost" onClick={backToEmail}>
                 Back
               </Button>

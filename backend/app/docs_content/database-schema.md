@@ -126,9 +126,50 @@ Seeded, fixed set per BRD §3.2 (ADR-014). `tenant_id` nullable — rows are glo
 | password_hash | TEXT NOT NULL | Argon2id, never returned by API |
 | is_active | BOOLEAN NOT NULL DEFAULT true | |
 | created_at | TIMESTAMPTZ NOT NULL DEFAULT now() | |
+| failed_login_count | SMALLINT NOT NULL DEFAULT 0 | consecutive wrong passwords; reset on a good login or password reset (ADR-212) |
+| locked_until | TIMESTAMPTZ NULL | temporary lockout after `LOGIN_MAX_FAILED_ATTEMPTS` wrong passwords, for `LOGIN_LOCKOUT_MINUTES` (ADR-212, migration `d1f3a5c7e9b2`) |
+| must_change_password | BOOLEAN NOT NULL DEFAULT false | set by an Admin password reset; copied to `sessions.must_change_password` at sign-in; cleared by the user's next change or a reset by link (ADR-216, migration `b8d2f4a6c0e3`) |
+| email_verified_at | TIMESTAMPTZ NULL DEFAULT now() | NULL only for a self-service signup admin who has not used the emailed link; sign-in is refused until set (ADR-216) |
+| password_reset_token_hash / password_reset_expires_at | TEXT NULL / TIMESTAMPTZ NULL | SHA-256 of the secret in the emailed reset link and its expiry; cleared when used (ADR-216) |
+| email_verification_token_hash / email_verification_expires_at | TEXT NULL / TIMESTAMPTZ NULL | same, for the signup confirmation link (ADR-216) |
 | pseudonymized_at | TIMESTAMPTZ NULL | set when the user's personal data is erased (ADR-086, `POST /users/{id}/erase`); exposed in the API as `erased_at`. An erased row has name `Erased user`, email `erased-<hex>@erased.invalid`, `is_active=false` and an unusable password hash; it is never deleted because other rows reference it |
 
 Constraint: application layer must block deleting/deactivating the last active `admin` role user in a tenant (FR-ADM-001).
+
+### `background_jobs`
+| Column | Type | Notes |
+|---|---|---|
+| id | UUID PK | |
+| tenant_id | UUID NOT NULL FK tenants | **No RLS** (the worker scans all tenants); every tenant-facing read filters on `tenant_id` explicitly |
+| job_type | TEXT NOT NULL | `csv_import`, `standard_import_commit`, `repository_import_commit`, `repository_export`, `tenant_export` |
+| payload | JSONB NOT NULL | job input; cleared to `{}` once the job is older than `JOB_RETENTION_DAYS` (ADR-212) |
+| status | TEXT NOT NULL DEFAULT 'queued' CHECK IN ('queued','running','succeeded','failed') | |
+| attempts | SMALLINT NOT NULL DEFAULT 0 | incremented on each claim; exports are retried up to `JOB_MAX_ATTEMPTS` (ADR-213) |
+| error | TEXT NULL | a business message, or a generic "unexpected error" text; raw exception text is only in the server log |
+| result | JSONB NULL | for a tenant export `{storage_ref, manifest, size_bytes}`, or `{expired: true}` after retention |
+| created_by | UUID NOT NULL FK users | status endpoints of per-user jobs only answer to this user |
+| created_at / started_at / finished_at | TIMESTAMPTZ | `started_at` doubles as the reaper's "running since" |
+| run_after | TIMESTAMPTZ NULL | retry scheduling: a queued job is not claimed before this time (ADR-213, migration `e2a4c6e8b0d3`) |
+
+### `rate_limit_counters`
+| Column | Type | Notes |
+|---|---|---|
+| key | TEXT PK | slowapi key: client address, route and limit |
+| count | INTEGER NOT NULL | hits in the current window |
+| expires_at | TIMESTAMPTZ NOT NULL | end of the window; indexed; rows long past it are deleted opportunistically |
+
+`UNLOGGED`, no `tenant_id`, no RLS: a key is a client address and route, never tenant data. Backs the sign-in, MFA, signup and password-link limits so they hold across workers (ADR-216, migration `a7c3e5f1b9d2`). Sessions also gain `must_change_password BOOLEAN NOT NULL DEFAULT false` (ADR-216).
+
+### `service_tokens`
+| Column | Type | Notes |
+|---|---|---|
+| id | UUID PK | embedded in the token: `<id>.<secret>` (ADR-212) |
+| tenant_id | UUID NOT NULL FK tenants | RLS |
+| name | TEXT NOT NULL | |
+| token_hash | TEXT NOT NULL | Argon2 hash of the whole token; never returned |
+| scope | TEXT NOT NULL DEFAULT 'ci_results' | the only scope today |
+| created_at / last_used_at / revoked_at | TIMESTAMPTZ | revoke sets `revoked_at` |
+| expires_at | TIMESTAMPTZ NULL | NULL = never expires (tokens issued before ADR-212); new tokens get now + `SERVICE_TOKEN_TTL_DAYS` |
 
 ### `sessions`
 | Column | Type | Notes |

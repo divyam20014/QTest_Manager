@@ -56,12 +56,28 @@ Authentication (ADR-074, supersedes HTTP Basic): sign in through `/platform/auth
 ## Authentication (FR-AUTH)
 | Method | Path | Purpose | Role |
 |---|---|---|---|
-| POST | /auth/signup | public self-service signup (ADR-064): creates the tenant, its first Admin and a sample project; rate-limited 5/hour per IP; the Admin still signs in through login + MFA. Optional `primary_domain` (Motor/Health/Travel/Life/Property/Other; any other value is a 422) pre-selects the Domain of new projects (BRD FR-AUTH-04, ADR-073) | public (unauthenticated) |
-| POST | /auth/login | tenant_id+email+password → MFA challenge issued (ADR-017); rate-limited 10/min per client IP (ADR-030, GAP-16); rejects non-`approved` tenants with 403 (ADR-032) | any |
+| POST | /auth/signup | public self-service signup (ADR-064): creates the tenant, its first Admin and a sample project; rate-limited 5/hour per IP; the Admin still signs in through login + MFA, after confirming the emailed link when `SIGNUP_REQUIRE_EMAIL_VERIFICATION` is on (response adds `verification_required`, and `verification_token` only in simulated email delivery; ADR-216). Optional `primary_domain` (Motor/Health/Travel/Life/Property/Other; any other value is a 422) pre-selects the Domain of new projects (BRD FR-AUTH-04, ADR-073) | public (unauthenticated) |
+| POST | /auth/login | `{tenant_id?, email, password}` → MFA challenge issued (ADR-017); `tenant_id` is optional (ADR-216): without it the server finds the organizations that accept the password and either continues (one) or returns `{choose_tenant: [{tenant_id, tenant_name}]}` (several; the client repeats the call with the chosen id). An unknown address, wrong password and locked account all give the same 401. 403 `email_not_verified` for an unconfirmed signup admin with the right password; rate-limited 10/min per client IP, counted in Postgres (ADR-030, GAP-16, ADR-216); rejects non-`approved` tenants with 403 (ADR-032) | any |
+| POST | /auth/forgot-password | ADR-216: `{email}` → always `{sent: true}`; emails a single-use reset link (30 min) to each active account with that address; 5/min per IP | public |
+| POST | /auth/reset-password | `{token, new_password}`; 422 for an invalid, expired or used link, a weak password, or the current password; ends all the user's sessions and clears the lockout and forced-change flag; 10/min per IP | public (link token) |
+| POST | /auth/verify-email | `{token}`; 422 for an invalid, expired or used link; 10/min per IP | public (link token) |
+| POST | /auth/resend-verification | `{email}` → always `{sent: true}`; new link to each unconfirmed account with that address; 5/min per IP | public |
 | POST | /auth/mfa/verify | 6-digit code → session cookie issued; rate-limited 10/min per client IP (ADR-030) | any (interim handshake) |
+| POST | /auth/change-password | ADR-212: `{current_password, new_password}`; the current password must be correct and the new one different and strong (422 with `fields` otherwise); signs out the caller's other sessions; audited `user.password_changed`; rate-limited 10/min | authenticated |
 | POST | /auth/logout | revoke session | authenticated |
 | DELETE | /auth/sessions | ADR-186: sign out every OTHER session of the caller, keep this one; `{revoked: n}`; audited `auth.sessions_revoked_others` | authenticated |
-| GET | /auth/me | current user/role/tenant | authenticated |
+| GET | /auth/me | current user/role/tenant; `must_change_password` is true after an Admin reset, and until the change is made every other endpoint answers 403 `password_change_required` (ADR-216) | authenticated |
+
+**Sign-in and request rules (ADR-212).** `/auth/login` locks the account for 15 minutes after 5 wrong passwords and answers a locked account with the same generic 401. State-changing requests on the tenant session plane return 403 when the `Origin` header is present and not in `CORS_ALLOW_ORIGINS`. The client IP used for rate limits and the IP allowlist is resolved from `X-Forwarded-For` only when the deployment trusts its proxies. A client `X-Request-ID` is echoed only if it matches `[A-Za-z0-9._-]{1,128}`. `/auth/signup` also returns 429 when the global hourly signup cap is reached.
+
+## Service Tokens (ADR-059, ADR-212)
+| Method | Path | Purpose | Role |
+|---|---|---|---|
+| POST | /service-tokens | `{name, scope}`; returns `{token, raw_value}`. `raw_value` is `<token id>.<secret>`, shown once. `token.expires_at` is set 90 days out (`SERVICE_TOKEN_TTL_DAYS`) | `integration.manage` |
+| GET | /service-tokens | list (`expires_at` is null for tokens issued before ADR-212) | `integration.manage` |
+| DELETE | /service-tokens/{id} | revoke | `integration.manage` |
+
+A service token is refused when it is expired, revoked, out of scope, or its tenant is not `approved`.
 
 ## User Management (FR-ADM-001)
 | Method | Path | Purpose | Role |
@@ -69,7 +85,7 @@ Authentication (ADR-074, supersedes HTTP Basic): sign in through `/platform/auth
 | GET | /users | list tenant users | admin, manager (ADR-028) |
 | POST | /users | provision user | admin |
 | PATCH | /users/{id} | edit profile/role | admin |
-| DELETE | /users/{id} | deactivate (blocked if last admin) | admin |
+| DELETE | /users/{id} | deactivate (blocked if last admin); ends the user's sessions. Creating, inviting, editing, promoting and resetting the password of a user are refused (403) when the target role has permissions the caller does not hold (ADR-212) | admin |
 | POST | /users/{id}/reset-password | admin-initiated password reset; revokes all of that user's existing sessions (ADR-032) | admin |
 | POST | /users/{id}/erase | erase a user's personal data (ADR-086). Body `{dry_run (default true), confirm_email}`. A dry run returns `{dry_run, erased:false, changes, retained, notes}` with per-table counts and changes nothing; a real run (`dry_run=false`) needs `confirm_email` equal to the user's current email (422 otherwise) and anonymises the user in one transaction: name -> "Erased user", email -> `erased-<id>@erased.invalid`, account closed, sessions revoked, notifications removed, invites and report-schedule addresses cleaned, audit event `user.erased` (ids and counts only). 409 for yourself, the last active Admin, or an already-erased user; 404 for an unknown or other-tenant id. Rate-limited. User objects now carry `erased_at`. Replaces the removed `/users/{id}/gdpr-erase` | admin (`user.erase`) |
 | GET | /users/me/history | self-service account history (creation, profile/role edits, password resets, own login/MFA events) (ADR-039) | all (scoped to caller's own account) |
@@ -168,7 +184,7 @@ The standard templates, preview/commit import and exports of test cases and defe
 | GET | /test-cases/import/status/{job_id} | the async commit job of the caller (`status`, `result`, `error`) | same |
 | POST | /test-cases/import | tenant-wide, synchronous validate+commit; the 13 legacy headers, optionally followed by `Requirement ID`, `Test Type`, `Severity`, `Automation Status`, `Environment`, `Expected Result`, `Postconditions` (a file with any of these must also fill Prerequisite, Test Data and Expected Result on every row; the legacy 13-column file keeps its old rules; invalid enum values are per-row errors) (ADR-116); each row names its own project (ADR-021); enforces a 2,000-row cap, 5MB/`.csv`-only file validation, and per-project duplicate-title detection (ADR-035) | all (per-row: Admin/Manager tenant-wide, Tester must be assigned to that row's project) |
 | POST | /test-cases/import/async | same validation, enqueues the import to the background job queue and returns a job id immediately instead of blocking the request (Tier 1, ADR-053) | all (same per-row rule as above) |
-| GET | /test-cases/import/jobs/{job_id} | poll an async import job's status/result | all (own tenant's job only) |
+| GET | /test-cases/import/jobs/{job_id} | poll an async CSV import job's status/result; only the user who started it can read it, and only CSV import jobs (ADR-212). `error` is a business message or a generic "unexpected error" text | all (own job only) |
 
 ## Test Execution (FR-EXEC)
 | Method | Path | Purpose | Role |
@@ -250,6 +266,7 @@ Status workflow (ADR-118). Allowed next statuses: New: Assigned, In Progress, Re
 | GET | /reports/compliance-export | CSV compliance summary, now incl. a Reporting Period header row and per-project detailed test case/defect tables, optional `period_from`/`period_to` (ADR-038) | manager, admin |
 | GET | /reports/compliance-export.xlsx | compliance summary as an Excel workbook (Compliance Summary, Period Trend, Quality Metrics, Cycle Time by Project sheets), optional `period_from`/`period_to` (ADR-071) | manager, admin (report.compliance_export) |
 | GET | /reports/aggregate/export.xlsx | the aggregate pivot as an Excel workbook (Report + Data sheets, applied filters listed); same query params as /reports/aggregate (ADR-071) | report.view (scoped) |
+| GET | /reports/traceability-matrix | the matrix as JSON; refuses with 422 above 5000 requirements in scope (narrow it with `task_id`, ADR-214) | report.view |
 | GET | /reports/traceability-matrix/export.xlsx | traceability matrix as an Excel workbook, `project_id` (ADR-071) | report.view |
 | GET | /reports/project-test-status | ADR-123: one project's test cases by the derived execution status of each case (the latest executed run case, ADR-116): `{project_id, total, executed, passed, failed, blocked, skipped, not_run, execution_percentage, pass_rate}` (`executed` = passed + failed + blocked + skipped, `total` = executed + not_run; percentages are `null`, not 0, when the denominator is empty). `project_id` is required and checked against the caller's project scope (403 outside a Tester's projects, 404 unknown). A Tester under the case scope (ADR-093) gets the numbers of the cases they may see, so every figure equals the matching `execution_status` list total. Stays open when Reports are hidden from Testers (like `/dashboard/*`; the Overview must render). Cached per tenant / role / user (ADR-113) | `report.view` |
 | GET | /reports/module-coverage | ADR-123: per module of one project `{module_id, module_name, total, executed, passed, failed, blocked, skipped, not_run, coverage_percentage}` (coverage = executed / total), largest first; cases with no module are one `No module` row. Same scope, Tester case scope and caching as `project-test-status`; equals the `module_id`-filtered test case list | `report.view` |
@@ -278,7 +295,7 @@ Status workflow (ADR-118). Allowed next statuses: New: Assigned, In Progress, Re
 | POST | /settings/branding/logo | multipart upload of a PNG/JPEG/SVG/WebP logo (2MB cap), stored via the Tier 1 storage abstraction | admin (`tenant.settings.manage`) |
 | GET | /settings/branding/logo | stream the uploaded logo bytes | all (authenticated) |
 | POST | /export | enqueue a tenant-wide data export job (zip of the raw rows of every table except those in `EXCLUDED_TABLES`, plus a manifest; attachment file contents are not included, ADR-138), via the Tier 1 background job queue (Tier 4, ADR-054, PV-11.5) | admin (`tenant.settings.manage`) |
-| GET | /export/jobs/{id} | poll export job status/result | admin (`tenant.settings.manage`) |
+| GET | /export/jobs/{id} | poll export job status/result; only tenant-export jobs (ADR-212). `status` may return to `queued` while an automatic retry waits (ADR-213); after `JOB_RETENTION_DAYS` the result is `{expired: true}` and the download returns 404 | admin (`tenant.settings.manage`) |
 | GET | /export/jobs/{id}/download | download the finished export archive | admin (`tenant.settings.manage`) |
 | PATCH | /platform/tenants/{id}/data-region | set a tenant's data-residency metadata (`us`/`eu`/`apac`/...); readiness only, no per-region deployment exists (Tier 4, ADR-054, PV-11.6, see `docs/DATA_RESIDENCY.md`) | platform admin |
 

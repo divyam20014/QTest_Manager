@@ -45,8 +45,8 @@ Test categories already in place, to be extended (never replaced) by new phases:
 Standing checks on every change:
 - `npm run typecheck`
 - `npm run lint`
-- `npm run test -- --run` (component/unit tests, Vitest)
-- `npm run build`
+- `npm run test -- --run` (component/unit tests, Vitest); `npm run test:coverage` adds a coverage report
+- `npm run build`, then `npm run check:bundle` (initial JavaScript under budget, no diagram library in it; ADR-214)
 
 Then the browser tests, from `frontend/` with `npm run test:e2e` (see
 `frontend/e2e/README.md`). They run against a throwaway database and servers built from the
@@ -117,6 +117,10 @@ explicitly rather than silently expanding scope.
 |---|---|
 | `test_tenant_isolation_schema.py` | a table with `tenant_id` lacks forced row-level security and is not a listed exception; a table without `tenant_id` is not listed; a policy skips the tenant; the application role could bypass RLS |
 | `test_route_permissions.py` | a route is added or its guard changes without updating `route_permissions.txt`; a route open to anyone is not listed with a reason |
+| `test_shared_rate_limits.py` | two workers do not share one rate-limit count, a window does not expire, or `limiter` and `auth_limiter` stop being linked (ADR-216) |
+| `test_account_recovery.py` | a reset or verification link works twice, after expiry or tampered; the forgot-password answer differs for a known address; an admin reset does not force a password change; signup lets an unverified admin sign in (ADR-216) |
+| `test_identify_login.py` | sign-in without an organization names organizations before the password is right, or the unknown/wrong/locked answers differ (ADR-216) |
+| `test_migration_history.py` | the migrations have more than one head, or a revision file is not in the chain (ADR-214) |
 | `test_export_completeness.py` | a table is neither in the tenant export nor excluded with a reason |
 
 The route record shows guards declared on routes. It does not show checks made inside services, and it does not certify that a recorded guard is sufficient.

@@ -81,3 +81,23 @@ def test_loosened_auth_rate_limit_in_production_is_rejected() -> None:
 def test_real_mfa_without_smtp_host_in_production_is_rejected() -> None:
     with pytest.raises(InsecureProductionConfigError, match="SMTP_HOST"):
         validate_for_production(_base_production_settings(smtp_host=""))
+
+
+def test_required_malware_scan_needs_a_scanner_host() -> None:
+    with pytest.raises(InsecureProductionConfigError, match="MALWARE_SCAN_HOST"):
+        validate_for_production(_base_production_settings(malware_scan_required=True))
+
+
+def test_required_malware_scan_rejects_fail_open() -> None:
+    with pytest.raises(InsecureProductionConfigError, match="MALWARE_SCAN_FAIL_OPEN"):
+        validate_for_production(
+            _base_production_settings(
+                malware_scan_required=True, malware_scan_host="clamav", malware_scan_fail_open=True
+            )
+        )
+
+
+def test_required_malware_scan_with_a_host_passes() -> None:
+    validate_for_production(
+        _base_production_settings(malware_scan_required=True, malware_scan_host="clamav")
+    )
