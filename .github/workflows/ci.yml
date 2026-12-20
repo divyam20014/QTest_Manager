@@ -131,7 +131,7 @@ jobs:
         run: docker build -t qtest-backend:ci backend
       - name: Scan the backend image (Trivy)
         if: hashFiles('backend/Dockerfile') != ''
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: qtest-backend:ci
           severity: CRITICAL,HIGH
@@ -154,7 +154,7 @@ jobs:
       - name: Build the production frontend image
         run: docker build -f frontend/Dockerfile.prod -t qtest-web:ci frontend
       - name: Scan the production frontend image (Trivy)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: qtest-web:ci
           severity: CRITICAL,HIGH
