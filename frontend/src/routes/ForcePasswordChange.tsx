@@ -4,6 +4,7 @@ import { useMutation } from '@tanstack/react-query'
 import { changePassword, logout } from '@/api/auth'
 import { ApiError } from '@/api/client'
 import { Button } from '@/components/ui/button'
+import { BrandMark } from '@/components/BrandMark'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { FormError } from '@/components/ui/form-field'
 import { Label } from '@/components/ui/label'
@@ -32,6 +33,7 @@ export function ForcePasswordChange() {
     <main id="main-content" className="qth-auth-bg flex min-h-svh items-center justify-center p-4">
       <Card className="qth-auth-card w-full max-w-sm">
         <CardHeader>
+          <BrandMark className="mb-1 size-9" />
           <CardTitle as="h1" className="text-base text-[var(--foreground)]">
             Choose a new password
           </CardTitle>

@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.core.audit import record_audit_event
 from app.core.crypto import encrypt_secret
-from app.core.errors import NotFoundError, ValidationAppError
+from app.core.errors import ForbiddenError, NotFoundError, ValidationAppError
 from app.core.storage import get_storage_backend
 from app.models.tenant import Tenant
 from app.schemas.settings import (
@@ -166,6 +166,7 @@ def get_branding(db: Session, tenant_id: UUID) -> TenantBrandingOut:
         display_name=tenant.brand_display_name,
         primary_color=tenant.brand_primary_color,
         has_logo=tenant.brand_logo_ref is not None,
+        can_rename=tenant.brand_rename_allowed,
         primary_domain=tenant.primary_domain,
         project_domains=domains_of(tenant),
     )
@@ -176,7 +177,12 @@ def update_branding(
 ) -> TenantBrandingOut:
     tenant = _get_tenant_or_404(db, tenant_id)
     changes: dict[str, dict[str, object]] = {}
-    if req.display_name is not None and req.display_name != tenant.brand_display_name:
+    if req.display_name is not None and (req.display_name or None) != tenant.brand_display_name:
+        if not tenant.brand_rename_allowed:
+            raise ForbiddenError(
+                "Renaming the application is not enabled for this organization. "
+                "Ask a platform administrator to allow it."
+            )
         changes["brand_display_name"] = {"from": tenant.brand_display_name, "to": req.display_name}
         tenant.brand_display_name = req.display_name or None
     if req.primary_color != tenant.brand_primary_color:

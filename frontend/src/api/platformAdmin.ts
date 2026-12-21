@@ -19,6 +19,8 @@ export interface Tenant {
   // no per-region deployment topology exists yet.
   data_region: string
   primary_domain: string | null
+  /** ADR-219: whether this organization's admin may set its own application display name. */
+  brand_rename_allowed: boolean
   created_at: string
 }
 
@@ -289,6 +291,13 @@ export function updateTenantStatus(tenantId: string, status: Tenant['status']): 
   return platformFetch<Tenant>(`/platform/tenants/${tenantId}/status`, {
     method: 'PATCH',
     body: JSON.stringify({ status }),
+  })
+}
+
+export function updateTenantBrandRename(tenantId: string, allowed: boolean): Promise<Tenant> {
+  return platformFetch<Tenant>(`/platform/tenants/${tenantId}/brand-rename`, {
+    method: 'PATCH',
+    body: JSON.stringify({ allowed }),
   })
 }
 

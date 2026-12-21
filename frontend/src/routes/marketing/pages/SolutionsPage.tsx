@@ -16,7 +16,7 @@ const GROUPS = [
       'Team workload and flaky-test signals',
       'Defect aging and SLA breaches by severity',
     ],
-    image: { src: '/marketing/readiness.jpg', width: 1184, height: 472, alt: 'Q-Vera release readiness, team workload and flaky test panels for a project' },
+    image: { src: '/marketing/readiness.jpg', width: 1136, height: 462, alt: 'Q-Vera release readiness, team workload and flaky test panels for a project' },
   },
   {
     id: 'qa-teams',
@@ -42,7 +42,7 @@ const GROUPS = [
       'Multi-tenant isolation, IP allowlists and session control',
       'A tamper-evident audit trail of every significant action',
     ],
-    image: { src: '/marketing/reports.jpg', width: 1184, height: 768, alt: 'Q-Vera execution trend and defect trend charts over the last 30 days' },
+    image: { src: '/marketing/reports.jpg', width: 1160, height: 404, alt: 'Q-Vera execution trend and defect trend charts over the last 30 days' },
   },
 ] as const
 

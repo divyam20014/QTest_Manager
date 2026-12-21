@@ -50,9 +50,9 @@ export default function QualityIntelligencePage() {
           <div className="lp-reveal" style={delay(100)}>
             <ScreenshotFrame
               src="/marketing/readiness.jpg"
-              width={1184}
-              height={472}
-              alt="Q-Vera release readiness panel showing 91.7% execution completion, 83.3% pass rate and 88.9% requirement coverage, with workload and flaky tests"
+              width={1136}
+              height={462}
+              alt="Q-Vera release readiness panel showing 91.7% execution completion, 77.3% pass rate and 88.9% requirement coverage, with workload and flaky tests"
             />
           </div>
         </div>

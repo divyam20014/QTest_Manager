@@ -99,7 +99,7 @@ export const PILLARS: Array<IconItem & { verb: string }> = [
 /** Hero metric chips. Values are read from the demo-organization screenshots
  * (dashboard.jpg and readiness.jpg) so the chips never contradict the image. */
 export const HERO_METRICS = [
-  { label: 'Execution pass rate', value: 95, decimals: 0, suffix: '%', scope: 'Sample · all projects' },
+  { label: 'Execution pass rate', value: 94, decimals: 0, suffix: '%', scope: 'Sample · all projects' },
   { label: 'Open defects', value: 28, decimals: 0, suffix: '', scope: 'Sample · all projects' },
   { label: 'Execution completion', value: 91.7, decimals: 1, suffix: '%', scope: 'Sample · one project' },
   { label: 'Requirement coverage', value: 88.9, decimals: 1, suffix: '%', scope: 'Sample · one project' },
@@ -424,7 +424,7 @@ export const TOUR = [
     image: '/marketing/execution.jpg',
     width: 1440,
     height: 900,
-    alt: 'Q-Vera execution console showing a test run case list, step-by-step instructions with expected results, and pass, fail and ignore controls',
+    alt: 'Q-Vera execution console showing a test run case list, step-by-step instructions with expected results, and pass, fail, N/A and block controls',
     title: 'Execute step by step, with evidence',
     points: ['Pass, fail or ignore each step with keyboard shortcuts', 'Attachments and comments on every step', 'Regression, sanity and smoke runs with assignees'],
   },
@@ -435,7 +435,7 @@ export const TOUR = [
     image: '/marketing/defects.jpg',
     width: 1440,
     height: 900,
-    alt: 'Q-Vera defect list with severity, priority, status, SLA and reporter columns and filters',
+    alt: 'Q-Vera defect list with severity, priority, status and reporter columns and filters',
     title: 'Defects linked to the tests that found them',
     points: ['Severity, priority and a controlled status workflow', 'SLA aging and breach tracking', 'Duplicate suggestions while logging'],
   },
@@ -455,8 +455,8 @@ export const TOUR = [
     label: 'Reports & Analytics',
     icon: LineChart,
     image: '/marketing/reports.jpg',
-    width: 1184,
-    height: 768,
+    width: 1160,
+    height: 404,
     alt: 'Q-Vera reporting page with 30-day execution trend and defect opened-versus-closed trend charts',
     title: 'Reports that answer release questions',
     points: ['Execution and defect trends over time', 'Defect aging against SLA', 'Compliance reports as PDF or CSV'],

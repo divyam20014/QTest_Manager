@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { forgotPassword, resetPassword, verifyEmail } from '@/api/auth'
 import { ApiError } from '@/api/client'
 import { Button } from '@/components/ui/button'
+import { BrandMark } from '@/components/BrandMark'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { FormError } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
@@ -19,6 +20,7 @@ function AuthCard({ title, subtitle, children }: { title: string; subtitle?: str
     <main id="main-content" className="qth-auth-bg flex min-h-svh items-center justify-center p-4">
       <Card className="qth-auth-card w-full max-w-sm">
         <CardHeader>
+          <BrandMark className="mb-1 size-9" />
           <CardTitle as="h1" className="text-base text-[var(--foreground)]">
             {title}
           </CardTitle>

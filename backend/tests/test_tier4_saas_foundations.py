@@ -49,8 +49,48 @@ def _setup_admin(client: TestClient, platform_admin: dict) -> str:
 # ---------------------------------------------------------------------------
 
 
+def _allow_rename(client: TestClient, platform_admin: dict, tenant_id: str, allowed: bool = True) -> None:
+    response = client.patch(
+        f"/api/v1/platform/tenants/{tenant_id}/brand-rename",
+        headers=platform_admin["headers"],
+        json={"allowed": allowed},
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["data"]["brand_rename_allowed"] is allowed
+
+
+def test_branding_name_is_locked_until_a_platform_admin_allows_it(
+    client: TestClient, platform_admin: dict
+) -> None:
+    tenant_id = _setup_admin(client, platform_admin)
+    assert client.get("/api/v1/settings/branding").json()["data"]["can_rename"] is False
+
+    blocked = client.put("/api/v1/settings/branding", json={"display_name": "My Own Name"})
+    assert blocked.status_code == 403, blocked.text
+    assert client.get("/api/v1/settings/branding").json()["data"]["display_name"] is None
+
+    # Colour is not the application name: still editable, and re-sending the unchanged name is fine.
+    colour = client.put(
+        "/api/v1/settings/branding", json={"display_name": "", "primary_color": "#112233"}
+    )
+    assert colour.status_code == 200, colour.text
+
+    _allow_rename(client, platform_admin, tenant_id)
+    allowed = client.put("/api/v1/settings/branding", json={"display_name": "My Own Name"})
+    assert allowed.status_code == 200, allowed.text
+    assert allowed.json()["data"]["can_rename"] is True
+    assert allowed.json()["data"]["display_name"] == "My Own Name"
+
+    # Switching it off again blocks further changes but keeps the saved name.
+    _allow_rename(client, platform_admin, tenant_id, allowed=False)
+    again = client.put("/api/v1/settings/branding", json={"display_name": "Another"})
+    assert again.status_code == 403, again.text
+    assert client.get("/api/v1/settings/branding").json()["data"]["display_name"] == "My Own Name"
+
+
 def test_branding_round_trips(client: TestClient, platform_admin: dict) -> None:
-    _setup_admin(client, platform_admin)
+    tenant_id = _setup_admin(client, platform_admin)
+    _allow_rename(client, platform_admin, tenant_id)
 
     response = client.put(
         "/api/v1/settings/branding",
@@ -90,6 +130,7 @@ def test_branding_update_requires_settings_manage_permission(
 
 def test_branding_isolated_per_tenant(client: TestClient, platform_admin: dict) -> None:
     tenant_a = _setup_admin(client, platform_admin)
+    _allow_rename(client, platform_admin, tenant_a)
     client.put("/api/v1/settings/branding", json={"display_name": "Tenant A Brand"})
 
     bootstrap_b = _bootstrap_tenant(

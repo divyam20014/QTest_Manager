@@ -24,6 +24,7 @@ from app.schemas.platform import (
     PlatformAdminWithCodeOut,
     TenantCreateRequest,
     TenantCreateResponse,
+    TenantBrandRenameUpdateRequest,
     TenantDataRegionUpdateRequest,
     TenantListResponse,
     TenantOut,
@@ -143,6 +144,19 @@ def update_tenant_data_region(
     admin: PlatformAdmin = Depends(require_platform_admin),
 ) -> dict:
     tenant = platform_service.update_tenant_data_region(db, tenant_id, req.data_region, admin.id)
+    return envelope(TenantOut.model_validate(tenant).model_dump())
+
+
+# ADR-219: the product name is fixed; a platform admin decides per organisation whether its
+# admin may set a custom display name.
+@router.patch("/tenants/{tenant_id}/brand-rename")
+def update_tenant_brand_rename(
+    tenant_id: UUID,
+    req: TenantBrandRenameUpdateRequest,
+    db: Session = Depends(get_db),
+    admin: PlatformAdmin = Depends(require_platform_admin),
+) -> dict:
+    tenant = platform_service.update_tenant_brand_rename(db, tenant_id, req.allowed, admin.id)
     return envelope(TenantOut.model_validate(tenant).model_dump())
 
 

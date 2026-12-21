@@ -995,7 +995,9 @@ manage statuses). A release freeze can include task changes: choose the action
 **Settings** has five tabs:
 
 - **General**: organization-wide configuration, and **Branding** (display name,
-  primary colour and logo) below it.
+  primary colour and logo) below it. The display name can only be changed when a
+  platform administrator has allowed renaming for your organization; otherwise the
+  application is named Q-Vera and the field is read-only.
 - **Fields**: the organization's own option sets and fields, in three sections:
   value lists (defect severities and priorities, test case priorities, project
   domains), status labels (a defect has eleven statuses; their workflow and

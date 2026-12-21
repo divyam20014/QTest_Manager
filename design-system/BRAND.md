@@ -38,3 +38,5 @@ All values are CSS tokens in `frontend/src/index.css` (`--primary`, `--brand`, `
 - Sign-in: mark and tagline above the card.
 - Email and PDF subjects use "Q-Vera"; MFA authenticator issuer is "Q-Vera" (existing authenticator entries keep their old label until re-enrolled).
 - Architecture portal: same mark and teal accent.
+- Application name: fixed as Q-Vera. An organization can set its own display name only when a platform admin ticks **App rename** for it (ADR-219).
+- Marketing screenshots (`frontend/public/marketing/`) are real captures of the demo tenant; re-shoot them when the UI changes (see ADR-219 for how).

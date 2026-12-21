@@ -30,6 +30,8 @@ class TenantOut(BaseModel):
     default_timezone: str
     data_region: str
     primary_domain: str | None = None
+    # ADR-219: lets the organisation's admin set its own application display name.
+    brand_rename_allowed: bool = False
     created_at: datetime
 
     model_config = {"from_attributes": True}
@@ -42,6 +44,10 @@ class TenantListResponse(BaseModel):
 
 class TenantDataRegionUpdateRequest(BaseModel):
     data_region: str = Field(min_length=1)
+
+
+class TenantBrandRenameUpdateRequest(BaseModel):
+    allowed: bool
 
 
 class TenantCreateResponse(BaseModel):

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError } from '@/api/client'
 import { TENANT_DOMAINS, tenantDomainLabel, type TenantDomain } from '@/api/projects'
-import { assignTenantSubscription, createTenant, listPlans, listTenants, updateTenantDataRegion, updateTenantStatus, type Tenant, type TenantStatus } from '@/api/platformAdmin'
+import { assignTenantSubscription, createTenant, listPlans, listTenants, updateTenantBrandRename, updateTenantDataRegion, updateTenantStatus, type Tenant, type TenantStatus } from '@/api/platformAdmin'
 import { FilterBar } from '@/components/table/FilterBar'
 import { ResponsiveTable, type ResponsiveColumn } from '@/components/table/ResponsiveTable'
 import { ErrorState } from '@/components/ui/empty-state'
@@ -52,6 +52,15 @@ export function TenantsPanel() {
 
   // Tier 4 / ADR-054: data residency readiness (PV-11.6) -- metadata
   // only, platform-admin-only to change.
+  const brandRenameMutation = useMutation({
+    mutationFn: ({ id, allowed }: { id: string; allowed: boolean }) => updateTenantBrandRename(id, allowed),
+    onSuccess: (_data, vars) => {
+      queryClient.invalidateQueries({ queryKey: ['platform-tenants'] })
+      showToast('success', vars.allowed ? 'Renaming allowed for this organization' : 'Renaming locked for this organization')
+    },
+    onError: () => showToast('error', 'Could not update the rename permission'),
+  })
+
   const dataRegionMutation = useMutation({
     mutationFn: ({ id, dataRegion }: { id: string; dataRegion: string }) =>
       updateTenantDataRegion(id, dataRegion),
@@ -125,6 +134,24 @@ export function TenantsPanel() {
             </option>
           ))}
         </Select>
+      ),
+    },
+    {
+      key: 'rename',
+      header: 'App rename',
+      cardLabel: 'Organization may rename the app',
+      cell: (t) => (
+        <label className="inline-flex cursor-pointer items-center gap-2 text-xs">
+          <input
+            type="checkbox"
+            className="size-4"
+            aria-label={`Allow ${t.name} to rename the application`}
+            checked={t.brand_rename_allowed}
+            disabled={brandRenameMutation.isPending}
+            onChange={(e) => brandRenameMutation.mutate({ id: t.id, allowed: e.target.checked })}
+          />
+          {t.brand_rename_allowed ? 'Allowed' : 'Locked'}
+        </label>
       ),
     },
     {

@@ -982,11 +982,14 @@ def _enrich(db, tenant, admin):
             if target_status != "New":
                 for status in flow[: flow.index(target_status) + 1]:
                     _ctx(db, tenant)
+                    # Whoever marks a defect Fixed may not also verify it, so the steps after Fixed
+                    # are taken by the tenant admin.
+                    after_fix = status in ("Verified", "Closed")
                     defect_service.update_status(
                         db,
                         tenant.id,
-                        "manager",
-                        fixer.id,
+                        "admin" if after_fix else "manager",
+                        owner.id if after_fix else fixer.id,
                         defect.id,
                         status,
                         verification_confirmed=True,

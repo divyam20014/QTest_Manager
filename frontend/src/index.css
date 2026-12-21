@@ -243,7 +243,7 @@
 
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 20px -6px rgb(0 0 0 / 0.5);
-  --shadow-card-hover: 0 2px 4px rgb(0 0 0 / 0.4), 0 12px 32px -6px rgb(154 155 249 / 0.22);
+  --shadow-card-hover: 0 2px 4px rgb(0 0 0 / 0.4), 0 12px 32px -6px rgb(94 234 212 / 0.2);
   --shadow-md: 0 4px 12px rgb(0 0 0 / 0.5);
   --shadow-lg: 0 12px 28px rgb(0 0 0 / 0.6);
 }
@@ -800,7 +800,7 @@ html { scroll-behavior: smooth; }
   animation: qth-drift 14s ease-in-out infinite;
 }
 .qth-auth-bg::before { width: 34rem; height: 34rem; top: -10rem; right: -8rem; background: rgb(13 148 136 / 0.32); }
-.qth-auth-bg::after { width: 28rem; height: 28rem; bottom: -9rem; left: -7rem; background: rgb(168 85 247 / 0.26); animation-delay: -7s; }
+.qth-auth-bg::after { width: 28rem; height: 28rem; bottom: -9rem; left: -7rem; background: rgb(3 105 161 / 0.22); animation-delay: -7s; }
 .qth-auth-card { animation: qth-rise 560ms var(--ease-out) backwards; box-shadow: 0 24px 60px -20px rgb(15 118 110 / 0.35); }
 
 /* Logo colours are fixed in every theme (see design-system/BRAND.md); kept outside the themed token block. */

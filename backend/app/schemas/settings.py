@@ -112,6 +112,8 @@ class TenantBrandingOut(BaseModel):
     display_name: str | None
     primary_color: str | None
     has_logo: bool
+    # ADR-219: whether a platform admin has let this organisation set its own display name.
+    can_rename: bool = False
     # Readable by every tenant member (the shell and the new-project form need
     # it) -- it is a non-sensitive organisation label, like the display name.
     primary_domain: str | None = None

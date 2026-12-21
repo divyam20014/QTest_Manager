@@ -276,6 +276,11 @@ A **Branding** card (on the Settings **General** tab) lets you set a display nam
 the sidebar accent), and upload a logo (PNG/JPEG/SVG/WebP, 2MB max) — shown
 to every user in your organization in the app's left sidebar.
 
+The application name is **Q-Vera** and the **Display Name** field is locked by default: it is read-only and the
+server refuses a rename. A platform administrator can allow it per organization (Platform Administration → Tenants →
+**App rename** checkbox). Once allowed, your admin can set a display name; switching the permission off again keeps
+the name already saved but blocks further changes. The color and logo are not affected by this permission.
+
 ### 2.2a Severities, priorities, status labels, and custom fields
 
 Under Settings, admins and managers (gated by the new `field_customization.manage`

@@ -25,8 +25,12 @@ export function BrandingForm({ initial }: { initial: TenantBranding }) {
   const [primaryColor, setPrimaryColor] = useState(initial.primary_color ?? '')
   const { show: showToast } = useToast()
 
+  const canRename = initial.can_rename === true
+
   const saveMutation = useMutation({
-    mutationFn: () => updateBranding({ display_name: displayName, primary_color: primaryColor }),
+    // A locked name is never sent, so saving the colour cannot trip the server-side rename check.
+    mutationFn: () =>
+      updateBranding({ ...(canRename ? { display_name: displayName } : {}), primary_color: primaryColor }),
     onSuccess: (data) => {
       queryClient.setQueryData(['branding'], data)
       showToast('success', 'Branding saved')
@@ -57,7 +61,19 @@ export function BrandingForm({ initial }: { initial: TenantBranding }) {
         <div className="flex max-w-sm flex-col gap-3 text-sm">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="brand-name">Display Name</Label>
-            <Input id="brand-name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
+            <Input
+              id="brand-name"
+              value={displayName}
+              disabled={!canRename}
+              aria-describedby="brand-name-help"
+              placeholder="Q-Vera"
+              onChange={(e) => setDisplayName(e.target.value)}
+            />
+            <p id="brand-name-help" className="text-xs text-[var(--muted-foreground)]">
+              {canRename
+                ? 'Shown in the sidebar instead of Q-Vera.'
+                : 'The application name is set by the platform. Ask a platform administrator to allow renaming for your organization.'}
+            </p>
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="brand-color">Primary Color</Label>

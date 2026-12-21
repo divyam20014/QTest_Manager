@@ -299,6 +299,7 @@ PATCH /api/v1/platform/admins/{admin_id}  ->  require_platform_admin
 PATCH /api/v1/platform/global-library/test-cases/{case_id}  ->  require_platform_admin
 PATCH /api/v1/platform/leads/{lead_id}  ->  require_platform_admin
 PATCH /api/v1/platform/plans/{plan_code}  ->  require_platform_admin
+PATCH /api/v1/platform/tenants/{tenant_id}/brand-rename  ->  require_platform_admin
 PATCH /api/v1/platform/tenants/{tenant_id}/data-region  ->  require_platform_admin
 PATCH /api/v1/platform/tenants/{tenant_id}/status  ->  require_platform_admin
 PATCH /api/v1/projects/{project_id}  ->  require_permission(project.edit)

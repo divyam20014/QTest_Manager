@@ -6,6 +6,7 @@ import { signup } from '@/api/auth'
 import { TENANT_DOMAINS, tenantDomainLabel, type TenantDomain } from '@/api/projects'
 import { ApiError } from '@/api/client'
 import { Button } from '@/components/ui/button'
+import { BrandMark } from '@/components/BrandMark'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { PasswordInput, PasswordStrengthMeter } from '@/components/ui/password-input'
 import { Input } from '@/components/ui/input'
@@ -48,6 +49,7 @@ export function Signup() {
     <main id="main-content" className="qth-auth-bg flex min-h-svh items-center justify-center p-4">
       <Card className="qth-auth-card w-full max-w-sm">
         <CardHeader>
+          <BrandMark className="mb-1 size-9" />
           <CardTitle as="h1" className="text-base text-[var(--foreground)]">
             Start your free trial
           </CardTitle>

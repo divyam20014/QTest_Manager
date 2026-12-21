@@ -186,6 +186,32 @@ def update_tenant_status(
     return tenant
 
 
+def update_tenant_brand_rename(
+    db: Session, tenant_id: UUID, allowed: bool, platform_admin_id: UUID | None = None
+) -> Tenant:
+    """ADR-219: platform-admin-only switch for whether the tenant's admin may set a custom
+    application display name. Turning it off keeps the name already saved."""
+    tenant = db.execute(select(Tenant).where(Tenant.id == tenant_id)).scalar_one_or_none()
+    if tenant is None:
+        raise NotFoundError("Tenant not found")
+
+    old_value = tenant.brand_rename_allowed
+    tenant.brand_rename_allowed = allowed
+    set_tenant_context(db, str(tenant.id))
+    record_audit_event(
+        db,
+        tenant_id=tenant.id,
+        user_id=None,
+        platform_admin_id=platform_admin_id,
+        action="tenant.brand_rename_changed",
+        entity_type="tenant",
+        entity_id=tenant.id,
+        metadata={"brand_rename_allowed": {"from": old_value, "to": allowed}},
+    )
+    db.commit()
+    return tenant
+
+
 def update_tenant_data_region(
     db: Session, tenant_id: UUID, data_region: str, platform_admin_id: UUID | None = None
 ) -> Tenant:

@@ -80,6 +80,11 @@ class Tenant(Base, UUIDPKMixin):
     brand_primary_color: Mapped[str | None] = mapped_column(String(7), nullable=True)
     brand_logo_ref: Mapped[str | None] = mapped_column(String, nullable=True)
     brand_logo_mime_type: Mapped[str | None] = mapped_column(String, nullable=True)
+    # ADR-219: the product name is Q-Vera. A tenant admin may set a display name only when a
+    # platform admin has switched this on for the tenant (default off).
+    brand_rename_allowed: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
 
     # ADR-125: tenant workspace defaults (sidebar entries, project tabs, list view modes), one
     # validated JSON document (schemas/workspace.py). NULL = built-in defaults.

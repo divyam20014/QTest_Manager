@@ -82,7 +82,7 @@ const MODULES = [
       'Defect aging against SLA by severity',
       'Compliance reports as PDF or CSV, and scheduled email delivery',
     ],
-    image: { src: '/marketing/readiness.jpg', width: 1184, height: 472, alt: 'Q-Vera release readiness, workload and flaky tests panels for a project' },
+    image: { src: '/marketing/readiness.jpg', width: 1136, height: 462, alt: 'Q-Vera release readiness, workload and flaky tests panels for a project' },
   },
 ]
 

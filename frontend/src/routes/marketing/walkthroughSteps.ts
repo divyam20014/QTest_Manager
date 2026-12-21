@@ -32,8 +32,8 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     body: 'The dashboard shows testing status and project health across every project at a glance.',
     scope: 'Sample data · all projects',
     callouts: [
-      { x: 79.2, y: 31.8, w: 19.2, h: 30.8, label: 'Execution pass rate across all executed steps' },
-      { x: 18.3, y: 65.2, w: 26.1, h: 34.8, label: 'Critical defects that need attention first' },
+      { x: 19.0, y: 18.6, w: 18.8, h: 14.7, label: 'Execution pass rate across all executed steps' },
+      { x: 19.0, y: 72.8, w: 38.6, h: 27.2, label: 'Critical defects that need attention first' },
     ],
   },
   {
@@ -46,8 +46,8 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     body: 'Every requirement is linked to the test cases that verify it, with the latest results rolled up.',
     scope: 'Sample data · one project',
     callouts: [
-      { x: 88.4, y: 33.2, w: 10.4, h: 41.4, label: 'Coverage for each requirement' },
-      { x: 18.3, y: 70.1, w: 80.4, h: 4.5, label: 'Requirements with no linked tests are flagged Uncovered' },
+      { x: 89.9, y: 54.7, w: 7.8, h: 45.3, label: 'Coverage for each requirement' },
+      { x: 19.0, y: 34.7, w: 78.7, h: 9.8, label: 'Overall coverage: requirements with at least one linked test' },
     ],
   },
   {
@@ -60,14 +60,8 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     body: 'Search and filter across projects, save views and choose columns. Each case moves through review before it is approved.',
     scope: 'Sample data · all projects',
     callouts: [
-      { x: 18.3, y: 14.6, w: 80.4, h: 7.6, label: 'Search, filter, save views and choose columns' },
-      {
-        x: 86.2,
-        y: 26.4,
-        w: 11.8,
-        h: 45.6,
-        label: 'Draft cases are submitted for review; approved cases can be deprecated',
-      },
+      { x: 19.0, y: 17.6, w: 78.7, h: 10.9, label: 'Search, filter, save views and choose columns' },
+      { x: 83.9, y: 31.1, w: 9.5, h: 68.9, label: 'The latest execution status of every case' },
     ],
   },
   {
@@ -80,14 +74,8 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     body: 'Group test cases into a run, such as a sprint regression, and assign each case to a tester.',
     scope: 'Sample data · one project',
     callouts: [
-      {
-        x: 18.3,
-        y: 9.6,
-        w: 80.4,
-        h: 5.4,
-        label: 'An active regression run, with controls to add cases, pause or finish',
-      },
-      { x: 74.4, y: 20.6, w: 10.9, h: 79, label: 'Each test case is assigned to a team member' },
+      { x: 19.0, y: 23.9, w: 78.7, h: 9.5, label: 'An active regression run, with controls to add cases, pause or finish' },
+      { x: 61.0, y: 40.0, w: 10.0, h: 60.0, label: 'Each test case is assigned to a team member' },
     ],
   },
   {
@@ -95,19 +83,13 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     image: '/marketing/execution.jpg',
     width: 1440,
     height: 900,
-    alt: 'Q-Vera execution console with a run case list, step-by-step instructions with expected results, and pass, fail and ignore buttons',
+    alt: 'Q-Vera execution console with a run case list, step-by-step instructions with expected results, and pass, fail, N/A and block buttons',
     title: 'Execute step by step',
     body: 'Work through each step against its expected result, and record the outcome as you go.',
     scope: 'Sample data · one test case',
     callouts: [
-      {
-        x: 38.2,
-        y: 21.6,
-        w: 38.1,
-        h: 20.2,
-        label: 'Each step shows its expected result, with attachments and comments',
-      },
-      { x: 59.3, y: 89.8, w: 17.6, h: 5.4, label: 'Pass, fail or ignore the step, with keyboard shortcuts' },
+      { x: 39.0, y: 27.2, w: 36.5, h: 20.4, label: 'Each step shows its expected result, with attachments and comments' },
+      { x: 53.1, y: 89.6, w: 22.6, h: 3.8, label: 'Pass, fail, N/A or block the step, with keyboard shortcuts' },
     ],
   },
   {
@@ -115,27 +97,27 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     image: '/marketing/defects.jpg',
     width: 1440,
     height: 900,
-    alt: 'Q-Vera defect list with filters and severity, priority, status, SLA and reporter columns',
-    title: 'Track defects against SLAs',
-    body: 'Log defects with severity and priority, and see which ones have breached their SLA.',
+    alt: 'Q-Vera defect list with filters and severity, priority, status and reporter columns',
+    title: 'Track defects from report to close',
+    body: 'Log defects with severity and priority, and move each one through a controlled status workflow.',
     scope: 'Sample data · all projects',
     callouts: [
-      { x: 18.3, y: 14.8, w: 80.4, h: 12.2, label: 'Filter by project, status, severity, reporter and date' },
-      { x: 64.2, y: 28.6, w: 15.8, h: 71.4, label: 'Status and SLA, with breaches flagged' },
+      { x: 19.0, y: 17.6, w: 78.7, h: 10.9, label: 'Filter by status, severity, reporter and date' },
+      { x: 48.6, y: 31.1, w: 16.7, h: 68.9, label: 'Severity, priority and status for every defect' },
     ],
   },
   {
     id: 'readiness',
     image: '/marketing/readiness.jpg',
-    width: 1184,
-    height: 472,
+    width: 1136,
+    height: 462,
     alt: 'Q-Vera release readiness with test cases, execution completion, pass rate, requirement coverage and open defects by severity, beside workload and flaky tests',
     title: 'Bring it together for release decisions',
     body: 'Release readiness reports execution completion, pass rate, requirement coverage and open defects by severity. The release decision stays with your team.',
     scope: 'Sample data · one project',
     callouts: [
-      { x: 1.2, y: 3, w: 32, h: 93.6, label: 'Readiness evidence for one project' },
-      { x: 67, y: 3, w: 32, h: 93.6, label: 'Tests whose results keep flipping' },
+      { x: 0.2, y: 0.5, w: 32.0, h: 98.0, label: 'Readiness evidence for one project' },
+      { x: 67.8, y: 0.5, w: 32.0, h: 98.0, label: 'Tests whose results keep flipping' },
     ],
   },
 ]

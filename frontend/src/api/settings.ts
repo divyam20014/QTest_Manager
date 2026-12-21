@@ -52,6 +52,8 @@ export interface TenantBranding {
   display_name: string | null
   primary_color: string | null
   has_logo: boolean
+  /** ADR-219: true only when a platform admin has let this organization set its own display name. */
+  can_rename?: boolean
   // Readable by every member: pre-selects the Domain of a new project.
   primary_domain: TenantDomain | null
   /** ADR-139: the choices for a project's Domain. */
