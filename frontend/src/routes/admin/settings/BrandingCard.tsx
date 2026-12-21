@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { ApiError } from '@/api/client'
@@ -25,32 +25,38 @@ export function BrandingForm({ initial }: { initial: TenantBranding }) {
   const [primaryColor, setPrimaryColor] = useState(initial.primary_color ?? '')
   const { show: showToast } = useToast()
 
+  const [logoFile, setLogoFile] = useState<File | null>(null)
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+
+  // Local preview of the chosen file, shown before anything is submitted.
+  useEffect(() => {
+    if (!logoFile) {
+      setPreviewUrl(null)
+      return
+    }
+    const url = URL.createObjectURL(logoFile)
+    setPreviewUrl(url)
+    return () => URL.revokeObjectURL(url)
+  }, [logoFile])
+
   const canRename = initial.can_rename === true
 
   const saveMutation = useMutation({
     // A locked name is never sent, so saving the colour cannot trip the server-side rename check.
-    mutationFn: () =>
-      updateBranding({ ...(canRename ? { display_name: displayName } : {}), primary_color: primaryColor }),
+    mutationFn: async () => {
+      if (logoFile) await uploadLogo(logoFile)
+      return updateBranding({ ...(canRename ? { display_name: displayName } : {}), primary_color: primaryColor })
+    },
     onSuccess: (data) => {
       queryClient.setQueryData(['branding'], data)
+      setLogoFile(null)
       showToast('success', 'Branding saved')
     },
     // No onError toast -- `serverError` below already renders this inline.
   })
 
-  const logoMutation = useMutation({
-    mutationFn: (file: File) => uploadLogo(file),
-    onSuccess: (data) => {
-      queryClient.setQueryData(['branding'], data)
-      showToast('success', 'Logo uploaded')
-    },
-    // No onError toast -- `serverError` below already renders this inline.
-  })
-
   const serverError =
-    (saveMutation.error ?? logoMutation.error) instanceof ApiError
-      ? ((saveMutation.error ?? logoMutation.error) as ApiError).message
-      : null
+    saveMutation.error instanceof ApiError ? saveMutation.error.message : null
 
   return (
     <Card>
@@ -87,8 +93,12 @@ export function BrandingForm({ initial }: { initial: TenantBranding }) {
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="brand-logo">Logo</Label>
-            {initial.has_logo && (
-              <img src={getLogoUrl()} alt="Organization logo" height={40} decoding="async" className="h-10 w-auto" />
+            {previewUrl ? (
+              <img src={previewUrl} alt="New logo preview" height={40} className="h-10 w-auto object-contain" />
+            ) : (
+              initial.has_logo && (
+                <img src={getLogoUrl()} alt="Organization logo" height={40} decoding="async" className="h-10 w-auto" />
+              )
             )}
             <input
               id="brand-logo"
@@ -96,10 +106,12 @@ export function BrandingForm({ initial }: { initial: TenantBranding }) {
               className="block h-11 w-full cursor-pointer text-sm file:mr-3 file:h-9 file:cursor-pointer file:rounded-[var(--radius-control)] file:border file:border-input file:bg-transparent file:px-3 file:text-sm"
               accept="image/png,image/jpeg,image/svg+xml,image/webp"
               onChange={(e) => {
-                const file = e.target.files?.[0]
-                if (file) logoMutation.mutate(file)
+                setLogoFile(e.target.files?.[0] ?? null)
               }}
             />
+            {logoFile && (
+              <p className="text-xs text-[var(--muted-foreground)]">Click Save Branding to apply this logo.</p>
+            )}
           </div>
           <FormError>{serverError}</FormError>
           <div className="flex items-center gap-3">

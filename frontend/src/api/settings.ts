@@ -73,14 +73,20 @@ export function updateBranding(req: TenantBrandingUpdateRequest): Promise<Tenant
   return apiFetch<TenantBranding>('/settings/branding', { method: 'PUT', body: JSON.stringify(req) })
 }
 
-export function uploadLogo(file: File): Promise<TenantBranding> {
+// The logo lives at one fixed URL, so after an upload the <img> would keep showing the old
+// picture. A version query param, bumped on every successful upload, forces a re-fetch.
+let logoVersion = Date.now()
+
+export async function uploadLogo(file: File): Promise<TenantBranding> {
   const form = new FormData()
   form.append('file', file)
-  return apiFetch<TenantBranding>('/settings/branding/logo', { method: 'POST', body: form })
+  const result = await apiFetch<TenantBranding>('/settings/branding/logo', { method: 'POST', body: form })
+  logoVersion = Date.now()
+  return result
 }
 
 export function getLogoUrl(): string {
-  return `${API_BASE_URL}/settings/branding/logo`
+  return `${API_BASE_URL}/settings/branding/logo?v=${logoVersion}`
 }
 
 // Tier 1 / ADR-053: schema/admin-assignment only -- read-only here, the
