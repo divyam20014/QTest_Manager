@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from 'react'
+
 import { API_BASE_URL, apiFetch } from '@/api/client'
 import type { TenantDomain } from '@/api/projects'
 
@@ -76,17 +78,33 @@ export function updateBranding(req: TenantBrandingUpdateRequest): Promise<Tenant
 // The logo lives at one fixed URL, so after an upload the <img> would keep showing the old
 // picture. A version query param, bumped on every successful upload, forces a re-fetch.
 let logoVersion = Date.now()
+const logoListeners = new Set<() => void>()
 
 export async function uploadLogo(file: File): Promise<TenantBranding> {
   const form = new FormData()
   form.append('file', file)
   const result = await apiFetch<TenantBranding>('/settings/branding/logo', { method: 'POST', body: form })
   logoVersion = Date.now()
+  // Saving the same branding data again leaves the query cache untouched, so components must be
+  // told about the new version directly or they would keep the old URL.
+  logoListeners.forEach((notify) => notify())
   return result
 }
 
 export function getLogoUrl(): string {
   return `${API_BASE_URL}/settings/branding/logo?v=${logoVersion}`
+}
+
+/** The logo URL, re-rendering the caller whenever a new logo is uploaded. */
+export function useLogoUrl(): string {
+  useSyncExternalStore(
+    (notify) => {
+      logoListeners.add(notify)
+      return () => logoListeners.delete(notify)
+    },
+    () => logoVersion,
+  )
+  return getLogoUrl()
 }
 
 // Tier 1 / ADR-053: schema/admin-assignment only -- read-only here, the

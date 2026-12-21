@@ -11,7 +11,8 @@ const devSecurityHeaders = {
     "default-src 'self'",
     "script-src 'self' 'unsafe-inline'",
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
+    // The logo is an <img> served by the API, which is another origin in development.
+    "img-src 'self' data: blob: http://localhost:* http://127.0.0.1:*",
     "font-src 'self' data:",
     "connect-src 'self' ws://localhost:* ws://127.0.0.1:* http://localhost:* http://127.0.0.1:*",
     "frame-ancestors 'none'",

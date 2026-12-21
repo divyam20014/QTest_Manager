@@ -3,7 +3,7 @@ import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 
 import { logout } from '@/api/auth'
-import { getBranding, getLogoUrl } from '@/api/settings'
+import { getBranding, useLogoUrl } from '@/api/settings'
 import { CommandPalette } from '@/components/CommandPalette'
 import { ShortcutsDialog } from '@/components/ShortcutsDialog'
 import { RouteBoundary } from '@/components/RouteBoundary'
@@ -108,6 +108,7 @@ export function AppShell() {
   // Tier 4 / ADR-054: tenant branding (PV-11.4). Any authenticated user
   // can read it (the shell needs it for everyone, not just admins).
   const brandingQuery = useQuery({ queryKey: ['branding'], queryFn: getBranding })
+  const logoUrl = useLogoUrl()
   const branding = brandingQuery.data
 
   const logoutMutation = useMutation({
@@ -163,7 +164,7 @@ export function AppShell() {
         <div className={cn('flex h-16 shrink-0 items-center gap-2.5 px-4', collapsed && 'justify-center px-0')}>
           {branding?.has_logo ? (
             <img
-              src={getLogoUrl()}
+              src={logoUrl}
               alt=""
               width={28}
               height={28}

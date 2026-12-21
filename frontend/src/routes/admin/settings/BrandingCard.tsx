@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { ApiError } from '@/api/client'
-import { getBranding, getLogoUrl, updateBranding, uploadLogo, type TenantBranding } from '@/api/settings'
+import { getBranding, updateBranding, uploadLogo, useLogoUrl, type TenantBranding } from '@/api/settings'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -24,6 +24,7 @@ export function BrandingForm({ initial }: { initial: TenantBranding }) {
   const [displayName, setDisplayName] = useState(initial.display_name ?? '')
   const [primaryColor, setPrimaryColor] = useState(initial.primary_color ?? '')
   const { show: showToast } = useToast()
+  const logoUrl = useLogoUrl()
 
   const [logoFile, setLogoFile] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
@@ -97,7 +98,7 @@ export function BrandingForm({ initial }: { initial: TenantBranding }) {
               <img src={previewUrl} alt="New logo preview" height={40} className="h-10 w-auto object-contain" />
             ) : (
               initial.has_logo && (
-                <img src={getLogoUrl()} alt="Organization logo" height={40} decoding="async" className="h-10 w-auto" />
+                <img src={logoUrl} alt="Organization logo" height={40} decoding="async" className="h-10 w-auto" />
               )
             )}
             <input
