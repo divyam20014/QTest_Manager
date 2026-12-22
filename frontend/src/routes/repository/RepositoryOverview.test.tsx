@@ -82,7 +82,7 @@ describe('OverviewTab', () => {
       allocation: null,
     })
     const first = renderTab()
-    expect(await screen.findByText('The repository is empty')).toBeInTheDocument()
+    expect(await screen.findByText('The library is empty')).toBeInTheDocument()
     first.unmount()
     api.getRepositoryAnalytics.mockRejectedValue(new Error('boom'))
     renderTab()

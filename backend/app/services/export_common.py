@@ -7,7 +7,10 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from fastapi.responses import Response, StreamingResponse
+from sqlalchemy.orm import Session
 
+from app.core.audit import record_audit_event
+from app.core.db import set_tenant_context
 from app.core.xlsx_report import XLSX_MEDIA_TYPE, SheetSpec, build_workbook
 
 # An export is built in memory; above this the result is cut and flagged.
@@ -16,6 +19,30 @@ EXPORT_CHUNK = 500
 STREAM_CHUNK_CHARS = 64 * 1024
 
 _FORMULA_STARTERS = ("=", "+", "-", "@", "\t", "\r")
+
+
+def audit_export(
+    db: Session,
+    ctx: Any,
+    action: str,
+    entity_type: str,
+    entity_id: Any,
+    **details: Any,
+) -> None:
+    """Put an export on the audit trail (who, what, in which format). Called before the
+    file is returned, so a download that is started is always on record."""
+    # A commit earlier in the request ends the tenant context, so set it again.
+    set_tenant_context(db, str(ctx.tenant_id))
+    record_audit_event(
+        db,
+        tenant_id=ctx.tenant_id,
+        user_id=ctx.user_id,
+        action=action,
+        entity_type=entity_type,
+        entity_id=entity_id,
+        metadata={key: value for key, value in details.items() if value is not None},
+    )
+    db.commit()
 
 
 def safe_text(value: Any) -> str:

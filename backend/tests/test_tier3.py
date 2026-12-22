@@ -256,11 +256,12 @@ def test_release_readiness_reports_metrics(client: TestClient, platform_admin: d
     assert data["requirement_coverage_percentage"] == 0.0
 
 
-def test_release_readiness_never_labels_project_figures_as_a_release(
+def test_release_readiness_labels_its_scope_honestly(
     client: TestClient, platform_admin: dict
 ) -> None:
-    """ADR-137 (finding F-02): the figures are not limited to a release, so no release's
-    name is put on them."""
+    """ADR-137 (finding F-02), updated for audit F20: figures for the whole project say
+    "project" and name no release; with a `release_id` they are the release's own figures,
+    say "release" and carry its name."""
     _, project_id = _setup_admin_and_project(client, platform_admin)
     _create_case(client, project_id, "Readiness Case One")
     release = client.post(
@@ -271,9 +272,11 @@ def test_release_readiness_never_labels_project_figures_as_a_release(
     whole = client.get(url).json()["data"]
     asked = client.get(f"{url}&release_id={release['id']}").json()["data"]
 
-    assert whole["scope"] == asked["scope"] == "project"
-    assert asked == whole
-    assert asked["release_id"] is None and asked["release_name"] is None
+    assert whole["scope"] == "project"
+    assert whole["release_id"] is None and whole["release_name"] is None
+    assert asked["scope"] == "release"
+    assert asked["release_id"] == release["id"] and asked["release_name"] == "Release 1"
+    assert asked["total_test_cases"] == 0  # nothing has been put in this release
     unknown = client.get(f"{url}&release_id=00000000-0000-0000-0000-000000000000")
     assert unknown.status_code == 404
 

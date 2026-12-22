@@ -2,8 +2,6 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams, useSearchParams } from 'react-router-dom'
 
-import { isManagerOrAbove } from '@/api/auth'
-import { ApiError } from '@/api/client'
 import { listTestRuns } from '@/api/execution'
 import { listTestCases } from '@/api/testCases'
 import {
@@ -14,7 +12,6 @@ import {
   type TestPlan,
 } from '@/api/testPlans'
 import {
-  createRunFromSuite,
   createTestSuite,
   deleteTestSuite,
   listTestSuites,
@@ -26,9 +23,10 @@ import { Input } from '@/components/ui/input'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Tabs } from '@/components/ui/tabs'
 import { useConfirm } from '@/components/ui/useConfirm'
-import { useAuth } from '@/lib/auth'
+import { useProjectAccess } from '@/lib/useProjectAccess'
 import { PLAN_STATUS_LABEL, PLAN_STATUS_TONE } from '@/lib/testPlans'
 import { useToast } from '@/lib/toast'
+import { NewTestRunDialog } from '@/routes/execution/NewTestRunDialog'
 
 import { MilestonesCard } from './ProjectMilestones'
 import { PlanEditDialog } from './PlanEditDialog'
@@ -40,8 +38,7 @@ import { BuildsReleasesCard } from './ProjectReleases'
 export function ProjectPlanning() {
   const { projectId = '' } = useParams<{ projectId: string }>()
   const [params] = useSearchParams()
-  const { user } = useAuth()
-  const canManage = isManagerOrAbove(user)
+  const canManage = useProjectAccess(projectId).isManager
   const asked = params.get('section')
   const section = asked === 'releases' || asked === 'milestones' || asked === 'resourcing' ? asked : 'suites'
   return (
@@ -143,16 +140,9 @@ export function TestSuitesCard({ projectId, canManage }: { projectId: string; ca
     },
     onError: () => showToast('error', 'Could not delete that test suite'),
   })
-  const createRunMutation = useMutation({
-    mutationFn: (suiteId: string) =>
-      createRunFromSuite(suiteId, { name: `Run from suite ${Date.now()}`, run_type: 'Regression' }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['test-runs', projectId] })
-      showToast('success', 'Test run created from suite')
-    },
-    onError: (error) =>
-      showToast('error', error instanceof ApiError ? error.message : 'Could not create a run'),
-  })
+  // "Create Run" opens the New Test Run form prefilled from the suite (name, cases), so the run can be named
+  // and given an environment, build and due date before it exists.
+  const [runSuite, setRunSuite] = useState<{ id: string; name: string; caseCount: number } | null>(null)
 
   return (
     <Card>
@@ -165,6 +155,9 @@ export function TestSuitesCard({ projectId, canManage }: { projectId: string; ca
       </CardHeader>
       <CardContent className="flex flex-col gap-3 text-sm">
         {confirmDialog}
+        {runSuite && (
+          <NewTestRunDialog key={runSuite.id} projectId={projectId} open suite={runSuite} onClose={() => setRunSuite(null)} />
+        )}
         <ul className="flex flex-col gap-1.5">
           {(suitesQuery.data ?? []).length === 0 && (
             <li className="text-[var(--muted-foreground)]">No test suites yet.</li>
@@ -181,8 +174,8 @@ export function TestSuitesCard({ projectId, canManage }: { projectId: string; ca
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => createRunMutation.mutate(suite.id)}
-                  disabled={createRunMutation.isPending}
+                  onClick={() => setRunSuite({ id: suite.id, name: suite.name, caseCount: suite.test_case_ids.length })}
+                  disabled={suite.test_case_ids.length === 0}
                 >
                   Create Run
                 </Button>

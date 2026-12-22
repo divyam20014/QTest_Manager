@@ -38,7 +38,7 @@ function readiness(over: Partial<ReleaseReadiness> = {}): ReleaseReadiness {
       tasks_done: 3,
       requirements_covered: 1,
       cases: { passed: 3, failed: 1, blocked: 0, not_run: 1, not_applicable: 0 },
-      defects: { open_by_severity: { Critical: 1, Major: 1 }, open_total: 2, open_critical: 1 },
+      defects: { open_by_severity: { Critical: 1, Major: 1 }, open_total: 2, open_critical: 1, awaiting_verification: 1, deferred: 0 },
     },
     checklist: [{ id: 'c1', position: 1, text: 'Release notes', done: false, done_at: null, done_by: null, done_by_name: null }],
     checklist_open: 1,
@@ -77,6 +77,14 @@ describe('ReleaseDetail', () => {
     const list = await screen.findByRole('list', { name: 'Defects in this release' })
     expect(within(list).getByRole('link', { name: 'Crash on save' })).toHaveAttribute('href', '/projects/p1/defects/d1')
     expect(getReleaseScope).toHaveBeenCalledWith('r1', 'defects')
+  })
+
+  it('shows defects waiting for a retest and parked ones next to the open count, and says how defects are counted', async () => {
+    setup()
+    const tile = await screen.findByRole('button', { name: /Defects: 2 open of 3/ })
+    expect(tile).toHaveTextContent('1 awaiting verification')
+    expect(tile).not.toHaveTextContent(/deferred/i)
+    expect(screen.getByRole('note', { name: /How defects are counted/i })).toHaveTextContent(/runs and tasks/i)
   })
 
   it('asks for a reason before signing with things open, then sends it', async () => {

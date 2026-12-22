@@ -32,6 +32,9 @@ class DefectFigures(BaseModel):
     open_by_severity: dict[str, int]
     open_total: int
     open_critical: int
+    # Not counted as open, but not finished either: fixed and waiting for a retest, and parked.
+    awaiting_verification: int = 0
+    deferred: int = 0
 
 
 class ChecklistItemOut(BaseModel):

@@ -34,7 +34,7 @@ export interface ProjectTabDef {
 export const PROJECT_TABS: readonly ProjectTabDef[] = [
   { key: 'overview', label: 'Overview', core: true, hideable: false, description: 'Health, trends and risk at a glance.', to: (id) => `/projects/${id}` },
   { key: 'tasks', label: 'Tasks', core: false, hideable: true, description: 'Tasks and sub-tasks that group requirements, test cases and defects.', to: (id) => `/projects/${id}/tasks` },
-  { key: 'test-cases', label: 'Test Cases', core: true, hideable: false, description: 'The project test repository.', to: (id) => `/projects/${id}/test-cases` },
+  { key: 'test-cases', label: 'Test Cases', core: true, hideable: false, description: 'The test cases of this project.', to: (id) => `/projects/${id}/test-cases` },
   { key: 'test-runs', label: 'Test Runs', core: true, hideable: false, description: 'Test execution cycles and results.', to: (id) => `/projects/${id}/test-runs` },
   { key: 'defects', label: 'Defects', core: true, hideable: false, description: 'Defects reported against the project.', to: (id) => `/defects?projectId=${id}` },
   { key: 'reports', label: 'Reports', core: true, hideable: false, description: 'Reports and release readiness.', to: (id) => `/reporting?project=${id}` },
@@ -44,6 +44,8 @@ export const PROJECT_TABS: readonly ProjectTabDef[] = [
 
 // ADR-131: pages of a project that are not tabs. Settings and Activity open from the project
 // header; releases are a section of Planning.
+/** Where the "Add team" step after creating a project leads: the new project's Team tab. */
+export const projectCreatedPath = (projectId: string) => `/projects/${projectId}/team`
 export const projectSettingsPath = (projectId: string) => `/projects/${projectId}/settings`
 export const projectActivityPath = (projectId: string) => `/projects/${projectId}/activity`
 export const projectReleasesPath = (projectId: string) => `/projects/${projectId}/test-plans?section=releases`

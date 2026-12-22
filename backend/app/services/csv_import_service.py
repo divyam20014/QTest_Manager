@@ -46,6 +46,7 @@ from app.services import (
     display_id_service,
     export_common,
     field_option_service,
+    requirement_links,
     test_case_service,
     tester_visibility,
 )
@@ -704,6 +705,13 @@ def _import_test_case_rows(
         _insert_in_chunks(db, TestCase, case_rows)
         _insert_in_chunks(db, TestCaseVersion, version_rows)
         _insert_in_chunks(db, TestCaseVersionStep, step_rows)
+        requirement_links.link_by_reference(
+            db,
+            tenant_id,
+            actor_user_id,
+            project.id,
+            [(row["id"], row["requirement_ref"]) for row in case_rows],
+        )
 
         # One round trip for the whole batch instead of one UPDATE per row
         # (each row's version_number is always 1 at import time, so the

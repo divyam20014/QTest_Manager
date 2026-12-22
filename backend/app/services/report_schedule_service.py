@@ -6,7 +6,6 @@ new scheduler infra -- the worker already runs a periodic sweep
 claims; this adds a second sweep following that exact pattern.
 """
 
-import smtplib
 from datetime import UTC, datetime, timedelta
 from email.message import EmailMessage
 from uuid import UUID
@@ -20,6 +19,7 @@ from app.core.db import set_tenant_context
 from app.core.errors import ConfigurationError, NotFoundError, UnauthorizedError
 from app.core.logging import logger
 from app.core.pdf_report import render_compliance_report_pdf
+from app.core.smtp import open_smtp
 from app.models.identity import User
 from app.models.report_schedule import ReportSchedule
 from app.models.tenant import Tenant
@@ -119,11 +119,7 @@ def _send_report_email(recipients: list[str], pdf_bytes: bytes, tenant_name: str
         pdf_bytes, maintype="application", subtype="pdf", filename="compliance_report.pdf"
     )
 
-    with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=10) as client:
-        if settings.smtp_use_tls:
-            client.starttls()
-        if settings.smtp_username:
-            client.login(settings.smtp_username, settings.smtp_password)
+    with open_smtp(settings) as client:
         client.send_message(message)
 
 

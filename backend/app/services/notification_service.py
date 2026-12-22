@@ -1,4 +1,3 @@
-import smtplib
 from datetime import UTC, datetime
 from email.message import EmailMessage
 from typing import cast
@@ -11,6 +10,7 @@ from app.core.config import get_settings
 from app.core.db import set_tenant_context
 from app.core.email_outbox import queue_email
 from app.core.errors import ConfigurationError, NotFoundError
+from app.core.smtp import open_smtp
 from app.models.notification import Notification
 from app.schemas.notification import NotificationEntityType, NotificationOut, NotificationType
 
@@ -49,11 +49,7 @@ def _deliver_email(recipient_email: str, title: str, body: str) -> None:
     message["To"] = recipient_email
     message.set_content(body)
 
-    with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=10) as client:
-        if settings.smtp_use_tls:
-            client.starttls()
-        if settings.smtp_username:
-            client.login(settings.smtp_username, settings.smtp_password)
+    with open_smtp(settings) as client:
         client.send_message(message)
 
 
@@ -68,6 +64,7 @@ def notify(
     body: str,
     entity_type: str,
     entity_id: UUID,
+    project_id: UUID | None = None,
 ) -> Notification | None:
     """Creates an in-app notification and, in 'real' delivery mode, emails
     it too. Never notifies a user about their own action (e.g. assigning a
@@ -85,6 +82,7 @@ def notify(
         body=body,
         entity_type=entity_type,
         entity_id=entity_id,
+        project_id=project_id,
     )
     db.add(notification)
     db.flush()
@@ -105,6 +103,7 @@ def _to_out(notification: Notification) -> NotificationOut:
         body=notification.body,
         entity_type=cast(NotificationEntityType, notification.entity_type),
         entity_id=notification.entity_id,
+        project_id=notification.project_id,
         read_at=notification.read_at,
         created_at=notification.created_at,
     )

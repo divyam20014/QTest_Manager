@@ -23,11 +23,13 @@ class Notification(Base, TenantScopedMixin):
             "'review_requested','review_decided','run_case_assigned',"
             "'test_run_completed','defect_sla_breach',"
             "'defect_assigned','defect_reopened','defect_retest',"
-            "'allocation_reminder','allocation_released')",
+            "'allocation_reminder','allocation_released',"
+            "'defect_fixed','task_assigned','release_signed_off')",
             name="ck_notifications_type",
         ),
         CheckConstraint(
-            "entity_type in ('test_case','defect','execution_step','test_run','repository_case')",
+            "entity_type in ('test_case','defect','execution_step','test_run','repository_case',"
+            "'task','release')",
             name="ck_notifications_entity_type",
         ),
     )
@@ -40,5 +42,10 @@ class Notification(Base, TenantScopedMixin):
     body: Mapped[str] = mapped_column(String, nullable=False)
     entity_type: Mapped[str] = mapped_column(String, nullable=False)
     entity_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    # 1.11: set where the entity's page is inside a project (tasks, releases), so the bell can
+    # link to it. Null for the older types, which are reached by their own id.
+    project_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("projects.id", ondelete="SET NULL"), nullable=True
+    )
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

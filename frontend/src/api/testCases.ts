@@ -94,6 +94,11 @@ export interface TestCase {
   quarantined: boolean
   quarantine_reason: string | null
   quarantined_at: string | null
+  /** Audit F7: set on a project copy of a Test Library case. */
+  source_repo_case_id?: string | null
+  source_repo_display_id?: string | null
+  source_repo_version?: number | null
+  repo_current_version?: number | null
 }
 
 export interface TestCaseListResponse {

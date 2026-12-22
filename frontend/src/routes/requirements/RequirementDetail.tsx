@@ -11,6 +11,7 @@ import {
   getRequirement,
   getRequirementHistory,
   linkTestCase,
+  listRequirementDefects,
   listRequirementVersions,
   unlinkTestCase,
   updateRequirement,
@@ -36,7 +37,7 @@ import { useAuth } from '@/lib/auth'
 import { hasPermission } from '@/api/auth'
 import { useToast } from '@/lib/toast'
 import { FormError } from '@/components/ui/form-field'
-import { requirementPath, testCasePath } from '@/lib/entityRoutes'
+import { defectPath, requirementPath, testCasePath } from '@/lib/entityRoutes'
 import { REQUIREMENT_STATUS_LABEL, REQUIREMENT_STATUS_TONE } from '@/lib/requirements'
 import { EditRequirementDialog } from '@/routes/requirements/EditRequirementDialog'
 
@@ -69,6 +70,11 @@ export function RequirementDetail() {
   const requirementQuery = useQuery({
     queryKey: ['requirements', 'detail', requirementId],
     queryFn: () => getRequirement(requirementId!),
+    enabled: !!requirementId,
+  })
+  const defectsQuery = useQuery({
+    queryKey: ['requirements', 'defects', requirementId],
+    queryFn: () => listRequirementDefects(requirementId!),
     enabled: !!requirementId,
   })
   const historyQuery = useQuery({
@@ -187,6 +193,28 @@ export function RequirementDetail() {
           <p className="whitespace-pre-wrap text-sm">{req.description || '—'}</p>
         </CardContent>
       </Card>
+
+      {(defectsQuery.data?.length ?? 0) > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Defects ({defectsQuery.data!.length})</CardTitle>
+          </CardHeader>
+          <CardContent className="text-sm">
+            <ul aria-label="Defects found against this requirement" className="space-y-1">
+              {defectsQuery.data!.map((d) => (
+                <li key={d.id} className="flex flex-wrap items-center gap-2">
+                  <Link className="text-[var(--primary)] hover:underline" to={defectPath(d.project_id, d.id)}>
+                    {d.display_id ? `${d.display_id} · ` : ''}
+                    {d.title}
+                  </Link>
+                  <Badge tone={d.is_open ? 'warning' : 'neutral'}>{d.status}</Badge>
+                  <span className="text-[var(--muted-foreground)]">{d.severity}</span>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>

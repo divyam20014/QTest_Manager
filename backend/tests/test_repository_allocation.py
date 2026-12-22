@@ -1196,3 +1196,36 @@ def test_a_tester_sees_only_the_repository_cases_allocated_to_them(
     assert t1.get(f"{R}/suites").status_code == 403
     # people who manage the repository still see everything
     assert len(_ok(w.qa.get(f"{R}/test-cases"))["items"]) == 2
+
+
+# --- lineage shown in the project (audit F7) -----------------------------------------------------
+
+
+def test_project_cases_and_runs_show_where_an_allocation_came_from(
+    client: TestClient, platform_admin: dict
+) -> None:
+    w = World(client, platform_admin, "Alloc Lineage", "alloclineage")
+    (case,) = w.cases(1, "Lineage case")
+    detail = w.allocate(name="Release 5", test_case_ids=[case["id"]], assignment=rr("t1", world=w))
+    t1, _ = w.testers["t1"]
+
+    listed = _ok(t1.get(f"{API}/projects/{w.project}/test-cases?page_size=100"))["items"]
+    copy = next(c for c in listed if c["title"] == "Lineage case 01")
+    assert copy["source_repo_case_id"] == case["id"]
+    assert copy["source_repo_display_id"] == case["display_id"]
+    assert copy["source_repo_version"] == 1 and copy["repo_current_version"] == 1
+
+    # The repository case is revised: the copy shows it is behind.
+    _ok(w.admin.patch(f"{R}/test-cases/{case['id']}", json={"expected_result": "Changed"}))
+    _submit(w.admin, case["id"])
+    _decide(w.qa, case["id"], "approve")
+    one = _ok(t1.get(f"{API}/test-cases/{copy['id']}"))
+    assert one["source_repo_version"] == 1 and one["repo_current_version"] == 2
+
+    # The run says which allocation it belongs to, in the list and in the detail.
+    runs = _ok(t1.get(f"{API}/projects/{w.project}/test-runs"))
+    runs = runs["items"] if isinstance(runs, dict) else runs
+    run = next(r for r in runs if r["id"] == detail["test_run_id"])
+    assert run["allocation_id"] == detail["id"] and run["allocation_name"] == "Release 5"
+    full = _ok(t1.get(f"{API}/test-runs/{detail['test_run_id']}"))
+    assert full["allocation_id"] == detail["id"] and full["allocation_name"] == "Release 5"

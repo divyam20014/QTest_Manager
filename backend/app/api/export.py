@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.core.auth import SessionContext, require_permission
 from app.core.db import get_db
 from app.core.responses import envelope
-from app.services import export_service, job_service
+from app.services import export_common, export_service, job_service
 
 router = APIRouter(prefix="/export", tags=["export"])
 
@@ -21,7 +21,10 @@ def request_export(
     db: Session = Depends(get_db),
 ) -> dict:
     job = export_service.request_export(db, ctx.tenant_id, ctx.user_id)
-    return envelope({"job_id": str(job.id), "status": job.status})
+    # Read the job before the audit commit expires it (the commit ends the tenant context).
+    payload = {"job_id": str(job.id), "status": job.status}
+    export_common.audit_export(db, ctx, "tenant.export_requested", "background_job", job.id)
+    return envelope(payload)
 
 
 @router.get("/jobs/{job_id}")
@@ -43,6 +46,7 @@ def download_export(
     db: Session = Depends(get_db),
 ) -> Response:
     contents, filename = export_service.get_export_download(db, ctx.tenant_id, job_id)
+    export_common.audit_export(db, ctx, "tenant.export_downloaded", "background_job", job_id)
     return Response(
         content=contents,
         media_type="application/zip",

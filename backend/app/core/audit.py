@@ -28,6 +28,8 @@ SENSITIVE_ACTIONS = frozenset(
         "tenant.service_token_revoked",
         "tenant.ip_allowlist_cleared_by_platform_admin",
         "tenant.data_region_changed",
+        "tenant.export_requested",
+        "tenant.export_downloaded",
         "tenant.status_changed",
         "user.erased",
         "user.password_reset",

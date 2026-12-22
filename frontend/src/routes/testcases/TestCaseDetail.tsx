@@ -21,7 +21,9 @@ import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/lib/auth'
 import { hasPermission, isAdmin, isManagerOrAbove } from '@/api/auth'
+import { useProjectAccess } from '@/lib/useProjectAccess'
 import { QuarantinedBadge } from '@/components/ui/QuarantinedBadge'
+import { RepositoryOriginBadge } from './RepositoryOriginBadge'
 import { QuarantineDialog } from '@/components/ui/QuarantineDialog'
 import { useToast } from '@/lib/toast'
 import { useCanListUsers } from '@/lib/useCanListUsers'
@@ -52,6 +54,7 @@ export function TestCaseDetail() {
     queryFn: () => getTestCase(testCaseId!),
     enabled: !!testCaseId,
   })
+  const access = useProjectAccess(caseQuery.data?.project_id)
   const versionsQuery = useQuery({
     queryKey: ['test-cases', 'versions', testCaseId],
     queryFn: () => listTestCaseVersions(testCaseId!),
@@ -156,7 +159,7 @@ export function TestCaseDetail() {
       />
     )
 
-  const canApprove = isManagerOrAbove(user)
+  const canApprove = access.isManager
   const canQuarantine = hasPermission(user, 'testcase.approve')
   const isAssignedReviewer = testCase.reviewer_id === null || testCase.reviewer_id === user?.user_id || isAdmin(user)
   const canActOnReview = canApprove && isAssignedReviewer
@@ -198,6 +201,7 @@ export function TestCaseDetail() {
               </StatusBadge>
               <ExecutionStatusBadge status={testCase.execution_status} />
               {testCase.quarantined && <QuarantinedBadge title={testCase.quarantine_reason} />}
+              <RepositoryOriginBadge origin={testCase} />
               <span className="text-xs text-[var(--muted-foreground)]">v{testCase.version_number}</span>
             </>
           }

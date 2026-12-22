@@ -132,6 +132,22 @@ export function listRequirementVersions(id: string): Promise<RequirementVersion[
   return apiFetch<RequirementVersion[]>(`/requirements/${id}/versions`)
 }
 
+/** A defect found through a test case that covers the requirement. */
+export interface RequirementDefectRef {
+  id: string
+  project_id: string
+  display_id: string | null
+  title: string
+  status: string
+  severity: string
+  priority: string
+  is_open: boolean
+}
+
+export function listRequirementDefects(id: string): Promise<RequirementDefectRef[]> {
+  return apiFetch<RequirementDefectRef[]>(`/requirements/${id}/defects`)
+}
+
 export function getRequirementHistory(id: string): Promise<HistoryEntry[]> {
   return apiFetch<HistoryEntry[]>(`/requirements/${id}/history`)
 }

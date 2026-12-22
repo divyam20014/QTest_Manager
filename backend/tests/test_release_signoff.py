@@ -298,3 +298,96 @@ def test_a_cancelled_release_cannot_be_signed(client, world) -> None:
     _ok(client.patch(f"{API}/releases/{release['id']}", json={"status": "Cancelled"}))
 
     assert _sign(client, release).status_code == 409
+
+
+# --- readiness that cannot pass wrongly (audit F5, F19, F20) -------------------------------------
+
+
+def test_defects_found_in_the_releases_runs_and_tasks_are_in_its_scope(client, world) -> None:
+    project = world["project"]
+    release = _release(client, project)
+    task = _task(client, project, "Task in it", release_id=release["id"])
+    case = _create_approved_case(client, project, "Verify it")["id"]
+    run = _run(client, world, case, release_id=release["id"])
+    from_run = _defect(client, world, test_run_id=run["id"], severity="Critical")
+    from_task = _defect(client, world, task_id=task["id"])
+    outside = _defect(client, world)  # a project defect that belongs to no release
+
+    scope = _ok(client.get(f"{API}/releases/{release['id']}/scope/defects"))
+
+    assert {d["id"] for d in scope["items"]} == {from_run["id"], from_task["id"]}
+    assert outside["id"] not in {d["id"] for d in scope["items"]}
+    defects = _readiness(client, release)["figures"]["defects"]
+    assert (defects["open_total"], defects["open_critical"]) == (2, 1)
+
+
+def test_fixed_and_parked_defects_are_shown_not_hidden(client, world, owner_engine) -> None:
+    from tests.test_defect_standard import set_status
+
+    project = world["project"]
+    release = _release(client, project)
+    fixed = _defect(client, world, target_release_id=release["id"])
+    parked = _defect(client, world, target_release_id=release["id"])
+    _defect(client, world, target_release_id=release["id"])  # still open
+    set_status(owner_engine, fixed["id"], "Fixed", "Fixed")
+    set_status(owner_engine, parked["id"], "Deferred")
+
+    defects = _readiness(client, release)["figures"]["defects"]
+
+    assert defects["open_total"] == 1
+    assert defects["awaiting_verification"] == 1
+    assert defects["deferred"] == 1
+
+
+def test_a_requirement_is_covered_only_by_an_approved_test_case(client, world) -> None:
+    project = world["project"]
+    release = _release(client, project)
+    task = _task(client, project, "Holds requirements", release_id=release["id"])
+    req = _ok(
+        client.post(
+            f"{API}/projects/{project}/requirements",
+            json={"title": "Needs a real test", "task_id": task["id"]},
+        )
+    )
+    draft = _ok(
+        client.post(
+            f"{API}/projects/{project}/test-cases",
+            json={
+                "title": "Only a draft",
+                "priority": "High",
+                "steps": [{"action": "Do", "expected": "Done"}],
+            },
+        )
+    )
+    _ok(
+        client.post(
+            f"{API}/requirements/{req['id']}/test-cases", json={"test_case_id": draft["id"]}
+        )
+    )
+    assert _readiness(client, release)["figures"]["requirements_covered"] == 0
+
+    approved = _create_approved_case(client, project, "Approved cover")["id"]
+    _ok(client.post(f"{API}/requirements/{req['id']}/test-cases", json={"test_case_id": approved}))
+    assert _readiness(client, release)["figures"]["requirements_covered"] == 1
+
+
+def test_the_report_for_a_release_uses_the_same_figures_as_the_release_page(client, world) -> None:
+    project = world["project"]
+    release = _release(client, project)
+    task = _task(client, project, "Task in it", release_id=release["id"])
+    _defect(client, world, task_id=task["id"], severity="Critical")
+    _defect(client, world)  # not in the release
+
+    page = _readiness(client, release)["figures"]["defects"]["open_by_severity"]
+    report = _ok(
+        client.get(
+            f"{API}/reports/release-readiness",
+            params={"project_id": project, "release_id": release["id"]},
+        )
+    )
+    whole = _ok(client.get(f"{API}/reports/release-readiness", params={"project_id": project}))
+
+    assert page == {"Critical": 1}
+    assert report["open_defects_by_severity"] == page
+    assert report["scope"] == "release" and report["release_name"] == release["name"]
+    assert whole["scope"] == "project" and sum(whole["open_defects_by_severity"].values()) == 2

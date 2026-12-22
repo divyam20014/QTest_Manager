@@ -301,6 +301,19 @@ def validate_for_production(settings: Settings) -> None:
             "MFA code can be delivered and nobody can sign in."
         )
 
+    # Simulated email returns the email-verification and invite tokens in the
+    # signup and invite responses, so anyone could verify an address they do not own.
+    if settings.notification_email_delivery_mode != "real":
+        problems.append(
+            "NOTIFICATION_EMAIL_DELIVERY_MODE must be real in production -- simulated "
+            "returns verification and invite tokens in API responses; configure SMTP_*."
+        )
+    elif not settings.smtp_host.strip():
+        problems.append(
+            "NOTIFICATION_EMAIL_DELIVERY_MODE=real requires SMTP_HOST to be set -- without "
+            "it no verification, invite or recovery email can be delivered."
+        )
+
     if settings.database_url == _DEV_DATABASE_URL:
         problems.append(
             "DATABASE_URL is still the insecure local-dev default "

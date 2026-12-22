@@ -18,6 +18,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { failureReason, runLimited, summarizeOutcomes, type BulkItemOutcome } from '@/lib/bulkActions'
 import { useToast } from '@/lib/toast'
 
+import { BulkRunDialog, BulkSuiteDialog } from './BulkRunActions'
 import { NEXT_ACTION, runNextAction } from './reviewActions'
 
 // ADR-105: the Test Cases bulk action bar. Priority/assignee use the ADR-070
@@ -52,6 +53,7 @@ export function TestCaseBulkBar({
   canQuarantine,
   canMoveModule = true,
   allowDelete = false,
+  runProjectId,
   onClear,
   onFinished,
 }: {
@@ -66,6 +68,8 @@ export function TestCaseBulkBar({
   canMoveModule?: boolean
   /** Bulk delete: the all-projects list only. */
   allowDelete?: boolean
+  /** Set when the caller may create runs and suites and the list is inside one project (both belong to a project). */
+  runProjectId?: string
   onClear: () => void
   /** Called with the ids that failed so they stay selected for a retry. */
   onFinished: (failedIds: string[]) => void
@@ -74,6 +78,7 @@ export function TestCaseBulkBar({
   const [value, setValue] = useState('')
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
+  const [runDialog, setRunDialog] = useState<'run' | 'suite' | null>(null)
   const { show } = useToast()
   const count = selected.size
   const ids = [...selected.keys()]
@@ -181,6 +186,16 @@ export function TestCaseBulkBar({
             Unquarantine
           </Button>
         )}
+        {runProjectId && (
+          <>
+            <Button variant="outline" size="sm" className={btn} onClick={() => setRunDialog('run')}>
+              Create run
+            </Button>
+            <Button variant="outline" size="sm" className={btn} onClick={() => setRunDialog('suite')}>
+              Add to suite
+            </Button>
+          </>
+        )}
         {allowDelete && (
           <Button variant="destructive" size="sm" className={btn} onClick={() => open('delete')}>
             Delete
@@ -190,6 +205,31 @@ export function TestCaseBulkBar({
           Clear
         </Button>
       </div>
+
+      {runProjectId && (
+        <>
+          <BulkRunDialog
+            open={runDialog === 'run'}
+            projectId={runProjectId}
+            selected={selected}
+            onClose={() => setRunDialog(null)}
+            onDone={() => {
+              setRunDialog(null)
+              onFinished([])
+            }}
+          />
+          <BulkSuiteDialog
+            open={runDialog === 'suite'}
+            projectId={runProjectId}
+            selected={selected}
+            onClose={() => setRunDialog(null)}
+            onDone={() => {
+              setRunDialog(null)
+              onFinished([])
+            }}
+          />
+        </>
+      )}
 
       <Dialog open={kind !== null} onClose={() => !busy && setKind(null)} title={kind ? DIALOG_TITLE[kind] : ''}>
         <div className="flex flex-col gap-4 text-sm">

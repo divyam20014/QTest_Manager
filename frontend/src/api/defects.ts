@@ -590,6 +590,19 @@ export function recordRetestResult(
   return apiFetch<DefectRetestResult>(`/defects/${id}/retest-result`, { method: 'POST', body: JSON.stringify(req) })
 }
 
+/** A requirement a defect puts at risk, reached through the defect's test cases. */
+export interface DefectRequirementRef {
+  id: string
+  project_id: string
+  display_id: string | null
+  title: string
+  status: string
+}
+
+export function listDefectRequirements(id: string): Promise<DefectRequirementRef[]> {
+  return apiFetch<DefectRequirementRef[]>(`/defects/${id}/requirements`)
+}
+
 export function listDefectRetests(id: string): Promise<DefectRetest[]> {
   return apiFetch<DefectRetest[]>(`/defects/${id}/retests`)
 }

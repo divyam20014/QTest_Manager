@@ -62,9 +62,11 @@ export function ReleaseDetail() {
       kind: 'defects',
       label: 'Defects',
       value: `${f.defects.open_total} open of ${f.scope.defects}`,
-      detail: Object.entries(f.defects.open_by_severity)
-        .map(([severity, n]) => `${n} ${severity}`)
-        .join(' · '),
+      detail: [
+        ...Object.entries(f.defects.open_by_severity).map(([severity, n]) => `${n} ${severity}`),
+        ...(f.defects.awaiting_verification ? [`${f.defects.awaiting_verification} awaiting verification`] : []),
+        ...(f.defects.deferred ? [`${f.defects.deferred} deferred`] : []),
+      ].join(' · '),
     },
   ]
 
@@ -108,6 +110,11 @@ export function ReleaseDetail() {
           </button>
         ))}
       </section>
+      <p role="note" aria-label="How defects are counted" className="text-xs text-[var(--muted-foreground)]">
+        Defects are counted when they target this release, are fixed in it, or were found in its runs and tasks. A defect
+        that is fixed and waiting for a retest, or deferred, is shown but not counted as open. A requirement is covered
+        only by an approved test case.
+      </p>
       {open && <ScopePanel releaseId={releaseId} projectId={projectId} kind={open} />}
 
       <Checklist readiness={r} canEdit={canPlan} />

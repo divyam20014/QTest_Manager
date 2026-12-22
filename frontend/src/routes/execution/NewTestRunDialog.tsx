@@ -6,7 +6,8 @@ import { hasPermission } from '@/api/auth'
 import { ApiError } from '@/api/client'
 import { createTestRun, type RunType, type TestRunCreateRequest } from '@/api/execution'
 import { getSettings } from '@/api/settings'
-import { listTestCases } from '@/api/testCases'
+import { createRunFromSuite } from '@/api/testSuites'
+import { ApprovedCasePicker, type PickedCase } from '@/components/ApprovedCasePicker'
 import { NO_CONTEXT, RunContextFields, type RunContext } from '@/components/RunContextFields'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogFooter } from '@/components/ui/dialog'
@@ -14,7 +15,6 @@ import { FormError } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { DatePicker } from '@/components/ui/date-picker'
 import { Label } from '@/components/ui/label'
-import { QuarantinedBadge } from '@/components/ui/QuarantinedBadge'
 import { Select } from '@/components/ui/select'
 import { useAuth } from '@/lib/auth'
 import { testRunPath } from '@/lib/entityRoutes'
@@ -27,16 +27,19 @@ export function NewTestRunDialog({
   projectId,
   open,
   onClose,
+  suite,
 }: {
   projectId: string
   open: boolean
   onClose: () => void
+  /** Opened from a suite: the suite's cases are the run's cases, so no cases are asked for. */
+  suite?: { id: string; name: string; caseCount: number }
 }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { user } = useAuth()
   const { show: showToast } = useToast()
-  const [name, setName] = useState('')
+  const [name, setName] = useState(() => (suite ? `${suite.name} · ${new Date().toISOString().slice(0, 10)}` : ''))
   // ADR-123: optional due date given to every case of the new run.
   const [dueDate, setDueDate] = useState('')
   const [context, setContext] = useState<RunContext>(NO_CONTEXT)
@@ -54,19 +57,18 @@ export function NewTestRunDialog({
   })
   const [startAfter, setStartAfter] = useState(false)
   const canExecute = hasPermission(user, 'executionstep.record')
-  const [selectedCaseIds, setSelectedCaseIds] = useState<string[]>([])
+  const [picked, setPicked] = useState<Map<string, PickedCase>>(new Map())
   const [skipQuarantined, setSkipQuarantined] = useState(false)
 
-  const testCasesQuery = useQuery({
-    queryKey: ['test-cases', projectId, 'all-for-run-picker'],
-    queryFn: () => listTestCases(projectId, { page_size: 100, sort: 'title' }),
-    enabled: open,
-  })
-  const approvedCases = (testCasesQuery.data?.items ?? []).filter((tc) => tc.status === 'approved')
-  const quarantinedCount = approvedCases.filter((tc) => tc.quarantined).length
+  const selectedCaseIds = [...picked.keys()]
+  const quarantinedCount = [...picked.values()].filter((c) => c.quarantined).length
 
   const createMutation = useMutation({
-    mutationFn: (req: TestRunCreateRequest) => createTestRun(projectId, req),
+    mutationFn: (req: TestRunCreateRequest) => {
+      if (!suite) return createTestRun(projectId, req)
+      const { test_case_ids: _ids, ...context } = req
+      return createRunFromSuite(suite.id, context)
+    },
     onSuccess: (run) => {
       queryClient.invalidateQueries({ queryKey: ['test-runs'] })
       const first = run.cases[0]
@@ -76,10 +78,6 @@ export function NewTestRunDialog({
     },
     // No onError toast -- `createError` below already renders this inline.
   })
-
-  function toggleCase(id: string) {
-    setSelectedCaseIds((prev) => (prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id]))
-  }
 
   function submitCreate(start: boolean) {
     setStartAfter(start)
@@ -92,7 +90,7 @@ export function NewTestRunDialog({
       name,
       run_type: runType,
       test_case_ids: selectedCaseIds,
-      exclude_quarantined: skipQuarantined && quarantinedCount > 0,
+      exclude_quarantined: skipQuarantined && (suite ? true : quarantinedCount > 0),
       ...(dueDate ? { due_date: dueDate } : {}),
       ...(context.environment_id ? { environment_id: context.environment_id } : {}),
       ...(context.build_id ? { build_id: context.build_id } : {}),
@@ -133,44 +131,31 @@ export function NewTestRunDialog({
             Cases not executed by this date show as overdue. You can change it per case on the run.
           </p>
         </div>
-        <div className="flex flex-col gap-1.5">
-          <Label>Approved Test Cases</Label>
-          {approvedCases.length === 0 && (
-            <p className="text-xs text-[var(--muted-foreground)]">
-              No approved test cases in this project yet — only approved cases can be bundled into a run.
-            </p>
-          )}
-          <ul className="flex max-h-48 flex-col gap-1 overflow-y-auto rounded-[var(--radius-control)] border border-[var(--border)] p-2 max-md:max-h-[40svh]">
-            {approvedCases.map((tc) => (
-              <li key={tc.id}>
-                <label className="flex items-center gap-2 max-md:min-h-11">
-                  <input
-                    type="checkbox"
-                    checked={selectedCaseIds.includes(tc.id)}
-                    onChange={() => toggleCase(tc.id)}
-                  />
-                  {tc.title}
-                  {tc.quarantined && <QuarantinedBadge title={tc.quarantine_reason} />}
-                </label>
-              </li>
-            ))}
-          </ul>
-        </div>
-        {quarantinedCount > 0 && (
+        {suite ? (
+          <p className="text-xs text-[var(--muted-foreground)]">
+            {suite.caseCount} test case{suite.caseCount === 1 ? '' : 's'} from the suite “{suite.name}” (only approved cases are run).
+          </p>
+        ) : (
+          <div className="flex flex-col gap-1.5">
+            <Label>Approved Test Cases</Label>
+            <ApprovedCasePicker projectId={projectId} enabled={open} selected={picked} onChange={setPicked} />
+          </div>
+        )}
+        {(suite || quarantinedCount > 0) && (
           <label className="flex items-center gap-2 text-sm max-md:min-h-11">
             <input
               type="checkbox"
               checked={skipQuarantined}
               onChange={(e) => setSkipQuarantined(e.target.checked)}
             />
-            Skip quarantined cases ({quarantinedCount})
+            Skip quarantined cases{suite ? '' : ` (${quarantinedCount} selected)`}
           </label>
         )}
         <FormError>{createError}</FormError>
         <DialogFooter>
           {canExecute && (
             <Button
-              disabled={!name || selectedCaseIds.length === 0}
+              disabled={!name || (!suite && selectedCaseIds.length === 0)}
               loading={createMutation.isPending && startAfter}
               onClick={() => submitCreate(true)}
             >
@@ -179,7 +164,7 @@ export function NewTestRunDialog({
           )}
           <Button
             variant={canExecute ? 'outline' : 'default'}
-            disabled={!name || selectedCaseIds.length === 0 || createMutation.isPending}
+            disabled={!name || (!suite && selectedCaseIds.length === 0) || createMutation.isPending}
             onClick={() => submitCreate(false)}
           >
             {createMutation.isPending && !startAfter ? 'Creating…' : 'Create Test Run'}

@@ -1,7 +1,7 @@
 import { SortHeader, type SortState } from '@/components/table/SortHeader'
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { ApiError } from '@/api/client'
 import {
@@ -39,8 +39,9 @@ import { Select } from '@/components/ui/select'
 import { SegmentedToggle } from '@/components/ui/segmented'
 import { useAuth } from '@/lib/auth'
 import { useIsMobile } from '@/lib/useMediaQuery'
-import { isManagerOrAbove } from '@/api/auth'
+import { hasPermission, isManagerOrAbove } from '@/api/auth'
 import { useToast } from '@/lib/toast'
+import { projectCreatedPath } from '@/lib/projectNav'
 import { ProjectForm, type ProjectFormValues } from './ProjectForm'
 import { NO_DOMAIN } from '@/api/projects'
 import { PRIORITY_TONE, STATUS_TONE } from './statusDisplay'
@@ -226,12 +227,16 @@ export function ProjectsList() {
   })
 
   const { show: showToast } = useToast()
+  const navigate = useNavigate()
   const createMutation = useMutation({
     mutationFn: (req: ProjectCreateRequest) => createProject(req),
-    onSuccess: () => {
+    onSuccess: (project) => {
       queryClient.invalidateQueries({ queryKey: ['projects'] })
       setCreateOpen(false)
-      showToast('success', 'Project created')
+      // Stays on the list (what people and tests expect after creating); the next step is one click away.
+      showToast('success', 'Project created', {
+        action: { label: 'Add team', onClick: () => navigate(projectCreatedPath(project.id)) },
+      })
     },
     // No onError toast here -- `createError` already renders this same
     // message inline via the form's `serverError` prop; toasting it too
@@ -239,7 +244,8 @@ export function ProjectsList() {
     // on it (confirmed by a real Playwright failure during this pass).
   })
 
-  const canCreate = isManagerOrAbove(user)
+  // The server requires `project.create` (an organization right), whatever the tier (audit F1).
+  const canCreate = hasPermission(user, 'project.create')
   const usersQuery = useQuery({ queryKey: ['users'], queryFn: listUsers, enabled: canCreate })
   // BRD gap Phase 4 (FR-AUTH-04): the organisation's primary insurance domain
   // pre-selects a new project's Domain. Same query key as the app shell, so
@@ -547,8 +553,12 @@ export function ProjectsList() {
               />
             ) : (
               <EmptyState
-                title="No projects yet"
-                description="A project groups the requirements, test cases, runs and defects for one product."
+                title={canCreate ? 'No projects yet' : 'You are not on any project yet'}
+                description={
+                  canCreate
+                    ? 'A project groups the requirements, test cases, runs and defects for one product.'
+                    : 'Ask a manager or admin to add you to a project (Project > Team). Until then there is nothing to open here.'
+                }
                 action={
                   canCreate ? (
                     <Button size="sm" onClick={() => setCreateOpen(true)}>

@@ -13,6 +13,7 @@ from app.core.db import get_db
 from app.core.idempotency import with_idempotency
 from app.core.responses import envelope
 from app.schemas.project import (
+    ProjectAccessOut,
     ProjectCreateRequest,
     ProjectListResponse,
     ProjectMemberAddRequest,
@@ -88,7 +89,11 @@ def get_project(
     db: Session = Depends(get_db),
 ) -> dict:
     project = project_service.get_project(db, ctx.tenant_id, ctx.role_code, ctx.user_id, project_id)
-    return envelope(project_service.to_out(db, project).model_dump(mode="json"))
+    out = project_service.to_out(db, project)
+    # `ctx` was built for this project (the path names it), so its tier and permissions are
+    # the ones in force on it, project role included (ADR-143).
+    out.my_access = ProjectAccessOut(tier=ctx.role_code, permissions=sorted(ctx.permissions))
+    return envelope(out.model_dump(mode="json"))
 
 
 @router.patch("/{project_id}")

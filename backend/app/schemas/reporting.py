@@ -209,9 +209,9 @@ class ReleaseReadinessReport(BaseModel):
     to a QA manager deciding go/no-go than a single blended number."""
 
     project_id: UUID
-    # ADR-137: what the figures cover. Always the project until releases have a scope,
-    # so `release_id` and `release_name` are always null.
-    scope: Literal["project"] = "project"
+    # What the figures cover: the whole project (ADR-137), or one release's scope when a
+    # `release_id` was asked for, in which case `release_id` and `release_name` are set.
+    scope: Literal["project", "release"] = "project"
     release_id: UUID | None = None
     release_name: str | None = None
     total_test_cases: int

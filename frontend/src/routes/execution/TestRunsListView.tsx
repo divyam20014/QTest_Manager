@@ -70,6 +70,7 @@ const RUN_DETAIL: RowDetailConfig<OverviewRow> = {
     { label: 'Environment', value: run.environment_name ?? 'Not recorded' },
     { label: 'Build', value: run.build_name ?? 'Not recorded' },
     { label: 'Release', value: run.release_name ?? 'Not recorded' },
+    ...(run.allocation_name ? [{ label: 'Allocation', value: run.allocation_name }] : []),
     { label: 'Cases', value: run.case_count },
     { label: 'Created', value: new Date(run.created_at).toLocaleDateString() },
     { label: 'Finished', value: run.finished_at ? new Date(run.finished_at).toLocaleDateString() : '—' },

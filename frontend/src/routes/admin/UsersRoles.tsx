@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { ApiError } from '@/api/client'
 import type { RoleCode } from '@/api/auth'
+import { listProjects } from '@/api/projects'
 import { listRoles } from '@/api/roles'
 import {
   createUser,
@@ -649,16 +650,23 @@ function NewUserDialog({ open, onClose }: { open: boolean; onClose: () => void }
 // Tier 1 / ADR-053: replaces admin-sets-the-password-directly provisioning
 // (NewUserDialog above, kept for scripts/back-compat) -- the invitee sets
 // their own password when they accept.
-function InviteUserDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function InviteUserDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const queryClient = useQueryClient()
   const [email, setEmail] = useState('')
   const [name, setName] = useState('')
   const [role, setRole] = useState<RoleCode>('tester')
   const [sentLink, setSentLink] = useState<string | null>(null)
+  const [projectIds, setProjectIds] = useState<string[]>([])
   const { show: showToast } = useToast()
+  const projectsQuery = useQuery({
+    queryKey: ['projects', 'invite-picker'],
+    queryFn: () => listProjects({ page_size: 100, sort: 'name' }),
+    enabled: open,
+  })
+  const projects = projectsQuery.data?.items ?? []
 
   const inviteMutation = useMutation({
-    mutationFn: () => inviteUser({ email, name, role }),
+    mutationFn: () => inviteUser({ email, name, role, project_ids: projectIds }),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['users'] })
       if (data.invite_token) {
@@ -677,6 +685,7 @@ function InviteUserDialog({ open, onClose }: { open: boolean; onClose: () => voi
     setEmail('')
     setName('')
     setRole('tester')
+    setProjectIds([])
     setSentLink(null)
     inviteMutation.reset()
     onClose()
@@ -725,6 +734,32 @@ function InviteUserDialog({ open, onClose }: { open: boolean; onClose: () => voi
                 ))}
               </Select>
             </div>
+            <fieldset className="flex flex-col gap-1.5">
+              <legend className="mb-1 text-sm font-medium">Projects (optional)</legend>
+              {projects.length > 0 && (
+                <ul className="flex max-h-40 flex-col gap-1 overflow-y-auto rounded-[var(--radius-control)] border border-[var(--border)] p-2">
+                  {projects.map((p) => (
+                    <li key={p.id}>
+                      <label className="flex items-center gap-2 max-md:min-h-11">
+                        <input
+                          type="checkbox"
+                          checked={projectIds.includes(p.id)}
+                          onChange={() =>
+                            setProjectIds((prev) => (prev.includes(p.id) ? prev.filter((id) => id !== p.id) : [...prev, p.id]))
+                          }
+                        />
+                        {p.name}
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="text-xs text-[var(--muted-foreground)]">
+                {projectIds.length > 0
+                  ? `They are added to ${projectIds.length} project${projectIds.length === 1 ? '' : 's'} when they accept.`
+                  : 'Without a project they will not see any project until they are added to one (Project > Team).'}
+              </p>
+            </fieldset>
             <FormError>{serverError}</FormError>
             <DialogFooter>
               <Button variant="outline" size="sm" onClick={handleClose}>

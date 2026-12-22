@@ -21,6 +21,9 @@ export interface TestRunSummary {
   build_name?: string | null
   release_id?: string | null
   release_name?: string | null
+  /** Audit F7: the allocation that made this run, if any. */
+  allocation_id?: string | null
+  allocation_name?: string | null
 }
 
 export interface TestRunCase {
@@ -58,6 +61,8 @@ export interface TestRun {
   build_name?: string | null
   release_id?: string | null
   release_name?: string | null
+  allocation_id?: string | null
+  allocation_name?: string | null
   cases: TestRunCase[]
 }
 

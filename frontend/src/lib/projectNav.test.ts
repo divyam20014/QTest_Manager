@@ -10,6 +10,7 @@ import {
   canEditProject,
   fullOrder,
   headerDensity,
+  projectCreatedPath,
   hiddenTabs,
   isDefaultConfig,
   resolveProjectTabs,
@@ -192,5 +193,12 @@ describe('headerDensity (ADR-133)', () => {
     for (const path of ['/projects/p1/tasks', '/projects/p1/test-cases', '/projects/p1/test-plans', '/defects', '/reporting']) {
       expect(headerDensity(path), path).toBe('phone-compact')
     }
+  })
+})
+
+describe('projectCreatedPath', () => {
+  it('points at the Team tab of the new project, where the team is added', () => {
+    expect(projectCreatedPath('p1')).toBe('/projects/p1/team')
+    expect(PROJECT_TABS.some((t) => t.key === 'team' && t.to('p1') === projectCreatedPath('p1'))).toBe(true)
   })
 })

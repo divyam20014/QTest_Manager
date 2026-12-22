@@ -37,7 +37,15 @@ export function deleteTestSuite(suiteId: string): Promise<{ deleted: boolean }> 
 
 export function createRunFromSuite(
   suiteId: string,
-  req: { name: string; run_type: RunType; exclude_quarantined?: boolean },
+  req: {
+    name: string
+    run_type: RunType
+    exclude_quarantined?: boolean
+    due_date?: string
+    environment_id?: string
+    build_id?: string
+    release_id?: string
+  },
 ): Promise<TestRun> {
   return apiFetch<TestRun>(`/test-suites/${suiteId}/create-run`, {
     method: 'POST',

@@ -292,6 +292,12 @@ class TestCaseOut(BaseModel):
     quarantined: bool = False
     quarantine_reason: str | None = None
     quarantined_at: datetime | None = None
+    # Audit F7: set on a project copy of a repository ("Test Library") case. The repository
+    # case's display id, the version this copy was taken from and the version it is at now.
+    source_repo_case_id: UUID | None = None
+    source_repo_display_id: str | None = None
+    source_repo_version: int | None = None
+    repo_current_version: int | None = None
 
 
 class TestCaseExecutionOut(BaseModel):

@@ -39,6 +39,7 @@ from app.services import (
     defect_retest_service,
     defect_service,
     export_common,
+    traceability_service,
 )
 
 router = APIRouter(prefix="/defects", tags=["defects"])
@@ -224,6 +225,9 @@ def export_defects_csv(
     and `sort` applies. At most 50,000 rows (`X-Result-Truncated: true` when cut). Needs
     `defect.export`; a Tester only gets defects of the projects they are assigned to."""
     data = _export_rows(f, columns, ids, sort, ctx, db)
+    export_common.audit_export(
+        db, ctx, "defect.exported", "tenant", ctx.tenant_id, format="csv", rows=len(data.rows)
+    )
     return export_common.csv_response(data, "defects_export.csv")
 
 
@@ -238,6 +242,9 @@ def export_defects_xlsx(
 ) -> Response:
     """Same dataset, permission and visibility as export.csv, as a workbook."""
     data = _export_rows(f, columns, ids, sort, ctx, db)
+    export_common.audit_export(
+        db, ctx, "defect.exported", "tenant", ctx.tenant_id, format="xlsx", rows=len(data.rows)
+    )
     return export_common.xlsx_response(data, "Defects", "defects_export.xlsx")
 
 
@@ -578,6 +585,19 @@ def list_retests(
     db: Session = Depends(get_db),
 ) -> dict:
     items = defect_retest_service.list_retests(
+        db, ctx.tenant_id, ctx.role_code, ctx.user_id, defect_id
+    )
+    return envelope([i.model_dump(mode="json") for i in items])
+
+
+@router.get("/{defect_id}/requirements")
+def list_defect_requirements(
+    defect_id: UUID,
+    ctx: SessionContext = Depends(get_current_context),
+    db: Session = Depends(get_db),
+) -> dict:
+    """The requirements covered by the defect's test case(s): what this defect puts at risk."""
+    items = traceability_service.requirements_for_defect(
         db, ctx.tenant_id, ctx.role_code, ctx.user_id, defect_id
     )
     return envelope([i.model_dump(mode="json") for i in items])

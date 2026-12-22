@@ -214,7 +214,10 @@ def start_login(
 
     send_mfa_code(user.email, code)
 
-    returned_code = code if settings.mfa_delivery_mode == "simulated" else None
+    # Only local environments may hand the code back; a missed MFA_DELIVERY_MODE in a
+    # real deployment must not give the code to whoever is signing in.
+    local = settings.environment.strip().lower() in {"development", "test"}
+    returned_code = code if settings.mfa_delivery_mode == "simulated" and local else None
     return session_row, returned_code
 
 

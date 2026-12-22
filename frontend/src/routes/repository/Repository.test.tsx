@@ -1,4 +1,4 @@
-// ADR-164: the repository screens (My Repository, Global Library, structure tree).
+// ADR-164: the repository screens (My Library, Global Library, structure tree).
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -281,7 +281,7 @@ describe('GlobalLibraryTab', () => {
     renderUi(<GlobalLibraryTab />)
     expect(await screen.findByText('File a total loss claim')).toBeInTheDocument()
     await user.click(screen.getAllByRole('checkbox', { name: 'Select File a total loss claim' })[0])
-    await user.click(screen.getByRole('button', { name: /Copy to my repository/ }))
+    await user.click(screen.getByRole('button', { name: /Copy to my library/ }))
     await waitFor(() => expect(api.copyFromGlobal).toHaveBeenCalledWith({ global_case_ids: ['g1'] }))
     expect(await screen.findByText(/Copied 1/)).toBeInTheDocument()
   })
@@ -338,7 +338,7 @@ describe('RepositoryPage', () => {
     api.getGlobalFacets.mockResolvedValue({ domains: [], products: [], modules: [], priorities: [], test_types: [] })
     const { unmount } = renderUi(<RepositoryPage />)
     expect(await screen.findByRole('tab', { name: 'Global Library' })).toBeInTheDocument()
-    expect(screen.queryByRole('tab', { name: 'My Repository' })).toBeNull()
+    expect(screen.queryByRole('tab', { name: 'My Library' })).toBeNull()
     unmount()
 
     permissions = []

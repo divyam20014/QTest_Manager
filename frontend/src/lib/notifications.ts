@@ -20,9 +20,17 @@ const ENTITY_PATH: Partial<Record<Notification['entity_type'], string>> = {
 }
 
 /** Where a notification leads, or null when its entity has no page. */
-export function notificationHref(n: Pick<Notification, 'entity_type' | 'entity_id'>): string | null {
+export function notificationHref(
+  n: Pick<Notification, 'entity_type' | 'entity_id'> & { project_id?: string | null },
+): string | null {
   // A repository case has no project: its reviews are in the Approvals tab of the repository.
   if (n.entity_type === 'repository_case') return '/repository?tab=approvals'
+  // Tasks and releases have pages only inside their project.
+  if (n.entity_type === 'task' || n.entity_type === 'release') {
+    if (!n.project_id) return null
+    const segment = n.entity_type === 'task' ? 'tasks' : 'releases'
+    return `/projects/${n.project_id}/${segment}/${n.entity_id}`
+  }
   const base = ENTITY_PATH[n.entity_type]
   return base ? `${base}/${n.entity_id}` : null
 }

@@ -1,7 +1,20 @@
 import { apiFetch } from '@/api/client'
 
-export type NotificationType = 'mention' | 'test_case_assigned' | 'defect_closed'
-export type NotificationEntityType = 'test_case' | 'defect' | 'execution_step' | 'test_run' | 'repository_case'
+export type NotificationType =
+  | 'mention'
+  | 'test_case_assigned'
+  | 'defect_closed'
+  | 'defect_fixed'
+  | 'task_assigned'
+  | 'release_signed_off'
+export type NotificationEntityType =
+  | 'test_case'
+  | 'defect'
+  | 'execution_step'
+  | 'test_run'
+  | 'repository_case'
+  | 'task'
+  | 'release'
 
 export interface Notification {
   id: string
@@ -10,6 +23,8 @@ export interface Notification {
   body: string
   entity_type: NotificationEntityType
   entity_id: string
+  /** Set for tasks and releases, whose pages live inside a project. */
+  project_id?: string | null
   read_at: string | null
   created_at: string
 }

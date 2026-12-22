@@ -18,11 +18,13 @@ vi.mock('@/lib/auth', async (importOriginal) => ({
 
 const getRequirement = vi.fn()
 const confirmRequirementLink = vi.fn()
+const listRequirementDefects = vi.fn()
 vi.mock('@/api/requirements', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/api/requirements')>()),
   getRequirement: (...a: unknown[]) => getRequirement(...a),
   confirmRequirementLink: (...a: unknown[]) => confirmRequirementLink(...a),
   getRequirementHistory: () => Promise.resolve([]),
+  listRequirementDefects: (...a: unknown[]) => listRequirementDefects(...a),
 }))
 // The cards around the requirement are covered by their own tests.
 vi.mock('@/components/CustomFieldsCard', () => ({ CustomFieldsCard: () => null }))
@@ -80,6 +82,7 @@ function setup(permissions = ['requirement.manage']) {
 beforeEach(() => {
   getRequirement.mockReset().mockResolvedValue(REQUIREMENT)
   confirmRequirementLink.mockReset().mockResolvedValue(REQUIREMENT)
+  listRequirementDefects.mockReset().mockResolvedValue([])
 })
 
 describe('RequirementDetail', () => {
@@ -106,5 +109,21 @@ describe('RequirementDetail', () => {
     expect(await screen.findByText('Needs review')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /still covers version/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+  })
+
+  it('lists the defects found against the requirement and links to each', async () => {
+    listRequirementDefects.mockResolvedValue([
+      { id: 'd1', project_id: 'p1', display_id: 'DEF_000007', title: 'Claim form crashes', status: 'Open', severity: 'High', priority: 'High', is_open: true },
+    ])
+    setup()
+    const list = await screen.findByRole('list', { name: 'Defects found against this requirement' })
+    expect(list).toHaveTextContent('DEF_000007 · Claim form crashes')
+    expect(screen.getByRole('link', { name: /Claim form crashes/ })).toHaveAttribute('href', '/projects/p1/defects/d1')
+  })
+
+  it('shows no defects section when none were found', async () => {
+    setup()
+    await screen.findByRole('list', { name: 'Acceptance criteria' })
+    expect(screen.queryByText(/^Defects \(/)).not.toBeInTheDocument()
   })
 })

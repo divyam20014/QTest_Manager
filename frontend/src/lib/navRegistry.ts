@@ -75,7 +75,7 @@ export const NAV_REGISTRY: NavLeaf[] = [
   { id: 'my-work', group: 'overview', to: '/my-work', label: 'My Work', icon: ListChecks, badge: 'myWork' },
   { id: 'projects', group: 'projects', to: '/projects', label: 'Projects', icon: Building2 },
   { id: 'test-cases', group: 'tests', to: '/test-repository', label: 'Test Cases', icon: FileStack, paths: ['/test-repository', '/test-cases'] },
-  { id: 'repository', group: 'tests', to: '/repository', label: 'Repository', icon: Library },
+  { id: 'repository', group: 'tests', to: '/repository', label: 'Test Library', icon: Library },
   {
     id: 'test-runs',
     group: 'tests',

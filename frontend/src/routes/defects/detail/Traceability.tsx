@@ -1,13 +1,14 @@
 import { Bug, Building2, ChevronRight, FileStack, ListChecks, PlayCircle } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 
 import { type RootCauseSuggestion } from '@/api/ai'
-import { type Defect } from '@/api/defects'
+import { type Defect, listDefectRequirements } from '@/api/defects'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 import { ROOT_CAUSE_LABEL } from '../statusDisplay'
-import { testCasePath, testRunPath } from '@/lib/entityRoutes'
+import { requirementPath, testCasePath, testRunPath } from '@/lib/entityRoutes'
 
 export function TraceabilityCard({ defect, executionConsoleUrl }: { defect: Defect; executionConsoleUrl: string | null }) {
   return (
@@ -38,8 +39,35 @@ export function TraceabilityCard({ defect, executionConsoleUrl }: { defect: Defe
           <TraceArrow />
           <TraceNode icon={Bug} label="Defect" value={defect.title} current />
         </div>
+        <RelatedRequirements defect={defect} />
       </CardContent>
     </Card>
+  )
+}
+
+/** The requirements this defect puts at risk: those covered by its test case(s). */
+function RelatedRequirements({ defect }: { defect: Defect }) {
+  const query = useQuery({
+    queryKey: ['defects', 'requirements', defect.id],
+    queryFn: () => listDefectRequirements(defect.id),
+  })
+  const items = query.data ?? []
+  if (items.length === 0) return null
+  return (
+    <div className="mt-4 border-t border-[var(--border)] pt-3 text-sm">
+      <p className="mb-1 font-medium">Requirements at risk</p>
+      <ul aria-label="Requirements at risk" className="space-y-1">
+        {items.map((r) => (
+          <li key={r.id}>
+            <Link className="text-[var(--primary)] hover:underline" to={requirementPath(r.project_id, r.id)}>
+              {r.display_id ? `${r.display_id} · ` : ''}
+              {r.title}
+            </Link>{' '}
+            <span className="text-[var(--muted-foreground)]">({r.status})</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 

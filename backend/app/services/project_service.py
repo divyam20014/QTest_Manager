@@ -305,6 +305,37 @@ def _copy_modules(db: Session, tenant_id: UUID, source_id: UUID, target_id: UUID
     return copied
 
 
+def _ensure_linked_manager_is_member(
+    db: Session,
+    tenant_id: UUID,
+    actor_user_id: UUID,
+    project_id: UUID,
+    manager_user_id: UUID | None,
+) -> None:
+    """The linked manager account is a member of the project, so the person named as its
+    manager can open it. Does nothing when there is no linked account or it is already a
+    member."""
+    if manager_user_id is None:
+        return
+    already = db.execute(
+        select(ProjectMember).where(
+            ProjectMember.project_id == project_id, ProjectMember.user_id == manager_user_id
+        )
+    ).first()
+    if already is not None:
+        return
+    db.add(ProjectMember(project_id=project_id, user_id=manager_user_id))
+    record_audit_event(
+        db,
+        tenant_id=tenant_id,
+        user_id=actor_user_id,
+        action="project.member_added",
+        entity_type="project",
+        entity_id=project_id,
+        metadata={"user_id": str(manager_user_id), "reason": "linked_manager"},
+    )
+
+
 def create_project(
     db: Session,
     tenant_id: UUID,
@@ -355,6 +386,11 @@ def create_project(
     # The creator is immediately "assigned" (ADR-018), so a Manager who
     # creates a project can also edit/delete what they just made.
     db.add(ProjectMember(project_id=project.id, user_id=actor_user_id))
+    if req.manager_user_id != actor_user_id:
+        db.flush()
+        _ensure_linked_manager_is_member(
+            db, tenant_id, actor_user_id, project.id, req.manager_user_id
+        )
 
     template_details: dict[str, object] = {}
     if template is not None:
@@ -426,6 +462,11 @@ def update_project(
     except IntegrityError as exc:
         db.rollback()
         raise ConflictError("A project with this name already exists in this tenant") from exc
+
+    if "manager_user_id" in changes:
+        _ensure_linked_manager_is_member(
+            db, tenant_id, actor_user_id, project.id, changes["manager_user_id"]
+        )
 
     record_audit_event(
         db,

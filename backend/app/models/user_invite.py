@@ -1,8 +1,8 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, String, func
-from sqlalchemy.dialects.postgresql import CITEXT, UUID
+from sqlalchemy import DateTime, ForeignKey, String, func, text
+from sqlalchemy.dialects.postgresql import ARRAY, CITEXT, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
@@ -35,6 +35,10 @@ class UserInvite(Base, TenantScopedMixin):
         UUID(as_uuid=True), ForeignKey("users.id"), nullable=False
     )
     token_hash: Mapped[str] = mapped_column(String, nullable=False)
+    # Projects the person joins when they accept, so they do not arrive to an empty workspace.
+    project_ids: Mapped[list[uuid.UUID]] = mapped_column(
+        ARRAY(UUID(as_uuid=True)), nullable=False, server_default=text("'{}'::uuid[]")
+    )
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

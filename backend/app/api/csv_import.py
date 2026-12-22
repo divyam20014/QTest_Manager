@@ -246,6 +246,9 @@ def export_test_cases(
         quarantined,
     )
     data = _export_data(project_id, columns, ids, filters, sort, ctx, db)
+    export_common.audit_export(
+        db, ctx, "testcase.exported", "project", project_id, format="csv", rows=len(data.rows)
+    )
     return export_common.csv_response(data, "test_cases_export.csv")
 
 
@@ -289,6 +292,9 @@ def export_test_cases_xlsx(
         quarantined,
     )
     data = _export_data(project_id, columns, ids, filters, sort, ctx, db)
+    export_common.audit_export(
+        db, ctx, "testcase.exported", "project", project_id, format="xlsx", rows=len(data.rows)
+    )
     return export_common.xlsx_response(data, "Test Cases", "test_cases_export.xlsx")
 
 

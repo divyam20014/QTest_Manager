@@ -14,10 +14,15 @@ from sqlalchemy.orm import Session
 from app.core.audit import record_audit_event
 from app.core.db import set_tenant_context
 from app.core.errors import ConflictError, NotFoundError, ValidationAppError
-from app.core.field_standards import OPEN_DEFECT_STATUSES
+from app.core.field_standards import (
+    AWAITING_VERIFICATION_STATUSES,
+    OPEN_DEFECT_STATUSES,
+    PARKED_DEFECT_STATUSES,
+)
 from app.models.defect import Defect
 from app.models.execution import TestRun, TestRunCase
 from app.models.identity import User
+from app.models.project import Project
 from app.models.release_mgmt import ReleaseApproval, ReleaseChecklistItem
 from app.models.requirement import Requirement, RequirementTestCaseLink
 from app.models.task import Task, TaskStatus
@@ -36,7 +41,7 @@ from app.schemas.release_mgmt import (
     ScopeListOut,
     SignOffOut,
 )
-from app.services import lookups, task_service
+from app.services import lookups, notification_service, task_service
 
 _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 _KINDS: tuple[ScopeKind, ...] = ("tasks", "requirements", "runs", "plans", "defects", "cases")
@@ -59,8 +64,9 @@ def get_release_or_404(
 
 def scope_ids(db: Session, release: Release) -> dict[ScopeKind, list[UUID]]:
     """The records that are in the release: tasks, the requirements of those tasks, runs of the
-    release or of its plans, the plans, defects that target it or were fixed in it, and the test
-    cases of those runs. Retired requirements are not in scope."""
+    release or of its plans, the plans, defects that target it, were fixed in it, or were found
+    in one of its runs or against one of its tasks, and the test cases of those runs. Retired
+    requirements are not in scope."""
     project = release.project_id
     tasks = list(
         db.execute(select(Task.id).where(Task.project_id == project, Task.release_id == release.id))
@@ -105,7 +111,10 @@ def scope_ids(db: Session, release: Release) -> dict[ScopeKind, list[UUID]]:
             select(Defect.id).where(
                 Defect.project_id == project,
                 or_(
-                    Defect.target_release_id == release.id, Defect.fixed_in_release_id == release.id
+                    Defect.target_release_id == release.id,
+                    Defect.fixed_in_release_id == release.id,
+                    Defect.test_run_id.in_(runs),
+                    Defect.task_id.in_(tasks),
                 ),
             )
         )
@@ -191,13 +200,33 @@ def figures(db: Session, release: Release, ids: dict[ScopeKind, list[UUID]]) -> 
         db.execute(
             select(func.count(func.distinct(RequirementTestCaseLink.requirement_id)))
             .join(TestCase, TestCase.id == RequirementTestCaseLink.test_case_id)
-            .where(RequirementTestCaseLink.requirement_id.in_(ids["requirements"]))
+            .where(
+                RequirementTestCaseLink.requirement_id.in_(ids["requirements"]),
+                # Only an approved test case counts as cover (audit F19).
+                TestCase.status == "approved",
+            )
         ).scalar_one()
         if ids["requirements"]
         else 0
     )
     open_by_severity: dict[str, int] = {}
+    awaiting_verification = deferred = 0
     if ids["defects"]:
+        by_status = {
+            status: n
+            for status, n in db.execute(
+                select(Defect.status, func.count(Defect.id))
+                .where(Defect.id.in_(ids["defects"]))
+                .group_by(Defect.status)
+            )
+        }
+        # Fixed and Verified wait for a retest; Retest is already counted as open.
+        awaiting_verification = sum(
+            n
+            for s, n in by_status.items()
+            if s in AWAITING_VERIFICATION_STATUSES and s not in OPEN_DEFECT_STATUSES
+        )
+        deferred = sum(n for s, n in by_status.items() if s in PARKED_DEFECT_STATUSES)
         open_by_severity = {
             severity: count
             for severity, count in db.execute(
@@ -222,6 +251,8 @@ def figures(db: Session, release: Release, ids: dict[ScopeKind, list[UUID]]) -> 
             open_by_severity=open_by_severity,
             open_total=sum(open_by_severity.values()),
             open_critical=open_by_severity.get("Critical", 0),
+            awaiting_verification=awaiting_verification,
+            deferred=deferred,
         ),
     )
 
@@ -466,6 +497,29 @@ def readiness(
     )
 
 
+def _notify_manager(db: Session, tenant_id: UUID, actor_user_id: UUID, release: Release) -> None:
+    """F16: the project's manager hears that a release was signed (unless they signed it)."""
+    project = db.get(Project, release.project_id)
+    if project is None or project.manager_user_id is None:
+        return
+    manager = db.get(User, project.manager_user_id)
+    if manager is None:
+        return
+    notification_service.notify(
+        db,
+        tenant_id,
+        actor_user_id,
+        manager.id,
+        manager.email,
+        "release_signed_off",
+        "A release was signed off",
+        f'Release "{release.name}" in {project.name} was signed off.',
+        "release",
+        release.id,
+        release.project_id,
+    )
+
+
 def sign_off(
     db: Session,
     tenant_id: UUID,
@@ -527,6 +581,7 @@ def sign_off(
         metadata={"approval_id": str(row.id), "overridden": problems, "reason": reason or None},
     )
     current = scope_hash(ids)
+    _notify_manager(db, tenant_id, actor_user_id, release)
     db.commit()
     set_tenant_context(db, str(tenant_id))
     return _sign_off_out(db, row, current)

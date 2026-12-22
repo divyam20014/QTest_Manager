@@ -23,7 +23,7 @@ import {
   type TestRunUpdateRequest,
   type TestRun,
 } from '@/api/execution'
-import { listTestCases } from '@/api/testCases'
+import { ApprovedCasePicker, type PickedCase } from '@/components/ApprovedCasePicker'
 import { listUsers } from '@/api/users'
 import { CARD_LINK_CLASS, ResponsiveTable, type ResponsiveColumn } from '@/components/table/ResponsiveTable'
 import { Badge } from '@/components/ui/badge'
@@ -43,8 +43,9 @@ import { Label } from '@/components/ui/label'
 import { RunContextFields, type RunContext } from '@/components/RunContextFields'
 import { Select } from '@/components/ui/select'
 import { useAuth } from '@/lib/auth'
-import { hasPermission, isManagerOrAbove } from '@/api/auth'
+import { hasPermission } from '@/api/auth'
 import { useToast } from '@/lib/toast'
+import { useProjectAccess } from '@/lib/useProjectAccess'
 import { useCanListUsers } from '@/lib/useCanListUsers'
 import { dueRelative, isOverdue } from '@/lib/dueDate'
 import { FormError } from '@/components/ui/form-field'
@@ -77,6 +78,7 @@ export function TestRunDetail() {
   const navigate = useNavigate()
 
   const runQuery = useQuery({ queryKey: ['test-runs', 'detail', runId], queryFn: () => getTestRun(runId!), enabled: !!runId })
+  const access = useProjectAccess(runQuery.data?.project_id)
   const canListUsers = useCanListUsers()
   const usersQuery = useQuery({ queryKey: ['users'], queryFn: listUsers, enabled: canListUsers })
 
@@ -196,7 +198,7 @@ export function TestRunDetail() {
   if (runQuery.isError) return <ErrorState message="Could not load this test run." error={runQuery.error} onRetry={() => runQuery.refetch()} />
   if (!run) return <EmptyState title="Test run not found" description="It may have been deleted, or you may not have access to it." />
 
-  const canManage = isManagerOrAbove(user)
+  const canManage = access.isManager
   const canFinish = canManage && !run.finished_at
   const heldOpenBy = !run.finished_at && !run.paused_at ? failedCasesHoldingRunOpen(run) : 0
   const canDelete = hasPermission(user, 'testrun.delete')
@@ -313,6 +315,11 @@ export function TestRunDetail() {
             <Badge tone="neutral">{run.run_type}</Badge>
             <Badge tone={run.finished_at ? 'neutral' : 'positive'}>{run.finished_at ? 'Finished' : 'Active'}</Badge>
             {run.paused_at && <Badge tone="warning">Paused</Badge>}
+            {run.allocation_name && (
+              <Badge tone="neutral" title="This run was created by allocating Test Library cases">
+                Allocation: {run.allocation_name}
+              </Badge>
+            )}
             <span className="text-xs text-[var(--muted-foreground)]">
               Environment: {run.environment_name ?? 'Not recorded'} · Build: {run.build_name ?? 'Not recorded'} · Release:{' '}
               {run.release_name ?? 'Not recorded'}
@@ -644,52 +651,35 @@ function AddCasesDialog({
   existingCaseIds: Set<string>
 }) {
   const queryClient = useQueryClient()
-  const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [picked, setPicked] = useState<Map<string, PickedCase>>(new Map())
+  const selectedIds = [...picked.keys()]
   const { show: showToast } = useToast()
-
-  const casesQuery = useQuery({
-    queryKey: ['test-cases', projectId, 'approved-for-run'],
-    queryFn: () => listTestCases(projectId, { status: 'approved', page_size: 100 }),
-    enabled: open,
-  })
-  const addableCases = (casesQuery.data?.items ?? []).filter((tc) => !existingCaseIds.has(tc.id))
 
   const addMutation = useMutation({
     mutationFn: () => addTestRunCases(runId, selectedIds),
     onSuccess: (_data, _vars) => {
       queryClient.invalidateQueries({ queryKey: ['test-runs', 'detail', runId] })
       const count = selectedIds.length
-      setSelectedIds([])
+      setPicked(new Map())
       onClose()
       showToast('success', `${count} test case${count === 1 ? '' : 's'} added to run`)
     },
     // No onError toast -- `serverError` below already renders this inline.
   })
 
-  function toggle(id: string) {
-    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id]))
-  }
-
   const serverError = addMutation.error instanceof ApiError ? addMutation.error.message : null
 
   return (
     <Dialog open={open} onClose={onClose} title="Add Test Cases">
       <div className="flex flex-col gap-3 text-sm">
-        {addableCases.length === 0 && (
-          <p className="text-xs text-[var(--muted-foreground)]">
-            No more approved test cases are available to add to this run.
-          </p>
-        )}
-        <ul className="flex max-h-56 flex-col gap-1 overflow-y-auto rounded-[var(--radius-control)] border border-[var(--border)] p-2 max-md:max-h-[50svh]">
-          {addableCases.map((tc) => (
-            <li key={tc.id}>
-              <label className="flex items-center gap-2 max-md:min-h-11">
-                <input type="checkbox" checked={selectedIds.includes(tc.id)} onChange={() => toggle(tc.id)} />
-                {tc.title}
-              </label>
-            </li>
-          ))}
-        </ul>
+        <ApprovedCasePicker
+          projectId={projectId}
+          enabled={open}
+          selected={picked}
+          onChange={setPicked}
+          excludeIds={existingCaseIds}
+          listClassName="max-h-56"
+        />
         <FormError>{serverError}</FormError>
         <DialogFooter>
           <Button variant="outline" size="sm" onClick={onClose}>

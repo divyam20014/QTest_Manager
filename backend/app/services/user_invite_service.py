@@ -1,5 +1,4 @@
 import secrets
-import smtplib
 from datetime import UTC, datetime, timedelta
 from email.message import EmailMessage
 from uuid import UUID
@@ -14,7 +13,9 @@ from app.core.config import get_settings
 from app.core.db import set_tenant_context
 from app.core.errors import AppError, ConfigurationError, UnauthorizedError, ValidationAppError
 from app.core.security import hash_password, verify_password
+from app.core.smtp import open_smtp
 from app.models.identity import Role, User
+from app.models.project import Project, ProjectMember
 from app.models.user_invite import UserInvite
 from app.schemas.user import (
     BulkInviteOut,
@@ -57,11 +58,7 @@ def _deliver_invite_email(recipient_email: str, invite_link: str) -> None:
         f"{invite_link}\n\nThis link expires in {settings.user_invite_ttl_hours} hours."
     )
 
-    with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=10) as client:
-        if settings.smtp_use_tls:
-            client.starttls()
-        if settings.smtp_username:
-            client.login(settings.smtp_username, settings.smtp_password)
+    with open_smtp(settings) as client:
         client.send_message(message)
 
 
@@ -74,17 +71,32 @@ def create_invite(
     if existing_user is not None:
         raise ValidationAppError("A user with this email already exists in this tenant")
 
-    existing_pending = db.execute(
-        select(UserInvite.id).where(
-            UserInvite.tenant_id == tenant_id,
-            UserInvite.email == req.email,
-            UserInvite.accepted_at.is_(None),
-            UserInvite.expires_at > datetime.now(UTC),  # an expired invite is not pending
+    existing_pending = (
+        db.execute(
+            select(UserInvite.id).where(
+                UserInvite.tenant_id == tenant_id,
+                UserInvite.email == req.email,
+                UserInvite.accepted_at.is_(None),
+                UserInvite.expires_at > datetime.now(UTC),  # an expired invite is not pending
+            )
         )
-    ).scalars().first()
+        .scalars()
+        .first()
+    )
     if existing_pending is not None:
         raise ValidationAppError("An invite for this email is already pending")
 
+    project_ids = list(dict.fromkeys(req.project_ids))
+    if project_ids:
+        found = set(
+            db.execute(
+                select(Project.id).where(
+                    Project.tenant_id == tenant_id, Project.id.in_(project_ids)
+                )
+            ).scalars()
+        )
+        if found != set(project_ids):
+            raise ValidationAppError("One of the projects for this invite was not found")
     role_id = _role_id_for_code(db, req.role)
     from app.services.user_service import ensure_actor_outranks
 
@@ -97,6 +109,7 @@ def create_invite(
         name=req.name,
         role_id=role_id,
         invited_by=actor_user_id,
+        project_ids=project_ids,
         token_hash=hash_password(secret),
         expires_at=now + timedelta(hours=settings.user_invite_ttl_hours),
     )
@@ -110,7 +123,11 @@ def create_invite(
         action="user.invited",
         entity_type="user_invite",
         entity_id=invite.id,
-        metadata={"email": req.email, "role": req.role},
+        metadata={
+            "email": req.email,
+            "role": req.role,
+            "project_ids": [str(p) for p in project_ids],
+        },
     )
     db.commit()
 
@@ -273,6 +290,27 @@ def accept_invite(db: Session, token: str, password: str) -> User:
     db.flush()
 
     invite.accepted_at = datetime.now(UTC)
+
+    # The projects named on the invite. One that has since been deleted is skipped.
+    joined = [
+        pid
+        for pid in db.execute(
+            select(Project.id).where(
+                Project.tenant_id == invite.tenant_id, Project.id.in_(invite.project_ids or [])
+            )
+        ).scalars()
+    ]
+    for pid in joined:
+        db.add(ProjectMember(project_id=pid, user_id=user.id))
+        record_audit_event(
+            db,
+            tenant_id=invite.tenant_id,
+            user_id=invite.invited_by,
+            action="project.member_added",
+            entity_type="project",
+            entity_id=pid,
+            metadata={"user_id": str(user.id), "reason": "invite"},
+        )
 
     record_audit_event(
         db,

@@ -126,6 +126,7 @@ def test_the_application_role_cannot_bypass_row_level_security(owner_engine) -> 
 PROJECT_TABLES_NOT_LOCKED_BY_ARCHIVE = {
     "access_rules": "organization-managed rules that may name a project",
     "dashboards": "how people view a project, not its records",
+    "notifications": "a person's own inbox; read-state must change on archived projects too",
     "import_sessions": "short-lived uploads; committing one writes locked tables",
     "step_verdict_totals": "derived counts written only by triggers on locked tables (ADR-177)",
 }

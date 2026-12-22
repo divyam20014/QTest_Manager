@@ -8,6 +8,7 @@ def _base_production_settings(**overrides) -> Settings:
         environment="production",
         database_url="postgresql+psycopg://real_user:real_pass@db.internal:5432/qtesthub",
         mfa_delivery_mode="real",
+        notification_email_delivery_mode="real",
         smtp_host="smtp.example.com",
         cors_allow_origins=["https://app.example.com"],
         ai_credential_encryption_key="kEdknj1w6XzjMsv2T86nToujCkYjMqSYnr3CoPxuKAI=",
@@ -101,3 +102,21 @@ def test_required_malware_scan_with_a_host_passes() -> None:
     validate_for_production(
         _base_production_settings(malware_scan_required=True, malware_scan_host="clamav")
     )
+
+
+def test_simulated_email_in_production_is_rejected() -> None:
+    # Simulated email hands invite and verification tokens back in API responses,
+    # which would bypass the email-verification step on signup.
+    with pytest.raises(InsecureProductionConfigError, match="NOTIFICATION_EMAIL_DELIVERY_MODE"):
+        validate_for_production(
+            _base_production_settings(notification_email_delivery_mode="simulated")
+        )
+
+
+def test_real_email_without_an_smtp_host_in_production_is_rejected() -> None:
+    with pytest.raises(InsecureProductionConfigError, match="SMTP_HOST"):
+        validate_for_production(
+            _base_production_settings(
+                mfa_delivery_mode="simulated", smtp_host="", notification_email_delivery_mode="real"
+            )
+        )

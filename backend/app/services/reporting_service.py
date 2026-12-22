@@ -86,6 +86,7 @@ from app.schemas.reporting import (
 )
 from app.services import (
     project_domains,
+    release_service,
     requirement_links,
     requirement_service,
     task_service,
@@ -1076,6 +1077,39 @@ def _get_project_or_404(db: Session, tenant_id: UUID, project_id: UUID) -> Proje
     return project
 
 
+def _release_scoped_readiness(
+    db: Session, project_id: UUID, release: Release
+) -> ReleaseReadinessReport:
+    ids = release_service.scope_ids(db, release)
+    figs = release_service.figures(db, release, ids)
+    results = figs.cases
+    decided = results.passed + results.failed + results.blocked + results.not_applicable
+    total = decided + results.not_run
+    requirements = figs.scope.requirements
+    return ReleaseReadinessReport(
+        project_id=project_id,
+        scope="release",
+        release_id=release.id,
+        release_name=release.name,
+        total_test_cases=figs.scope.cases,
+        execution_completion_percentage=round(decided / total * 100, 1) if total else 0.0,
+        pass_percentage=round(results.passed / decided * 100, 1) if decided else 0.0,
+        open_defects_by_severity=figs.defects.open_by_severity,
+        requirement_coverage_percentage=(
+            round(figs.requirements_covered / requirements * 100, 1) if requirements else 0.0
+        ),
+        quarantined_count=(
+            db.execute(
+                select(func.count())
+                .select_from(TestCase)
+                .where(TestCase.id.in_(ids["cases"]), TestCase.quarantined.is_(True))
+            ).scalar_one()
+            if ids["cases"]
+            else 0
+        ),
+    )
+
+
 @cached_report("release_readiness")
 def get_release_readiness(
     db: Session,
@@ -1087,8 +1121,9 @@ def get_release_readiness(
 ) -> ReleaseReadinessReport:
     """PV-7.1: the underlying metrics rather than one blended score.
 
-    ADR-137: every figure covers the whole project. `release_id` is accepted, and must be a
-    release of this project, but changes nothing and is not echoed back."""
+    Without `release_id` every figure covers the whole project (ADR-137). With one, the figures
+    are the release page's own (`release_service.figures`), so the two can never disagree
+    (audit F20): same scope, same open-defect and coverage rules."""
     accessible = _accessible_project_ids(db, tenant_id, role_code, user_id)
     if accessible is not None and project_id not in accessible:
         raise ForbiddenError("Project not accessible")
@@ -1104,6 +1139,7 @@ def get_release_readiness(
         ).scalar_one_or_none()
         if release is None:
             raise NotFoundError("Release not found")
+        return _release_scoped_readiness(db, project_id, release)
 
     total_test_cases = db.execute(
         select(func.count()).select_from(TestCase).where(TestCase.project_id == project_id)

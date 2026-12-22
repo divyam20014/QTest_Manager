@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams } from 'react-router-dom'
 
-import { hasPermission, isManagerOrAbove } from '@/api/auth'
 import { ApiError } from '@/api/client'
 import {
   type Project,
@@ -20,7 +19,7 @@ import { FormError } from '@/components/ui/form-field'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { DetailSkeleton } from '@/components/ui/skeleton'
 import { useConfirm } from '@/components/ui/useConfirm'
-import { useAuth } from '@/lib/auth'
+import { useProjectAccess } from '@/lib/useProjectAccess'
 import { useToast } from '@/lib/toast'
 import { useProjectDomains } from '@/lib/useProjectDomains'
 
@@ -31,7 +30,7 @@ import { ProjectForm, type ProjectFormValues } from './ProjectForm'
 // the former Details page unchanged; the navigation card is new.
 export function ProjectSettings() {
   const { projectId = '' } = useParams<{ projectId: string }>()
-  const { user } = useAuth()
+  const access = useProjectAccess(projectId)
   const projectQuery = useQuery({ queryKey: ['projects', projectId], queryFn: () => getProject(projectId) })
   if (projectQuery.isLoading) return <DetailSkeleton />
   if (projectQuery.isError)
@@ -42,14 +41,14 @@ export function ProjectSettings() {
   if (!project)
     return <EmptyState title="Project not found" description="It may have been deleted, or you may not have access to it." />
   // The page variant carries the <h1> this tab needs (only Overview has the project name as <h1>).
-  if (!hasPermission(user, 'project.edit')) return <NoAccess />
+  if (!access.can('project.edit')) return <NoAccess />
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Project settings"
         description="Edit the project, choose which tabs it shows, archive it, or delete it."
         actions={
-          isManagerOrAbove(user) ? (
+          access.isManager ? (
             <div className="flex flex-wrap items-center gap-2">
               <ArchiveProjectButton project={project} />
               <DeleteProjectButton project={project} />
@@ -66,10 +65,9 @@ export function ProjectSettings() {
 }
 
 export function ProjectDetailsCard({ project }: { project: Project }) {
-  const { user } = useAuth()
   const queryClient = useQueryClient()
   const { show: showToast } = useToast()
-  const canManage = isManagerOrAbove(user)
+  const canManage = useProjectAccess(project.id).isManager
   const usersQuery = useQuery({ queryKey: ['users'], queryFn: listUsers, enabled: canManage })
   const domains = useProjectDomains()
 

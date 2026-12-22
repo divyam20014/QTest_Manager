@@ -81,6 +81,7 @@ from app.core.auth import client_ip
 from app.core.config import get_settings, validate_for_production
 from app.core.db import SessionLocal, engine, set_tenant_context
 from app.core.errors import ARCHIVED_SQLSTATE, AppError, ProjectArchivedError
+from app.core.log_safety import redact_path
 from app.core.logging import configure_logging, logger, request_id_var
 from app.core.pii import PII_HINT, count_foreign_pii, mask_pii
 from app.core.rate_limit import limiter
@@ -263,7 +264,7 @@ async def log_requests(request: Request, call_next):
     logger.info(
         "%s %s %s %.1fms",
         request.method,
-        request.url.path,
+        redact_path(request.url.path),
         response.status_code,
         duration_ms,
     )

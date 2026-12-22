@@ -118,8 +118,10 @@ plain `docker run` of the image still migrate on start (`backend/Dockerfile`). F
 
 **Rolling back a migration** (only if a deployed migration must be reverted):
 ```bash
-docker compose -f docker-compose.prod.yml run --rm api alembic downgrade -1
+docker compose -f docker-compose.prod.yml run --rm migrate su app -s /bin/sh -c "alembic downgrade -1"
 ```
+Run it through the `migrate` service: it is the only service that holds the database
+owner credentials (the `api` container deliberately does not).
 Review the specific migration's `downgrade()` function first — a downgrade
 that drops a column is itself destructive to any data already written into
 it since the upgrade.

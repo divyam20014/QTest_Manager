@@ -500,6 +500,23 @@ _TRACKED = (
 )
 
 
+def _release_named(db: Session, tenant_id: UUID, project_id: UUID, name: str | None) -> UUID | None:
+    """The project's release that a typed or picked fix version names (same name, ignoring
+    case and surrounding spaces), if any. The form offers the releases by name, and release
+    readiness looks only at the structured target release."""
+    if not name or not name.strip():
+        return None
+    return db.execute(
+        select(Release.id)
+        .where(
+            Release.tenant_id == tenant_id,
+            Release.project_id == project_id,
+            func.lower(func.trim(Release.name)) == name.strip().lower(),
+        )
+        .limit(1)
+    ).scalar_one_or_none()
+
+
 def _check_fix_build_release(
     db: Session, build_id: UUID | None, release_id: UUID | None, errors: dict[str, str]
 ) -> None:
@@ -900,7 +917,8 @@ def create_defect(
         found_in_build_id=req.found_in_build_id,
         fix_version=_plain(req.fix_version),
         fixed_in_release_id=req.fixed_in_release_id,
-        target_release_id=req.target_release_id,
+        target_release_id=req.target_release_id
+        or _release_named(db, tenant_id, project_id, req.fix_version),
         fixed_in_build_id=req.fixed_in_build_id,
         root_cause=req.root_cause,
         root_cause_notes=_md(req.root_cause_notes),
@@ -1074,6 +1092,10 @@ def update_defect(
         defect.found_in_build_id = req.found_in_build_id
     if "fix_version" in changes:
         defect.fix_version = _plain(req.fix_version)
+        if "target_release_id" not in changes:
+            named = _release_named(db, tenant_id, project.id, req.fix_version)
+            if named is not None:
+                defect.target_release_id = named
     if "fixed_in_release_id" in changes:
         _check_asset(
             db,
@@ -1725,6 +1747,18 @@ def apply_transition(
             "defect_closed",
             "Your defect was closed" if new_status == "Closed" else "Your defect was rejected",
             f'"{defect.title}" was {new_status.lower()}.',
+            defect,
+        )
+    elif new_status == "Fixed":
+        # F15: the tester who found it hears about the fix now, not only at Retest.
+        _notify_user(
+            db,
+            tenant_id,
+            actor_user_id,
+            defect.reported_by,
+            "defect_fixed",
+            "A defect you reported was fixed",
+            f'"{defect.title}" was fixed and is waiting to be verified.',
             defect,
         )
     elif new_status in ("Reopened", "Retest"):

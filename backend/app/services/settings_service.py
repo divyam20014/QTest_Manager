@@ -1,3 +1,4 @@
+import re
 from decimal import Decimal
 from uuid import UUID
 
@@ -7,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.audit import record_audit_event
 from app.core.crypto import encrypt_secret
 from app.core.errors import ForbiddenError, NotFoundError, ValidationAppError
+from app.core.malware_scan import scan_upload
 from app.core.storage import get_storage_backend
 from app.models.tenant import Tenant
 from app.schemas.settings import (
@@ -211,6 +213,37 @@ _LOGO_MAX_BYTES = 2 * 1024 * 1024
 _LOGO_ALLOWED_MIME_TYPES = {"image/png", "image/jpeg", "image/svg+xml", "image/webp"}
 
 
+# The first bytes of each raster type, so the file is what it says it is. (The type that
+# comes with an upload is whatever the browser sent.)
+_LOGO_SIGNATURES = {
+    "image/png": (b"\x89PNG\r\n\x1a\n",),
+    "image/jpeg": (b"\xff\xd8\xff",),
+}
+# An SVG is shown to every signed-in user, so it may carry no script, event handler,
+# embedded HTML, entity definition or reference to anything outside the file.
+_SVG_FORBIDDEN = re.compile(
+    rb"<\s*script|<\s*foreignObject|<!\s*(DOCTYPE|ENTITY)|\bon[a-z]+\s*=|javascript:|"
+    rb"(href|src)\s*=\s*[\"']\s*(https?:|//|data:)|url\(\s*[\"']?\s*(https?:|//)",
+    re.IGNORECASE,
+)
+
+
+def check_logo_content(contents: bytes, mime_type: str) -> None:
+    """Rejects a logo whose bytes do not match its declared type, or an SVG with active or
+    external content."""
+    if mime_type in _LOGO_SIGNATURES:
+        ok = contents.startswith(_LOGO_SIGNATURES[mime_type])
+    elif mime_type == "image/webp":
+        ok = contents[:4] == b"RIFF" and contents[8:12] == b"WEBP"
+    elif mime_type == "image/svg+xml":
+        head = contents.lstrip()[:512].lower()
+        ok = b"<svg" in head and not _SVG_FORBIDDEN.search(contents)
+    else:
+        ok = False
+    if not ok:
+        raise ValidationAppError("The logo file is not a valid image of the type given")
+
+
 def upload_logo(
     db: Session, tenant_id: UUID, actor_user_id: UUID, contents: bytes, mime_type: str
 ) -> TenantBrandingOut:
@@ -218,6 +251,8 @@ def upload_logo(
         raise ValidationAppError(f"Unsupported logo image type: {mime_type}")
     if len(contents) > _LOGO_MAX_BYTES:
         raise ValidationAppError("Logo image exceeds the 2MB size limit")
+    check_logo_content(contents, mime_type)
+    scan_upload(contents)
 
     tenant = _get_tenant_or_404(db, tenant_id)
     storage = get_storage_backend()

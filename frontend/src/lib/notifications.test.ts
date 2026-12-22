@@ -23,6 +23,14 @@ describe('notification unread state', () => {
     expect(notificationHref({ entity_type: 'execution_step', entity_id: 's1' })).toBeNull()
   })
 
+  it('links a task or release inside its project, and not without one', () => {
+    expect(notificationHref({ entity_type: 'task', entity_id: 't1', project_id: 'p1' })).toBe('/projects/p1/tasks/t1')
+    expect(notificationHref({ entity_type: 'release', entity_id: 'r1', project_id: 'p1' })).toBe(
+      '/projects/p1/releases/r1',
+    )
+    expect(notificationHref({ entity_type: 'task', entity_id: 't1', project_id: null })).toBeNull()
+  })
+
   it('formats relative time', () => {
     const now = Date.parse('2026-01-01T12:00:00Z')
     expect(timeAgo('2026-01-01T11:59:50Z', now)).toBe('just now')

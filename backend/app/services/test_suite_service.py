@@ -238,6 +238,10 @@ def create_run_from_suite(
         run_type=req.run_type,
         test_case_ids=case_ids,
         exclude_quarantined=req.exclude_quarantined,
+        due_date=req.due_date,
+        environment_id=req.environment_id,
+        build_id=req.build_id,
+        release_id=req.release_id,
     )
     run = execution_service.create_test_run(
         db, tenant_id, role_code, actor_user_id, suite.project_id, run_req

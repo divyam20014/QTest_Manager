@@ -29,7 +29,7 @@ export function RepositoryPage() {
   // ADR-205: the cross-project case list is a separate page; say so, and link to it.
   const heading = (
     <div className="flex shrink-0 items-baseline gap-3 pb-1.5">
-      <h1 className="qth-type-page-title qth-gradient-text">Test Case Repository</h1>
+      <h1 className="qth-type-page-title qth-gradient-text">Test Library</h1>
       {canAccessPath(user, '/test-repository') && (
         <Link to="/test-repository" className="text-xs text-[var(--link)] underline hover:no-underline max-md:hidden">
           Test cases across projects
@@ -44,7 +44,7 @@ export function RepositoryPage() {
       <div className="mx-auto flex w-full max-w-[100rem] flex-col gap-3 md:h-[calc(100svh-7.5rem)]">
         <UrlTabs
           fill
-          items={[{ key: 'mine', label: 'My Repository', content: <MyRepositoryTab /> }]}
+          items={[{ key: 'mine', label: 'My Library', content: <MyRepositoryTab /> }]}
           leading={heading}
         />
       </div>
@@ -53,7 +53,7 @@ export function RepositoryPage() {
 
   const items = [
     ...(canRepo ? [{ key: 'overview', label: 'Overview', content: <OverviewTab /> }] : []),
-    ...(canRepo ? [{ key: 'mine', label: 'My Repository', content: <MyRepositoryTab /> }] : []),
+    ...(canRepo ? [{ key: 'mine', label: 'My Library', content: <MyRepositoryTab /> }] : []),
     ...(canRepo ? [{ key: 'suites', label: 'Test Suites', content: <SuitesTab /> }] : []),
     ...(canRepo ? [{ key: 'approvals', label: 'Approvals', content: <ApprovalsTab /> }] : []),
     ...(canAllocate

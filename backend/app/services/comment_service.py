@@ -4,8 +4,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.audit import record_audit_event
+from app.core.auth import _load_role_and_permissions
 from app.core.db import set_tenant_context
-from app.core.errors import ForbiddenError, NotFoundError, ValidationAppError
+from app.core.errors import ForbiddenError, NotFoundError, UnauthorizedError, ValidationAppError
 from app.models.comment import Comment, CommentMention
 from app.models.identity import User
 from app.schemas.comment import CommentCreateRequest, CommentOut, MentionedUserOut
@@ -52,6 +53,19 @@ def list_comments(
     return [_to_out(db, tenant_id, c) for c in rows]
 
 
+def _can_open_record(
+    db: Session, tenant_id: UUID, user: User, owner_type: str, owner_id: UUID
+) -> bool:
+    """Whether `user` may open the record a comment is on, by the same rule as reading it."""
+    try:
+        # The same role tier the person's own session would carry (custom roles included).
+        role_code, _, _ = _load_role_and_permissions(db, tenant_id, user.id)
+        authorize_owner_access(db, tenant_id, role_code, user.id, owner_type, owner_id)
+    except (ForbiddenError, NotFoundError, UnauthorizedError):
+        return False
+    return True
+
+
 def create_comment(
     db: Session,
     tenant_id: UUID,
@@ -95,6 +109,10 @@ def create_comment(
     db.flush()
 
     for mentioned_user in mentioned_users:
+        # The notification carries the comment text, so it goes only to people who may
+        # open the record. The mention is still saved on the comment.
+        if not _can_open_record(db, tenant_id, mentioned_user, owner_type, owner_id):
+            continue
         notification_service.notify(
             db,
             tenant_id,

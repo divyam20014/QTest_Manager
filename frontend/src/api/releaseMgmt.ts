@@ -18,7 +18,15 @@ export interface ReadinessFigures {
   tasks_done: number
   requirements_covered: number
   cases: { passed: number; failed: number; blocked: number; not_run: number; not_applicable: number }
-  defects: { open_by_severity: Record<string, number>; open_total: number; open_critical: number }
+  defects: {
+    open_by_severity: Record<string, number>
+    open_total: number
+    open_critical: number
+    /** Fixed and waiting for a retest; not counted as open. */
+    awaiting_verification?: number
+    /** Parked; not counted as open. */
+    deferred?: number
+  }
 }
 
 export interface SignOff {

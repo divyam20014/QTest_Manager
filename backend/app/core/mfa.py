@@ -1,9 +1,9 @@
 import secrets
-import smtplib
 from email.message import EmailMessage
 
 from app.core.config import get_settings
 from app.core.errors import ConfigurationError
+from app.core.smtp import open_smtp
 
 settings = get_settings()
 
@@ -40,9 +40,5 @@ def send_mfa_code(email: str, code: str) -> None:
         "If you did not request this, you can ignore this email."
     )
 
-    with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=10) as client:
-        if settings.smtp_use_tls:
-            client.starttls()
-        if settings.smtp_username:
-            client.login(settings.smtp_username, settings.smtp_password)
+    with open_smtp(settings) as client:
         client.send_message(message)

@@ -257,7 +257,7 @@ export function ImportExportTab() {
           </h2>
           <p className="max-w-2xl text-sm text-[var(--muted-foreground)]">
             Export the test cases that match the filters below. To export only some test cases, select them in My
-            Repository and use Export there.
+            Library and use Export there.
           </p>
           <div className="flex flex-wrap items-end gap-3">
             <div className="flex flex-col gap-1.5">

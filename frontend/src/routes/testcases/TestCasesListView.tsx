@@ -488,7 +488,8 @@ export function TestCasesListView({ projectId: scopedProjectId }: { projectId?: 
   }
   const canBulkEdit = canEdit
   const canBulkQuarantine = hasPermission(user, 'testcase.approve')
-  const bulkEnabled = canBulkEdit || canBulkQuarantine || (!scoped && canDelete)
+  const canCreateRun = hasPermission(user, 'testrun.create')
+  const bulkEnabled = canBulkEdit || canBulkQuarantine || (!scoped && canDelete) || (Boolean(projectId) && canCreateRun)
 
   const sortableKeys = new Set(catalog?.sortable ?? ['created_at', 'title', 'priority', 'status', 'display_id'])
   const sortHeader = (key: string, label: string) => {
@@ -614,7 +615,7 @@ export function TestCasesListView({ projectId: scopedProjectId }: { projectId?: 
                   {' '}
                   The organisation's reusable library is in{' '}
                   <Link to="/repository" className="text-[var(--link)] underline hover:no-underline">
-                    Repository
+                    Test Library
                   </Link>
                   .
                 </>
@@ -810,6 +811,7 @@ export function TestCasesListView({ projectId: scopedProjectId }: { projectId?: 
           canQuarantine={canBulkQuarantine}
           canMoveModule={Boolean(projectId)}
           allowDelete={!scoped && canDelete}
+          runProjectId={projectId && canCreateRun ? projectId : undefined}
           onClear={() => updateSelection((next) => next.clear())}
           onFinished={(failedIds) => {
             queryClient.invalidateQueries({ queryKey: ['test-cases'] })

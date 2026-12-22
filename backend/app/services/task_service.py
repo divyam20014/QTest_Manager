@@ -54,6 +54,7 @@ from app.services import (
     display_id_service,
     field_option_service,
     lookups,
+    notification_service,
     sprint_membership,
     task_status_service,
 )
@@ -798,6 +799,7 @@ def create_task(
     )
     db.add(task)
     db.flush()
+    _notify_assignee(db, tenant_id, actor_user_id, task)
     record_audit_event(
         db,
         tenant_id=tenant_id,
@@ -849,6 +851,28 @@ def _move(db: Session, tenant_id: UUID, task: Task, new_parent: Task | None) -> 
                 update(Task).where(Task.id.in_(levels[depth])).values(depth=Task.depth + delta)
             )
             db.flush()
+
+
+def _notify_assignee(db: Session, tenant_id: UUID, actor_user_id: UUID, task: Task) -> None:
+    """F16: whoever a task is given to hears about it (never the person who gave it)."""
+    if task.assignee_id is None:
+        return
+    user = db.execute(select(User).where(User.id == task.assignee_id)).scalar_one_or_none()
+    if user is None:
+        return
+    notification_service.notify(
+        db,
+        tenant_id,
+        actor_user_id,
+        user.id,
+        user.email,
+        "task_assigned",
+        "A task was assigned to you",
+        f'"{task.title}" ({task.display_id}) was assigned to you.',
+        "task",
+        task.id,
+        task.project_id,
+    )
 
 
 def update_task(
@@ -950,6 +974,8 @@ def update_task(
         _move(db, tenant_id, task, new_parent)
 
     diff = audit_diff(before, _snapshot(task))
+    if task.assignee_id != before.get("assignee_id"):
+        _notify_assignee(db, tenant_id, actor_user_id, task)
     if diff:
         record_audit_event(
             db,

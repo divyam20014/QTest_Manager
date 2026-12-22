@@ -354,6 +354,22 @@ def _owner_counts(
     }
 
 
+def _repo_origins(db: Session, cases: list[TestCase]) -> dict[UUID, tuple[str | None, int | None]]:
+    """For project copies of repository cases: `{repo case id: (display id, current version)}`.
+    Only these two facts are read, so a person who cannot open the repository learns no more
+    than where the copy came from."""
+    source_ids = {c.source_repo_case_id for c in cases if c.source_repo_case_id is not None}
+    if not source_ids:
+        return {}
+    rows = db.execute(
+        select(TestCase.id, TestCase.display_id, TestCaseVersion.version_number)
+        .outerjoin(TestCaseVersion, TestCaseVersion.id == TestCase.current_version_id)
+        .where(TestCase.id.in_(source_ids))
+        .execution_options(include_repository=True, include_deleted=True)
+    ).all()
+    return {rid: (display_id, version) for rid, display_id, version in rows}
+
+
 def to_out(db: Session, case: TestCase) -> TestCaseOut:
     return to_out_many(db, [case])[0]
 
@@ -408,6 +424,7 @@ def to_out_many(db: Session, cases: list[TestCase]) -> list[TestCaseOut]:
     defects_by_case = _linked_defects_by_case(db, case_ids)
     attachment_counts = _owner_counts(db, Attachment, "test_case", case_ids)
     comment_counts = _owner_counts(db, Comment, "test_case", case_ids)
+    repo_origins = _repo_origins(db, cases)
 
     out: list[TestCaseOut] = []
     for case in cases:
@@ -418,6 +435,7 @@ def to_out_many(db: Session, cases: list[TestCase]) -> list[TestCaseOut]:
         run = latest.get(case.id)
         module_name, module_path = module_paths.get(case.module_id, (None, None))  # type: ignore[arg-type]
         linked = defects_by_case.get(case.id, [])
+        repo_display_id, repo_version = repo_origins.get(case.source_repo_case_id, (None, None))  # type: ignore[arg-type]
         out.append(
             TestCaseOut(
                 id=case.id,
@@ -471,6 +489,10 @@ def to_out_many(db: Session, cases: list[TestCase]) -> list[TestCaseOut]:
                 quarantined=case.quarantined,
                 quarantine_reason=case.quarantine_reason,
                 quarantined_at=case.quarantined_at,
+                source_repo_case_id=case.source_repo_case_id,
+                source_repo_display_id=repo_display_id,
+                source_repo_version=case.source_repo_version,
+                repo_current_version=repo_version,
             )
         )
     return out
@@ -1158,6 +1180,9 @@ def create_test_case(
 
     if req.assignee_id is not None:
         _notify_assignee(db, tenant_id, actor_user_id, req.assignee_id, case)
+    requirement_links.link_by_reference(
+        db, tenant_id, actor_user_id, project_id, [(case.id, case.requirement_ref)]
+    )
 
     record_audit_event(
         db,
@@ -1402,6 +1427,11 @@ def update_test_case(
     if "automation_status" in changes:
         # Never NULL: clearing falls back to the default.
         case.automation_status = changes["automation_status"] or DEFAULT_AUTOMATION_STATUS
+
+    if "requirement_ref" in changes:
+        requirement_links.link_by_reference(
+            db, tenant_id, actor_user_id, case.project_id, [(case.id, case.requirement_ref)]
+        )
 
     after_version = _get_current_version(db, case)
     after = _case_snapshot(case, after_version, new_steps)

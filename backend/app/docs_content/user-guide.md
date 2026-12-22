@@ -128,10 +128,13 @@ account. The same menu has **My Account**, **Ask AI** and **Sign out**.
 
 ### Notifications
 
-The header bell shows unread notifications for three events: someone
-@-mentioned you in a comment, a test case was assigned to you, or a defect you
-reported was closed. It updates by itself, so you do not need to refresh.
-Clicking a notification marks it read and opens the test case or defect.
+The header bell shows unread notifications, among them: someone @-mentioned
+you in a comment, a test case or run case was assigned to you, a defect you
+reported was **fixed** (so you can retest it without waiting) or closed, a
+**task was assigned to you**, and, for the project's manager, a **release was
+signed off**. You are never notified about your own action. The bell updates by
+itself, so you do not need to refresh. Clicking a notification marks it read
+and opens the record, including a task or release inside its project.
 
 ### Your account
 
@@ -257,7 +260,8 @@ Writing a test case:
    are checked when you leave them. A section with a problem shows how many
    fields to fix, and your entries are kept if saving fails.
    - **Basic Information**: the Test Case ID (read-only, with a copy button),
-     Requirement / User Story ID, the Module, then optional Sub-module and
+     Requirement / User Story ID (type a requirement's ID such as REQ_000012 and the
+     case is linked to that requirement automatically; other text is kept as a note), the Module, then optional Sub-module and
      Feature, the Title (5 to 255 characters) and a Description in Markdown with
      a Preview tab. Nothing is stored as HTML.
    - **Classification**: Test Type, Priority, Severity, Automation Status
@@ -560,7 +564,7 @@ anyone whose role can view all projects, including custom roles.
 holds the status, manager, dates, budget and region; leave out what you do not
 use. **Copy setup from** starts the new project with another project's visible
 tabs and module folders, and nothing else. In a project you manage members on the
-**Team** tab; builds, releases, suites and plans on **Planning**; and the
+**Team** tab; builds, releases, suites and plans on **Planning** (a suite's **Create Run** opens the New Test Run form prefilled with the suite's name and date, where you can change the name and type and set an environment, build and due date; it then opens the new run); and the
 project's own details, visible tabs and deletion in **Project settings** (the
 gear in the project header). Keep releases, builds and environments current:
 defects refer to them. Test runs do not record a build or an environment yet
@@ -722,7 +726,9 @@ assignee and dates.
 ### Planning and assigning runs
 
 1. In **Test Runs** choose **New test run**, pick the project, name the run, and
-   choose the cases (tick **Skip quarantined cases** to leave out flaky ones). A
+   choose the cases: search by title, use **Load more** for projects with over 100
+   approved cases, and your ticks are kept while you search (tick **Skip quarantined
+   cases** to leave out flaky ones). A
    run does not record a build or an environment, so name it so that people can
    tell what was tested.
 2. Assign testers to the run. **Create and start** opens the Execution Console on
@@ -745,7 +751,10 @@ assignee and dates.
 ### Test case management
 
 From the Test Cases list, tick rows (up to 100) and use the bar to **bulk edit**:
-assign, change priority, move to a module or quarantine. **Import** takes Excel or
+assign, change priority, move to a module or quarantine. Inside a project, with
+permission to create runs, the bar also has **Create run** (approved cases only; the
+others are named and left out) and **Add to suite** (the suite keeps its existing
+cases). **Import** takes Excel or
 CSV through a wizard that checks the file first (see *Importing and exporting* below).
 **Export** offers Excel or CSV with all 22 fields or only the
 columns you selected, for the rows matching the current filters. A case's
@@ -834,9 +843,9 @@ and SLA, and the leakage card) and **Quality** (quality metrics and the QA
 Manager Intelligence card).
 Together they hold execution summaries, defect trends and aging, requirement
 coverage, release readiness and workload. **Release
-readiness always covers the whole project, not one release**: it cannot yet tell
-which runs, test cases or defects belong to a release, so do not read it as one
-release's result. Filter by project and date. The **Defect Leakage & Test Effectiveness** card shows how many
+readiness in Reports covers the whole project** unless a release is chosen in the
+API; a single release's readiness is on the release page itself (Planning >
+Releases & builds), and both use the same figures. Filter by project and date. The **Defect Leakage & Test Effectiveness** card shows how many
 defects reached users. A defect has *escaped* when it is linked to a release
 whose release date has passed, or when its environment is named Production or
 Prod. *Leakage* is escaped defects divided by all defects, and *detection
@@ -942,8 +951,10 @@ example, see only Environments).
 **Users & Roles** lists everyone in the organization. Search, filter by role or
 status (Active, Deactivated) and sort. From here you can:
 
-- **Invite User**: enter name, email and role. The person gets an invite link to
-  set their own password. This is the normal way to add people.
+- **Invite User**: enter name, email and role, and tick the projects they join. The
+  person gets an invite link to set their own password and is added to those projects
+  when they accept. Without a project they see none until someone adds them
+  (Project > Team). This is the normal way to add people.
 - **New User**: create someone directly with a temporary password.
 - Change a user's role, reset a password, deactivate or reactivate an account.
 - When someone leaves, **erase** their personal details. A preview lists what is
@@ -1027,9 +1038,11 @@ The rest of this list covers roles, teams and project domains:
   different role on that project. It applies to everything in that project, both
   to allow and to limit; organization settings and an Admin are not affected.
   You cannot change your own project role (an Admin can), give a role with
-  permissions you do not have there, or use Admin as a project role. Some
-  buttons still follow the person's organization role; the server applies the
-  project role in every case.
+  permissions you do not have there, or use Admin as a project role. The test
+  run, test case, Planning, Settings and Team pages show the buttons your role
+  on that project allows; a few other places (comments, the defect form) still
+  follow your organization role. The server applies the project role in every
+  case.
 - **Teams** (Admin > Teams): named groups, with an optional lead, that can be
   added to a project in one step. A team gives no access by itself.
 - **Project domains** (in Settings): the choices for a project's Domain, one per
@@ -1134,7 +1147,14 @@ how ready it is, its checklist and who has signed it off. A release holds the
 tasks, test runs, test plans and defects that name it (a defect by its target or
 fixed-in release; a run by its release or build, or because its plan has the
 release), and the requirements of its tasks. Click any figure to see the records
-behind it.
+behind it. A defect belongs to a release when it targets it, is fixed in it, or was
+found in one of its test runs or against one of its tasks. A defect that is fixed
+and waiting for a retest, or deferred, is shown on the Defects figure
+(*awaiting verification*, *deferred*) but is not counted as open. A requirement
+counts as covered only when an approved test case is linked to it. **These rules
+changed in this version:** a release's open-defect and coverage numbers can be
+higher than before, and a release signed off earlier keeps the figures it was signed
+with.
 
 The **checklist** is a list of things to check before the release; tick them off as
 they are done. **Sign off** (Admin and QA Lead) records who signed, when, a note
@@ -1202,7 +1222,7 @@ Then decide how to import. **Everything or nothing** imports nothing if any row 
 
 **Allocation** (Repository > Allocation). **New allocation** gives test cases to a project in four steps. *What*: tick a whole domain, product or module (all of its approved test cases, including those under it; the products and modules below it then show as ticked and cannot be ticked separately), tick whole suites, or open a suite and choose only some of its test cases (individual test cases are not picked one by one here; put them in a suite first). *Where and when*: the project, a name (also the name of the test run), priority and due date. *Who*: leave them unassigned, or share them among testers of that project equally in turn, to whoever has the least open work, choose a tester for each test case, or pick **Everyone does all of them** so that each chosen tester gets the whole set in their own test run, with their own results; only members of the project who can execute tests are offered, with how much they already hold. *Review*: shows how many test cases, which will be copied into the project or updated to a newer version, which testers get how many, anything that will be left out and any heavy workload, before anything is saved. The project receives its own copy of each test case; the work is executed in a test run with the usual results, evidence and defects, and each tester is notified.
 
-Open an allocation to see progress and each test case with its repository version (a note shows when a newer approved version exists), its tester, status and due date. **Assign** gives out the unassigned test cases. Tick test cases and use **Reassign**, or choose a tester to move all of their open test cases to others, with a reason; everyone's earlier assignments stay in **Assignment history**. Test cases already executed stay with the tester who did them. **Edit** changes the name, priority and dates (a new due date applies to test cases not yet executed). **Cancel allocation** ignores test cases nobody has started.
+In the project, a test case copied from the Test Library carries a **From Test Library** badge with the library case's ID and the version it was copied from, and **v3 available** when the library has a newer approved version. A test run created by an allocation shows **Allocation: name** beside its title (and in its row details in the run list). Open an allocation to see progress and each test case with its repository version (a note shows when a newer approved version exists), its tester, status and due date. **Assign** gives out the unassigned test cases. Tick test cases and use **Reassign**, or choose a tester to move all of their open test cases to others, with a reason; everyone's earlier assignments stay in **Assignment history**. Test cases already executed stay with the tester who did them. **Edit** changes the name, priority and dates (a new due date applies to test cases not yet executed). **Cancel allocation** ignores test cases nobody has started.
 
 **No double work, and finishing.** A tester is not given a test case they already have open in the same project (in another active allocation): the review refuses and names who has what, and offers *Leave out what a tester already has open*. **Assign** and **Reassign** skip such test cases and tell you. When an allocation's test run finishes (every test case done, or **Finish run**), the allocation becomes **Completed** and is read-only; reopening the run makes it active again. Filter the list by Completed.
 

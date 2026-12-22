@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 
 
 class CommentCreateRequest(BaseModel):
-    body: str = Field(min_length=1)
+    body: str = Field(min_length=1, max_length=20_000)
     # Explicit list of mentioned users, picked from a UI dropdown -- not
     # parsed out of free-text @-tokens, which is ambiguous with duplicate
     # names and fragile to typos.

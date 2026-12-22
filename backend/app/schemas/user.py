@@ -64,6 +64,8 @@ class UserInviteRequest(BaseModel):
     # (kept scoped to the 3 fixed system roles) -- direct user creation
     # (UserCreateRequest) is where role_id support landed this pass.
     role: RoleCode
+    # Projects the person is added to when they accept (optional).
+    project_ids: list[UUID] = Field(default_factory=list, max_length=50)
 
 
 class UserInviteOut(BaseModel):

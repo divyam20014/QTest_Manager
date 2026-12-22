@@ -11,7 +11,7 @@ export const GO_SHORTCUTS: GoShortcut[] = [
   { key: 'd', label: 'Dashboard', path: '/' },
   { key: 'm', label: 'My work', path: '/my-work' },
   { key: 'p', label: 'Projects', path: '/projects' },
-  { key: 'r', label: 'Test repository', path: '/repository' },
+  { key: 'r', label: 'Test Library', path: '/repository' },
   { key: 't', label: 'Test runs', path: '/test-runs' },
   { key: 'x', label: 'Active executions', path: '/test-runs?tab=executions' },
 ]

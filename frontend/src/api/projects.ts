@@ -48,6 +48,13 @@ export interface Project {
   approved_test_case_count: number
   test_run_count: number
   open_defect_count: number
+  /** Audit F1: only on `GET /projects/{id}`; what the caller may do on this project. */
+  my_access?: ProjectAccess | null
+}
+
+export interface ProjectAccess {
+  tier: 'admin' | 'manager' | 'tester' | string
+  permissions: string[]
 }
 
 export interface ProjectListResponse {

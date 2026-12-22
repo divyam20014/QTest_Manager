@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'react-router-dom'
 
-import { hasPermission, isManagerOrAbove } from '@/api/auth'
+import { hasPermission } from '@/api/auth'
 import { ApiError } from '@/api/client'
 import { addTeamToProject, describeTeamAdd, listTeams } from '@/api/teams'
 import {
@@ -22,6 +22,7 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { Select } from '@/components/ui/select'
 import { useConfirm } from '@/components/ui/useConfirm'
 import { useAuth } from '@/lib/auth'
+import { useProjectAccess } from '@/lib/useProjectAccess'
 import { useToast } from '@/lib/toast'
 
 // ADR-122: the Team tab. TeamMembersCard moved here from the former Details page; the mutations, queries and permission gates are the same.
@@ -51,11 +52,11 @@ export function ProjectTeam() {
 
 /** ADR-141: add everyone in a team at once. Shown to those who may add members, when teams exist. */
 export function AddTeamCard({ projectId }: { projectId: string }) {
-  const { user } = useAuth()
+  const access = useProjectAccess(projectId)
   const queryClient = useQueryClient()
   const { show: showToast } = useToast()
   const [teamId, setTeamId] = useState('')
-  const canManage = isManagerOrAbove(user) && hasPermission(user, 'project.members.manage')
+  const canManage = access.isManager && access.can('project.members.manage')
   const teams = useQuery({ queryKey: ['teams'], queryFn: listTeams, enabled: canManage })
 
   const add = useMutation({
@@ -104,7 +105,8 @@ export function TeamMembersCard({ projectId, assignedUserIds }: { projectId: str
   const { show: showToast } = useToast()
   const { ask, dialog: confirmDialog } = useConfirm()
 
-  const canManage = () => isManagerOrAbove(user)
+  const access = useProjectAccess(projectId)
+  const canManage = () => access.isManager
   const usersQuery = useQuery({ queryKey: ['users'], queryFn: listUsers, enabled: canManage() })
 
   // RBAC Phase 1: project-scoped role overrides -- loaded alongside the

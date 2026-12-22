@@ -152,6 +152,9 @@ class TestRunOut(BaseModel):
     build_name: str | None = None
     release_id: UUID | None = None
     release_name: str | None = None
+    # Audit F7: the allocation that owns this run, when it was made by allocating repository cases.
+    allocation_id: UUID | None = None
+    allocation_name: str | None = None
     cases: list[TestRunCaseOut]
 
 
@@ -174,6 +177,8 @@ class TestRunSummaryOut(BaseModel):
     build_name: str | None = None
     release_id: UUID | None = None
     release_name: str | None = None
+    allocation_id: UUID | None = None
+    allocation_name: str | None = None
 
 
 class RunCaseContextOut(BaseModel):

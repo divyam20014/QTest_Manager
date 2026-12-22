@@ -9,7 +9,7 @@ const EXACT_TITLES: Record<string, string> = {
   '/platform-admin': 'Platform Administration',
   '/my-work': 'My Work',
   '/test-repository': 'Test Cases',
-  '/repository': 'Test Case Repository',
+  '/repository': 'Test Library',
   '/test-runs': 'Test Runs',
   '/defects': 'Defects',
   '/defects/new': 'New Defect',

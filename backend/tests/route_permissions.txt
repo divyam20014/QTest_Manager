@@ -84,6 +84,7 @@ GET /api/v1/defects/{defect_id}/attachments  ->  signed-in
 GET /api/v1/defects/{defect_id}/comments  ->  signed-in
 GET /api/v1/defects/{defect_id}/history  ->  signed-in
 GET /api/v1/defects/{defect_id}/possible-duplicates  ->  signed-in
+GET /api/v1/defects/{defect_id}/requirements  ->  signed-in
 GET /api/v1/defects/{defect_id}/retests  ->  signed-in
 GET /api/v1/defects/{defect_id}/test-cases  ->  signed-in
 GET /api/v1/environments  ->  signed-in
@@ -222,6 +223,7 @@ GET /api/v1/requirements/import/preview/{token}/rows  ->  require_any_permission
 GET /api/v1/requirements/import/status/{job_id}  ->  require_any_permission(requirement.manage)
 GET /api/v1/requirements/{requirement_id}  ->  signed-in
 GET /api/v1/requirements/{requirement_id}/attachments  ->  signed-in
+GET /api/v1/requirements/{requirement_id}/defects  ->  signed-in
 GET /api/v1/requirements/{requirement_id}/history  ->  signed-in
 GET /api/v1/requirements/{requirement_id}/versions  ->  signed-in
 GET /api/v1/roles  ->  require_permission(user.manage)

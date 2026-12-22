@@ -71,8 +71,8 @@ export function GlobalLibraryTab() {
       queryClient.invalidateQueries({ queryKey: ['repo-hierarchy'] })
       setSelected(new Set())
       const parts = [`Copied ${result.copied}`]
-      if (result.skipped) parts.push(`${result.skipped} already in your repository or unavailable`)
-      showToast('success', `${parts.join('; ')}. Find them in My Repository as drafts.`)
+      if (result.skipped) parts.push(`${result.skipped} already in your library or unavailable`)
+      showToast('success', `${parts.join('; ')}. Find them in My Library as drafts.`)
     },
     onError: (err) => showToast('error', err instanceof ApiError ? err.message : 'Could not copy'),
   })
@@ -241,7 +241,7 @@ export function GlobalLibraryTab() {
           <span className="font-medium">{selected.size} selected</span>
           <Button size="sm" className="max-md:min-h-11" disabled={copy.isPending} onClick={() => copy.mutate([...selected])}>
             <Copy aria-hidden="true" className="size-4" />
-            {copy.isPending ? 'Copying…' : 'Copy to my repository'}
+            {copy.isPending ? 'Copying…' : 'Copy to my library'}
           </Button>
           <Button variant="ghost" size="sm" className="max-md:min-h-11" onClick={() => setSelected(new Set())}>
             Clear
@@ -387,7 +387,7 @@ function LibraryCaseDialog({
         </Button>
         {canCopy && c && (
           <Button size="sm" disabled={copying} onClick={onCopy}>
-            <Copy aria-hidden="true" className="size-4" /> Copy to my repository
+            <Copy aria-hidden="true" className="size-4" /> Copy to my library
           </Button>
         )}
       </DialogFooter>

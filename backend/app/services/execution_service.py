@@ -779,6 +779,20 @@ def get_test_run(
     return run
 
 
+def _allocations_for_runs(db: Session, run_ids: list[UUID]) -> dict[UUID, tuple[UUID, str]]:
+    """`{run id: (allocation id, name)}` for runs made by allocating repository cases."""
+    if not run_ids:
+        return {}
+    return {
+        run_id: (alloc_id, name)
+        for run_id, alloc_id, name in db.execute(
+            select(TestAllocation.test_run_id, TestAllocation.id, TestAllocation.name).where(
+                TestAllocation.test_run_id.in_(run_ids)
+            )
+        )
+    }
+
+
 def _run_summaries(db: Session, runs: list[TestRun]) -> list[TestRunSummaryOut]:
     if not runs:
         return []
@@ -793,6 +807,7 @@ def _run_summaries(db: Session, runs: list[TestRun]) -> list[TestRunSummaryOut]:
         .all()
     )
     names = run_context.names_for(db, runs)
+    allocations = _allocations_for_runs(db, run_ids)
     return [
         TestRunSummaryOut(
             id=run.id,
@@ -804,6 +819,8 @@ def _run_summaries(db: Session, runs: list[TestRun]) -> list[TestRunSummaryOut]:
             finished_at=run.finished_at,
             paused_at=run.paused_at,
             case_count=case_counts.get(run.id, 0),
+            allocation_id=allocations[run.id][0] if run.id in allocations else None,
+            allocation_name=allocations[run.id][1] if run.id in allocations else None,
             **names.of(run),  # type: ignore[arg-type]
         )
         for run in runs
@@ -963,6 +980,7 @@ def to_out(db: Session, run: TestRun) -> TestRunOut:
             )
         )
 
+    allocation = _allocations_for_runs(db, [run.id]).get(run.id)
     return TestRunOut(
         id=run.id,
         project_id=run.project_id,
@@ -973,6 +991,8 @@ def to_out(db: Session, run: TestRun) -> TestRunOut:
         finished_at=run.finished_at,
         paused_at=run.paused_at,
         original_run_id=run.original_run_id,
+        allocation_id=allocation[0] if allocation else None,
+        allocation_name=allocation[1] if allocation else None,
         cases=case_outs,
         **run_context.names_for(db, [run]).of(run),  # type: ignore[arg-type]
     )

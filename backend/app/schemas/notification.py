@@ -18,9 +18,12 @@ NotificationType = Literal[
     "defect_retest",
     "allocation_reminder",
     "allocation_released",
+    "defect_fixed",
+    "task_assigned",
+    "release_signed_off",
 ]
 NotificationEntityType = Literal[
-    "test_case", "defect", "execution_step", "test_run", "repository_case"
+    "test_case", "defect", "execution_step", "test_run", "repository_case", "task", "release"
 ]
 
 
@@ -31,6 +34,7 @@ class NotificationOut(BaseModel):
     body: str
     entity_type: NotificationEntityType
     entity_id: UUID
+    project_id: UUID | None = None
     read_at: datetime | None
     created_at: datetime
 

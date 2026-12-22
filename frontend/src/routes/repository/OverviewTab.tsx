@@ -73,7 +73,7 @@ export function OverviewTab() {
   }
   const { repository: repo, allocation: alloc } = query.data
   if (repo.total === 0 && !alloc?.cases) {
-    return <EmptyState title="The repository is empty" description="Add test cases to see how the repository is doing." />
+    return <EmptyState title="The library is empty" description="Add test cases to see how the library is doing." />
   }
   const h = repo.health
   return (
@@ -81,7 +81,7 @@ export function OverviewTab() {
       <div className="qth-stagger grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
         <Tile label="Test cases" value={repo.total} hint={repo.archived ? `${repo.archived} archived` : undefined} />
         <Tile label="Pending approvals" value={repo.pending_approvals} />
-        <Tile label="Repository health" value={`${h.score}%`} hint="Cases with steps, an expected result and a domain" />
+        <Tile label="Library health" value={`${h.score}%`} hint="Cases with steps, an expected result and a domain" />
         <Tile
           label="Reuse"
           value={`${repo.reuse.reuse_rate}%`}
@@ -126,7 +126,7 @@ export function OverviewTab() {
           </CardHeader>
           <CardContent>
             <Bars
-              label="Repository health issues"
+              label="Library health issues"
               rows={[
                 { name: 'No steps', value: h.no_steps },
                 { name: 'No expected result', value: h.no_expected_result },

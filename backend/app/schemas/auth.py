@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 
 from app.schemas.common import StrongPassword
 
@@ -35,7 +35,8 @@ class LoginRequest(BaseModel):
     # named after the password was right (a choice is returned when there is more than one).
     tenant_id: UUID | None = None
     email: EmailStr
-    password: str
+    # A login hashes the password once per matching organisation; cap what is accepted.
+    password: str = Field(max_length=128)
 
 
 class LoginResponse(BaseModel):

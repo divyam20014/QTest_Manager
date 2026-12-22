@@ -83,6 +83,7 @@ from app.services import (
     display_id_service,
     field_option_service,
     job_service,
+    requirement_links,
     requirement_service,
     status_label_service,
     task_service,
@@ -1515,6 +1516,13 @@ def _insert_test_cases(
     _insert_chunks(db, TestCase, case_rows)
     _insert_chunks(db, TestCaseVersion, version_rows)
     _insert_chunks(db, TestCaseVersionStep, step_rows)
+    requirement_links.link_by_reference(
+        db,
+        actor.tenant_id,
+        actor.user_id,
+        project.id,
+        [(row["id"], row["requirement_ref"]) for row in case_rows],
+    )
     _insert_chunks(
         db,
         TaskTestCaseLink,

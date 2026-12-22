@@ -198,9 +198,11 @@ def test_closing_a_defect_notifies_the_reporter(client: TestClient, platform_adm
     )
 
     notifications = tester_client.get("/api/v1/notifications").json()["data"]
-    assert len(notifications) == 1
-    assert notifications[0]["type"] == "defect_closed"
-    assert notifications[0]["entity_id"] == defect["id"]
+    # The reporter also heard about the fix (1.11); the close is the one this test is about.
+    assert [n["type"] for n in notifications].count("defect_closed") == 1
+    assert {n["type"] for n in notifications} == {"defect_fixed", "defect_closed"}
+    closed = next(n for n in notifications if n["type"] == "defect_closed")
+    assert closed["entity_id"] == defect["id"]
 
 
 def test_closing_your_own_reported_defect_does_not_self_notify(
@@ -328,7 +330,7 @@ def test_real_delivery_mode_sends_email_via_smtp(
     client: TestClient, platform_admin: dict, monkeypatch
 ) -> None:
     from app.core.config import get_settings
-    from app.services import notification_service
+    from app.core import smtp
 
     settings = get_settings()
     monkeypatch.setattr(settings, "notification_email_delivery_mode", "real")
@@ -347,7 +349,7 @@ def test_real_delivery_mode_sends_email_via_smtp(
         def __exit__(self, *args):
             return False
 
-        def starttls(self):
+        def starttls(self, **kwargs):
             pass
 
         def login(self, username, password):
@@ -356,7 +358,7 @@ def test_real_delivery_mode_sends_email_via_smtp(
         def send_message(self, message):
             sent_messages.append({"to": message["To"], "subject": message["Subject"]})
 
-    monkeypatch.setattr(notification_service.smtplib, "SMTP", _FakeSMTP)
+    monkeypatch.setattr(smtp.smtplib, "SMTP", _FakeSMTP)
 
     _, project_id = _setup_admin_and_project(client, platform_admin)
     tester_id = _create_user(

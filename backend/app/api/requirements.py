@@ -19,7 +19,7 @@ from app.schemas.requirement import (
     RequirementStatus,
     RequirementUpdateRequest,
 )
-from app.services import requirement_service
+from app.services import requirement_service, traceability_service
 
 router = APIRouter(tags=["requirements"])
 
@@ -96,6 +96,19 @@ def coverage_report(
         include_sub_tasks=include_sub_tasks,
     )
     return envelope(report.model_dump(mode="json"))
+
+
+@router.get("/requirements/{requirement_id}/defects")
+def list_requirement_defects(
+    requirement_id: UUID,
+    ctx: SessionContext = Depends(get_current_context),
+    db: Session = Depends(get_db),
+) -> dict:
+    """The defects found through the test cases that cover this requirement."""
+    items = traceability_service.defects_for_requirement(
+        db, ctx.tenant_id, ctx.role_code, ctx.user_id, requirement_id
+    )
+    return envelope([i.model_dump(mode="json") for i in items])
 
 
 @router.get("/requirements/{requirement_id}")

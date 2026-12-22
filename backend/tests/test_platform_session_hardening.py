@@ -487,6 +487,7 @@ def _prod(**overrides) -> Settings:
         environment="production",
         database_url="postgresql+psycopg://real_user:real_pass@db.internal:5432/qtesthub",
         mfa_delivery_mode="real",
+        notification_email_delivery_mode="real",
         smtp_host="smtp.example.com",
         cors_allow_origins=["https://app.example.com"],
         ai_credential_encryption_key="kEdknj1w6XzjMsv2T86nToujCkYjMqSYnr3CoPxuKAI=",

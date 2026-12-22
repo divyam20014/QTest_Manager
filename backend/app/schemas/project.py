@@ -162,6 +162,15 @@ class ProjectUpdateRequest(_OptionalDetails):
         return self
 
 
+class ProjectAccessOut(BaseModel):
+    """What the caller may do on one project (ADR-143): their access tier there and the
+    permission codes in force there. A project role replaces the organization role on its
+    project, so this can differ from `/auth/me`. The server still decides every request."""
+
+    tier: str
+    permissions: list[str]
+
+
 class ProjectOut(BaseModel):
     id: UUID
     name: str
@@ -186,6 +195,8 @@ class ProjectOut(BaseModel):
     approved_test_case_count: int = 0
     test_run_count: int = 0
     open_defect_count: int = 0
+    # Only on `GET /projects/{id}`; null in lists and after create/update.
+    my_access: ProjectAccessOut | None = None
 
 
 class ProjectListResponse(BaseModel):

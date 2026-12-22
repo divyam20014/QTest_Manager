@@ -17,6 +17,7 @@ with.
 """
 
 import io
+from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
@@ -61,6 +62,12 @@ def _table(
     return t
 
 
+def _text(value: str) -> str:
+    """Names are typed by users and ReportLab reads Paragraph text as markup, so show
+    them as written: `<`, `>` and `&` must not start a tag."""
+    return escape(value)
+
+
 def render_compliance_report_pdf(report: ComplianceReport) -> bytes:
     """Builds the same content as the existing JSON/print view
     (get_compliance_report) as a real downloadable PDF."""
@@ -76,13 +83,13 @@ def render_compliance_report_pdf(report: ComplianceReport) -> bytes:
     story: list = []
 
     story.append(Paragraph("Q-Vera Compliance Report", _TITLE))
-    story.append(Paragraph(report.tenant_name, _STYLES["Heading3"]))
+    story.append(Paragraph(_text(report.tenant_name), _STYLES["Heading3"]))
     period = (
         f"{report.period_from:%Y-%m-%d} to {report.period_to:%Y-%m-%d}"
         if report.period_from and report.period_to
         else "All time"
     )
-    officer = f"{report.reporting_officer_name} ({report.reporting_officer_email})"
+    officer = _text(f"{report.reporting_officer_name} ({report.reporting_officer_email})")
     story.append(
         Paragraph(
             f"Generated {report.generated_at:%Y-%m-%d %H:%M UTC} by {officer} "
@@ -119,7 +126,7 @@ def render_compliance_report_pdf(report: ComplianceReport) -> bytes:
 
     for section in report.projects:
         story.append(PageBreak())
-        story.append(Paragraph(f"{section.name} ({section.domain})", _H2))
+        story.append(Paragraph(_text(f"{section.name} ({section.domain})"), _H2))
         story.append(
             _table(
                 ["Metric", "Value"],

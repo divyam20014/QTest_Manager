@@ -61,6 +61,8 @@ export interface UserInviteRequest {
   email: string
   name: string
   role: RoleCode
+  /** Projects the person is added to when they accept. */
+  project_ids?: string[]
 }
 
 export interface UserInviteOut {
