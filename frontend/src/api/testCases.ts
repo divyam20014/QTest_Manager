@@ -29,6 +29,11 @@ export type AutomationStatus = (typeof AUTOMATION_STATUSES)[number]
 export type ExecutionStatus = 'Pass' | 'Fail' | 'Blocked' | 'Skipped' | 'Not Run'
 export const EXECUTION_STATUSES: ExecutionStatus[] = ['Pass', 'Fail', 'Blocked', 'Skipped', 'Not Run']
 
+/** The word people read for an execution status. The API value `Skipped` is shown as N/A, the one word used for "not applicable" (3.2). */
+export function executionStatusLabel(status: string): string {
+  return status === 'Skipped' ? 'N/A' : status
+}
+
 export interface LinkedDefect {
   id: string
   display_id: string | null

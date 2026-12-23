@@ -375,6 +375,19 @@ def record_verdict(
     return envelope(execution_service.step_to_out(db, step).model_dump(mode="json"))
 
 
+@router.post("/execution-steps/{execution_step_id}/verdict/undo")
+def undo_verdict(
+    execution_step_id: UUID,
+    ctx: SessionContext = Depends(require_execute_permission),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Wave 3.2: clear a step's verdict (the console's Undo)."""
+    step = execution_service.clear_verdict(
+        db, ctx.tenant_id, ctx.role_code, ctx.user_id, execution_step_id
+    )
+    return envelope(execution_service.step_to_out(db, step).model_dump(mode="json"))
+
+
 @router.get("/test-run-cases/{test_run_case_id}/defect-draft")
 def get_defect_draft(
     test_run_case_id: UUID,

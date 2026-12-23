@@ -1,5 +1,5 @@
 import { SortHeader, type SortState } from '@/components/table/SortHeader'
-import { X } from 'lucide-react'
+import { ChevronDown, X } from 'lucide-react'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -17,6 +17,7 @@ import {
   updateUser,
   type User,
 } from '@/api/users'
+import { MoreActionsMenu } from '@/components/list/MoreActionsMenu'
 import { FilterBar, FilterField } from '@/components/table/FilterBar'
 import { ResponsiveTable, type ResponsiveColumn } from '@/components/table/ResponsiveTable'
 import { Badge } from '@/components/ui/badge'
@@ -25,11 +26,13 @@ import { EmptyState, ErrorState } from '@/components/ui/empty-state'
 import { Button } from '@/components/ui/button'
 import { useConfirm } from '@/components/ui/useConfirm'
 import { Dialog, DialogFooter } from '@/components/ui/dialog'
+import { DropdownMenu, type DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { hasPermission } from '@/api/auth'
 import { useAuth } from '@/lib/auth'
+import { type BulkAction, bulkSummary, planBulk, runBulk } from '@/lib/bulkUsers'
 import { useToast } from '@/lib/toast'
 import { useIsMobile } from '@/lib/useMediaQuery'
 import { useUrlFilters } from '@/lib/useUrlFilters'
@@ -38,12 +41,10 @@ import { BulkInviteDialog } from '@/routes/admin/BulkInviteDialog'
 
 const INVITE_ROLES: RoleCode[] = ['admin', 'manager', 'tester']
 
-// GAP-91 item 2: this list has no bulk-action backing endpoint (role
-// change/activate/deactivate/reset-password are all single-user actions
-// today) and only 6 fixed columns, so no bulk-action bar or column-picker
-// is added here -- noted rather than forced. Sort IS added (Name/Last
-// Login), since that's a genuine, cheap usability win on a list that can
-// grow past what fits on one screen.
+// Wave 3.3: bulk actions (deactivate, activate, change role) call the same single-user
+// endpoints one person at a time (lib/bulkUsers.ts), so every server rule and the per-user audit
+// entry still apply. There is no column picker: the list has six fixed columns. Sort is by
+// Name or Last Login.
 type SortKey = 'name' | 'last_login_at'
 
 export function UsersRoles() {
@@ -57,6 +58,9 @@ export function UsersRoles() {
   const canErase = hasPermission(currentUser, 'user.erase')
   const { show: showToast } = useToast()
   const { ask, dialog: confirmDialog } = useConfirm()
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [bulkRole, setBulkRole] = useState('')
+  const [bulkBusy, setBulkBusy] = useState(false)
 
   const filterDefaults = { search: '', role: '', status: '', sort: 'name' }
   const urlFilters = useUrlFilters(filterDefaults)
@@ -129,6 +133,49 @@ export function UsersRoles() {
     },
     onError: () => showToast('error', 'Could not activate that user'),
   })
+
+  // ---- bulk actions (3.3) ----
+  const selectedUsers = (usersQuery.data ?? []).filter((u) => selected.has(u.id))
+  const selfId = currentUser?.user_id
+
+  function clearSelection() {
+    setSelected(new Set())
+    setBulkRole('')
+  }
+
+  async function applyBulk(
+    action: BulkAction,
+    verb: string,
+    fn: (u: User) => Promise<unknown>,
+    roleId?: string,
+  ) {
+    const { eligible, skipped } = planBulk(action, selectedUsers, selfId, roleId)
+    setBulkBusy(true)
+    try {
+      const result = await runBulk(eligible, fn)
+      queryClient.invalidateQueries({ queryKey: ['users'] })
+      clearSelection()
+      showToast(result.failed.length > 0 ? 'error' : 'success', bulkSummary(verb, result, skipped))
+    } finally {
+      setBulkBusy(false)
+    }
+  }
+
+  function bulkDeactivate() {
+    const { eligible, skipped } = planBulk('deactivate', selectedUsers, selfId)
+    if (eligible.length === 0) {
+      showToast('error', bulkSummary('deactivated', { done: 0, failed: [] }, skipped))
+      return
+    }
+    ask({
+      title: `Deactivate ${eligible.length} ${eligible.length === 1 ? 'user' : 'users'}?`,
+      description:
+        `They will be signed out and unable to log in until an admin activates them again. Their test results, defects and comments are kept.` +
+        (skipped.length > 0 ? ` ${skipped.length} will be skipped (you, anyone already deactivated, erased accounts).` : ''),
+      confirmLabel: 'Deactivate users',
+      run: () => applyBulk('deactivate', 'deactivated', (u) => deactivateUser(u.id)),
+    })
+  }
 
   const sortState = (key: SortKey): SortState => (sortKey !== key ? 'none' : sortDesc ? 'descending' : 'ascending')
 
@@ -208,17 +255,20 @@ export function UsersRoles() {
         title="Users & Roles"
         description="Invite people, assign their roles and control who can sign in."
         actions={
-          <>
-            <Button size="sm" variant="outline" onClick={() => setCreateOpen(true)}>
-              New User (set password directly)
-            </Button>
-            <Button size="sm" variant="outline" onClick={() => setBulkOpen(true)}>
-              Invite from CSV
-            </Button>
-            <Button size="sm" onClick={() => setInviteOpen(true)}>
-              Invite User
-            </Button>
-          </>
+          <DropdownMenu
+            label="Add user"
+            items={[
+              { label: 'Invite by email', onSelect: () => setInviteOpen(true) },
+              { label: 'Invite from CSV', onSelect: () => setBulkOpen(true) },
+              { label: 'Create with a password', onSelect: () => setCreateOpen(true) },
+            ]}
+            trigger={(p) => (
+              <Button size="sm" {...p}>
+                Add user
+                <ChevronDown aria-hidden="true" className="ml-1 size-4" />
+              </Button>
+            )}
+          />
         }
       />
 
@@ -312,6 +362,58 @@ export function UsersRoles() {
         </div>
       )}
 
+      {selected.size > 0 && (
+        <div
+          role="region"
+          aria-label="Change the selected users"
+          className="flex flex-wrap items-end gap-2 rounded-[var(--radius-panel)] border border-[var(--border)] p-3 text-sm"
+        >
+          <span className="font-medium">{selected.size} selected</span>
+          <Button size="sm" variant="outline" disabled={bulkBusy} onClick={bulkDeactivate}>
+            Deactivate selected
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={bulkBusy}
+            onClick={() => applyBulk('activate', 'activated', (u) => updateUser(u.id, { is_active: true }))}
+          >
+            Activate selected
+          </Button>
+          <div className="w-44">
+            <Label htmlFor="bulk-role" className="sr-only">
+              Role for the selected users
+            </Label>
+            <Select id="bulk-role" value={bulkRole} onChange={(e) => setBulkRole(e.target.value)}>
+              <option value="">Change role to…</option>
+              {activeRoles.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={!bulkRole || bulkBusy}
+            onClick={() =>
+              applyBulk(
+                'role',
+                `set to ${activeRoles.find((r) => r.id === bulkRole)?.name ?? 'the new role'}`,
+                (u) => updateUser(u.id, { role_id: bulkRole }),
+                bulkRole,
+              )
+            }
+          >
+            Apply role
+          </Button>
+          <Button size="sm" variant="ghost" onClick={clearSelection}>
+            Clear selection
+          </Button>
+        </div>
+      )}
+
       <ResponsiveTable
         label="Users"
         rows={filteredUsers}
@@ -335,46 +437,43 @@ export function UsersRoles() {
             />
           ) : undefined
         }
-        rowActions={(u) => (
-          <div className="flex flex-wrap justify-end gap-2">
-            {!u.erased_at && (
-              <Button variant="outline" size="sm" onClick={() => setResetTarget(u)}>
-                Reset Password
-              </Button>
-            )}
-            {u.is_active && u.id !== currentUser?.user_id && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() =>
-                  ask({
-                    title: `Deactivate ${u.name}?`,
-                    description: `${u.name} will be signed out and unable to log in until an admin activates them again. Their test results, defects and comments are kept.`,
-                    confirmLabel: 'Deactivate user',
-                    run: () => deactivateMutation.mutateAsync(u.id),
-                  })
-                }
-              >
-                Deactivate
-              </Button>
-            )}
-            {!u.is_active && !u.erased_at && (
-              <Button variant="outline" size="sm" onClick={() => activateMutation.mutate(u.id)}>
-                Activate
-              </Button>
-            )}
-            {canErase && !u.erased_at && u.id !== currentUser?.user_id && (
-              <Button
-                variant="outline"
-                size="sm"
-                aria-label={`Erase personal data for ${u.name}`}
-                onClick={() => setEraseTarget(u)}
-              >
-                Erase personal data
-              </Button>
-            )}
-          </div>
-        )}
+        selection={{
+          selected,
+          onToggle: (id) =>
+            setSelected((prev) => {
+              const next = new Set(prev)
+              if (next.has(id)) next.delete(id)
+              else next.add(id)
+              return next
+            }),
+          onToggleAll: () =>
+            setSelected((prev) =>
+              filteredUsers.every((u) => prev.has(u.id)) ? new Set() : new Set(filteredUsers.map((u) => u.id)),
+            ),
+          label: (u) => `Select ${u.name}`,
+        }}
+        rowActions={(u) => {
+          const items: DropdownMenuItem[] = []
+          if (!u.erased_at) items.push({ label: 'Reset password', onSelect: () => setResetTarget(u) })
+          if (u.is_active && u.id !== currentUser?.user_id) {
+            items.push({
+              label: 'Deactivate',
+              onSelect: () =>
+                ask({
+                  title: `Deactivate ${u.name}?`,
+                  description: `${u.name} will be signed out and unable to log in until an admin activates them again. Their test results, defects and comments are kept.`,
+                  confirmLabel: 'Deactivate user',
+                  run: () => deactivateMutation.mutateAsync(u.id),
+                }),
+            })
+          }
+          if (!u.is_active && !u.erased_at) items.push({ label: 'Activate', onSelect: () => activateMutation.mutate(u.id) })
+          if (canErase && !u.erased_at && u.id !== currentUser?.user_id) {
+            items.push({ type: 'separator' })
+            items.push({ label: 'Erase personal data', destructive: true, onSelect: () => setEraseTarget(u) })
+          }
+          return items.length > 0 ? <MoreActionsMenu label={`Actions for ${u.name}`} items={items} /> : null
+        }}
       />
 
       {confirmDialog}

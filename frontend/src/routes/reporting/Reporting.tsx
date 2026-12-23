@@ -271,7 +271,7 @@ function ReportingViews() {
         title="Execution Trends (last 30 days)"
         bodyClassName="h-72 overflow-y-auto"
         summary={trendQuery.data?.points.length ? `Line chart of test step results over the last 30 days: ${trendQuery.data.points.reduce((a, p) => a + p.pass_count, 0)} passed, ${trendQuery.data.points.reduce((a, p) => a + p.fail_count, 0)} failed.` : undefined}
-        table={trendQuery.data?.points.length ? { columns: ['Date', 'Pass', 'Fail', 'Ignored'], rows: trendQuery.data.points.map((p) => [p.date, p.pass_count, p.fail_count, p.ignore_count]) } : undefined}
+        table={trendQuery.data?.points.length ? { columns: ['Date', 'Pass', 'Fail', 'N/A'], rows: trendQuery.data.points.map((p) => [p.date, p.pass_count, p.fail_count, p.ignore_count]) } : undefined}
       >
           {trendQuery.isLoading ? (
             <ChartSkeleton />
@@ -282,7 +282,7 @@ function ReportingViews() {
           ) : (
             <div className="h-72">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart title="Execution trend" desc="Passed, failed and ignored test results per day. The same numbers are in the data table view." data={fillDays(trendQuery.data?.points ?? [], { pass_count: 0, fail_count: 0, ignore_count: 0 })} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <LineChart title="Execution trend" desc="Passed, failed and N/A test results per day. The same numbers are in the data table view." data={fillDays(trendQuery.data?.points ?? [], { pass_count: 0, fail_count: 0, ignore_count: 0 })} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                   <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
                   <XAxis
                     dataKey="date"
@@ -303,7 +303,7 @@ function ReportingViews() {
                   <Legend wrapperStyle={{ fontSize: 12 }} />
                   <Line isAnimationActive={!reduceMotion} type="monotone" dataKey="pass_count" name="Pass" stroke={categoricalColor(2, isDark)} strokeWidth={2} dot={false} />
                   <Line isAnimationActive={!reduceMotion} type="monotone" dataKey="fail_count" name="Fail" stroke={categoricalColor(7, isDark)} strokeWidth={2} dot={false} />
-                  <Line isAnimationActive={!reduceMotion} type="monotone" dataKey="ignore_count" name="Ignored" stroke={categoricalColor(3, isDark)} strokeWidth={2} dot={false} />
+                  <Line isAnimationActive={!reduceMotion} type="monotone" dataKey="ignore_count" name="N/A" stroke={categoricalColor(3, isDark)} strokeWidth={2} dot={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>

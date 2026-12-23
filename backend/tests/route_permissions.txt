@@ -368,6 +368,7 @@ POST /api/v1/execution-steps/{execution_step_id}/attachments  ->  require_permis
 POST /api/v1/execution-steps/{execution_step_id}/comments  ->  require_permission(record.contribute)
 POST /api/v1/execution-steps/{execution_step_id}/open  ->  require_execute_permission
 POST /api/v1/execution-steps/{execution_step_id}/verdict  ->  require_execute_permission
+POST /api/v1/execution-steps/{execution_step_id}/verdict/undo  ->  require_execute_permission
 POST /api/v1/export  ->  require_permission(tenant.settings.manage)
 POST /api/v1/field-options  ->  require_permission(field_customization.manage)
 POST /api/v1/notifications/mark-all-read  ->  signed-in

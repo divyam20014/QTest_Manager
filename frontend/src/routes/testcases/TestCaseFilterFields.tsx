@@ -1,6 +1,6 @@
 import { type TestModule } from '@/api/modules'
 import { type Project } from '@/api/projects'
-import { AUTOMATION_STATUSES, EXECUTION_STATUSES, type TestCaseStatus } from '@/api/testCases'
+import { AUTOMATION_STATUSES, EXECUTION_STATUSES, type TestCaseStatus, executionStatusLabel } from '@/api/testCases'
 import { CommitTextFilter } from '@/components/list/CommitTextFilter'
 import { ListFilterField } from '@/components/list/ListToolbar'
 import { Select } from '@/components/ui/select'
@@ -137,7 +137,7 @@ export function TestCaseFilterFields(props: Props) {
           <option value="Executed">Executed (any result)</option>
           {EXECUTION_STATUSES.map((s) => (
             <option key={s} value={s}>
-              {s}
+              {executionStatusLabel(s)}
             </option>
           ))}
         </Select>

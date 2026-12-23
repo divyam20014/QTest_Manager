@@ -156,7 +156,9 @@ test('Delete a test run and a defect: confirmation, then gone from lists and cou
 
   // --- Test run --------------------------------------------------------------
   await page.goto(`/test-runs/${run.id}`)
-  await page.getByRole('button', { name: 'Delete Run' }).click()
+  // 3.1: Delete Run lives in the "More run actions" menu.
+  await page.getByRole('button', { name: 'More run actions' }).click()
+  await page.getByRole('menuitem', { name: 'Delete Run' }).click()
   dialog = page.getByRole('dialog')
   await expect(dialog.getByText(/disappears from the test runs list/)).toBeVisible()
   await dialog.getByRole('button', { name: 'Delete run' }).click()

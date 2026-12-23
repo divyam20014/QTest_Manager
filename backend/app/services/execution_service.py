@@ -1287,6 +1287,74 @@ def record_verdict(
     return step
 
 
+def clear_verdict(
+    db: Session,
+    tenant_id: UUID,
+    role_code: str,
+    user_id: UUID,
+    execution_step_id: UUID,
+) -> ExecutionStep:
+    """Wave 3.2: take a step back to "not recorded" (the console's Undo).
+
+    Same rights and run-state rules as `record_verdict`: the run must be open and not
+    paused, the case not blocked, and the caller allowed to execute it. Clearing a step
+    that has no verdict changes nothing. The case status is recomputed from the remaining
+    verdicts; a case that was complete only because of this verdict loses its completion
+    time and its executed-by stamp. The audit event carries the verdict that was removed."""
+    step = _get_execution_step_or_404(db, tenant_id, execution_step_id)
+    run_case = db.execute(
+        select(TestRunCase).where(TestRunCase.id == step.test_run_case_id)
+    ).scalar_one()
+    run = _authorize_run_case_access(db, tenant_id, role_code, user_id, run_case)
+    _require_execution_rights(role_code, user_id, run_case)
+    if run.finished_at is not None:
+        raise ConflictError("Cannot modify steps on a finished test run")
+    if run.paused_at is not None:
+        raise ConflictError("Test run is paused")
+    _require_not_blocked(run_case)
+    if step.verdict is None:
+        return step
+
+    db.execute(
+        select(TestRunCase).where(TestRunCase.id == run_case.id).with_for_update()
+    ).scalar_one()
+    before = {
+        "verdict": step.verdict,
+        "actual_result": step.actual_result,
+        "run_case_status": run_case.status,
+    }
+    was_final = run_case.status in ("passed", "failed")
+    step.verdict = None
+    step.actual_result = None
+    step.closed_at = None
+    step.duration_ms = None
+    step.executed_by = None
+    db.flush()
+    _recompute_run_case_status(db, run_case)
+    if was_final and run_case.status not in ("passed", "failed"):
+        run_case.executed_by = None
+        run_case.executed_at = None
+    after = {
+        "verdict": step.verdict,
+        "actual_result": step.actual_result,
+        "run_case_status": run_case.status,
+    }
+    record_audit_event(
+        db,
+        tenant_id=tenant_id,
+        user_id=user_id,
+        action="executionstep.verdict_cleared",
+        entity_type="execution_step",
+        entity_id=step.id,
+        metadata={
+            "test_run_case_id": str(run_case.id),
+            "changes": audit_diff(before, after),
+        },
+    )
+    db.commit()
+    return step
+
+
 # -- CI/CD result ingestion (ADR-059, PV-5/GAP-73) -----------------------
 #
 # A service token is not a `users` row -- there is no role_code/user_id to

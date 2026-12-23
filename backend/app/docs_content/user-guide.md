@@ -265,7 +265,7 @@ has a generated ID (`TC_000001`), is versioned (editing the steps or content
 creates a new version and the earlier ones stay viewable) and moves through a
 **Review Status**: Draft, Ready for Review, Approved or Deprecated. How a case
 last *ran* is a separate thing, its **Execution Status** (Pass, Fail, Blocked,
-Skipped or Not Run), taken from the most recent run. A result always keeps the
+N/A or Not Run), taken from the most recent run. A result always keeps the
 text it was run against. For that reason the steps and content of a
 **Deprecated** test case cannot be changed.
 
@@ -392,6 +392,13 @@ is where you work through one. To see every case waiting to be executed, choose
    the console, ignores the app theme and is remembered in this browser.
    Printing always uses the light look.
 
+The run page header shows one main button for the state the run is in:
+**Finish Run** while it is running, **Resume Run** while it is paused, and
+**Rerun failed** (or **Reopen Run** when nothing failed) once it is finished.
+Everything else (Edit Run, Add Test Cases, Pause Run, Reopen Run and so on) is in
+the **...** menu beside it, with **Delete Run** last and in red; it still asks you
+to confirm.
+
 What is limited: Testers execute runs; creating, finishing, reopening and
 deleting runs, and **Rerun failed**, are for people who can create runs
 (normally Managers). A finished run is locked.
@@ -446,7 +453,7 @@ due date where there is one, and opens the record when you click the title.
   Pause, Resume, Finish and Reopen actions, available to the people who can use
   them on the run page.
 - **Test cases are read-only on a board.** A case's execution status (Pass,
-  Fail, Blocked, Skipped, Not Run) comes from its latest result, so it changes
+  Fail, Blocked, N/A, Not Run) comes from its latest result, so it changes
   when you run the case, not by dragging. The review status stays a filter.
 - If you cannot change statuses, cards have no drag handle and no Move to menu.
 
@@ -759,8 +766,9 @@ assignee and dates.
 2. Assign testers to the run. **Create and start** opens the Execution Console on
    the first case right away.
 3. Watch progress on the run page. **Finish Run** closes a run when some cases
-   stay failed on purpose; a finished run is locked and **Reopen Run** makes it
-   active again without changing any result.
+   stay failed on purpose; a finished run is locked and **Reopen Run** (in the
+   **...** menu once the run has failed cases to rerun) makes it active again
+   without changing any result.
 4. **Rerun failed** on a run with failed or blocked cases makes a new run named
    "<name> (rerun)" holding only those cases with the same assignees. Passed
    and ignored cases are left out and the original run is unchanged. If a
@@ -976,15 +984,28 @@ example, see only Environments).
 **Users & Roles** lists everyone in the organization. Search, filter by role or
 status (Active, Deactivated) and sort. From here you can:
 
-- **Invite User**: enter name, email and role, and tick the projects they join. The
-  person gets an invite link to set their own password and is added to those projects
-  when they accept. Without a project they see none until someone adds them
-  (Project > Team). This is the normal way to add people.
-- **New User**: create someone directly with a temporary password.
-- Change a user's role, reset a password, deactivate or reactivate an account.
-- When someone leaves, **erase** their personal details. A preview lists what is
-  removed and what is kept; history stays attributed to an anonymized
-  placeholder.
+- **Add user** (one button, with a menu):
+  - **Invite by email**: enter name, email and role, and tick the projects they
+    join. The person gets an invite link to set their own password and is added to
+    those projects when they accept. Without a project they see none until someone
+    adds them (Project > Team). This is the normal way to add people.
+  - **Invite from CSV**: invite many people from a file.
+  - **Create with a password**: create someone directly with a temporary password.
+- Change a user's role from the **Role** column.
+- Use the **...** menu on a row (**Actions for <name>**) to **Reset password**,
+  **Deactivate** or **Activate** the account, and, when someone leaves,
+  **Erase personal data** (last in the menu, in red; you need the erase right and
+  cannot erase yourself). A preview lists what is removed and what is kept; history
+  stays attributed to an anonymized placeholder. An erased account has no menu.
+- **Several people at once**: tick the boxes in the first column (the box in the
+  header ticks everyone shown). A bar appears with **Deactivate selected**,
+  **Activate selected** and **Change role to...** with **Apply role**. Each person
+  is changed one at a time with the same rules as the single action, so you are
+  skipped for deactivating or changing your own role, and so are people who are
+  already in the state you ask for and erased accounts. Deactivating asks you to
+  confirm first. When it finishes, one message says how many were changed, who was
+  skipped and why, and who failed and why (for example the last administrator
+  cannot be deactivated), and the others are still done.
 
 ### Access Control
 
@@ -1122,7 +1143,7 @@ own history under Profile.
 2. Under **Fields**, adjust severities, priorities, status labels and custom
    fields to match how your teams work.
 3. Under **Environments**, add the environments your testers run against.
-4. In **Users & Roles**, **Invite User** for each person with the right role
+4. In **Users & Roles**, **Add user > Invite by email** for each person with the right role
    (create a custom role first under Access Control if the standard ones do not
    fit).
 5. Create the first project, add members and, optionally, set the team default
@@ -1156,9 +1177,19 @@ true to call the plan complete. Nothing checks the criteria automatically.
 ### Several test cases in a run at once
 
 On an open run, tick test cases and use **Assign** or **Set due date** to change
-all of them in one step. The result called "ignored" is now shown as **N/A**
-(press N, or I, in the execution console). It is still left out of pass rates.
-Recording a result again replaces the earlier one; the activity log keeps the history.
+all of them in one step. A step that does not apply is marked **N/A** (press N,
+or I, in the execution console). **N/A** is the one word used for it everywhere:
+the console, run summaries, reports, the test case's Execution Status and the
+dashboards. It is still left out of pass rates.
+
+After you mark a step **Pass** or **N/A** a short message, "Marked Pass" or
+"Marked N/A", appears with an **Undo** button. Undo puts the step back as it was:
+not recorded, or the earlier result if you had replaced one. The message goes
+away after a few seconds. A **Fail** has no Undo (it already asks what actually
+happened and opens the defect form), and Undo is not possible once the run has
+finished, which happens by itself when the last case is complete: use **Reopen
+Run** for that. Recording a result again also replaces the earlier one; the
+activity log keeps the history.
 
 ### Fixes, releases and builds on a defect
 

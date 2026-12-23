@@ -77,6 +77,7 @@ export interface ExecutionStep {
   closed_at: string | null
   duration_ms: number | null
   executed_by: string | null
+  actual_result?: string | null
 }
 
 export interface RunCaseContext {
@@ -263,6 +264,11 @@ export function recordVerdict(
     method: 'POST',
     body: JSON.stringify(body),
   })
+}
+
+/** Wave 3.2: take a step back to "not recorded" (the console's Undo). */
+export function undoVerdict(stepId: string): Promise<ExecutionStep> {
+  return apiFetch<ExecutionStep>(`/execution-steps/${stepId}/verdict/undo`, { method: 'POST' })
 }
 
 /** ADR-070: mark a run case Blocked (a reason is required). */

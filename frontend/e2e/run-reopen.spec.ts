@@ -65,7 +65,10 @@ test('Reopen Run: a run finished by blocking its last case can be reopened and t
   await expect(page.getByText('Finished', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Finish Run' })).toHaveCount(0)
 
-  await page.getByRole('button', { name: 'Reopen Run', exact: true }).click()
+  // 3.1: this run has a blocked case, so Rerun failed is the primary button and Reopen Run
+  // is in the "More run actions" menu.
+  await page.getByRole('button', { name: 'More run actions' }).click()
+  await page.getByRole('menuitem', { name: 'Reopen Run' }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByText('Reopen this run?')).toBeVisible()
   await dialog.getByRole('button', { name: 'Reopen run' }).click()

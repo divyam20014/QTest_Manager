@@ -60,7 +60,7 @@ const STATUS_PARTS = [
   { key: 'passed', label: 'Pass', filter: 'Pass', color: 'var(--status-good)' },
   { key: 'failed', label: 'Fail', filter: 'Fail', color: 'var(--status-serious)' },
   { key: 'blocked', label: 'Blocked', filter: 'Blocked', color: 'var(--status-warning)' },
-  { key: 'skipped', label: 'Skipped', filter: undefined, color: 'var(--status-info)' },
+  { key: 'skipped', label: 'N/A', filter: undefined, color: 'var(--status-info)' },
   { key: 'not_run', label: 'Not run', filter: 'Not Run', color: 'var(--status-neutral)' },
 ] as const
 

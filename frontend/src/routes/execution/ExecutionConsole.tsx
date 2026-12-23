@@ -13,6 +13,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/lib/auth'
 import { useCockpitMode } from '@/lib/cockpitMode'
 import { useToast } from '@/lib/toast'
+import { type PreviousVerdict, useVerdictUndo } from '@/routes/execution/console/verdictUndo'
 import { cn } from '@/lib/utils'
 import { BlockCaseDialog } from './BlockCaseDialog'
 import { DefectQuickCreateDialog, type FailedStepContext } from './DefectQuickCreateDialog'
@@ -177,11 +178,22 @@ export function ExecutionConsole() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runFinished, context?.run_id])
 
+  // 3.2: "Marked Pass · Undo" after a Pass or N/A (a Fail already asks for an actual result).
+  const announceVerdict = useVerdictUndo(refreshAfterChange)
   const verdictMutation = useMutation({
-    mutationFn: ({ stepId, verdict, actualResult }: { stepId: string; verdict: Verdict; actualResult?: string }) =>
-      recordVerdict(stepId, verdict, actualResult),
-    onSuccess: (updatedStep) => {
+    mutationFn: ({
+      stepId,
+      verdict,
+      actualResult,
+    }: {
+      stepId: string
+      verdict: Verdict
+      actualResult?: string
+      previous: PreviousVerdict
+    }) => recordVerdict(stepId, verdict, actualResult),
+    onSuccess: (updatedStep, variables) => {
       refreshAfterChange()
+      announceVerdict(variables.stepId, variables.verdict, variables.previous)
       setActualDraft({ stepId: null, text: '', error: null })
       if (updatedStep.verdict === 'fail' && context) {
         setFailedStepContext({
@@ -196,10 +208,8 @@ export function ExecutionConsole() {
           expected: updatedStep.expected,
         })
       }
-      // Deliberately no success toast here: the step's verdict badge
-      // renders immediately as visible confirmation, and this fires on
-      // every P/F/I keypress -- a toast per step would be noisy, not
-      // helpful, during a long execution run.
+      // The step's verdict badge is the confirmation; the toast above exists for the Undo and
+      // clears itself after a few seconds (a quick run of verdicts shows a short stack).
     },
     onError: (error) =>
       showToast(
@@ -230,6 +240,7 @@ export function ExecutionConsole() {
       stepId: currentStep.id,
       verdict,
       actualResult: verdict === 'ignore' ? undefined : actualResult,
+      previous: { verdict: currentStep.verdict, actual_result: currentStep.actual_result },
     })
   }
 

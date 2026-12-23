@@ -125,7 +125,7 @@ const NODES: CenterNode[] = [
     x: 62.5,
     y: 35,
     holds:
-      'Test runs, such as a sprint regression, with each test case assigned to a tester and each step passed, failed or ignored.',
+      'Test runs, such as a sprint regression, with each test case assigned to a tester and each step passed, failed or N/A.',
     powers: 'Execution completion, pass rate, trends over time, and tests whose results keep flipping.',
     stats: [
       ['6', 'active test runs'],
@@ -222,7 +222,7 @@ const EDGES: CenterEdge[] = [
     from: 'cases',
     to: 'runs',
     label: 'Execution',
-    text: 'Test cases are added to test runs, where each step is passed, failed or ignored.',
+    text: 'Test cases are added to test runs, where each step is passed, failed or N/A.',
     path: 'M450 175 L544 175',
     lx: 500,
     ly: 157,

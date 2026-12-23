@@ -303,7 +303,7 @@ function GroupDialog({ id, onClose, onOpenMember }: { id: string; onClose: () =>
       <ConfirmDialog
         open={cancelling}
         title="Cancel every allocation in this group?"
-        description="Test cases nobody has started are ignored in their runs. Work already started or finished stays as it is."
+        description="Test cases nobody has started are marked N/A in their runs. Work already started or finished stays as it is."
         confirmLabel="Cancel the group"
         destructive
         pending={cancel.isPending}
@@ -478,7 +478,7 @@ function AllocationDialog({ id, onClose }: { id: string; onClose: () => void }) 
       <ConfirmDialog
         open={cancelling}
         title="Cancel this allocation?"
-        description="Test cases nobody has started are ignored in the run. Work already started or finished stays as it is."
+        description="Test cases nobody has started are marked N/A in the run. Work already started or finished stays as it is."
         confirmLabel="Cancel allocation"
         destructive
         pending={cancel.isPending}

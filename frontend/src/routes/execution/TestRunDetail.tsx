@@ -35,6 +35,9 @@ import { RUN_CASE_STATUS_TONE } from '@/lib/statusTones'
 import { DetailSkeleton } from '@/components/ui/skeleton'
 import { EmptyState, ErrorState } from '@/components/ui/empty-state'
 import { Button } from '@/components/ui/button'
+import { MoreActionsMenu } from '@/components/list/MoreActionsMenu'
+import type { DropdownMenuItem } from '@/components/ui/dropdown-menu'
+import { type RunActionId, planRunActions } from '@/lib/runActions'
 import { useConfirm } from '@/components/ui/useConfirm'
 import { Dialog, DialogFooter } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -211,6 +214,66 @@ export function TestRunDetail() {
     run.cases.some((rc) => rc.status === 'failed' || rc.status === 'blocked')
   const usersById = new Map((usersQuery.data ?? []).map((u) => [u.id, u.name]))
 
+  // 3.1: one primary action for the run's state; the rest live in the "More run actions" menu.
+  const { primary, more } = planRunActions({
+    finished: !!run.finished_at,
+    paused: !!run.paused_at,
+    canManage,
+    canFinish,
+    canEdit,
+    canRerun,
+    canDelete,
+  })
+  const actionFor: Record<RunActionId, { label: string; run: () => void; disabled?: boolean }> = {
+    edit: { label: 'Edit Run', run: () => setEditOpen(true) },
+    addCases: { label: 'Add Test Cases', run: () => setAddCasesOpen(true) },
+    pause: { label: 'Pause Run', run: () => pauseMutation.mutate(), disabled: pauseMutation.isPending },
+    resume: { label: 'Resume Run', run: () => resumeMutation.mutate(), disabled: resumeMutation.isPending },
+    rerun: {
+      label: rerunMutation.isPending ? 'Creating rerun…' : 'Rerun failed',
+      run: () => rerunMutation.mutate(),
+      disabled: rerunMutation.isPending,
+    },
+    reopen: {
+      label: 'Reopen Run',
+      disabled: reopenMutation.isPending,
+      run: () =>
+        ask({
+          title: 'Reopen this run?',
+          description:
+            'The run becomes active again so testers can unblock cases and record results. Nothing already recorded is changed, and the run finishes again once every case is complete or you finish it by hand.',
+          confirmLabel: 'Reopen run',
+          destructive: false,
+          run: () => reopenMutation.mutateAsync(),
+        }),
+    },
+    finish: {
+      label: 'Finish Run',
+      disabled: finishMutation.isPending,
+      run: () =>
+        ask({
+          title: 'Finish this run?',
+          description:
+            'A finished run is locked: results can no longer be recorded, cases cannot be added or removed, and it counts towards reports as complete. Cases that are still pending stay pending.',
+          confirmLabel: 'Finish run',
+          destructive: false,
+          run: () => finishMutation.mutateAsync(),
+        }),
+    },
+    delete: {
+      label: 'Delete Run',
+      disabled: deleteMutation.isPending,
+      run: () =>
+        ask({
+          title: `Delete test run "${run.name}"?`,
+          description:
+            'The run disappears from the test runs list, dashboards and reports. Its results and defects are kept in the system but you will not be able to open it again from here.',
+          confirmLabel: 'Delete run',
+          run: () => deleteMutation.mutateAsync(),
+        }),
+    },
+  }
+
   const caseColumns: ResponsiveColumn<(typeof run.cases)[number]>[] = [
     {
       key: 'title',
@@ -326,86 +389,31 @@ export function TestRunDetail() {
             </span>
           </>
         }
-        actionsClassName="max-md:[&>button]:flex-1"
+        actionsClassName="max-md:[&>*]:flex-1"
         actions={
           <>
-          {canEdit && (
-            <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
-              Edit Run
-            </Button>
-          )}
-          {canManage && !run.finished_at && (
-            <Button variant="outline" size="sm" onClick={() => setAddCasesOpen(true)}>
-              Add Test Cases
-            </Button>
-          )}
-          {canManage && !run.finished_at && !run.paused_at && (
-            <Button variant="outline" size="sm" onClick={() => pauseMutation.mutate()} disabled={pauseMutation.isPending}>
-              Pause Run
-            </Button>
-          )}
-          {canManage && !run.finished_at && run.paused_at && (
-            <Button variant="outline" size="sm" onClick={() => resumeMutation.mutate()} disabled={resumeMutation.isPending}>
-              Resume Run
-            </Button>
-          )}
-          {canRerun && (
-            <Button variant="outline" onClick={() => rerunMutation.mutate()} disabled={rerunMutation.isPending}>
-              {rerunMutation.isPending ? 'Creating rerun…' : 'Rerun failed'}
-            </Button>
-          )}
-          {canManage && run.finished_at && (
-            <Button
-              variant="outline"
-              onClick={() =>
-                ask({
-                  title: 'Reopen this run?',
-                  description:
-                    'The run becomes active again so testers can unblock cases and record results. Nothing already recorded is changed, and the run finishes again once every case is complete or you finish it by hand.',
-                  confirmLabel: 'Reopen run',
-                  destructive: false,
-                  run: () => reopenMutation.mutateAsync(),
-                })
-              }
-              disabled={reopenMutation.isPending}
-            >
-              Reopen Run
-            </Button>
-          )}
-          {canFinish && (
-            <Button
-              onClick={() =>
-                ask({
-                  title: 'Finish this run?',
-                  description:
-                    'A finished run is locked: results can no longer be recorded, cases cannot be added or removed, and it counts towards reports as complete. Cases that are still pending stay pending.',
-                  confirmLabel: 'Finish run',
-                  destructive: false,
-                  run: () => finishMutation.mutateAsync(),
-                })
-              }
-              disabled={finishMutation.isPending}
-            >
-              Finish Run
-            </Button>
-          )}
-          {canDelete && (
-            <Button
-              variant="outline"
-              onClick={() =>
-                ask({
-                  title: `Delete test run "${run.name}"?`,
-                  description:
-                    'The run disappears from the test runs list, dashboards and reports. Its results and defects are kept in the system but you will not be able to open it again from here.',
-                  confirmLabel: 'Delete run',
-                  run: () => deleteMutation.mutateAsync(),
-                })
-              }
-              disabled={deleteMutation.isPending}
-            >
-              Delete Run
-            </Button>
-          )}
+            {primary && (
+              <Button
+                variant={primary === 'finish' ? 'default' : 'outline'}
+                onClick={actionFor[primary].run}
+                disabled={actionFor[primary].disabled}
+              >
+                {actionFor[primary].label}
+              </Button>
+            )}
+            {more.length > 0 && (
+              <MoreActionsMenu
+                label="More run actions"
+                items={more.flatMap<DropdownMenuItem>((id) =>
+                  id === 'delete'
+                    ? [
+                        { type: 'separator' },
+                        { label: actionFor[id].label, onSelect: actionFor[id].run, destructive: true, disabled: actionFor[id].disabled },
+                      ]
+                    : [{ label: actionFor[id].label, onSelect: actionFor[id].run, disabled: actionFor[id].disabled }],
+                )}
+              />
+            )}
           </>
         }
       />

@@ -57,7 +57,7 @@ const RUN_LABEL: Record<string, string> = {
   passed: 'Passed',
   failed: 'Failed',
   blocked: 'Blocked',
-  ignored: 'Ignored',
+  ignored: 'N/A',
 }
 
 /** ADR-170: repository health, reuse, allocation and execution progress in one place. */

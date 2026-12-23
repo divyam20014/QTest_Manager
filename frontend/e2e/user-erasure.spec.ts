@@ -31,11 +31,13 @@ test('Admin erases a user from Users & Roles with a typed email confirmation', a
   await page.waitForSelector('h1:has-text("Users & Roles")')
   await expect(page.getByText('Leaver Person').first()).toBeVisible()
 
+  // 3.3: row actions are in one "Actions for <name>" menu, Erase last.
   await page
-    .getByRole('button', { name: 'Erase personal data for Leaver Person' })
+    .getByRole('button', { name: 'Actions for Leaver Person' })
     .filter({ visible: true })
     .first()
     .click()
+  await page.getByRole('menuitem', { name: 'Erase personal data' }).click()
   const dialog = page.getByTestId('erase-dialog')
   await expect(dialog).toBeVisible()
   await expect(dialog.getByRole('group', { name: 'Erasure preview' })).toContainText(
@@ -63,8 +65,9 @@ test('Admin erases a user from Users & Roles with a typed email confirmation', a
   await expect(page.getByText('Erased user').first()).toBeVisible()
   await expect(page.getByText('Leaver Person')).toHaveCount(0)
   await expect(page.getByText(email)).toHaveCount(0)
+  // An erased account has no row menu any more, so no erase control is left for it.
   await expect(
-    page.getByRole('button', { name: /Erase personal data for/ }).filter({ visible: true }),
+    page.getByRole('button', { name: /Actions for Erased user/ }).filter({ visible: true }),
   ).toHaveCount(0)
   if (shots) await page.screenshot({ path: `${shots}/user-erasure-after-1280.png` })
 

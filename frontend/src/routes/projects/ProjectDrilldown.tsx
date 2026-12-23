@@ -31,7 +31,7 @@ const RUN_STATUSES: { key: string; label: string; slot: number }[] = [
   { key: 'pending', label: 'Pending', slot: 0 },
   { key: 'in_progress', label: 'In progress', slot: 1 },
   { key: 'blocked', label: 'Blocked', slot: 3 },
-  { key: 'ignored', label: 'Ignored', slot: 4 },
+  { key: 'ignored', label: 'N/A', slot: 4 },
 ]
 
 function formatDate(iso: string): string {

@@ -179,16 +179,16 @@ at the database layer).
 
 ### 2.1 Managing users
 
-From the Admin area in the main app, click **Invite User** (name, email,
-role) — this sends (or, if no SMTP server is configured, surfaces as a
+From the Admin area in the main app, click **Add user** and choose **Invite by
+email** (name, email, role) — this sends (or, if no SMTP server is configured, surfaces as a
 copyable link) a single-use, time-limited invite the person accepts by
-setting their own password; no account exists until they do. "New User (set
-password directly)" is still available for scripts/back-compat but is no
+setting their own password; no account exists until they do. **Create with a
+password** (in the same menu) is still available for scripts/back-compat but is no
 longer the recommended path. Deactivate/reactivate existing users and
 change their role (`admin` / `manager` / `tester` — the three fixed roles,
 see `docs/USER_GUIDE.md` for what each can do) from the same screen.
 
-To invite a whole team at once, click **Invite from CSV**. Upload a file with
+To invite a whole team at once, choose **Invite from CSV** in the **Add user** menu. Upload a file with
 the columns `email`, `name` and `role` (a template can be downloaded in the
 dialog; up to 500 people). `developer` and `qa` are read as tester, `pm` as
 manager. The file is checked first and every row is shown as ready or with the
@@ -368,7 +368,7 @@ read the preview before you confirm.
 1. Decide first. Confirm with your data protection officer or legal contact
    that erasure is appropriate and that you may keep the records listed below.
    Q-Vera provides the mechanism; it does not decide that for you.
-2. Open Users & Roles and choose "Erase personal data" on the user's row. You
+2. Open Users & Roles and choose "Erase personal data" in the **...** menu on the user's row. You
    cannot erase yourself, the last active Admin, or someone already erased.
 3. The dialog first shows a preview (nothing has changed yet): sessions that
    will be signed out, notifications deleted, invites and report-schedule

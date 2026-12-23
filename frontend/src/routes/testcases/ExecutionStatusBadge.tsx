@@ -1,6 +1,6 @@
 import { Ban, CheckCircle2, CircleDashed, SkipForward, XCircle, type LucideIcon } from 'lucide-react'
 
-import type { ExecutionStatus } from '@/api/testCases'
+import { type ExecutionStatus, executionStatusLabel } from '@/api/testCases'
 import { Badge, type BadgeTone } from '@/components/ui/badge'
 
 // ADR-116: the execution status of a test case is derived from its latest executed
@@ -19,7 +19,7 @@ export function ExecutionStatusBadge({ status }: { status: string | null | undef
   return (
     <Badge tone={tone} className="gap-1 whitespace-nowrap">
       <Icon className="size-3 shrink-0" aria-hidden="true" />
-      {key}
+      {executionStatusLabel(key)}
     </Badge>
   )
 }

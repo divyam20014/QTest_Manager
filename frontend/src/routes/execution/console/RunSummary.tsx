@@ -54,7 +54,7 @@ export function RunSummary({
   const allTiles: { label: string; value: number; tone: BadgeTone }[] = [
     { label: 'Passed', value: count('passed'), tone: 'positive' },
     { label: 'Failed', value: count('failed'), tone: 'critical' },
-    { label: 'Ignored', value: count('ignored'), tone: 'neutral' },
+    { label: 'N/A', value: count('ignored'), tone: 'neutral' },
     { label: 'Blocked', value: count('blocked'), tone: 'critical' },
     { label: 'Open', value: stillOpen, tone: 'warning' },
   ]

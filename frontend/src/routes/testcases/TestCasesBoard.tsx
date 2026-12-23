@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 
-import { EXECUTION_STATUSES, listTestCases, type ExecutionStatus, type TestCase, type TestCaseListParams } from '@/api/testCases'
+import { EXECUTION_STATUSES, executionStatusLabel, listTestCases, type ExecutionStatus, type TestCase, type TestCaseListParams } from '@/api/testCases'
 import { BoardView, type BoardCardData } from '@/components/list/BoardView'
 import { useBoardColumns, type BoardColumnState } from '@/lib/board'
 import { formatWhen } from '@/lib/formatWhen'
@@ -15,7 +15,7 @@ const HINT: Record<ExecutionStatus, string> = {
   Pass: 'Latest result passed',
   Fail: 'Latest result failed',
   Blocked: 'Latest result was blocked',
-  Skipped: 'Latest result was skipped',
+  Skipped: 'Latest result was marked N/A',
   'Not Run': 'Never executed',
 }
 
@@ -38,7 +38,7 @@ export function TestCasesBoard({
   const columns = useMemo(
     () =>
       EXECUTION_STATUSES.filter((s) => !params.execution_status || (params.execution_status === 'Executed' ? s !== 'Not Run' : params.execution_status === s)).map(
-        (s) => ({ id: s, label: s, hint: HINT[s] }),
+        (s) => ({ id: s, label: executionStatusLabel(s), hint: HINT[s] }),
       ),
     [params.execution_status],
   )
