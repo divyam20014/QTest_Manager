@@ -93,13 +93,18 @@ def test_create_test_case_starts_as_draft_version_one(
     assert case["steps"][0]["step_number"] == 1
 
 
-def test_at_least_one_step_required(client: TestClient, platform_admin: dict) -> None:
+def test_at_least_one_step_required_to_submit(client: TestClient, platform_admin: dict) -> None:
+    """A draft may have no steps (Stage 2 / 3.4); submitting it for review may not."""
     _, project_id = _setup_admin_and_project(client, platform_admin)
     response = client.post(
         f"/api/v1/projects/{project_id}/test-cases",
         json={"title": "Case with no steps", "priority": "Low", "steps": []},
     )
-    assert response.status_code == 422
+    assert response.status_code == 200, response.text
+    case_id = response.json()["data"]["id"]
+    submit = client.post(f"/api/v1/test-cases/{case_id}/submit-review")
+    assert submit.status_code == 422
+    assert submit.json()["error"]["fields"]["steps"] == "At least one step is required"
 
 
 def test_title_minimum_length_enforced(client: TestClient, platform_admin: dict) -> None:

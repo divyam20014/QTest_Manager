@@ -22,11 +22,11 @@ export function Section1({ ctx }: { ctx: DefectFormCtx }) {
   const { blur, defect, errors, mode, modules, projectChoices, projectId, set, setValues, showToast, values, sectionProps } = ctx
   return (
     <>
-    {/* 1 Bug Overview */}
+    {/* 1 Defect Overview */}
     <FormSection {...sectionProps(1)}>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="df-display-id">Bug ID</Label>
+        {mode === 'edit' && <div className="flex flex-col gap-1.5">
+          <Label htmlFor="df-display-id">Defect ID</Label>
           <div className="flex items-center gap-1">
             <Input
               id="df-display-id"
@@ -38,11 +38,11 @@ export function Section1({ ctx }: { ctx: DefectFormCtx }) {
             />
             {defect?.display_id && (
               <IconButton
-                aria-label="Copy Bug ID"
+                aria-label="Copy Defect ID"
                 variant="secondary"
                 onClick={async () => {
                   const ok = await copyText(defect.display_id!)
-                  showToast(ok ? 'success' : 'error', ok ? 'Bug ID copied' : 'Could not copy the ID')
+                  showToast(ok ? 'success' : 'error', ok ? 'Defect ID copied' : 'Could not copy the ID')
                 }}
               >
                 <Copy aria-hidden="true" />
@@ -52,7 +52,7 @@ export function Section1({ ctx }: { ctx: DefectFormCtx }) {
           <p id="df-display-id-help" className="text-xs text-[var(--muted-foreground)]">
             {mode === 'edit' && !defect?.display_id ? 'This older defect has no generated ID.' : 'Generated automatically and never changes.'}
           </p>
-        </div>
+        </div>}
         {mode === 'create' ? (
           <FormField id="df-project" label="Project" required error={errors.project_id}>
             {(f) => (
@@ -101,7 +101,7 @@ export function Section1({ ctx }: { ctx: DefectFormCtx }) {
         maxLength={20000}
       />
 
-      <FormField id="df-module" label="Component / Module" error={errors.module_id}>
+      <FormField id="df-module" label="Module" error={errors.module_id}>
         {(f) => (
           <Select {...f} value={values.module_id} disabled={!projectId} onChange={(e) => set('module_id', e.target.value)}>
             <option value="">{projectId ? 'Not set' : 'Choose a project first'}</option>

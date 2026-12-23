@@ -33,11 +33,24 @@ describe('test case form rules', () => {
     expect(validateForm(complete())).toEqual({})
   })
 
-  it('an empty form reports every field the API requires on create', () => {
+  it('an empty form reports every field needed to submit for review', () => {
     const errors = validateForm(emptyFormValues())
     expect(Object.keys(errors).sort()).toEqual(
       ['expected_result', 'module_id', 'preconditions', 'priority', 'steps', 'test_data', 'title'].sort(),
     )
+    expect(validateForm(emptyFormValues(), { level: 'review' })).toEqual(errors)
+  })
+
+  it('a draft needs only a title', () => {
+    expect(Object.keys(validateForm(emptyFormValues(), { level: 'draft' }))).toEqual(['title'])
+    expect(validateForm(emptyFormValues({ title: 'Just a title' }), { level: 'draft' })).toEqual({})
+  })
+
+  it('a draft still refuses a half-filled step and invalid JSON test data', () => {
+    const half = emptyFormValues({ title: 'Just a title', steps: [newStep({ action: 'Open' })] })
+    expect(validateForm(half, { level: 'draft' }).steps).toMatch(/action and an expected result/)
+    const json = emptyFormValues({ title: 'Just a title', test_data: '{oops', test_data_json: true })
+    expect(validateForm(json, { level: 'draft' }).test_data).toMatch(/not valid JSON/)
   })
 
   it('title: required, 5 to 255 characters after trimming', () => {

@@ -5,7 +5,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import { suggestDefectRootCause, type RootCauseSuggestion } from '@/api/ai'
 import { ApiError } from '@/api/client'
-import { deleteDefect, getDefect, getDefectColumns, getDefectHistory, getPossibleDuplicates, linkTestCase, listDefectRetests, listDefectTestCases, recordRetestResult, unlinkTestCase, updateDefectRootCause, type DefectStatus, type RootCause } from '@/api/defects'
+import { deleteDefect, getDefect, updateDefectStatus, getDefectColumns, getDefectHistory, getPossibleDuplicates, linkTestCase, listDefectRetests, listDefectTestCases, recordRetestResult, unlinkTestCase, updateDefectRootCause, type DefectStatus, type Resolution, type RootCause } from '@/api/defects'
 import { AttachmentsCard } from '@/components/AttachmentsCard'
 import { CommentsCard } from '@/components/CommentsCard'
 import { CustomFieldsCard } from '@/components/CustomFieldsCard'
@@ -22,7 +22,8 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { DetailSkeleton } from '@/components/ui/skeleton'
 import { Tabs, type TabItem } from '@/components/ui/tabs'
 import { useConfirm } from '@/components/ui/useConfirm'
-import { quickActions, retestsAwaitingResult, transitionMenu } from '@/lib/defectWorkflow'
+import { isStaleWrite } from '@/lib/staleWrite'
+import { planTransition, quickActions, retestsAwaitingResult, statusMoveNeedsInput, transitionMenu } from '@/lib/defectWorkflow'
 import { changesOf } from '@/lib/historyChanges'
 import { levelTone } from '@/lib/statusTones'
 import { useToast } from '@/lib/toast'
@@ -120,6 +121,20 @@ export function DefectDetail() {
       showToast('success', r.result === 'pass' ? (r.closed ? 'Retest passed: defect closed' : 'Retest passed: defect verified') : 'Retest failed: defect reopened')
     },
     onError: (err) => onMutationError(err, 'Could not record the retest result'),
+  })
+
+  // A move that asks for nothing (no resolution to choose, nothing to verify) is applied from the menu itself.
+  const moveMutation = useMutation({
+    mutationFn: (v: { status: DefectStatus; resolution: Resolution | null; version?: number }) =>
+      updateDefectStatus(defectId!, { status: v.status, resolution: v.resolution ?? undefined, expected_version: v.version }),
+    onSuccess: (updated) => {
+      refresh()
+      showToast('success', `${updated.display_id ?? 'Defect'} is now ${updated.status_label ?? updated.status}`)
+    },
+    onError: (err) => {
+      if (isStaleWrite(err)) refresh()
+      onMutationError(err, 'Could not change the status. Try again.')
+    },
   })
 
   const defect = defectQuery.data
@@ -309,7 +324,12 @@ export function DefectDetail() {
                 items={menu.map((o) => ({
                   label: o.shortReason ? `${o.status} (${o.shortReason})` : o.status,
                   disabled: !!o.disabledReason,
-                  onSelect: () => setStatusDialog({ target: o.status }),
+                  onSelect: () => {
+                    const plan = planTransition(defect.status, o.status)
+                    // Retest has its own flow (it creates the Retest run), so it keeps the dialog.
+                    if (o.status === 'Retest' || statusMoveNeedsInput(plan)) setStatusDialog({ target: o.status })
+                    else moveMutation.mutate({ status: o.status, resolution: plan.defaultResolution, version: defect.row_version })
+                  },
                 }))}
                 trigger={(props) => (
                   <Button variant="outline" {...props}>

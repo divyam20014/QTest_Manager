@@ -33,7 +33,7 @@ export function DefectBulkBar({
   onClear,
   onFinished,
 }: {
-  /** id -> label (the Bug ID or title). */
+  /** id -> label (the Defect ID or title). */
   selected: Map<string, string>
   severities: Option[]
   priorities: Option[]

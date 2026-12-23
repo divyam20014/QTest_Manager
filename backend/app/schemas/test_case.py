@@ -165,17 +165,17 @@ class _TestCaseContent(BaseModel):
 
 
 class TestCaseCreateRequest(_TestCaseContent):
-    """Creating a case through the API requires module, title, priority,
-    preconditions, test data, at least one step and the case-level expected result
-    (`test_case_service.enforce_create_requirements`, which gives one message per
-    missing field). The fields stay optional here so internal callers (AI
-    generation, templates, sample data) keep working. See ADR-116."""
+    """A draft needs a title and nothing else (Stage 2 / 3.4). Priority falls back to
+    the tenant's middle option and steps default to none. The ADR-116 mandatory
+    fields (module, preconditions, test data, expected result, at least one step) are
+    checked when the case is submitted for review
+    (`test_case_service.missing_for_review`), the same rule the Repository uses."""
 
     title: Title
     module_id: UUID | None = None
-    priority: Priority
+    priority: Priority | None = None
     assignee_id: UUID | None = None
-    steps: list[StepIn] = Field(min_length=1, max_length=MAX_STEPS)
+    steps: list[StepIn] = Field(default_factory=list, max_length=MAX_STEPS)
     description: str | None = Field(default="", max_length=DESCRIPTION_MAX)
 
 

@@ -19,9 +19,9 @@ export function DetailsCard({ defect }: { defect: Defect }) {
         <CardTitle>Details</CardTitle>
       </CardHeader>
       <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Field label="Bug ID">{defect.display_id ? <span className="font-mono">{defect.display_id}</span> : dash}</Field>
+        <Field label="Defect ID">{defect.display_id ? <span className="font-mono">{defect.display_id}</span> : dash}</Field>
         <Field label="Project">{defect.project_name}</Field>
-        <Field label="Component / Module">{defect.module_name ?? dash}</Field>
+        <Field label="Module">{defect.module_name ?? dash}</Field>
         <Field label="Task">
           {defect.task_id ? (
             <Link to={`/projects/${defect.project_id}/tasks/${defect.task_id}`} className="underline-offset-2 hover:underline">

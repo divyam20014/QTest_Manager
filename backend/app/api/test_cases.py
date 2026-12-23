@@ -161,7 +161,6 @@ def create_test_case(
     ctx: SessionContext = Depends(require_project_permission("testcase.create")),
     db: Session = Depends(get_db),
 ) -> dict:
-    test_case_service.enforce_create_requirements(req)
     case = with_idempotency(
         db,
         ctx.tenant_id,

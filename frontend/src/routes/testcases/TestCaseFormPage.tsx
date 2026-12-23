@@ -142,7 +142,9 @@ function TestCaseFormPage({
     mode === 'edit' ? sectionsWithData(initial, SECTION_OF) : [],
   )
   const sectionRefs = useRef<Record<number, HTMLElement | null>>({})
-  const opts = mode === 'edit' ? { initial } : {}
+  // A new case is first checked as a draft (title only); the full set applies once a submit is attempted.
+  const [level, setLevel] = useState<'draft' | 'review'>('draft')
+  const opts = mode === 'edit' ? { initial } : { level }
 
   const dirty = isDirty(values, initial)
   const guard = useUnsavedGuard(dirty && !submitted)
@@ -175,7 +177,7 @@ function TestCaseFormPage({
     }
     return out
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [values, touched, serverErrors, submitted])
+  }, [values, touched, serverErrors, submitted, level])
 
   function set<K extends keyof TestCaseFormValues>(key: K, value: TestCaseFormValues[K]) {
     setValues((v) => ({ ...v, [key]: value }))
@@ -262,7 +264,8 @@ function TestCaseFormPage({
     setServerErrors({})
     setStepServerErrors({})
     setSubmitted(true)
-    const found = validateForm(values, opts)
+    setLevel(submit ? 'review' : 'draft')
+    const found = validateForm(values, mode === 'edit' ? { initial } : { level: submit ? 'review' : 'draft' })
     const bad = sectionsWithErrors(found)
     if (bad.length > 0) {
       setOpen((o) => ({ ...o, ...Object.fromEntries(bad.map((n) => [n, true])) }))
@@ -360,7 +363,7 @@ function TestCaseFormPage({
         {/* 1 Basic Information */}
         <FormSection idPrefix="tc" {...sectionProps(1)}>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
+            {!isCreate && <div className="flex flex-col gap-1.5">
               <Label htmlFor="tc-display-id">Test Case ID</Label>
               <div className="flex items-center gap-1">
                 <Input
@@ -387,8 +390,8 @@ function TestCaseFormPage({
               <p id="tc-display-id-help" className="text-xs text-[var(--muted-foreground)]">
                 {isLegacy ? 'This older test case has no generated ID.' : 'Generated automatically and never changes.'}
               </p>
-            </div>
-            <FormField id="tc-requirement" label="Requirement / User Story ID" helper="For example US-142 or REQ-7.">
+            </div>}
+            <FormField id="tc-requirement" label="Requirement / User Story ID" helper="Links to the requirement with this ID, for example US-142 or REQ-7.">
               {(f) => (
                 <Input
                   {...f}
@@ -697,7 +700,7 @@ function TestCaseFormPage({
   return (
     <FormModal
       title="New Test Case"
-      description="Fields marked * are required. A new test case starts in Draft."
+      description="Only the title is needed to save a draft. Fields marked * are needed to submit for review."
       actions={expandActions}
       onClose={() => guard.leave(() => navigate(backTo))}
     >
@@ -752,7 +755,7 @@ function ModulePicker({
         <Label htmlFor="tc-new-module" required>
           Module
         </Label>
-        <p className="text-xs text-[var(--muted-foreground)]">This project has no modules yet. A test case needs one: create the first module here.</p>
+        <p className="text-xs text-[var(--muted-foreground)]">This project has no modules yet. Add the first one here; a module is needed to submit a test case for review.</p>
         <div className="flex gap-2">
           <Input id="tc-new-module" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Module name" />
           <Button type="button" variant="outline" disabled={!newName.trim() || addRoot.isPending} onClick={() => addRoot.mutate()}>

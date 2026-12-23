@@ -135,36 +135,73 @@ def get_case(client: TestClient, case_id: str) -> dict:
 # --- mandatory fields and validation ----------------------------------------------------
 
 
-def test_create_requires_every_mandatory_field_with_a_message_each(client, platform_admin) -> None:
+def test_a_draft_needs_only_a_title(client, platform_admin) -> None:
+    """Stage 2 / 3.4 (supersedes the create-time part of ADR-116): a draft is saved with a
+    title alone; priority falls back to the tenant's middle option and there are no steps."""
     env = setup_env(client, platform_admin)
     url = f"/api/v1/projects/{env['project_id']}/test-cases"
-    # Only title, priority and steps: module, preconditions, test data and expected result
-    # are all reported together.
-    response = client.post(
-        url, json={"title": "Bare minimum", "priority": "High", "steps": STEPS}, headers=STRICT
-    )
-    assert response.status_code == 422
-    error = response.json()["error"]
-    assert set(error["fields"]) == {"module_id", "preconditions", "test_data", "expected_result"}
-    assert "Module is required" == error["fields"]["module_id"]
-    # Each one alone.
-    for field in ("module_id", "preconditions", "test_data", "expected_result"):
-        body = full_body(module_id=env["module_id"])
-        body.pop(field)
-        r = client.post(url, json=body, headers=STRICT)
-        assert r.status_code == 422, field
-        assert list(r.json()["error"]["fields"]) == [field]
-    # Blank (whitespace) counts as missing.
-    body = full_body(module_id=env["module_id"], preconditions="   ")
-    assert client.post(url, json=body, headers=STRICT).status_code == 422
-    # Schema-level ones name their field too.
-    for bad in ({"title": "abc"}, {"steps": []}, {"priority": ""}):
-        r = client.post(url, json=full_body(module_id=env["module_id"], **bad), headers=STRICT)
-        assert r.status_code == 422
-        assert next(iter(r.json()["error"]["fields"])) in {"title", "steps", "priority"}
-    # And the complete request works.
+    response = client.post(url, json={"title": "Just a title"}, headers=STRICT)
+    assert response.status_code == 200, response.text
+    data = response.json()["data"]
+    assert data["status"] == "draft"
+    assert data["priority"] == "Medium"
+    assert data["steps"] == []
+    assert data["module_id"] is None
+    # What is sent is still validated.
+    for bad in ({"title": "abc"}, {"title": ""}, {"priority": ""}, {"priority": "Nope"}):
+        body = {"title": "Valid title", **bad}
+        assert client.post(url, json=body, headers=STRICT).status_code == 422, bad
+    # A complete request still works.
     ok = client.post(url, json=full_body(module_id=env["module_id"]), headers=STRICT)
     assert ok.status_code == 200, ok.text
+
+
+def test_submit_for_review_names_every_missing_field(client, platform_admin) -> None:
+    env = setup_env(client, platform_admin)
+    url = f"/api/v1/projects/{env['project_id']}/test-cases"
+    case = client.post(url, json={"title": "Not ready yet"}, headers=STRICT).json()["data"]
+    response = client.post(f"/api/v1/test-cases/{case['id']}/submit-review")
+    assert response.status_code == 422, response.text
+    error = response.json()["error"]
+    assert set(error["fields"]) == {
+        "module_id",
+        "preconditions",
+        "test_data",
+        "expected_result",
+        "steps",
+    }
+    assert error["fields"]["module_id"] == "Module is required"
+    # Still a draft: nothing moved.
+    assert get_case(client, case["id"])["status"] == "draft"
+    # Whitespace counts as missing, each field alone is reported alone.
+    patch = {
+        "module_id": env["module_id"],
+        "preconditions": "   ",
+        "test_data": "user=alice",
+        "expected_result": "Signed in",
+        "steps": STEPS,
+    }
+    assert client.patch(f"/api/v1/test-cases/{case['id']}", json=patch).status_code == 200
+    again = client.post(f"/api/v1/test-cases/{case['id']}/submit-review")
+    assert again.status_code == 422
+    assert list(again.json()["error"]["fields"]) == ["preconditions"]
+
+
+def test_a_completed_draft_can_be_submitted(client, platform_admin) -> None:
+    env = setup_env(client, platform_admin)
+    url = f"/api/v1/projects/{env['project_id']}/test-cases"
+    case = client.post(url, json={"title": "Filled in later"}, headers=STRICT).json()["data"]
+    patch = {
+        "module_id": env["module_id"],
+        "preconditions": "User exists",
+        "test_data": "user=alice",
+        "expected_result": "Signed in",
+        "steps": STEPS,
+    }
+    assert client.patch(f"/api/v1/test-cases/{case['id']}", json=patch).status_code == 200
+    ok = client.post(f"/api/v1/test-cases/{case['id']}/submit-review")
+    assert ok.status_code == 200, ok.text
+    assert ok.json()["data"]["status"] == "ready_for_review"
 
 
 def test_create_stores_and_returns_all_fields(client, platform_admin) -> None:

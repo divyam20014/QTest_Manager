@@ -65,20 +65,20 @@ test('create: six sections, inline validation, every mandatory field, labels, a 
   // A pop-up over the list, not a page of its own: the dialog is up and the Defects list is still behind it.
   await expect(page.getByRole('dialog', { name: 'New Defect' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Defects', level: 1 })).toBeVisible()
-  for (const name of ['Bug Overview', 'Reproduction Details', 'Environment & Evidence', 'Classification', 'Ownership & Tracking', 'Traceability']) {
+  for (const name of ['Defect Overview', 'Reproduction Details', 'Environment & Evidence', 'Classification', 'Ownership & Tracking', 'Traceability']) {
     await expect(page.getByRole('button', { name: new RegExp(name) })).toBeVisible()
   }
   // The sections with required fields start open; the optional ones start closed.
-  for (const name of ['Bug Overview', 'Reproduction Details', 'Environment & Evidence', 'Classification']) {
+  for (const name of ['Defect Overview', 'Reproduction Details', 'Environment & Evidence', 'Classification']) {
     await expect(page.getByRole('button', { name: new RegExp(name) })).toHaveAttribute('aria-expanded', 'true')
   }
   for (const name of ['Ownership & Tracking', 'Traceability']) {
     await expect(page.getByRole('button', { name: new RegExp(name) })).toHaveAttribute('aria-expanded', 'false')
   }
-  // Bug ID and the automatic fields are read-only.
-  await expect(page.locator('#df-display-id')).toHaveAttribute('readonly', '')
-  await expect(page.locator('#df-reporter')).toHaveAttribute('readonly', '')
-  await expect(page.locator('#df-date')).toHaveAttribute('readonly', '')
+  // The generated ID is not shown while creating; Reporter and Date Reported are not on the form at all (3.5).
+  await expect(page.locator('#df-display-id')).toHaveCount(0)
+  await expect(page.locator('#df-reporter')).toHaveCount(0)
+  await expect(page.locator('#df-date')).toHaveCount(0)
 
   // Validation on blur, inline and linked to the field.
   await page.fill('#df-title', 'abc')
@@ -388,7 +388,7 @@ test('list: All fields columns, a custom view saved and restored, sort, the expo
   await page.goto('/defects')
   const head = page.locator('thead')
   // The ten default columns.
-  for (const label of ['Bug ID', 'Title', 'Module', 'Severity', 'Priority', 'Status', 'Reporter', 'Assignee', 'Date Reported', 'Fix Version']) {
+  for (const label of ['Defect ID', 'Title', 'Module', 'Severity', 'Priority', 'Status', 'Reporter', 'Assignee', 'Date Reported', 'Fix Version']) {
     await expect(head).toContainText(label)
   }
   await expect(head).not.toContainText('Preconditions')
@@ -444,19 +444,19 @@ test('list: All fields columns, a custom view saved and restored, sort, the expo
 
   // Export: Excel and CSV, all fields or the shown columns, and the selected rows.
   await page.getByRole('button', { name: 'Export' }).click()
-  for (const name of ['Excel: all fields', 'Excel: selected columns', 'CSV: all fields', 'CSV: selected columns']) {
+  for (const name of ['Excel: all fields', 'Excel: shown columns', 'CSV: all fields', 'CSV: shown columns']) {
     await expect(page.getByRole('menuitem', { name })).toBeVisible()
   }
   await page.keyboard.press('Escape')
   await page.getByRole('checkbox', { name: new RegExp(`^Select ${createdBugId}$`) }).check()
   await page.getByRole('button', { name: 'Export' }).click()
-  await expect(page.getByRole('menuitem', { name: /1 selected row/ }).first()).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: /\(1 selected\)/ }).first()).toBeVisible()
   const download = page.waitForEvent('download')
-  await page.getByRole('menuitem', { name: /^CSV: 1 selected row/ }).click()
+  await page.getByRole('menuitem', { name: /^CSV: shown columns \(1 selected\)/ }).click()
   expect((await download).suggestedFilename()).toBe('defects_export.csv')
   const filtered = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Export' }).click()
-  await page.getByRole('menuitem', { name: 'Excel: all fields' }).click()
+  await page.getByRole('menuitem', { name: /^Excel: all fields/ }).click()
   expect((await filtered).suggestedFilename()).toBe('defects_export.xlsx')
 })
 

@@ -6,7 +6,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { ApiError } from '@/api/client'
 import {
-  defectExportPath,
+
   deleteDefect,
   getDefectColumns,
   getDefectStatusCounts,
@@ -53,6 +53,7 @@ import { useConfirm } from '@/components/ui/useConfirm'
 import { useAuth } from '@/lib/auth'
 import { MAX_BULK_SELECTION } from '@/lib/bulkActions'
 import { DefectBulkBar } from '@/routes/defects/DefectBulkBar'
+import { defectExportItems } from '@/lib/defectExport'
 import { exportColumnKeys, defectSortKey, pickerColumns, useDefectColumns } from '@/lib/defectColumns'
 import { DEFECT_STATUSES, STATUS_TABS, parseList, statusesForTab, sumStatusCounts, tabKeyForStatuses } from '@/lib/defectWorkflow'
 import { formatWhen } from '@/lib/formatWhen'
@@ -354,9 +355,10 @@ export function DefectsList() {
   const sortHeader = (key: string, label: string) => (
     <SortHeader label={label} state={sortState(key)} onSort={() => toggleSort(key)} className="flex" />
   )
-  // The list's headers are the short names of the brief; the picker and the export keep the catalogue's full labels.
-  const HEADER_LABEL: Record<string, string> = { module: 'Module', fix_version: 'Fix Version' }
+  // The screen says "Defect ID" and "Module" (3.5); the export and import files keep their catalogue headers.
+  const HEADER_LABEL: Record<string, string> = { display_id: 'Defect ID', module: 'Module', fix_version: 'Fix Version' }
   const labelByKey = new Map(pickerColumns(catalog).map((c) => [c.key, HEADER_LABEL[c.key] ?? c.label]))
+  const pickerColumnsShown = pickerColumns(catalog).map((c) => ({ ...c, label: HEADER_LABEL[c.key] ?? c.label }))
   const columns: ResponsiveColumn<Defect>[] = cols.keys.map((key) =>
     buildDefectColumn(key, labelByKey.get(key) ?? key, {
       header: sortHeader,
@@ -413,28 +415,9 @@ export function DefectsList() {
     </div>
   )
 
-  // ---- export: the current filtered set; "selected columns" maps to `columns=`; chosen rows to `ids=` ----
+  // ---- export: the current filtered set, or just the ticked rows; see lib/defectExport ----
   const shownExportKeys = exportColumnKeys(cols.keys, catalog?.export_columns)
-  const exportItems: ExportMenuItem[] = [
-    { label: 'Excel: all fields', path: defectExportPath('xlsx', filters, { sort }), fallbackName: 'defects_export.xlsx' },
-    { label: 'Excel: selected columns', path: defectExportPath('xlsx', filters, { sort, columns: shownExportKeys }), fallbackName: 'defects_export.xlsx' },
-    { label: 'CSV: all fields', path: defectExportPath('csv', filters, { sort }), fallbackName: 'defects_export.csv' },
-    { label: 'CSV: selected columns', path: defectExportPath('csv', filters, { sort, columns: shownExportKeys }), fallbackName: 'defects_export.csv' },
-    ...(selected.size > 0
-      ? [
-          {
-            label: `Excel: ${selected.size} selected row${selected.size === 1 ? '' : 's'} (shown columns)`,
-            path: defectExportPath('xlsx', {}, { sort, columns: shownExportKeys, ids: [...selected.keys()] }),
-            fallbackName: 'defects_export.xlsx',
-          },
-          {
-            label: `CSV: ${selected.size} selected row${selected.size === 1 ? '' : 's'} (shown columns)`,
-            path: defectExportPath('csv', {}, { sort, columns: shownExportKeys, ids: [...selected.keys()] }),
-            fallbackName: 'defects_export.csv',
-          },
-        ]
-      : []),
-  ]
+  const exportItems: ExportMenuItem[] = defectExportItems({ filters, sort, shownKeys: shownExportKeys, selectedIds: [...selected.keys()] })
 
   const detailConfig: RowDetailConfig<Defect> = {
     entity: 'defect',
@@ -447,7 +430,7 @@ export function DefectsList() {
       </>
     ),
     fields: (d) => [
-      { label: 'Bug ID', value: <span className="font-mono text-xs">{d.display_id ?? d.id.slice(0, 8)}</span> },
+      { label: 'Defect ID', value: <span className="font-mono text-xs">{d.display_id ?? d.id.slice(0, 8)}</span> },
       { label: 'Project', value: d.project_name },
       { label: 'Module', value: d.module_name ?? '—' },
       { label: 'Assignee', value: d.assigned_to_name ?? 'Unassigned' },
@@ -505,7 +488,7 @@ export function DefectsList() {
           id: 'defect-search',
           value: v.search,
           onChange: (value) => setFilter('search', value),
-          placeholder: 'Search Bug ID, title, description or label…',
+          placeholder: 'Search Defect ID, title, description or label…',
         }}
         activeCount={filterCount}
         onClearFilters={clearPanelFilters}
@@ -525,7 +508,7 @@ export function DefectsList() {
         view={<ViewSwitcher modes={DEFECT_MODES} value={viewMode} onChange={setViewMode} />}
         columns={
           viewMode === 'board' ? undefined : <ColumnModeMenu
-            columns={pickerColumns(catalog)}
+            columns={pickerColumnsShown}
             keys={cols.keys}
             mode={cols.mode}
             onMode={cols.setMode}
@@ -687,8 +670,8 @@ export function DefectsList() {
                   <option value="-priority">Priority (highest first)</option>
                   <option value="-status">Status (furthest along first)</option>
                   <option value="title">Title (A-Z)</option>
-                  <option value="display_id">Bug ID (low to high)</option>
-                  <option value="-display_id">Bug ID (high to low)</option>
+                  <option value="display_id">Defect ID (low to high)</option>
+                  <option value="-display_id">Defect ID (high to low)</option>
                 </Select>
               </ListFilterField>
             )}
@@ -727,7 +710,7 @@ export function DefectsList() {
             rowMenu.openAt(e, [
               { label: 'Open', onSelect: () => navigate(defectPath(d.project_id, d.id)) },
               {
-                label: 'Copy Bug ID',
+                label: 'Copy Defect ID',
                 onSelect: () => {
                   void navigator.clipboard?.writeText(d.display_id ?? d.id)
                 },

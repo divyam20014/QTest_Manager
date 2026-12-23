@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Plus, Trash2 } from 'lucide-react'
+import { ChevronDown, ChevronRight, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 
 import { ApiError } from '@/api/client'
@@ -26,7 +26,7 @@ import { useToast } from '@/lib/toast'
 
 type ModuleOption = { id: string; name: string; parent_id: string | null }
 
-/** Compact create dialog (ADR-106). Same create endpoint and rules as the full form. */
+/** Compact create dialog (ADR-106). Saves a draft: a title is all it needs (Stage 2 / 3.4); the rest sits under "Add details". */
 export function QuickCreateTestCaseDialog({
   open,
   onClose,
@@ -68,6 +68,7 @@ function QuickForm({
   const priorities = prioritiesQuery.data
   const [draft, setDraft] = useState<QuickDraft>(emptyDraft())
   const [errors, setErrors] = useState<QuickErrors>({})
+  const [showDetails, setShowDetails] = useState(false)
   const titleRef = useRef<HTMLInputElement>(null)
   const stepRefs = useRef<(HTMLInputElement | null)[]>([])
   const focusRow = useRef<number | null>(null)
@@ -102,9 +103,9 @@ function QuickForm({
         title: d.title.trim(),
         priority: d.priority,
         module_id: d.module_id || null,
-        preconditions: d.preconditions.trim(),
-        test_data: d.test_data.trim(),
-        expected_result: d.expected_result.trim(),
+        preconditions: d.preconditions.trim() || undefined,
+        test_data: d.test_data.trim() || undefined,
+        expected_result: d.expected_result.trim() || undefined,
         steps: cleanSteps(d.steps),
       }),
     onSuccess: (_created, d) => {
@@ -126,8 +127,10 @@ function QuickForm({
     const found = validateDraft(draft)
     setErrors(found)
     if (found.title) return titleRef.current?.focus()
-    if (found.module || found.preconditions || found.test_data || found.expected_result) return
-    if (found.stepRow !== undefined) return stepRefs.current[found.stepRow * 2]?.focus()
+    if (found.stepRow !== undefined) {
+      setShowDetails(true)
+      return setTimeout(() => stepRefs.current[found.stepRow! * 2]?.focus(), 0)
+    }
     pendingAnother.current = another
     mutation.mutate(draft)
   }
@@ -216,7 +219,7 @@ function QuickForm({
             </Select>
           )}
         </FormField>
-        <FormField id="qc-module" label="Module" required error={errors.module ?? fieldError('module_id')}>
+        <FormField id="qc-module" label="Module" error={errors.module ?? fieldError('module_id')}>
           {(field) => (
             <Select
               {...field}
@@ -226,7 +229,7 @@ function QuickForm({
                 setErrors((x) => ({ ...x, module: undefined }))
               }}
             >
-              <option value="">Select a module…</option>
+              <option value="">No module yet</option>
               {modules.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.parent_id ? `↳ ${m.name}` : m.name}
@@ -237,7 +240,18 @@ function QuickForm({
         </FormField>
       </div>
 
-      <FormField id="qc-preconditions" label="Preconditions" required error={errors.preconditions ?? fieldError('preconditions')}>
+      <button
+        type="button"
+        aria-expanded={showDetails}
+        aria-controls="qc-details"
+        onClick={() => setShowDetails((v) => !v)}
+        className="flex items-center gap-1 self-start text-sm underline underline-offset-2 hover:text-[var(--foreground)]"
+      >
+        {showDetails ? <ChevronDown className="size-4" aria-hidden="true" /> : <ChevronRight className="size-4" aria-hidden="true" />}
+        Add details (optional)
+      </button>
+      <div id="qc-details" hidden={!showDetails} className={showDetails ? 'flex flex-col gap-3' : 'hidden'}>
+      <FormField id="qc-preconditions" label="Preconditions" error={errors.preconditions ?? fieldError('preconditions')}>
         {(field) => (
           <Input
             {...field}
@@ -250,7 +264,7 @@ function QuickForm({
         )}
       </FormField>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <FormField id="qc-test-data" label="Test Data" required error={errors.test_data ?? fieldError('test_data')}>
+        <FormField id="qc-test-data" label="Test Data" error={errors.test_data ?? fieldError('test_data')}>
           {(field) => (
             <Input
               {...field}
@@ -265,7 +279,6 @@ function QuickForm({
         <FormField
           id="qc-expected"
           label="Expected Result"
-          required
           error={errors.expected_result ?? fieldError('expected_result')}
         >
           {(field) => (
@@ -284,10 +297,6 @@ function QuickForm({
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 text-sm font-medium">
           Steps
-          <span aria-hidden="true" className="ml-0.5 text-[var(--destructive)]">
-            *
-          </span>
-          <span className="sr-only"> (required)</span>
         </legend>
         {draft.steps.map((s, i) => (
           <div key={i} className="flex items-start gap-2 rounded-[var(--radius-control)] border border-[var(--border)] p-2">
@@ -346,6 +355,7 @@ function QuickForm({
           </div>
         )}
       </fieldset>
+      </div>
 
       <FormError>{serverError}</FormError>
 
@@ -364,6 +374,9 @@ function QuickForm({
           Create
         </Button>
       </div>
+      <p className="text-xs text-[var(--muted-foreground)]">
+        Saved as a draft. Add the module, preconditions, test data, expected result and steps before you submit it for review.
+      </p>
       <p className="text-xs text-[var(--muted-foreground)] max-md:hidden">Ctrl/Cmd + Enter to create</p>
     </form>
   )

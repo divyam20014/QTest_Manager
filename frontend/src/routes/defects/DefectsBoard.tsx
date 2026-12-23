@@ -6,7 +6,7 @@ import { ApiError } from '@/api/client'
 import { listDefectsPage, updateDefectStatus, type Defect, type DefectFieldCatalog, type DefectListFilters } from '@/api/defects'
 import { BoardView, type BoardCardData, type MoveOutcome } from '@/components/list/BoardView'
 import { useBoardColumns, type BoardColumnState } from '@/lib/board'
-import { DEFECT_STATUSES, planTransition, transitionMenu } from '@/lib/defectWorkflow'
+import { DEFECT_STATUSES, planTransition, statusMoveNeedsInput, transitionMenu } from '@/lib/defectWorkflow'
 import { levelTone } from '@/lib/statusTones'
 import { useDefectPermissions } from '@/lib/useDefectPermissions'
 import { severityTone } from './statusDisplay'
@@ -95,7 +95,7 @@ export function DefectsBoard({
       onNeedRetest(asAction(defect))
       return 'deferred'
     }
-    if (plan.needsResolution || plan.needsVerification || (plan.resolutionOptions.length > 0 && plan.defaultResolution === null)) {
+    if (statusMoveNeedsInput(plan)) {
       onNeedStatusDialog(asAction(defect), to)
       return 'deferred'
     }

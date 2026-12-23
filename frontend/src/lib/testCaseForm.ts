@@ -139,6 +139,11 @@ export function prettyJson(text: string): string | null {
 export interface ValidateOptions {
   /** On edit: the values the form started with. A mandatory field the case never had stays optional. */
   initial?: TestCaseFormValues
+  /**
+   * 'draft': only the title is needed (a new case saved as a draft). 'review' (the default): every
+   * mandatory field, as when a case is submitted for review or an existing case is edited.
+   */
+  level?: 'draft' | 'review'
 }
 
 const REQUIRED: { key: Exclude<FormFieldKey, 'steps'>; message: string }[] = [
@@ -162,10 +167,13 @@ export function validateField(
     if (t.length > TITLE_MAX) return `Title can be at most ${TITLE_MAX} characters`
     return undefined
   }
+  const draft = options.level === 'draft'
   if (key === 'steps') {
     const rows = stepsToApi(values.steps)
-    if (rows.length === 0) return 'Add at least one step'
-    if (stepsHaveErrors(validateSteps(values.steps))) return 'Every step needs an action and an expected result'
+    if (rows.length === 0) return draft ? undefined : 'Add at least one step'
+    // A draft ignores rows left completely blank; a half-filled row is still refused.
+    const checked = draft ? values.steps.filter((s) => s.action.trim() || s.expected.trim() || s.test_data.trim()) : values.steps
+    if (stepsHaveErrors(validateSteps(checked))) return 'Every step needs an action and an expected result'
     return undefined
   }
   if (key === 'test_data' && values.test_data_json) {
@@ -173,7 +181,7 @@ export function validateField(
     if (problem && values.test_data.trim()) return `Test data is not valid JSON: ${problem}`
   }
   const rule = REQUIRED.find((r) => r.key === key)
-  if (rule) {
+  if (rule && !draft) {
     const value = String(values[rule.key] ?? '').trim()
     if (value) return undefined
     // Editing: a legacy case that never had this field is not refused for leaving it empty.

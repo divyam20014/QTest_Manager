@@ -115,6 +115,15 @@ export function planTransition(from: string, to: DefectStatus): TransitionPlan {
   }
 }
 
+/**
+ * True when a move needs the person to choose something (a resolution) or confirm something
+ * (verification before closing), so the Change status dialog must open. Any other move can be
+ * applied straight away, with the server filling in the default resolution.
+ */
+export function statusMoveNeedsInput(plan: TransitionPlan): boolean {
+  return plan.needsResolution || plan.needsVerification || (plan.resolutionOptions.length > 0 && plan.defaultResolution === null)
+}
+
 export interface StatusPermissions {
   /** defect.change_status, defect.create or defect.close. */
   canChangeStatus: boolean

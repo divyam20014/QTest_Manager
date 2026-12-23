@@ -1,7 +1,8 @@
-// Pure helpers for the quick-create test case dialog (ADR-106). Quick add asks for
-// exactly the fields the API requires on create (ADR-116): module, title, priority,
-// preconditions, test data, expected result and at least one step -- everything else
-// has a default and can be added later on the full form (the "More options" link).
+// Pure helpers for the quick-create test case dialog (ADR-106). Quick add saves a
+// draft, and a draft needs a title only (Stage 2 / 3.4): module, preconditions, test
+// data, expected result and steps are optional here and are checked when the case is
+// submitted for review (ADR-116). Everything else can be added on the full form (the
+// "More options" link).
 import { newStep, type BuilderStep } from '@/lib/stepBuilder'
 import type { TestCaseFormValues } from '@/lib/testCaseForm'
 
@@ -65,22 +66,16 @@ export interface QuickErrors {
   stepRow?: number
 }
 
-/** Same rules as the full form / API: module, title >= 5, priority, preconditions, test data, expected result and >= 1 complete step. */
+/** Draft rules, the same as the full form's draft level: a title of at least 5 characters, a priority,
+ *  and no half-filled step (blank rows are simply ignored). */
 export function validateDraft(draft: QuickDraft): QuickErrors {
   const errors: QuickErrors = {}
   if (draft.title.trim().length < 5) errors.title = 'At least 5 characters'
   if (!draft.priority) errors.priority = 'Required'
-  if (!draft.module_id) errors.module = 'Module is required'
-  if (!draft.preconditions.trim()) errors.preconditions = 'Preconditions are required'
-  if (!draft.test_data.trim()) errors.test_data = 'Test data is required'
-  if (!draft.expected_result.trim()) errors.expected_result = 'Expected result is required'
   const partial = draft.steps.findIndex((s) => !!s.action.trim() !== !!s.expected.trim())
   if (partial >= 0) {
     errors.steps = `Step ${partial + 1}: enter both an action and an expected outcome.`
     errors.stepRow = partial
-  } else if (cleanSteps(draft.steps).length === 0) {
-    errors.steps = 'Add at least one step (action and expected outcome).'
-    errors.stepRow = 0
   }
   return errors
 }

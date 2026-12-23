@@ -87,7 +87,7 @@ export const SECTION_OF: Record<FormFieldKey, number> = {
 }
 
 export const SECTION_TITLES: Record<number, string> = {
-  1: 'Bug Overview',
+  1: 'Defect Overview',
   2: 'Reproduction Details',
   3: 'Environment & Evidence',
   4: 'Classification',

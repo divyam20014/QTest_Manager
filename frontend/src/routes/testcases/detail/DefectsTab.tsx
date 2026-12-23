@@ -111,7 +111,7 @@ export function DefectsTab({ testCase }: { testCase: TestCase }) {
             columns={[
               {
                 key: 'c0',
-                header: 'Bug ID',
+                header: 'Defect ID',
                 tdClassName: 'whitespace-nowrap',
                 cell: (d) => (
                   <>

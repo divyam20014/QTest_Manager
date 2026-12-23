@@ -41,7 +41,8 @@ test('create: inline validation, every mandatory field, step reorder by keyboard
   ]) {
     await expect(page.getByRole('button', { name: new RegExp(name) })).toBeVisible()
   }
-  await expect(page.locator('#tc-display-id')).toHaveAttribute('readonly', '')
+  // The generated ID is not shown until the case is saved (3.4).
+  await expect(page.locator('#tc-display-id')).toHaveCount(0)
 
   // Validation on blur, inline and linked to the field.
   await page.fill('#tc-title', 'abc')
@@ -49,8 +50,9 @@ test('create: inline validation, every mandatory field, step reorder by keyboard
   await expect(page.locator('#tc-title-error')).toContainText('at least 5')
   await expect(page.locator('#tc-title')).toHaveAttribute('aria-invalid', 'true')
 
-  // Saving the empty form names every missing field and keeps what was typed.
-  await page.getByRole('button', { name: 'Save as Draft' }).click()
+  // Submitting the incomplete form names every missing field and keeps what was typed
+  // (a draft needs only a title, so Save as Draft would not complain).
+  await page.getByRole('button', { name: 'Save & Submit for Review' }).click()
   await expect(page.getByText('Module is required').first()).toBeVisible()
   await expect(page.getByText('Preconditions are required').first()).toBeVisible()
   await expect(page.getByText('Test data is required').first()).toBeVisible()

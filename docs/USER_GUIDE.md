@@ -302,12 +302,18 @@ Writing a test case:
      overwritten by a result.
    - **Additional Information**: author, assignee, comments and attachments
      (available once the case is saved).
-2. **Save as Draft** creates the case in Draft. **Save & Submit for Review**
-   also sends it for review. **Cancel** asks first if you have unsaved changes.
-3. **Quick add** (in the more-actions menu) asks only for the required fields:
-   title, module, priority, preconditions, test data, expected result and up to
-   three steps. **Create and add another** keeps the module, priority and setup
-   text for a batch; **More options** opens the full form with what you typed.
+2. **Save as Draft** creates the case in Draft, and **only the title is needed**.
+   **Save & Submit for Review** also sends it for review; for that, the module,
+   preconditions, test data, steps and expected result (the fields marked *)
+   must be filled in. A draft you saved without them can be completed later, and
+   Submit for Review names anything still missing. **Cancel** asks first if you
+   have unsaved changes. The Test Case ID appears once the case is saved. The
+   Requirement / User Story ID links the case to the requirement with that ID.
+3. **Quick add** (in the more-actions menu) saves a draft from a title, a
+   priority and, if you wish, a module. **Add details (optional)** opens
+   preconditions, test data, expected result and up to three steps.
+   **Create and add another** keeps the module, priority and setup text for a
+   batch; **More options** opens the full form with what you typed.
 
 The step builder: each step has an automatic number, an **Action**, optional
 **Test data** and a required **Expected result**. **Add step** appends a row;
@@ -474,7 +480,7 @@ view alone.
 ### Defects
 
 **Defects** lists the issues found in testing, for every project or, from a
-project's **Defects** tab, for that project. Each defect has a generated Bug ID
+project's **Defects** tab, for that project. Each defect has a generated Defect ID
 (`BUG_000001`) that never changes.
 
 Reporting a defect:
@@ -485,9 +491,9 @@ Reporting a defect:
    form has six sections you can collapse; fields marked *
    are required and are checked when you leave them. A section with a problem
    shows how many fields to fix, and your entries are kept if saving fails.
-   - **Bug Overview**: the Bug ID (read-only, with a copy button), the Project,
-     the Title (5 to 255 characters), a Description in Markdown with a Preview
-     tab, and the Component / Module.
+   - **Defect Overview**: the Project, the Title (5 to 255 characters), a
+     Description in Markdown with a Preview tab, and the Module. When you edit a
+     defect it also shows the Defect ID (read-only, with a copy button).
    - **Reproduction Details**: Preconditions, the **Steps to Reproduce** (the same
      step builder as test cases: numbered by position, reorder by dragging or with
      the Move up / Move down buttons, paste several lines to create a step per
@@ -500,8 +506,7 @@ Reporting a defect:
      Assigned once you choose an assignee. When you edit, only the statuses the
      defect may move to are listed. A **Resolution** is asked for only where the
      rules need one, with the reason beside the field.
-   - **Ownership & Tracking**: Root Cause and notes, the Reporter and Date Reported
-     (set automatically), the Assignee (only if you may assign defects) and the
+   - **Ownership & Tracking**: Root Cause and notes, the Assignee (only if you may assign defects) and the
      Fix Version / Target Milestone (pick a release or type a version).
    - **Traceability**: **Linked Test Cases** (search by Test Case ID or title; each
      link is a chip you can unlink) and **Labels / Tags** (up to 20 labels of 40
@@ -515,10 +520,10 @@ from the failure: a title with the Test Case ID, the module, the steps up to and
 including the failing one (marked "Failed here"), the expected and actual result,
 the environment and the evidence attached to the step. Choose a severity, check
 the other fields and save: the defect is linked to the test case and the run case,
-and its Bug ID appears in the console's Defects panel. **Link Existing Defect**
+and its Defect ID appears in the console's Defects panel. **Link Existing Defect**
 attaches a defect that already exists instead of creating another.
 
-The list: the default columns are Bug ID, Title, Module, Severity, Priority, Status,
+The list: the default columns are Defect ID, Title, Module, Severity, Priority, Status,
 Reporter, Assignee, Date Reported and Fix Version. **Columns** switches between
 **Default**, **All fields** (all 22) and **Custom**, and **Views** saves the filters,
 sort and columns together. The tabs group the statuses: **Open** is everything not yet
@@ -526,10 +531,14 @@ Closed or Rejected (the number on the sidebar and the dashboard's Open defects),
 Fixed, Retest, Reopened, Deferred (parked, still open) and **Closed** (Closed and
 Rejected). **Filters** covers status (several at once), severity, priority, assignee,
 reporter, module, labels, linked test case, date range, fix version, environment and
-resolution; the search box finds a Bug ID, title, description or label. Click a row for
+resolution; the search box finds a Defect ID, title, description or label. Click a row for
 a quick view, or use its menu: Open, Edit, Assign, Change status, Delete (each only
-when your role allows it). **Export** (when you may export) gives Excel or CSV with all
-fields or the columns shown, for the filtered set or for the rows you ticked.
+when your role allows it). **Export** (when you may export) gives Excel or CSV with **all
+fields** or the **shown columns**; with rows ticked, the same four choices cover
+just those rows and say how many ("2 selected"). The file headers keep the
+names the import expects (Bug ID, Component / Module), so an export can be
+imported again. The Reporter and Date Reported are not asked for on the form;
+they are set automatically and shown on the defect's page.
 
 A defect's page has the tabs **Details**, **Steps**, **Linked Test Cases** (the latest
 execution of each, with the run; link another or unlink), **Retests**, **Comments &
@@ -538,8 +547,9 @@ Attachments** and **History** (every change with its old and new value).
 Status rules: a defect normally moves New, Assigned, In Progress, Fixed, Retest,
 Closed. A Fixed, Retest, Closed or Rejected defect can be Reopened. New, Assigned
 and In Progress defects can be Rejected or Deferred, and a Deferred one can go back
-to Assigned or New. **Change status** lists only the allowed next statuses and asks for a
-**resolution** when one is required: Rejected needs one of Duplicate, Won't Fix,
+to Assigned or New. **Change status** lists only the allowed next statuses. A move that
+needs nothing more (for example In Progress) is applied straight from the menu;
+one that needs a **resolution** or a confirmation opens a dialog: Rejected needs one of Duplicate, Won't Fix,
 Cannot Reproduce, By Design or Not Applicable; Closed needs one of those or Fixed (it
 defaults to Fixed after a retest); open statuses carry none. Closing needs you to
 confirm the defect was verified, and closing or reopening needs the close permission.

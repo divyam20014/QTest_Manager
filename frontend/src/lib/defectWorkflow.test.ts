@@ -17,10 +17,27 @@ import {
   retestOutcome,
   retestsAwaitingResult,
   statusesForTab,
+  statusMoveNeedsInput,
   sumStatusCounts,
   tabKeyForStatuses,
   transitionMenu,
 } from './defectWorkflow'
+
+describe('statusMoveNeedsInput (a move that can be applied straight from the status menu)', () => {
+  it('is false for a plain move', () => {
+    expect(statusMoveNeedsInput(planTransition('Assigned', 'In Progress'))).toBe(false)
+  })
+
+  it('is true when a resolution has to be chosen', () => {
+    const plan = planTransition('In Progress', 'Rejected')
+    expect(plan.needsResolution).toBe(true)
+    expect(statusMoveNeedsInput(plan)).toBe(true)
+  })
+
+  it('is true for Closed (verification must be confirmed)', () => {
+    expect(statusMoveNeedsInput(planTransition('Verified', 'Closed'))).toBe(true)
+  })
+})
 
 describe('allowed next statuses', () => {
   it('lists only the statuses the table allows, in workflow order', () => {

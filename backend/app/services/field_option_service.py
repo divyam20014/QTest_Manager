@@ -87,6 +87,18 @@ def list_options(db: Session, tenant_id: UUID, field_key: str) -> list[FieldOpti
     return [_to_out(o) for o in rows]
 
 
+def default_code(db: Session, tenant_id: UUID, field_key: str) -> str:
+    """The option a new record starts with: 'Medium' when the tenant still has it,
+    otherwise the middle option (the same rule the create forms use)."""
+    options = list_options(db, tenant_id, field_key)
+    if not options:
+        raise ValidationAppError(f"No {field_key} options are configured for this tenant")
+    for option in options:
+        if option.code == "Medium":
+            return option.code
+    return options[(len(options) - 1) // 2].code
+
+
 def validate_code(db: Session, tenant_id: UUID, field_key: str, code: str) -> None:
     """Raises if `code` isn't one of this tenant's currently-configured
     options for `field_key` -- the service-layer replacement for the fixed

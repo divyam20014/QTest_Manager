@@ -985,24 +985,23 @@ def _blank(value: str | None) -> bool:
     return value is None or not value.strip()
 
 
-def enforce_create_requirements(req: TestCaseCreateRequest) -> None:
-    """ADR-116: the API-level mandatory fields of a NEW test case: module, title,
-    priority, preconditions, test data, at least one step and the case-level
-    expected result. Title, priority and steps are already guaranteed by the request
-    schema; module, preconditions, test data and expected result are checked here so
-    the response names every missing field (`error.fields`). Never applied to
-    reads, to legacy rows, or to internal creators (AI generation, templates)."""
+def missing_for_review(case: TestCase, version: TestCaseVersion, step_count: int) -> dict[str, str]:
+    """ADR-116 (moved from create to submit in Stage 2 / 3.4): the mandatory fields of a
+    test case. A draft may be saved without them; a review may not. One message per
+    missing field so the response can name them all (`error.fields`). The Repository
+    applies the same rule to its own cases (`repository_approval_service`)."""
     missing: dict[str, str] = {}
-    if req.module_id is None:
+    if case.module_id is None:
         missing["module_id"] = "Module is required"
-    if _blank(req.preconditions):
+    if _blank(version.prerequisite):
         missing["preconditions"] = "Preconditions are required"
-    if _blank(req.test_data):
+    if _blank(version.test_data):
         missing["test_data"] = "Test data is required"
-    if _blank(req.expected_result):
+    if _blank(version.expected_result):
         missing["expected_result"] = "Expected result is required"
-    if missing:
-        raise ValidationAppError("Required fields missing: " + ", ".join(missing), fields=missing)
+    if step_count < 1:
+        missing["steps"] = "At least one step is required"
+    return missing
 
 
 def _validate_option_fields(
@@ -1136,7 +1135,10 @@ def create_test_case(
 ) -> TestCase:
     project = _get_project_or_404(db, tenant_id, project_id)
     _require_project_access(db, project, role_code, actor_user_id)
-    field_option_service.validate_code(db, tenant_id, "test_case_priority", req.priority)
+    priority = req.priority or field_option_service.default_code(
+        db, tenant_id, "test_case_priority"
+    )
+    field_option_service.validate_code(db, tenant_id, "test_case_priority", priority)
     _validate_option_fields(db, tenant_id, test_type=req.test_type, severity=req.severity)
     if req.module_id is not None:
         _validate_module(db, tenant_id, project_id, req.module_id)
@@ -1146,7 +1148,7 @@ def create_test_case(
         tenant_id=tenant_id,
         project_id=project_id,
         title=req.title,
-        priority=req.priority,
+        priority=priority,
         status="draft",
         assignee_id=req.assignee_id,
         module_id=req.module_id,
@@ -1562,6 +1564,11 @@ def submit_for_review(
 
     if case.status != "draft":
         raise ConflictError(f"Cannot submit for review from status '{case.status}'")
+
+    version = _get_current_version(db, case)
+    missing = missing_for_review(case, version, len(_steps_for_version(db, version.id)))
+    if missing:
+        raise ValidationAppError("Required fields missing: " + ", ".join(missing), fields=missing)
 
     if reviewer_id is not None:
         reviewer = db.execute(

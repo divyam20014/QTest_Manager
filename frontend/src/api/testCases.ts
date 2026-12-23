@@ -165,9 +165,11 @@ export interface TestCaseCreateRequest {
   title: string
   module_id?: string | null
   description?: string
-  priority: Priority
+  /** Omitted: the tenant's middle option (a draft needs only a title). */
+  priority?: Priority
   assignee_id?: string | null
-  steps: StepIn[]
+  /** Optional on a draft; at least one is needed to submit for review. */
+  steps?: StepIn[]
   scenario_id?: string | null
   scenario_description?: string | null
   /** `prerequisite` is the legacy name of this field. */

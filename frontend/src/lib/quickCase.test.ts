@@ -34,15 +34,9 @@ describe('quick-create helpers', () => {
     expect(removeStepRow(steps, 1)).toHaveLength(2)
   })
 
-  it('validates every field the API requires on create', () => {
-    expect(validateDraft(emptyDraft('High'))).toMatchObject({
-      title: expect.any(String),
-      module: 'Module is required',
-      preconditions: expect.any(String),
-      test_data: expect.any(String),
-      expected_result: expect.any(String),
-      steps: expect.any(String),
-    })
+  it('a draft needs only a title (the rest is checked at Submit for Review)', () => {
+    expect(Object.keys(validateDraft(emptyDraft('High')))).toEqual(['title'])
+    expect(validateDraft({ ...emptyDraft('High'), title: 'Valid title' })).toEqual({})
     const ok = {
       ...emptyDraft('High', 'm1'),
       title: 'Valid title',
@@ -54,7 +48,9 @@ describe('quick-create helpers', () => {
     expect(validateDraft(ok)).toEqual({})
     expect(validateDraft({ ...ok, steps: [{ action: 'a', expected: '' }] }).stepRow).toBe(0)
     expect(validateDraft({ ...ok, priority: '' }).priority).toBe('Required')
-    expect(validateDraft({ ...ok, module_id: '' }).module).toBe('Module is required')
+    // Blank module, preconditions, test data, expected result and steps are all fine in a draft.
+    expect(validateDraft({ ...ok, module_id: '', preconditions: '', test_data: '', expected_result: '' })).toEqual({})
+    expect(validateDraft({ ...ok, steps: [{ action: '', expected: '' }] })).toEqual({})
   })
 
   it('cleanSteps drops blank rows and trims', () => {

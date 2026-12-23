@@ -49,7 +49,7 @@ export function TestCasePicker({
   )
 }
 
-/** Finds defects of one project by Bug ID or title. */
+/** Finds defects of one project by Defect ID or title. */
 export function DefectPicker({
   id,
   projectId,
@@ -73,7 +73,7 @@ export function DefectPicker({
       disabled={disabled}
       excludeIds={excludeIds}
       onPick={onPick}
-      placeholder="Search by Bug ID or title"
+      placeholder="Search by Defect ID or title"
       emptyText="No defect matches"
       search={async (query) => {
         const page = await listDefectsPage({ project_id: projectId, search: query || undefined, page_size: 10 })

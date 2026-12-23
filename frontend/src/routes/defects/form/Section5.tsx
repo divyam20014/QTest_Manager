@@ -12,7 +12,6 @@ import { Select } from '@/components/ui/select'
 
 import { Textarea } from '@/components/ui/textarea'
 
-import { formatWhen } from '@/lib/formatWhen'
 
 import { ROOT_CAUSE_LABEL, ROOT_CAUSES } from '../statusDisplay'
 
@@ -20,7 +19,7 @@ import { ReadOnly } from './helpers'
 import { type DefectFormCtx } from './useDefectForm'
 
 export function Section5({ ctx }: { ctx: DefectFormCtx }) {
-  const { assigneeName, blur, canAssign, canListUsers, defect, errors, mode, releasesQuery, set, user, usersById, usersQuery, values, sectionProps } = ctx
+  const { assigneeName, blur, canAssign, canListUsers, defect, errors, mode, releasesQuery, set, usersById, usersQuery, values, sectionProps } = ctx
   return (
     <>
     {/* 5 Ownership & Tracking */}
@@ -65,13 +64,7 @@ export function Section5({ ctx }: { ctx: DefectFormCtx }) {
             )}
           </FormField>
         </div>
-        <ReadOnly id="df-reporter" label="Reporter" value={mode === 'edit' ? (defect?.reported_by_name ?? 'Unknown') : (user?.name ?? 'You')} help="Set automatically." />
-        <ReadOnly
-          id="df-date"
-          label="Date Reported"
-          value={mode === 'edit' ? formatWhen(defect?.date_reported ?? defect?.created_at) : 'Set when you save'}
-          help="Set automatically."
-        />
+        {/* Reporter and Date Reported are set automatically: shown on the defect's page, not asked for here (3.5). */}
         {canAssign && canListUsers ? (
           <FormField id="df-assignee" label="Assignee" error={errors.assigned_to} helper="Must be an active member of the project.">
             {(f) => (

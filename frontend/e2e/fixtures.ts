@@ -498,8 +498,8 @@ export function seedDefectBody(
 }
 
 /**
- * Moves the defect open on the detail page to `status` through the "Change status" menu and its
- * dialog (ADR-119). `resolution` is picked when the dialog asks for one; `verify` ticks the
+ * Moves the defect open on the detail page to `status` through the "Change status" menu and, when the
+ * move needs a resolution or a verification, its dialog (ADR-119, 3.5). `resolution` is picked when the dialog asks for one; `verify` ticks the
  * verification confirmation closing needs.
  */
 export async function changeDefectStatus(
@@ -510,7 +510,13 @@ export async function changeDefectStatus(
   await page.getByRole('button', { name: 'Change status' }).click()
   await page.getByRole('menuitem', { name: status, exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Change status' })
-  await dialog.waitFor()
+  // A move that asks for nothing (3.5) is applied from the menu itself: no dialog, just the toast.
+  const applied = page.getByText(/ is now /).first()
+  await Promise.race([dialog.waitFor(), applied.waitFor()])
+  if (!(await dialog.isVisible())) {
+    await page.waitForLoadState('networkidle')
+    return
+  }
   if (options.resolution) await nativeSelect(dialog, 'Resolution').selectOption(options.resolution)
   if (options.comment) await dialog.getByLabel('Comment (optional)').fill(options.comment)
   if (options.verify) await dialog.getByRole('checkbox').check()
