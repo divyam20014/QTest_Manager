@@ -56,6 +56,7 @@ from app.api import (
     resource,
     roles,
     saved_views,
+    user_pins,
     search,
     service_tokens,
     shared_steps,
@@ -409,6 +410,7 @@ app.include_router(roles.router, prefix="/api/v1")
 app.include_router(ci.router, prefix="/api/v1")
 app.include_router(report_schedule.router, prefix="/api/v1")
 app.include_router(saved_views.router, prefix="/api/v1")
+app.include_router(user_pins.router, prefix="/api/v1")
 app.include_router(report_builder.router, prefix="/api/v1")
 app.include_router(dashboards.router, prefix="/api/v1")
 app.include_router(project_dashboards.router, prefix="/api/v1")

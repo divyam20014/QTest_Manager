@@ -16,7 +16,7 @@ export const SEGMENT_LABELS: Record<string, string> = {
   'test-run-cases': 'Execution Console',
   execution: 'Execution Console',
   defects: 'Defects',
-  reporting: 'Reporting',
+  reporting: 'Reports',
   'traceability-matrix': 'Traceability Matrix',
   admin: 'Admin',
   users: 'Users & Roles',
@@ -25,11 +25,11 @@ export const SEGMENT_LABELS: Record<string, string> = {
   'access-rules': 'Access Rules',
   'audit-logs': 'Audit Logs',
   settings: 'Settings',
-  workspace: 'Layout',
+  workspace: 'Navigation & layout',
   account: 'My Account',
   'user-guide': 'User Guide',
-  dashboards: 'Manage',
-  'test-plans': 'Planning',
+  dashboards: 'Dashboards',
+  'test-plans': 'Plan',
   releases: 'Releases',
   team: 'Team',
   activity: 'Activity',
@@ -101,7 +101,7 @@ export function buildCrumbs(pathname: string, names: CrumbNames = {}): Crumb[] {
       { path: '/', label: 'Dashboard', link: true, current: false },
       { path: '/projects', label: 'Projects', link: true, current: false },
       { path: `/projects/${scoped}`, label: names.project ?? 'Project', link: true, current: false },
-      { path: pathname, label: SEGMENT_LABELS[segments[0]] === 'Reporting' ? 'Reports' : SEGMENT_LABELS[segments[0]], link: false, current: true },
+      { path: pathname, label: SEGMENT_LABELS[segments[0]], link: false, current: true },
     ]
   }
   if (segments.length <= 1 && segments[0] !== 'dashboards') return []

@@ -2,7 +2,10 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams, useSearchParams } from 'react-router-dom'
 
+import { hasPermission } from '@/api/auth'
+
 import { listTestRuns } from '@/api/execution'
+import { getProject } from '@/api/projects'
 import { listTestCases } from '@/api/testCases'
 import {
   createTestPlan,
@@ -23,27 +26,50 @@ import { Input } from '@/components/ui/input'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Tabs } from '@/components/ui/tabs'
 import { useConfirm } from '@/components/ui/useConfirm'
+import { useAuth } from '@/lib/auth'
 import { useProjectAccess } from '@/lib/useProjectAccess'
 import { PLAN_STATUS_LABEL, PLAN_STATUS_TONE } from '@/lib/testPlans'
 import { useToast } from '@/lib/toast'
 import { NewTestRunDialog } from '@/routes/execution/NewTestRunDialog'
+import { Backlog } from '@/routes/tasks/Backlog'
+import { RequirementsView } from '@/routes/tasks/RequirementsView'
+import { Sprints } from '@/routes/tasks/Sprints'
 
 import { MilestonesCard } from './ProjectMilestones'
 import { PlanEditDialog } from './PlanEditDialog'
 import { ProjectResourcing } from './ProjectResourcing'
 import { BuildsReleasesCard } from './ProjectReleases'
 
-// ADR-122 / ADR-131: the Planning tab, in two sections: test suites and plans, and the releases
-// and builds that had a tab of their own. `?section=releases` opens the second.
+// ADR-122 / ADR-131 / 2.4: the Plan tab (URL `test-plans`, kept so old links work). Everything that plans the
+// work is a visible sub-tab here: test suites and plans, sprints, backlog, requirements, milestones,
+// workload, releases and builds. Sprints, Backlog and Requirements are the same views the Tasks tab offers
+// (`?view=`), given the same rights; `?section=` opens one, and Suites & plans stays the default.
+const SECTIONS = ['suites', 'sprints', 'backlog', 'requirements', 'milestones', 'resourcing', 'releases'] as const
+type Section = (typeof SECTIONS)[number]
+
 export function ProjectPlanning() {
   const { projectId = '' } = useParams<{ projectId: string }>()
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
+  const { user } = useAuth()
   const canManage = useProjectAccess(projectId).isManager
+  const projectQuery = useQuery({
+    queryKey: ['projects', projectId],
+    queryFn: () => getProject(projectId),
+    enabled: !!projectId,
+  })
+  // The same rules as the Tasks tab: nothing can be planned or reordered on an archived project.
+  const open = !projectQuery.data?.archived_at
+  const canPlan = hasPermission(user, 'planning.manage') && open
+  const canReorder = hasPermission(user, 'task.manage') && open
+  const canImport = hasPermission(user, 'requirement.manage') && open
   const asked = params.get('section')
-  const section = asked === 'releases' || asked === 'milestones' || asked === 'resourcing' ? asked : 'suites'
+  const section: Section = SECTIONS.find((s) => s === asked) ?? 'suites'
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="Planning" description="Milestones, test suites and plans, and the releases and builds this project tracks." />
+      <PageHeader
+        title="Plan"
+        description="Sprints, backlog and requirements, milestones, releases and workload, and the test suites and plans of this project."
+      />
       {/* Keyed so that a link to the other section switches to it while the page is open. */}
       <Tabs
         key={section}
@@ -58,6 +84,35 @@ export function ProjectPlanning() {
                 <TestPlansCard projectId={projectId} canManage={canManage} />
               </div>
             ),
+          },
+          {
+            key: 'sprints',
+            label: 'Sprints',
+            content: (
+              <Sprints
+                projectId={projectId}
+                canPlan={canPlan}
+                selectedId={params.get('sprint') ?? ''}
+                onSelect={(id) =>
+                  setParams(
+                    (prev) => {
+                      const next = new URLSearchParams(prev)
+                      next.set('section', 'sprints')
+                      if (id) next.set('sprint', id)
+                      else next.delete('sprint')
+                      return next
+                    },
+                    { replace: true },
+                  )
+                }
+              />
+            ),
+          },
+          { key: 'backlog', label: 'Backlog', content: <Backlog projectId={projectId} canReorder={canReorder} canPlan={canPlan} /> },
+          {
+            key: 'requirements',
+            label: 'Requirements',
+            content: <RequirementsView projectId={projectId} canImport={canImport} />,
           },
           {
             key: 'milestones',

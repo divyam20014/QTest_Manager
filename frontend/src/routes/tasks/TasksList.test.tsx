@@ -213,6 +213,19 @@ describe('TasksList', () => {
     expect(within(dialog).getByText(/Unassigned requirements/)).toBeInTheDocument()
   })
 
+  it('opens the New Task dialog from the quick-create link, only for people who manage tasks (2.2)', async () => {
+    me = user(['task.manage'])
+    setup('/projects/p1/tasks?action=new-task')
+    expect(await screen.findByRole('dialog', { name: 'New task' })).toBeInTheDocument()
+  })
+
+  it('does not open the New Task dialog without task.manage', async () => {
+    me = user([])
+    setup('/projects/p1/tasks?action=new-task')
+    await screen.findByText('Payment form')
+    expect(screen.queryByRole('dialog', { name: 'New task' })).toBeNull()
+  })
+
   it('offers New Requirement only with requirement.manage', async () => {
     me = user(['task.manage'])
     setup()

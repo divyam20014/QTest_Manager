@@ -14,7 +14,7 @@ PostgreSQL. All PKs are `UUID DEFAULT gen_random_uuid()` (pgcrypto/`uuid-ossp`).
 | default_timezone | TEXT NOT NULL DEFAULT 'UTC' | ADR-013 |
 | primary_domain | TEXT NULL CHECK IN ('Motor','Health','Travel','Life','Property','Other') | BRD gap Phase 4, ADR-073 (migration `c9d0e1f2a3b4`). Optional primary insurance domain chosen at signup / in Settings; only pre-selects a new project's Domain, never restricts it. NULL = not set |
 | brand_rename_allowed | BOOLEAN NOT NULL DEFAULT false | ADR-219 (migration `c9e3a5b7d1f4`). Set by a platform admin only; when false the tenant admin cannot set `brand_display_name`. |
-| workspace_config | JSONB NULL | ADR-125 (migration `a6c8e0b2d4f7`): the tenant's workspace defaults `{sidebar: {order, hidden}, project_tabs: {order, hidden}, view_modes: {list_key: [modes]}}` (sidebar entries, default project tabs, list views). NULL = built-in defaults; validated by the API (`schemas/workspace.py`). Covered by the existing tenants RLS |
+| workspace_config | JSONB NULL | ADR-125 (migration `a6c8e0b2d4f7`): the tenant's workspace defaults `{sidebar: {order, hidden}, project_tabs: {order, hidden}, view_modes: {list_key: [modes]}, sidebar_layout: 'areas'|'lifecycle'}` (`sidebar_layout` added in Wave 2.6, no migration: stored inside the same JSON, absent means `areas`) (sidebar entries, default project tabs, list views). NULL = built-in defaults; validated by the API (`schemas/workspace.py`). Covered by the existing tenants RLS |
 | created_at | TIMESTAMPTZ NOT NULL DEFAULT now() | |
 
 ### `platform_admins`
@@ -433,6 +433,19 @@ Index `ix_access_rules_tenant_enabled (tenant_id, enabled)`. The migration also 
 | sort | VARCHAR(50) NULL | |
 | is_default | BOOLEAN NOT NULL DEFAULT false | partial unique index on (user_id, list_key) WHERE is_default |
 | created_at, updated_at | TIMESTAMPTZ NOT NULL | |
+
+### `user_pin_lists` (Wave 2.5, migration `f3a9c5e1b7d4`)
+A person's favourites and recents, kept on the server so they follow the person between browsers. One row per user and list; the list is replaced as a whole.
+| Column | Type | Notes |
+|---|---|---|
+| id | UUID PK | |
+| tenant_id | UUID NOT NULL FK tenants | RLS (forced), index `ix_user_pin_lists_tenant_id` |
+| user_id | UUID NOT NULL FK users | owner; the lists are private |
+| kind | VARCHAR(20) NOT NULL CHECK IN ('favourites','recents') | UNIQUE (user_id, kind) |
+| items | JSONB NOT NULL DEFAULT '[]' | ordered array of `{type, id, title, url, at}`; the API checks the type, an in-app `url`, no duplicates and the caps (30 favourites, 8 recents) |
+| updated_at | TIMESTAMPTZ NOT NULL | |
+
+Not locked by project archive (a person's own list; `project_id` is not a column).
 
 ### `saved_reports` (ADR-098, migration `e8a4c2f6b9d1`)
 | Column | Type | Notes |

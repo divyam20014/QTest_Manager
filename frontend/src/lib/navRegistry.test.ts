@@ -8,7 +8,9 @@ import {
   groupEntries,
   isLeafActive,
   leafBadge,
+  lifecycleEntries,
   paletteEntries,
+  projectPaletteEntries,
   resolveRegistry,
   sheetSections,
 } from './navRegistry'
@@ -118,5 +120,82 @@ describe('nav registry', () => {
     const defects = sheet.flatMap((x) => x.items).find((i) => i.label === 'Defects')
     expect(defects?.count).toBe(3)
     expect(defects?.countNoun).toBe('open')
+  })
+})
+
+describe('command palette destinations (2.2)', () => {
+  const paths = (list: { path: string }[]) => list.map((e) => e.path)
+
+  it('reaches Dashboards and Metrics from anywhere', () => {
+    expect(paths(PALETTE_EXTRA_ENTRIES)).toEqual(expect.arrayContaining(['/dashboards', '/metrics']))
+  })
+
+  it('reaches a project\'s own pages once a project is open', () => {
+    const entries = projectPaletteEntries('p1')
+    expect(Object.fromEntries(entries.map((e) => [e.label, e.path]))).toMatchObject({
+      Plan: '/projects/p1/test-plans',
+      Team: '/projects/p1/team',
+      Backlog: '/projects/p1/tasks?view=backlog',
+      Sprints: '/projects/p1/tasks?view=sprints',
+      'Traceability matrix': '/projects/p1/traceability-matrix',
+    })
+    expect(entries.every((e) => e.sublabel === 'This project')).toBe(true)
+  })
+})
+
+describe('lifecycle sidebar layout (2.6)', () => {
+  const P = '11111111-2222-3333-4444-555555555555'
+  const grouped = (projectId: string | null, who = admin) =>
+    groupEntries(lifecycleEntries(resolveRegistry(who), projectId)).map((g) => [g.label, g.items.map((i) => i.label)])
+
+  it('groups the same pages as Plan, Design, Run, Fix and Report', () => {
+    expect(grouped(null)).toEqual([
+      ['Overview', ['Dashboard', 'My Work']],
+      ['Plan', ['Projects']],
+      ['Design', ['Test Cases']],
+      ['Run', ['Test Runs']],
+      ['Fix', ['Defects']],
+      ['Report', ['Reports']],
+      ['Administration', ['Admin']],
+    ])
+  })
+
+  it('adds the open project’s Plan and Tasks pages under Plan', () => {
+    const plan = groupEntries(lifecycleEntries(resolveRegistry(admin), P)).find((g) => g.label === 'Plan')!
+    expect(plan.items.map((i) => [i.label, i.to])).toEqual([
+      ['Projects', '/projects'],
+      ['Plan', `/projects/${P}/test-plans`],
+      ['Tasks', `/projects/${P}/tasks`],
+    ])
+  })
+
+  it('keeps every page of the areas layout, once', () => {
+    const base = resolveRegistry(admin)
+    const lifecycle = lifecycleEntries(base, null)
+    expect(lifecycle.map((e) => e.id).sort()).toEqual(base.map((e) => e.id).sort())
+  })
+
+  it('drops a group whose pages this user cannot open', () => {
+    const noDefects = resolveRegistry(admin).filter((e) => e.id !== 'defects')
+    expect(groupEntries(lifecycleEntries(noDefects, null)).map((g) => g.label)).not.toContain('Fix')
+  })
+
+  it('does not link a malformed project id', () => {
+    const plan = groupEntries(lifecycleEntries(resolveRegistry(admin), '../x')).find((g) => g.label === 'Plan')!
+    expect(plan.items.map((i) => i.label)).toEqual(['Projects'])
+  })
+
+  it('keeps Projects lit on the list only once the project pages are listed', () => {
+    const projects = (id: string | null) => lifecycleEntries(resolveRegistry(admin), id).find((e) => e.id === 'projects')!
+    expect(isLeafActive(projects(null), `/projects/${P}/tasks`)).toBe(true)
+    expect(isLeafActive(projects(P), `/projects/${P}/tasks`)).toBe(false)
+    expect(isLeafActive(projects(P), '/projects')).toBe(true)
+  })
+
+  it('lights the project Plan page on its own address only', () => {
+    const entries = lifecycleEntries(resolveRegistry(admin), P)
+    const plan = entries.find((e) => e.label === 'Plan')!
+    expect(isLeafActive(plan, `/projects/${P}/test-plans`)).toBe(true)
+    expect(isLeafActive(plan, `/projects/${P}/tasks`)).toBe(false)
   })
 })

@@ -54,7 +54,7 @@ A quick map of where things live:
   project. Its header has a **project switcher** (search by name; your recent
   projects come first and you stay on the same tab where the other project has
   it), and its tabs hold the Overview dashboard, Tasks (with the requirements),
-  Test Cases, Test Runs, Defects, Reports, Planning and Team. Activity and
+  Test Cases, Test Runs, Defects, Reports, Plan and Team. Activity and
   project Settings open from the two icons in the header.
 - **The same records as a board or a calendar?** The **List / Board / Calendar**
   switch above Defects, Test Cases and Test Runs (see "Views" below).
@@ -70,18 +70,28 @@ remembers what you left open.
 
 Use the arrow button at the left of the header to shrink the sidebar to an icon
 rail. In the rail every entry has a tooltip. On a phone the sidebar becomes a
-bottom bar with **Dashboard**, **My Work**, **Projects**, **Defects** and
-**More**; Test Cases, Test Runs, Reports and Admin are under **More**. When a row
+bottom bar with **Dashboard**, **My Work**, **Projects**, **Test Runs** and
+**More**; Test Cases, Defects (with their open count), Reports and Admin are under **More**. When a row
 of tabs is wider than the screen, an arrow at its edge shows there is more to
 swipe to.
 
+**Working in one project.** The top of the sidebar shows **All projects** or the
+project you are working in. Choose a project there (or just open one) and the
+sidebar's **Test Cases**, **Test Runs**, **Defects** and **Reports** open that
+project's view; the list you are on switches to it too. Choose **All projects**
+to see everything again. The choice is remembered on this device for you; it only
+changes where the links go, never what you are allowed to see. It is not shown in
+the narrow icon-only sidebar or in the phone menu.
+
 The header is one calm row: the sidebar button and the breadcrumb on the left
 (only the current page on a phone), one search field in the middle, **+ New** (a
-test case, run, defect, requirement or project, as your role allows), the
+test case, run, defect, requirement, task or project, as your role allows; inside a project the task and requirement go to that project), the
 notification bell and your account menu on the right. The search field (or
 Ctrl/Cmd+K) opens the command palette: type to find test cases, defects,
 requirements, projects and test runs, to start something new, or to jump to any
-screen you can open.
+screen you can open, including Dashboards and Metrics and, inside a project, its
+Plan, Backlog, Sprints, Traceability matrix and Team. **Keyboard shortcuts**
+is in your account menu as well as on **?**. **Metrics** is also a tab of Reports.
 
 ### Where records open
 
@@ -93,6 +103,11 @@ lists that span every project (Defects, Test Runs, Test Cases in the sidebar) ar
 unchanged.
 
 ### My Work
+
+If your role is Tester, the first time you open the home page in a browser
+session you land on **My Work** instead of the Dashboard. The Dashboard is still
+one click away (the **Dashboard** link or the logo), and managers and admins
+always land on it.
 
 **My Work** is one page of what is waiting on you, with a tab each for **Run
 cases** (assigned to you and not finished, grouped as In progress, Failed -
@@ -109,10 +124,15 @@ already allow.
 Select the star beside the title of a project, test case, test run, defect or
 requirement to add it to **Favourites** in the sidebar; select it again to
 remove it. **Recent** lists the last eight of those pages you opened. Both are
-kept in this browser for you only (another person on the same computer has their
-own), so they are not shared and are not on your other devices. If a saved record
-has since been deleted, its link will say it is not found; use the small x beside
-it in the sidebar to remove it.
+yours alone and follow you to other browsers and computers when you sign in: they
+are saved to your account a moment after you change them. The first time a browser
+syncs, what it already held is merged in, so nothing you pinned earlier is lost;
+after that the saved list is the one that counts, so removing a favourite on one
+computer removes it everywhere. If you change them on two computers at once, the
+last change saved wins. If the server cannot be reached, the lists still work in
+that browser and catch up later. If a saved record has since been deleted, its
+link will say it is not found; use the small x beside it in the sidebar to remove
+it.
 
 ### Appearance
 
@@ -189,10 +209,15 @@ choosing one keeps you on the same tab when the other project has it, otherwise
 it opens that project's Overview.
 
 The tabs are **Overview**, **Tasks** (tasks, sub-tasks and the requirements in
-them), **Test Cases**, **Test Runs**, **Defects**, **Reports**, **Planning** and
-**Team** (members and project roles). **Planning** has two sections: **Suites &
-plans** (test suites and test plans) and **Releases & builds** (managers can edit
-a release's name, target date, status and notes). Two icons in the project
+them), **Test Cases**, **Test Runs**, **Defects**, **Reports**, **Plan** and
+**Team** (members and project roles). **Plan** (it was called Planning) holds
+everything that plans the work as sub-tabs: **Suites & plans**, **Sprints**,
+**Backlog**, **Requirements**, **Milestones**, **Workload** and **Releases &
+builds** (managers can edit a release's name, target date, status and notes).
+Sprints, Backlog and Requirements are the same views as on the Tasks tab, with
+the same rights; they are here so planning is in one place. A link such as
+`.../test-plans?section=sprints` opens a sub-tab; the address `/test-plans` is
+unchanged, so old links still work. Two icons in the project
 header open the rest: **Project activity** (what changed recently, plus the
 newest test cases and defects) and, for people who can edit the project,
 **Project settings** (project details, tabs and deleting the project). Small
@@ -201,12 +226,12 @@ the open ones). Defects and Reports open the usual Defects and Reports pages for
 this project, with the project header and tabs above them. When the tabs do not
 fit (a phone, a narrow window) the last ones move into a **More** menu; the tab
 you are on always stays visible. An old link to **Releases** opens that section
-of Planning. The old **Details** page (`/projects/{id}/details`) no longer exists
+of Plan. The old **Details** page (`/projects/{id}/details`) no longer exists
 as a page, and an old link or bookmark to it opens the project's Overview.
 
 **Choosing the tabs.** In **Project settings > Project navigation**, a manager can
 move tabs up or down with the arrow buttons (they work from the keyboard, and the
-change is announced) and untick **Show** for Tasks, Planning or Team. Overview,
+change is announced) and untick **Show** for Tasks, Plan or Team. Overview,
 Test Cases, Test Runs, Defects and Reports are always shown (they can be moved).
 **Save tabs** stores it for everyone on that project; **Reset to defaults** puts
 the standard order back. A hidden tab is only left out of the tab row: its page
@@ -564,7 +589,7 @@ anyone whose role can view all projects, including custom roles.
 holds the status, manager, dates, budget and region; leave out what you do not
 use. **Copy setup from** starts the new project with another project's visible
 tabs and module folders, and nothing else. In a project you manage members on the
-**Team** tab; builds, releases, suites and plans on **Planning** (a suite's **Create Run** opens the New Test Run form prefilled with the suite's name and date, where you can change the name and type and set an environment, build and due date; it then opens the new run); and the
+**Team** tab; builds, releases, suites and plans on **Plan** (a suite's **Create Run** opens the New Test Run form prefilled with the suite's name and date, where you can change the name and type and set an environment, build and due date; it then opens the new run); and the
 project's own details, visible tabs and deletion in **Project settings** (the
 gear in the project header). Keep releases, builds and environments current:
 defects refer to them. Test runs do not record a build or an environment yet
@@ -590,7 +615,7 @@ lists under Settings > Fields) and an optional **Estimate** in hours. The
 that everyone shares. If you may manage tasks, move one to the top, up or down
 with the buttons beside it.
 
-**Milestones** are dated goals for a project, under **Planning > Milestones**.
+**Milestones** are dated goals for a project, under **Plan > Milestones**.
 Each shows how many of its tasks are done and how many estimated hours. Choose a
 task's **Milestone** when you create or edit it; **View tasks** lists them.
 Creating, completing, editing and deleting milestones needs the planning
@@ -844,7 +869,7 @@ Manager Intelligence card).
 Together they hold execution summaries, defect trends and aging, requirement
 coverage, release readiness and workload. **Release
 readiness in Reports covers the whole project** unless a release is chosen in the
-API; a single release's readiness is on the release page itself (Planning >
+API; a single release's readiness is on the release page itself (Plan >
 Releases & builds), and both use the same figures. Filter by project and date. The **Defect Leakage & Test Effectiveness** card shows how many
 defects reached users. A defect has *escaped* when it is linked to a release
 whose release date has passed, or when its environment is named Production or
@@ -1039,7 +1064,7 @@ The rest of this list covers roles, teams and project domains:
   to allow and to limit; organization settings and an Admin are not affected.
   You cannot change your own project role (an Admin can), give a role with
   permissions you do not have there, or use Admin as a project role. The test
-  run, test case, Planning, Settings and Team pages show the buttons your role
+  run, test case, Plan, Settings and Team pages show the buttons your role
   on that project allows; a few other places (comments, the defect form) still
   follow your organization role. The server applies the project role in every
   case.
@@ -1051,18 +1076,27 @@ The rest of this list covers roles, teams and project domains:
 
 ### Layout
 
-**Layout** (Admin > Layout, formerly Workspace; needs the Settings permission) sets the defaults
-for how everyone in your organization sees the application. It has three parts
+**Navigation & layout** (Admin > Navigation & layout, formerly Layout and, before that, Workspace; needs the Settings permission) sets the defaults
+for how everyone in your organization sees the application. It has four parts
 and one **Save changes** button. Hiding only removes something from a menu: the
 page still opens from a direct link, and nobody gains or loses access to any
 data. People who may not open an area never see it, whatever you choose here.
 
+- **Sidebar layout**: how the sidebar groups the same pages. **By area** (the
+  default) uses Project Management, Test Management, Defect Management and
+  Reports & Analytics. **By lifecycle** uses Plan, Design, Run, Fix and Report:
+  Projects under Plan, Test Cases and Test Library under Design, Test Runs under
+  Run, Defects under Fix, Reports under Report. When a project is chosen in the
+  sidebar's project switcher, that project's **Plan** and **Tasks** pages also
+  appear under Plan. The phone menu and command palette use the same grouping.
+  Nothing is added or removed and the choice applies to everyone in the
+  organization.
 - **Sidebar**: the entries of the left sidebar, the phone menu and the command
   palette. Untick **Show** to hide an entry (Test Cases, Test Runs, Defects,
-  Reports) and use the up and down buttons to put them in order. The six group
-  headings are fixed, so an entry moves only within its own group. Dashboard, Projects, My Work and Admin are always shown. Each person
+  Reports) and use the up and down buttons to put them in order. The group
+  headings follow the layout above, so an entry moves only within its own group. Dashboard, Projects, My Work and Admin are always shown. Each person
   keeps their own favourites and recent items.
-- **Project tabs**: the default tabs of a project (Tasks, Planning and Team can
+- **Project tabs**: the default tabs of a project (Tasks, Plan and Team can
   be hidden; Overview, Test Cases, Test Runs, Defects and Reports are always
   there), and their order. A project that was given its own tabs in Project
   settings keeps them; every other project follows this default.
@@ -1102,7 +1136,7 @@ own history under Profile.
 When you create a test run you can choose the **Environment**, the **Build** and
 the **Release** it is run against (the pickers are searchable). A build that
 belongs to a release brings that release. Builds are put in a release under
-**Planning > Releases & builds**. An Admin can make the environment and build
+**Plan > Releases & builds**. An Admin can make the environment and build
 required for every new run under **Settings > Fields > Test Runs**.
 
 Runs made before this was available say **Not recorded**. Until a run is
@@ -1115,7 +1149,7 @@ they fill in a run that has none and never replace what a run already records.
 
 ### Test plans
 
-Edit a plan under **Planning** to give it an **Owner**, **start and end dates**, a
+Edit a plan under **Plan** to give it an **Owner**, **start and end dates**, a
 **status** (Draft, Active, Complete) and **exit criteria**: a note of what must be
 true to call the plan complete. Nothing checks the criteria automatically.
 
@@ -1142,7 +1176,7 @@ Verified and someone closes it afterwards.
 
 ### Releases: readiness, checklist and sign-off
 
-Open a release from **Planning > Releases & builds**. Its page shows what is in it,
+Open a release from **Plan > Releases & builds**. Its page shows what is in it,
 how ready it is, its checklist and who has signed it off. A release holds the
 tasks, test runs, test plans and defects that name it (a defect by its target or
 fixed-in release; a run by its release or build, or because its plan has the
@@ -1167,7 +1201,7 @@ release has changed since the latest one, and you can sign again.
 
 On a task, **Log time** to record hours worked on a day. You see your own entries;
 the Managers of the project and Admins see the project's; everyone sees only the
-task's total. Under **Planning > Workload**, someone who manages the team can
+task's total. Under **Plan > Workload**, someone who manages the team can
 **allocate** people to the project for hours a week. Allocating more than the
 weekly capacity (an Admin sets it under **Settings > Fields > Weekly Capacity**,
 40 hours to begin with) warns but does not stop you. The table compares planned

@@ -66,7 +66,7 @@ export function CompliancePrintView() {
       <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-neutral-300 pb-4">
         <div>
           <Link to="/reporting" className="text-xs text-neutral-700 hover:underline">
-            <ArrowLeft aria-hidden="true" className="mr-1 inline size-3.5" />Back to Reporting
+            <ArrowLeft aria-hidden="true" className="mr-1 inline size-3.5" />Back to Reports
           </Link>
           <h1 className="text-lg font-semibold">Compliance Report (Print / PDF)</h1>
         </div>

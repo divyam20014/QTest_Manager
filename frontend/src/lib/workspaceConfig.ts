@@ -30,6 +30,7 @@ export const DEFAULT_WORKSPACE_CONFIG: WorkspaceConfig = {
   sidebar: { order: [], hidden: [] },
   project_tabs: { order: [], hidden: [] },
   view_modes: {},
+  sidebar_layout: 'areas',
 }
 
 export const WORKSPACE_QUERY_KEY = ['workspace-config'] as const
@@ -54,7 +55,8 @@ export function normalizeWorkspaceConfig(raw: unknown): WorkspaceConfig {
       view_modes[key] = modes
     }
   }
-  return { sidebar: section(r.sidebar), project_tabs: section(r.project_tabs), view_modes }
+  const sidebar_layout = r.sidebar_layout === 'lifecycle' ? 'lifecycle' : 'areas'
+  return { sidebar: section(r.sidebar), project_tabs: section(r.project_tabs), view_modes, sidebar_layout }
 }
 
 /** The cached workspace defaults; `config` is the built-in defaults until (and unless) they load. */

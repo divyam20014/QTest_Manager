@@ -55,7 +55,7 @@ describe('ProjectNavSettings', () => {
     for (const label of ['Overview', 'Test Cases', 'Test Runs', 'Defects', 'Reports']) {
       expect(screen.queryByRole('checkbox', { name: `Show ${label} tab` })).toBeNull()
     }
-    for (const label of ['Tasks', 'Planning', 'Team']) {
+    for (const label of ['Tasks', 'Plan', 'Team']) {
       expect(screen.getByRole('checkbox', { name: `Show ${label} tab` })).toBeChecked()
     }
   })
@@ -67,7 +67,7 @@ describe('ProjectNavSettings', () => {
     expect(order().slice(3, 5)).toEqual(['nav-row-defects', 'nav-row-test-runs'])
     expect(screen.getByRole('button', { name: 'Move Defects up' })).toHaveFocus()
     expect(screen.getByRole('status')).toHaveTextContent('Defects moved to position 4 of 8')
-    await user.click(screen.getByRole('checkbox', { name: 'Show Planning tab' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Show Plan tab' }))
     await user.click(screen.getByRole('button', { name: 'Save tabs' }))
     await waitFor(() => expect(updateProject).toHaveBeenCalledTimes(1))
     const [id, body] = updateProject.mock.calls[0]

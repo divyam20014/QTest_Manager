@@ -13,6 +13,22 @@ describe('page titles (ADR-114)', () => {
   })
 })
 
+describe('one name per page (2.1)', () => {
+  it('calls the reporting area Reports everywhere', () => {
+    expect(getPageTitle('/reporting')).toBe('Reports')
+  })
+
+  it('calls the planning tab Plan', () => {
+    expect(getPageTitle('/projects/3f2a9c1e-1111-4222-8333-444455556666/test-plans')).toBe('Project Plan')
+  })
+
+  it('gives every admin page its own title', () => {
+    expect(getPageTitle('/admin/roles')).toBe('Admin › Roles & Permissions')
+    expect(getPageTitle('/admin/access-rules')).toBe('Admin › Access Rules')
+    expect(getPageTitle('/admin/workspace')).toBe('Admin › Navigation & layout')
+  })
+})
+
 describe('record page titles inside a project (ADR-127)', () => {
   const P = '3f2a9c1e-1111-4222-8333-444455556666'
   const ID = '9a8b7c6d-1111-4222-8333-444455556666'

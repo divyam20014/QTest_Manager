@@ -34,12 +34,13 @@ function setup() {
 }
 
 describe('phone tab bar and the workspace defaults', () => {
-  it('shows the four tabs and More by default', () => {
+  it('shows the four tabs and More by default, Test Runs in place of Defects (2.2)', () => {
     config = DEFAULT_WORKSPACE_CONFIG
     setup()
-    for (const name of ['Dashboard', /^My Work/, 'Projects', 'Defects']) {
+    for (const name of ['Dashboard', /^My Work/, 'Projects', 'Test Runs']) {
       expect(screen.getByRole('link', { name })).toBeInTheDocument()
     }
+    expect(screen.queryByRole('link', { name: 'Defects' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Test Cases' })).toBeNull()
     expect(screen.getByRole('button', { name: /More/ })).toBeInTheDocument()
   })
@@ -51,9 +52,9 @@ describe('phone tab bar and the workspace defaults', () => {
   })
 
   it('drops a tab whose sidebar entry is hidden and keeps the rest', () => {
-    config = { ...DEFAULT_WORKSPACE_CONFIG, sidebar: { order: [], hidden: ['defects'] } }
+    config = { ...DEFAULT_WORKSPACE_CONFIG, sidebar: { order: [], hidden: ['test-runs'] } }
     setup()
-    expect(screen.queryByRole('link', { name: 'Defects' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Test Runs' })).toBeNull()
     expect(screen.getByRole('link', { name: 'Dashboard' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Projects' })).toBeInTheDocument()
     // Four columns are left (three tabs and More), so three gaps.

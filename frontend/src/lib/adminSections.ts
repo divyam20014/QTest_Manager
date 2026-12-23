@@ -30,12 +30,12 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     paths: ['/admin/roles', '/admin/access-rules'],
     group: 'People & access',
   },
-  // ADR-191: the configuration pages, Settings first. "Layout" is the former "Workspace" page (menu order,
+  // ADR-191: the configuration pages, Settings first. "Navigation & layout" is the former "Workspace" page (menu order,
   // project tabs and list views), renamed because it sat next to Settings and read as the same thing.
   { to: '/settings', label: 'Settings', icon: SettingsIcon, paths: ['/settings'], group: 'Configuration' },
   {
     to: '/admin/workspace',
-    label: 'Layout',
+    label: 'Navigation & layout',
     icon: LayoutPanelLeft,
     paths: ['/admin/workspace'],
     group: 'Configuration',

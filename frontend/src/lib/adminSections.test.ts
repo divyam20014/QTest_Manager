@@ -17,7 +17,7 @@ describe('admin sections', () => {
       'Teams',
       'Access Control',
       'Settings',
-      'Layout',
+      'Navigation & layout',
       'Environments',
       'Task Statuses',
       'Audit Logs',

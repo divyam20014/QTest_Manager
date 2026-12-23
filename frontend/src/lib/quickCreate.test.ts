@@ -41,6 +41,18 @@ describe('quick-create actions', () => {
     expect(getQuickCreateActions(manager)[0].path).toBe('/test-repository?action=create')
   })
 
+  it('offers New task inside a project to people who can manage tasks (2.2)', () => {
+    const planner = user('manager', ['task.manage', 'testcase.create'])
+    const actions = getQuickCreateActions(planner, PID)
+    expect(actions.find((a) => a.kind === 'task')).toMatchObject({
+      label: 'New task',
+      paletteLabel: 'Create Task',
+      path: `/projects/${PID}/tasks?action=new-task`,
+    })
+    expect(kinds(planner)).not.toContain('task')
+    expect(kinds(tester, PID)).not.toContain('task')
+  })
+
   it('reads the project id from a project path', () => {
     expect(projectIdFromPath(`/projects/${PID}/test-cases`)).toBe(PID)
     expect(projectIdFromPath('/projects')).toBeUndefined()

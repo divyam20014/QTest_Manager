@@ -1,14 +1,12 @@
 import { LoadingBlock } from '@/components/ui/skeleton'
-import { useQuery } from '@tanstack/react-query'
 import { ChevronsUpDown, Search } from 'lucide-react'
-import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
-import { listProjects } from '@/api/projects'
 import { useAuth } from '@/lib/auth'
 import { type ProjectTabKey, switchTarget } from '@/lib/projectNav'
 import { useWorkspaceConfig } from '@/lib/workspaceConfig'
-import { useRecents } from '@/lib/useRecents'
+import { useProjectOptions } from '@/lib/useProjectOptions'
 import { cn } from '@/lib/utils'
 
 /**
@@ -28,7 +26,6 @@ export function ProjectSwitcher({
   const { user } = useAuth()
   const { config: workspace } = useWorkspaceConfig()
   const navigate = useNavigate()
-  const recents = useRecents()
   const uid = useId()
   const listId = `${uid}-list`
   const [open, setOpen] = useState(false)
@@ -38,26 +35,7 @@ export function ProjectSwitcher({
   const triggerRef = useRef<HTMLButtonElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
-  const projectsQuery = useQuery({
-    queryKey: ['projects', 'switcher'],
-    queryFn: () => listProjects({ page_size: 100, sort: 'name' }),
-    enabled: open,
-    staleTime: 30_000,
-  })
-
-  const options = useMemo(() => {
-    const all = projectsQuery.data?.items ?? []
-    const recentIds = recents.items.filter((r) => r.type === 'project').map((r) => r.id)
-    const rank = (id: string) => {
-      const i = recentIds.indexOf(id)
-      return i === -1 ? Number.MAX_SAFE_INTEGER : i
-    }
-    const needle = query.trim().toLowerCase()
-    return all
-      .filter((p) => !needle || p.name.toLowerCase().includes(needle))
-      .map((p, index) => ({ project: p, index, recent: rank(p.id) !== Number.MAX_SAFE_INTEGER }))
-      .sort((a, b) => rank(a.project.id) - rank(b.project.id) || a.index - b.index)
-  }, [projectsQuery.data, recents.items, query])
+  const { options, query: projectsQuery } = useProjectOptions(open, query)
 
   useEffect(() => {
     if (!open) return

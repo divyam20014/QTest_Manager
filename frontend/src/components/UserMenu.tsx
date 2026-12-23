@@ -1,4 +1,4 @@
-import { Bot, LogOut, Palette, UserCog } from 'lucide-react'
+import { Bot, Keyboard, LogOut, Palette, UserCog } from 'lucide-react'
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -19,10 +19,13 @@ export function UserMenu({
   name,
   role,
   onLogout,
+  onShortcuts,
 }: {
   name?: string
   role?: string
   onLogout: () => void
+  /** Opens the keyboard-shortcuts help; the menu offers the item only when given (2.2, N4). */
+  onShortcuts?: () => void
 }) {
   const [open, setOpen] = useState(false)
   const [appearanceOpen, setAppearanceOpen] = useState(false)
@@ -126,6 +129,20 @@ export function UserMenu({
             <Bot className="size-4" aria-hidden="true" />
             Ask AI
           </button>
+          {onShortcuts && (
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => {
+                setOpen(false)
+                onShortcuts()
+              }}
+              className={ITEM}
+            >
+              <Keyboard className="size-4" aria-hidden="true" />
+              Keyboard shortcuts
+            </button>
+          )}
           <div role="separator" className="my-1 border-t border-[var(--border)]" />
           <button type="button" onClick={onLogout} className={ITEM}>
             <LogOut className="size-4" aria-hidden="true" />

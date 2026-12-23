@@ -9,7 +9,12 @@ describe('buildCrumbs', () => {
     expect(buildCrumbs('/')).toEqual([])
     expect(buildCrumbs('/defects')).toEqual([])
     expect(buildCrumbs('/test-repository')).toEqual([])
-    expect(buildCrumbs('/dashboards').map((c) => c.label)).toEqual(['Dashboard', 'Manage'])
+    expect(buildCrumbs('/dashboards').map((c) => c.label)).toEqual(['Dashboard', 'Dashboards'])
+    expect(buildCrumbs('/admin/workspace').map((c) => c.label)).toEqual([
+      'Dashboard',
+      'Admin',
+      'Navigation & layout',
+    ])
   })
 
   it('builds Dashboard > Projects > <project> > Test Cases with the current page last', () => {
@@ -33,7 +38,7 @@ describe('buildCrumbs', () => {
 
   it('labels the project workspace tabs with their tab names', () => {
     for (const [segment, label] of [
-      ['test-plans', 'Planning'],
+      ['test-plans', 'Plan'],
       ['releases', 'Releases'],
       ['team', 'Team'],
       ['activity', 'Activity'],

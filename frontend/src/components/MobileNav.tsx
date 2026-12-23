@@ -1,8 +1,8 @@
 import {
   BookOpen,
   Bot,
-  Bug,
   Building2,
+  ClipboardList,
   LayoutDashboard,
   ListChecks,
   LogOut,
@@ -15,9 +15,8 @@ import { useQuery } from '@tanstack/react-query'
 import { type ComponentType, useEffect, useMemo, useRef, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 
-import { getDefectStatusCounts } from '@/api/defects'
 import { getMyWorkSummary } from '@/api/myWork'
-import { myWorkPending, navBadgeText, openDefectCount } from '@/lib/navBadges'
+import { myWorkPending, navBadgeText } from '@/lib/navBadges'
 import { getUnreadCount } from '@/api/notifications'
 import { AIAssistantPanel } from '@/components/AIAssistantPanel'
 import { ThemeToggle } from '@/components/ThemeToggle'
@@ -56,12 +55,13 @@ interface TabItem extends MobileNavItem {
   navId?: string
 }
 
-// ADR-133. Test Cases and Test Runs are in the "More" sheet.
+// ADR-133, changed in 2.2: Test Runs is a tab (testers live there); Defects and the rest, with their
+// own counts, are in the "More" sheet.
 const MOBILE_TABS: TabItem[] = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/my-work', label: 'My Work', icon: ListChecks, navId: 'my-work' },
   { to: '/projects', label: 'Projects', icon: Building2, navId: 'projects' },
-  { to: '/defects', label: 'Defects', icon: Bug, navId: 'defects' },
+  { to: '/test-runs', label: 'Test Runs', icon: ClipboardList, navId: 'test-runs' },
 ]
 
 const PRIMARY_PATHS = new Set(MOBILE_TABS.map((t) => t.to))
@@ -121,7 +121,6 @@ export function MobileTabBar({ moreOpen, onMore }: { moreOpen: boolean; onMore: 
   const columns = tabs.length + 1
   const location = useLocation()
   const [focusWithin, setFocusWithin] = useState(false)
-  const canSeeDefects = !!user && canAccessPath(user, '/defects')
   // Same cache key as the desktop bell, so the unread count is shared.
   const unread = useQuery({
     queryKey: ['notifications', 'unread-count'],
@@ -129,14 +128,6 @@ export function MobileTabBar({ moreOpen, onMore }: { moreOpen: boolean; onMore: 
     enabled: !!user,
     staleTime: 30_000,
   })
-  const defectCounts = useQuery({
-    queryKey: ['defects', 'status-counts', 'tab-bar'],
-    queryFn: () => getDefectStatusCounts(),
-    enabled: canSeeDefects,
-    staleTime: 60_000,
-  })
-  // Everything not Closed or Rejected: the same group as the sidebar badge and the dashboard (ADR-118).
-  const openDefects = canSeeDefects ? openDefectCount(defectCounts.data) : 0
   const unreadCount = unread.data?.count ?? 0
   // Same cache key as the sidebar badge, so the two can never disagree.
   const myWork = useQuery({
@@ -192,7 +183,7 @@ export function MobileTabBar({ moreOpen, onMore }: { moreOpen: boolean; onMore: 
           }}
         />
         {tabs.map((tab) => {
-          const badge = tab.to === '/defects' ? openDefects : tab.to === '/my-work' ? pending : 0
+          const badge = tab.to === '/my-work' ? pending : 0
           return (
             <NavLink
               key={tab.to}
@@ -206,9 +197,7 @@ export function MobileTabBar({ moreOpen, onMore }: { moreOpen: boolean; onMore: 
               </span>
               <span className="max-w-full truncate">{tab.label}</span>
               {badge > 0 && (
-                <span className="sr-only">
-                  , {badge} {tab.to === '/my-work' ? 'pending' : 'open'}
-                </span>
+                <span className="sr-only">, {badge} pending</span>
               )}
             </NavLink>
           )

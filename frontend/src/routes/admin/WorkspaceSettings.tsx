@@ -44,6 +44,7 @@ interface Draft {
   tabOrder: string[]
   tabHidden: Set<string>
   modes: Record<string, ViewMode[]>
+  layout: WorkspaceConfig['sidebar_layout']
 }
 
 function draftFrom(config: WorkspaceConfig): Draft {
@@ -55,6 +56,7 @@ function draftFrom(config: WorkspaceConfig): Draft {
     tabOrder: fullOrder(config.project_tabs),
     tabHidden: new Set<string>(hiddenTabs(config.project_tabs)),
     modes,
+    layout: config.sidebar_layout,
   }
 }
 
@@ -78,6 +80,7 @@ function toConfig(d: Draft): WorkspaceConfig {
       hidden: DEFAULT_TAB_ORDER.filter((k) => d.tabHidden.has(k)),
     },
     view_modes,
+    sidebar_layout: d.layout,
   }
 }
 
@@ -258,7 +261,7 @@ export function WorkspaceSettings() {
   if (query.isLoading) {
     return (
       <div className="flex flex-col gap-4" aria-busy="true">
-        <PageHeader title="Layout" description="Defaults for how your organisation's workspace is laid out." />
+        <PageHeader title="Navigation & layout" description="Defaults for how your organisation's workspace is laid out." />
         <Skeleton className="h-64 w-full" />
         <Skeleton className="h-64 w-full" />
       </div>
@@ -267,7 +270,7 @@ export function WorkspaceSettings() {
   if (query.isError) {
     return (
       <div className="flex flex-col gap-4">
-        <PageHeader title="Layout" description="Defaults for how your organisation's workspace is laid out." />
+        <PageHeader title="Navigation & layout" description="Defaults for how your organisation's workspace is laid out." />
         <ErrorState message="Could not load the workspace defaults." error={query.error} onRetry={() => query.refetch()} />
       </div>
     )
@@ -277,7 +280,7 @@ export function WorkspaceSettings() {
     <div className="flex flex-col gap-4">
       {confirmDialog}
       <PageHeader
-        title="Layout"
+        title="Navigation & layout"
         description="Defaults for how your organisation's workspace is laid out. Hiding only removes an item from the menu; nobody gains or loses access to anything."
         actions={
           <>
@@ -291,7 +294,7 @@ export function WorkspaceSettings() {
                   description:
                     'Every hidden sidebar entry and project tab is shown again, the original order returns and every list offers all its views. Projects with their own tab setup keep it.',
                   confirmLabel: 'Reset to defaults',
-                  run: () => saveMutation.mutateAsync({ sidebar: { order: [], hidden: [] }, project_tabs: { order: [], hidden: [] }, view_modes: {} }),
+                  run: () => saveMutation.mutateAsync({ sidebar: { order: [], hidden: [] }, project_tabs: { order: [], hidden: [] }, view_modes: {}, sidebar_layout: 'areas' }),
                 })
               }
             >
@@ -303,6 +306,40 @@ export function WorkspaceSettings() {
           </>
         }
       />
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Sidebar layout</CardTitle>
+          <p className="text-xs text-[var(--muted-foreground)]">
+            How the left sidebar, the phone menu and the command palette group the same pages. Nothing is added or removed, and
+            nobody gains or loses access. It applies to everyone in your organisation.
+          </p>
+        </CardHeader>
+        <CardContent>
+          <div role="radiogroup" aria-label="Sidebar layout" className="flex flex-col gap-3">
+            {(
+              [
+                ['areas', 'By area', 'Project Management, Test Management, Defect Management, Reports & Analytics.'],
+                ['lifecycle', 'By lifecycle', 'Plan, Design, Run, Fix, Report. With a project chosen, its Plan and Tasks pages join Plan.'],
+              ] as const
+            ).map(([value, label, hint]) => (
+              <label key={value} className="flex cursor-pointer items-start gap-3 text-sm">
+                <input
+                  type="radio"
+                  name="sidebar-layout"
+                  className="mt-1"
+                  checked={draft.layout === value}
+                  onChange={() => setDraft({ ...draft, layout: value })}
+                />
+                <span>
+                  <span className="font-medium">{label}</span>
+                  <span className="block text-xs text-[var(--muted-foreground)]">{hint}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

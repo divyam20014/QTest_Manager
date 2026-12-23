@@ -138,7 +138,7 @@ function ReportingViews() {
     <div className="flex flex-col gap-6">
       <ReportTabs />
       <PageHeader
-        title="Reporting"
+        title="Reports"
         description="Release readiness, defect and execution analytics."
         actions={
           canExport && (

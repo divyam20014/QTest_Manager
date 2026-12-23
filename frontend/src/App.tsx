@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-do
 
 import { RouteBoundary } from '@/components/RouteBoundary'
 import { lazyRoute } from '@/lib/lazyRoute'
+import { HomeLanding } from '@/routes/HomeLanding'
 
 import { usePageTitleFromRoute } from '@/lib/usePageTitle'
 import { AdminLayout } from '@/routes/admin/AdminLayout'
@@ -159,7 +160,7 @@ export function App() {
       <Route element={<HomeGate />}>
         <Route path="/reporting/print" element={<CompliancePrintView />} />
         <Route element={<AppShell />}>
-          <Route path="/" element={<Dashboard />} />
+          <Route path="/" element={<HomeLanding home={<Dashboard />} />} />
           <Route path="/dashboards" element={<Dashboards />} />
           <Route path="/metrics" element={<Metrics />} />
           <Route path="/dashboards/:dashboardId" element={<DashboardView />} />

@@ -3,11 +3,13 @@ import {
   BookOpen,
   Bug,
   Building2,
+  CalendarRange,
   ClipboardList,
   FileStack,
   LayoutDashboard,
   Library,
   ListChecks,
+  ListTodo,
   UserCircle,
   UserCog,
 } from 'lucide-react'
@@ -40,7 +42,19 @@ export type BadgeKey = 'defects' | 'myWork'
  * The six areas the sidebar is organised into. Order here is the display order; an entry belongs
  * to exactly one. The tenant's saved order (ADR-125) still applies, but only within an area.
  */
-export type NavGroupId = 'overview' | 'projects' | 'tests' | 'defects' | 'reports' | 'admin'
+export type NavGroupId =
+  | 'overview'
+  | 'projects'
+  | 'tests'
+  | 'defects'
+  | 'reports'
+  | 'admin'
+  // The lifecycle layout (2.6): the same pages grouped as the quality lifecycle.
+  | 'lc-plan'
+  | 'lc-design'
+  | 'lc-run'
+  | 'lc-fix'
+  | 'lc-report'
 
 export const NAV_GROUPS: { id: NavGroupId; label: string }[] = [
   { id: 'overview', label: 'Overview' },
@@ -49,6 +63,24 @@ export const NAV_GROUPS: { id: NavGroupId; label: string }[] = [
   { id: 'defects', label: 'Defect Management' },
   { id: 'reports', label: 'Reports & Analytics' },
   { id: 'admin', label: 'Administration' },
+]
+
+/**
+ * Lifecycle layout groups. `overview` and `admin` are shared with the areas layout, so the
+ * combined list below keeps both layouts in display order (each layout uses only its own).
+ */
+const LIFECYCLE_GROUPS: { id: NavGroupId; label: string }[] = [
+  { id: 'lc-plan', label: 'Plan' },
+  { id: 'lc-design', label: 'Design' },
+  { id: 'lc-run', label: 'Run' },
+  { id: 'lc-fix', label: 'Fix' },
+  { id: 'lc-report', label: 'Report' },
+]
+
+const ALL_GROUPS: { id: NavGroupId; label: string }[] = [
+  ...NAV_GROUPS.filter((g) => g.id !== 'admin'),
+  ...LIFECYCLE_GROUPS,
+  ...NAV_GROUPS.filter((g) => g.id === 'admin'),
 ]
 
 export interface NavLeaf {
@@ -105,6 +137,8 @@ export const PROFILE_ITEM: NavLeaf = { id: 'profile', group: 'overview', to: '/a
 
 /** Destinations kept out of the sidebar but still offered by the command palette. */
 export const PALETTE_EXTRA_ENTRIES: { label: string; sublabel: string; path: string }[] = [
+  { label: 'Dashboards', sublabel: 'Reports & Analytics', path: '/dashboards' },
+  { label: 'Metrics', sublabel: 'Reports & Analytics', path: '/metrics' },
   { label: 'Active executions', sublabel: 'Test Runs', path: '/test-runs?tab=executions' },
   { label: 'Compliance report', sublabel: 'Reports', path: '/reporting/print' },
   { label: 'Report builder', sublabel: 'Analytics', path: '/reporting/builder' },
@@ -117,8 +151,58 @@ export const PALETTE_EXTRA_ENTRIES: { label: string; sublabel: string; path: str
   { label: 'Environments', sublabel: 'Administration', path: '/admin/environments' },
   { label: 'Task Statuses', sublabel: 'Administration', path: '/admin/task-statuses' },
   { label: 'Settings', sublabel: 'Administration', path: '/settings' },
-  { label: 'Layout', sublabel: 'Administration', path: '/admin/workspace' },
+  { label: 'Navigation & layout', sublabel: 'Administration', path: '/admin/workspace' },
 ]
+
+/** Pages of the project that is open, offered by the palette only while one is (2.2, N11). */
+export function projectPaletteEntries(projectId: string | undefined): { label: string; sublabel: string; path: string }[] {
+  if (!projectId) return []
+  const base = `/projects/${projectId}`
+  return [
+    { label: 'Plan', path: `${base}/test-plans` },
+    { label: 'Backlog', path: `${base}/tasks?view=backlog` },
+    { label: 'Sprints', path: `${base}/tasks?view=sprints` },
+    { label: 'Traceability matrix', path: `${base}/traceability-matrix` },
+    { label: 'Team', path: `${base}/team` },
+  ].map((e) => ({ ...e, sublabel: 'This project' }))
+}
+
+// ---- lifecycle layout (2.6) ------------------------------------------------------------
+
+export type SidebarLayout = 'areas' | 'lifecycle'
+
+const LIFECYCLE_GROUP_OF: Partial<Record<string, NavGroupId>> = {
+  projects: 'lc-plan',
+  'test-cases': 'lc-design',
+  repository: 'lc-design',
+  'test-runs': 'lc-run',
+  defects: 'lc-fix',
+  reports: 'lc-report',
+}
+
+const PROJECT_ID = /^[0-9a-f-]{8,}$/i
+
+/**
+ * The same pages grouped as Plan, Design, Run, Fix and Report. Nothing is added or removed
+ * except that, while a project is chosen, its Plan and Tasks pages join the Plan group. The
+ * tenant's saved order and hidden entries have already been applied by the caller.
+ */
+export function lifecycleEntries(entries: NavLeaf[], projectId: string | null | undefined): NavLeaf[] {
+  const regrouped = entries.map((e) => {
+    const group = LIFECYCLE_GROUP_OF[e.id]
+    return group ? { ...e, group } : e
+  })
+  if (!projectId || !PROJECT_ID.test(projectId) || !regrouped.some((e) => e.id === 'projects')) return regrouped
+  const base = `/projects/${projectId}`
+  const projectPages: NavLeaf[] = [
+    { id: 'lc-project-plan', group: 'lc-plan', to: `${base}/test-plans`, label: 'Plan', icon: CalendarRange },
+    { id: 'lc-project-tasks', group: 'lc-plan', to: `${base}/tasks`, label: 'Tasks', icon: ListTodo },
+  ]
+  const at = regrouped.findIndex((e) => e.id === 'projects')
+  // Plan and Tasks now cover the project pages, so Projects stays lit on the list alone.
+  const withList = regrouped.map((e, i) => (i === at ? { ...e, end: true } : e))
+  return [...withList.slice(0, at + 1), ...projectPages, ...withList.slice(at + 1)]
+}
 
 // ---- tenant defaults (ADR-125) --------------------------------------------------------
 
@@ -254,12 +338,12 @@ export function paletteEntries(entries: NavLeaf[]): { label: string; sublabel: s
 }
 
 export function groupLabel(id: NavGroupId): string {
-  return NAV_GROUPS.find((g) => g.id === id)?.label ?? 'Workspace'
+  return ALL_GROUPS.find((g) => g.id === id)?.label ?? 'Workspace'
 }
 
 /** Entries bucketed into the sidebar areas, areas in display order, empty areas dropped. */
 export function groupEntries<T extends { group: NavGroupId }>(entries: T[]): { id: NavGroupId; label: string; items: T[] }[] {
-  return NAV_GROUPS.map((g) => ({ ...g, items: entries.filter((e) => e.group === g.id) })).filter((g) => g.items.length > 0)
+  return ALL_GROUPS.map((g) => ({ ...g, items: entries.filter((e) => e.group === g.id) })).filter((g) => g.items.length > 0)
 }
 
 export interface SheetItem {

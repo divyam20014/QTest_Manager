@@ -1,7 +1,7 @@
 import { hasPermission, isManagerOrAbove, type MeResponse } from '@/api/auth'
 import { defectNewPath } from '@/lib/entityRoutes'
 
-export type QuickCreateKind = 'test-case' | 'test-run' | 'defect' | 'project' | 'requirement'
+export type QuickCreateKind = 'test-case' | 'test-run' | 'defect' | 'project' | 'requirement' | 'task'
 
 export interface QuickCreateAction {
   kind: QuickCreateKind
@@ -61,6 +61,14 @@ export function getQuickCreateActions(user: MeResponse | null, projectId?: strin
         path: `/projects/${projectId}/tasks?action=new-requirement`,
       })
     }
+  }
+  if (projectId && hasPermission(user, 'task.manage')) {
+    out.push({
+      kind: 'task',
+      label: 'New task',
+      paletteLabel: 'Create Task',
+      path: `/projects/${projectId}/tasks?action=new-task`,
+    })
   }
   return out
 }

@@ -20,6 +20,7 @@ const DEFAULTS: WorkspaceConfig = {
   sidebar: { order: [], hidden: [] },
   project_tabs: { order: [], hidden: [] },
   view_modes: {},
+  sidebar_layout: 'areas',
 }
 
 function setup() {
@@ -49,7 +50,7 @@ describe('WorkspaceSettings', () => {
   it('shows a loading state, then the defaults with nothing to save or reset', async () => {
     setup()
     expect(document.querySelector('[aria-busy="true"]')).not.toBeNull()
-    expect(await screen.findByRole('heading', { name: 'Layout' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Navigation & layout' })).toBeInTheDocument()
     expect(await screen.findByRole('list', { name: 'Sidebar entry order' })).toBeInTheDocument()
     expect(rows('Sidebar entry order')[0]).toBe('nav-row-home')
     expect(rows('Sidebar entry order')).toHaveLength(9)
@@ -81,7 +82,7 @@ describe('WorkspaceSettings', () => {
     for (const label of ['Test Cases', 'Test Runs', 'Defects', 'Reports']) {
       expect(inList('Sidebar entry order').getByRole('checkbox', { name: `Show ${label}` })).toBeChecked()
     }
-    for (const label of ['Tasks', 'Planning', 'Team']) {
+    for (const label of ['Tasks', 'Plan', 'Team']) {
       expect(screen.getByRole('checkbox', { name: `Show ${label}` })).toBeChecked()
     }
     // The list view cannot be switched off: it has no control at all.
@@ -100,7 +101,7 @@ describe('WorkspaceSettings', () => {
     expect(sidebar().getByRole('button', { name: 'Move Defects up' })).toHaveFocus()
     expect(screen.getByRole('status')).toHaveTextContent('Defects moved to position 6 of 9')
     await user.click(sidebar().getByRole('checkbox', { name: 'Show Reports' }))
-    await user.click(screen.getByRole('checkbox', { name: 'Show Planning' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Show Plan' }))
     await user.click(screen.getByRole('checkbox', { name: 'Calendar view for Test runs' }))
     await user.click(screen.getByRole('checkbox', { name: 'Board view for Defects' }))
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
@@ -160,5 +161,37 @@ describe('WorkspaceSettings', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Show Defects' }))
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
     expect(await screen.findByText(/cannot be hidden/)).toBeInTheDocument()
+  })
+})
+
+describe('WorkspaceSettings sidebar layout (2.6)', () => {
+  it('offers By area (selected) and By lifecycle, with nothing to save at first', async () => {
+    setup()
+    const group = await screen.findByRole('radiogroup', { name: 'Sidebar layout' })
+    expect(within(group).getByRole('radio', { name: /By area/ })).toBeChecked()
+    expect(within(group).getByRole('radio', { name: /By lifecycle/ })).not.toBeChecked()
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled()
+  })
+
+  it('saves the lifecycle layout', async () => {
+    const user = userEvent.setup()
+    setup()
+    await user.click(await screen.findByRole('radio', { name: /By lifecycle/ }))
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() =>
+      expect(putWorkspaceConfig).toHaveBeenCalledWith(expect.objectContaining({ sidebar_layout: 'lifecycle' })),
+    )
+  })
+
+  it('shows a stored lifecycle layout as selected and lets Reset bring back By area', async () => {
+    getWorkspaceConfig.mockResolvedValue({ ...DEFAULTS, sidebar_layout: 'lifecycle' })
+    const user = userEvent.setup()
+    setup()
+    expect(await screen.findByRole('radio', { name: /By lifecycle/ })).toBeChecked()
+    await user.click(screen.getByRole('button', { name: 'Reset to defaults' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Reset to defaults' }))
+    await waitFor(() =>
+      expect(putWorkspaceConfig).toHaveBeenCalledWith(expect.objectContaining({ sidebar_layout: 'areas' })),
+    )
   })
 })

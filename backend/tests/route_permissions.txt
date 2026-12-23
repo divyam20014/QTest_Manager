@@ -94,6 +94,7 @@ GET /api/v1/export/jobs/{job_id}  ->  require_permission(tenant.settings.manage)
 GET /api/v1/export/jobs/{job_id}/download  ->  require_permission(tenant.settings.manage)
 GET /api/v1/field-options  ->  signed-in
 GET /api/v1/health  ->  none
+GET /api/v1/me/pins  ->  signed-in
 GET /api/v1/metrics  ->  signed-in
 GET /api/v1/my-work/reviews  ->  signed-in
 GET /api/v1/my-work/run-cases  ->  signed-in
@@ -513,6 +514,7 @@ POST /api/v1/users/{user_id}/erase  ->  require_permission(user.erase)
 POST /api/v1/users/{user_id}/reset-password  ->  require_permission(user.manage)
 PUT /api/v1/custom-fields/values/{owner_type}/{owner_id}  ->  require_permission(record.contribute)
 PUT /api/v1/dashboards/{dashboard_id}/widgets  ->  signed-in
+PUT /api/v1/me/pins/{kind}  ->  signed-in
 PUT /api/v1/platform/tenants/{tenant_id}/subscription  ->  require_platform_admin
 PUT /api/v1/projects/{project_id}/dashboard  ->  signed-in
 PUT /api/v1/projects/{project_id}/dashboard/default  ->  require_project_permission(project.edit)

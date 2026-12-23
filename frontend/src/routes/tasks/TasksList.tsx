@@ -76,6 +76,13 @@ export function TasksList() {
 
   // Dialog state: editing the task named in the URL (so a link can open it), or creating.
   const [creating, setCreating] = useState<{ parentId: string | null } | null>(null)
+  // The top bar's "+ New > Task" links here with ?action=new-task (2.2).
+  useEffect(() => {
+    if (v.action === 'new-task') {
+      if (canManage) setCreating({ parentId: null })
+      setFilter('action', '')
+    }
+  }, [v.action, canManage, setFilter])
   const editingId = v.task || null
 
   const projectQuery = useQuery({

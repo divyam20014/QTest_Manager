@@ -7,7 +7,14 @@ import { listAllTestRuns } from '@/api/execution'
 import { listProjects } from '@/api/projects'
 import { search as searchApi, type SearchResultEntry, type SearchResultType } from '@/api/search'
 import { useAuth } from '@/lib/auth'
-import { NAV_REGISTRY, PALETTE_EXTRA_ENTRIES, applyNavConfig, paletteEntries, resolveRegistry } from '@/lib/navRegistry'
+import {
+  NAV_REGISTRY,
+  PALETTE_EXTRA_ENTRIES,
+  applyNavConfig,
+  paletteEntries,
+  projectPaletteEntries,
+  resolveRegistry,
+} from '@/lib/navRegistry'
 import { PIN_TYPE_LABEL } from '@/lib/pinnedItems'
 import { getQuickCreateActions, projectIdFromPath } from '@/lib/quickCreate'
 import { canAccessPath } from '@/lib/routeAccess'
@@ -125,8 +132,11 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       if (reportsHidden && extra.path === '/reporting/builder') continue
       if (canAccessPath(user, extra.path)) out.push(extra)
     }
+    for (const entry of projectPaletteEntries(projectIdFromPath(pathname))) {
+      if (canAccessPath(user, entry.path)) out.push(entry)
+    }
     return out
-  }, [user, workspace.sidebar])
+  }, [user, workspace.sidebar, pathname])
 
   const items: (PaletteItem & { onSelect: () => void })[] = useMemo(() => {
     const lower = trimmed.toLowerCase()

@@ -27,6 +27,8 @@ export function ReportTabs() {
           loc.pathname === '/reporting' && parseReportView(new URLSearchParams(loc.search).get('view')) === v.key,
       }
     }),
+    // 2.2 (N4): the Metrics page was reachable only by one text link; it is a part of Reports.
+    { label: 'Metrics', to: '/metrics', end: true },
     ...(hasPermission(user, 'report.compliance_export')
       ? [{ label: 'Compliance', to: '/reporting/print', end: true }]
       : []),

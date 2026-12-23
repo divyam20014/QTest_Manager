@@ -22,12 +22,12 @@ describe('ReportTabs', () => {
 
   it('shows the three views and the Report builder without the compliance permission', () => {
     permissions = []
-    expect(tabNames()).toEqual([...VIEWS, 'Report builder'])
+    expect(tabNames()).toEqual([...VIEWS, 'Metrics', 'Report builder'])
   })
 
   it('adds Compliance for roles that can export it', () => {
     permissions = ['report.compliance_export']
-    expect(tabNames()).toEqual([...VIEWS, 'Compliance', 'Report builder'])
+    expect(tabNames()).toEqual([...VIEWS, 'Metrics', 'Compliance', 'Report builder'])
   })
 
   it('marks the open view from the address, Execution being the default', () => {

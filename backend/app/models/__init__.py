@@ -63,6 +63,7 @@ from app.models.requirement import (
 from app.models.resource import ResourceAllocation, WorkLog
 from app.models.saved_report import SavedReport
 from app.models.saved_view import SavedView
+from app.models.user_pin_list import UserPinList
 from app.models.service_token import ServiceToken
 from app.models.shared_step import SharedStep
 from app.models.subscription import Plan, Subscription
@@ -169,6 +170,7 @@ __all__ = [
     "EntityCounter",
     "ImportSession",
     "SavedView",
+    "UserPinList",
     "TestDataSet",
     "TestDataSetRow",
     "TestSuite",

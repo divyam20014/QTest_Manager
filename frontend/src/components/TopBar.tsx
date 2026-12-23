@@ -27,11 +27,13 @@ export function TopBar({
   onToggleSidebar,
   onOpenPalette,
   onLogout,
+  onShortcuts,
 }: {
   collapsed: boolean
   onToggleSidebar: () => void
   onOpenPalette: () => void
   onLogout: () => void
+  onShortcuts?: () => void
 }) {
   const { user } = useAuth()
   return (
@@ -72,7 +74,7 @@ export function TopBar({
         <QuickCreateMenu />
         <NotificationBell />
         <div className="hidden md:block">
-          <UserMenu name={user?.name} role={user?.role} onLogout={onLogout} />
+          <UserMenu name={user?.name} role={user?.role} onLogout={onLogout} onShortcuts={onShortcuts} />
         </div>
       </div>
     </header>

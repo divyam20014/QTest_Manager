@@ -38,12 +38,12 @@ export const PROJECT_TABS: readonly ProjectTabDef[] = [
   { key: 'test-runs', label: 'Test Runs', core: true, hideable: false, description: 'Test execution cycles and results.', to: (id) => `/projects/${id}/test-runs` },
   { key: 'defects', label: 'Defects', core: true, hideable: false, description: 'Defects reported against the project.', to: (id) => `/defects?projectId=${id}` },
   { key: 'reports', label: 'Reports', core: true, hideable: false, description: 'Reports and release readiness.', to: (id) => `/reporting?project=${id}` },
-  { key: 'planning', label: 'Planning', core: false, hideable: true, description: 'Test suites, test plans, releases and builds.', to: (id) => `/projects/${id}/test-plans` },
+  { key: 'planning', label: 'Plan', core: false, hideable: true, description: 'Sprints, backlog, requirements, milestones, releases, workload, test suites and plans.', to: (id) => `/projects/${id}/test-plans` },
   { key: 'team', label: 'Team', core: false, hideable: true, description: 'Members and project roles.', to: (id) => `/projects/${id}/team` },
 ]
 
 // ADR-131: pages of a project that are not tabs. Settings and Activity open from the project
-// header; releases are a section of Planning.
+// header; releases are a section of Plan.
 /** Where the "Add team" step after creating a project leads: the new project's Team tab. */
 export const projectCreatedPath = (projectId: string) => `/projects/${projectId}/team`
 export const projectSettingsPath = (projectId: string) => `/projects/${projectId}/settings`

@@ -12,9 +12,12 @@ import { NoAccess } from '@/components/NoAccess'
 import { AccessRuleBanner } from '@/components/AccessRuleBanner'
 import { PIN_ICON } from '@/components/pinIcons'
 import { SidebarLink, SidebarNav } from '@/components/SidebarNav'
+import { SidebarProjectSwitcher } from '@/components/SidebarProjectSwitcher'
 import { TopBar } from '@/components/TopBar'
-import { NAV_REGISTRY, PROFILE_ITEM, USER_GUIDE_ITEM, applyNavConfig, resolveRegistry, sheetSections } from '@/lib/navRegistry'
+import { NAV_REGISTRY, PROFILE_ITEM, USER_GUIDE_ITEM, applyNavConfig, lifecycleEntries, resolveRegistry, sheetSections } from '@/lib/navRegistry'
 import { useWorkspaceConfig } from '@/lib/workspaceConfig'
+import { scopeEntries, useActiveProject } from '@/lib/activeProject'
+import { projectIdFromPath } from '@/lib/quickCreate'
 import { GO_WINDOW_MS, resolveShortcut } from '@/lib/shortcuts'
 import { canAccessPath } from '@/lib/routeAccess'
 import { BrandMark } from '@/components/BrandMark'
@@ -23,6 +26,7 @@ import { useAuth } from '@/lib/auth'
 import { useIsTablet } from '@/lib/useMediaQuery'
 import { useFavourites } from '@/lib/useFavourites'
 import { useBadgeAnnouncement, useNavBadges } from '@/lib/useNavBadges'
+import { usePinSync } from '@/lib/pinSync'
 import { useRecents } from '@/lib/useRecents'
 
 // The sidebar's destinations live in lib/navRegistry.ts (ADR-121). Which ones a role sees
@@ -120,12 +124,24 @@ export function AppShell() {
   })
 
   const { config: workspace } = useWorkspaceConfig()
+  // 2.3: the project in use (set by the sidebar switcher, or by opening any project page).
+  const activeProject = useActiveProject()
+  const openProjectId = projectIdFromPath(location.pathname)
+  const { choose: rememberProject } = activeProject
+  useEffect(() => {
+    if (openProjectId) rememberProject(openProjectId)
+  }, [openProjectId, rememberProject])
   const entries = useMemo(
-    () => resolveRegistry(user, applyNavConfig(NAV_REGISTRY, workspace.sidebar)),
-    [user, workspace.sidebar],
+    () => {
+      const base = resolveRegistry(user, applyNavConfig(NAV_REGISTRY, workspace.sidebar))
+      const laidOut = workspace.sidebar_layout === 'lifecycle' ? lifecycleEntries(base, activeProject.projectId) : base
+      return scopeEntries(laidOut, activeProject.projectId)
+    },
+    [user, workspace.sidebar, workspace.sidebar_layout, activeProject.projectId],
   )
   const { counts, ready } = useNavBadges()
   const announcement = useBadgeAnnouncement(counts, ready)
+  usePinSync()
   const favourites = useFavourites()
   const recents = useRecents()
 
@@ -181,6 +197,8 @@ export function AppShell() {
           )}
         </div>
 
+        <SidebarProjectSwitcher collapsed={collapsed} />
+
         <SidebarNav entries={entries} collapsed={collapsed} counts={counts} announcement={announcement} />
 
         <div className="flex shrink-0 flex-col gap-0.5 border-t border-[var(--sidebar-border)] bg-[var(--sidebar-bg)]/60 px-3 py-3 backdrop-blur">
@@ -195,6 +213,7 @@ export function AppShell() {
           onToggleSidebar={() => setCollapsed(!collapsed)}
           onOpenPalette={() => setPaletteOpen(true)}
           onLogout={() => logoutMutation.mutate()}
+          onShortcuts={() => setShortcutsOpen(true)}
         />
         <main
           id="main-content"

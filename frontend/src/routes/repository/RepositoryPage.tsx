@@ -30,6 +30,9 @@ export function RepositoryPage() {
   const heading = (
     <div className="flex shrink-0 items-baseline gap-3 pb-1.5">
       <h1 className="qth-type-page-title qth-gradient-text">Test Library</h1>
+      <span className="text-xs text-[var(--muted-foreground)] max-lg:hidden">
+        Reusable, approved tests shared across projects
+      </span>
       {canAccessPath(user, '/test-repository') && (
         <Link to="/test-repository" className="text-xs text-[var(--link)] underline hover:no-underline max-md:hidden">
           Test cases across projects
