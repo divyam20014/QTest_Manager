@@ -41,10 +41,10 @@ export function createRunFromSuite(
     name: string
     run_type: RunType
     exclude_quarantined?: boolean
-    due_date?: string
-    environment_id?: string
-    build_id?: string
-    release_id?: string
+    due_date?: string | null
+    environment_id?: string | null
+    build_id?: string | null
+    release_id?: string | null
   },
 ): Promise<TestRun> {
   return apiFetch<TestRun>(`/test-suites/${suiteId}/create-run`, {

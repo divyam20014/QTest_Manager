@@ -4,7 +4,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useNavigate } from 'react-router-dom'
 import { AlertTriangle, CheckCircle2, Download, Loader2, XCircle } from 'lucide-react'
 
-import { ApiError, downloadFile } from '@/api/client'
+import { ApiError, downloadFile, saveBlob } from '@/api/client'
 import {
   commitImport,
   fetchPreviewRows,
@@ -28,7 +28,6 @@ import {
   buildErrorReportCsv,
   checkImportFile,
   isQueued,
-  nextPollDelay,
   planCommit,
   plural,
   previewAnnouncement,
@@ -37,6 +36,7 @@ import {
   summaryChips,
 } from '@/lib/importExport'
 import { MappedImportFlow, ImportResultPanel } from '@/routes/testcases/MappedImportFlow'
+import { useImportJob } from './useImportJob'
 
 type Step = 'file' | 'review' | 'confirm' | 'result'
 const STEPS: { key: Step; label: string }[] = [
@@ -48,15 +48,7 @@ const STEPS: { key: Step; label: string }[] = [
 const PAGE = 100
 
 function saveCsv(text: string, name: string) {
-  const blob = new Blob([text], { type: 'text/csv;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = name
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 0)
+  saveBlob(new Blob([text], { type: 'text/csv;charset=utf-8' }), name)
 }
 
 function errorFields(error: unknown): string[] {
@@ -186,23 +178,16 @@ export function ImportWizard({
     placeholderData: keepPreviousData,
   })
 
-  const jobQuery = useQuery({
-    queryKey: ['import-job', kind, jobId],
-    queryFn: () => getImportJob(kind, jobId as string),
-    enabled: !!jobId && !summary,
-    refetchInterval: (query) => {
-      const status = query.state.data?.status
-      return status === 'succeeded' || status === 'failed' ? false : nextPollDelay(query.state.dataUpdateCount)
+  const job = useImportJob({
+    queryKey: ['import-job', kind],
+    jobId,
+    fetchJob: (id) => getImportJob(kind, id),
+    done: !!summary,
+    onSucceeded: (result) => {
+      setSummary(result)
+      refreshLists()
     },
   })
-  const job = jobQuery.data
-  useEffect(() => {
-    if (job?.status === 'succeeded' && job.result && !summary) {
-      setSummary(job.result)
-      refreshLists()
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [job?.status])
 
   async function downloadTemplate(format: 'xlsx' | 'csv') {
     setTemplateBusy(format)

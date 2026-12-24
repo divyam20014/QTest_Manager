@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
+import type { ExportMenuItem } from '@/components/ui/ExportMenu'
 import { defectExportItems } from './defectExport'
+
+// Every defect export item is a file (it has a path); the type also allows a plain action.
+const pathOf = (item: ExportMenuItem): string => ('path' in item ? item.path : '')
 
 const base = { filters: { status: ['New'] }, sort: '-display_id', shownKeys: ['display_id', 'title'] }
 
@@ -13,11 +17,11 @@ describe('defect export menu', () => {
       'CSV: all fields',
       'CSV: shown columns',
     ])
-    expect(items[0].path).toContain('/defects/export.xlsx')
-    expect(items[0].path).toContain('status=New')
-    expect(items[0].path).not.toContain('columns=')
-    expect(items[1].path).toContain('columns=display_id%2Ctitle')
-    expect(items[2].path).toContain('/defects/export.csv')
+    expect(pathOf(items[0])).toContain('/defects/export.xlsx')
+    expect(pathOf(items[0])).toContain('status=New')
+    expect(pathOf(items[0])).not.toContain('columns=')
+    expect(pathOf(items[1])).toContain('columns=display_id%2Ctitle')
+    expect(pathOf(items[2])).toContain('/defects/export.csv')
   })
 
   it('with rows ticked, the same four items cover just those rows', () => {
@@ -30,9 +34,9 @@ describe('defect export menu', () => {
       'CSV: shown columns (2 selected)',
     ])
     for (const item of items) {
-      expect(item.path).toContain('ids=a%2Cb')
+      expect(pathOf(item)).toContain('ids=a%2Cb')
       // The ticked rows replace the filters.
-      expect(item.path).not.toContain('status=New')
+      expect(pathOf(item)).not.toContain('status=New')
     }
   })
 })

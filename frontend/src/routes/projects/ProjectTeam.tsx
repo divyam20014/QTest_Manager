@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'react-router-dom'
 
-import { hasPermission } from '@/api/auth'
 import { ApiError } from '@/api/client'
 import { addTeamToProject, describeTeamAdd, listTeams } from '@/api/teams'
 import {
@@ -21,7 +20,6 @@ import { EmptyState, ErrorState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Select } from '@/components/ui/select'
 import { useConfirm } from '@/components/ui/useConfirm'
-import { useAuth } from '@/lib/auth'
 import { useProjectAccess } from '@/lib/useProjectAccess'
 import { useToast } from '@/lib/toast'
 
@@ -99,7 +97,6 @@ export function AddTeamCard({ projectId }: { projectId: string }) {
 }
 
 export function TeamMembersCard({ projectId, assignedUserIds }: { projectId: string; assignedUserIds: string[] }) {
-  const { user } = useAuth()
   const queryClient = useQueryClient()
   const [newMemberId, setNewMemberId] = useState('')
   const { show: showToast } = useToast()

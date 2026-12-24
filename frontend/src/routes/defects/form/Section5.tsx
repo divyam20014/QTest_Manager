@@ -19,7 +19,7 @@ import { ReadOnly } from './helpers'
 import { type DefectFormCtx } from './useDefectForm'
 
 export function Section5({ ctx }: { ctx: DefectFormCtx }) {
-  const { assigneeName, blur, canAssign, canListUsers, defect, errors, mode, releasesQuery, set, usersById, usersQuery, values, sectionProps } = ctx
+  const { assigneeName, blur, canAssign, canListUsers, errors, mode, releasesQuery, set, usersById, usersQuery, values, sectionProps } = ctx
   return (
     <>
     {/* 5 Ownership & Tracking */}

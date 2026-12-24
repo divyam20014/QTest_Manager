@@ -380,7 +380,14 @@ export function ExecutionConsole() {
                 isCurrent={currentStep?.id === step.id}
                 defects={defectsForStep(step)}
                 onOpenDefect={(d) => setQuickViewDefectId(d.id)}
-                onVerdict={(verdict, actual) => verdictMutation.mutate({ stepId: step.id, verdict, actualResult: actual })}
+                onVerdict={(verdict, actual) =>
+                  verdictMutation.mutate({
+                    stepId: step.id,
+                    verdict,
+                    actualResult: actual,
+                    previous: { verdict: step.verdict, actual_result: step.actual_result },
+                  })
+                }
                 isSubmitting={verdictMutation.isPending}
                 disabled={!!runLocked || blocked}
                 timerPaused={blocked}

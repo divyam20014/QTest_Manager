@@ -29,6 +29,7 @@ import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { useAuth } from '@/lib/auth'
 import { useToast } from '@/lib/toast'
+import { useImportJob } from '@/components/import/useImportJob'
 
 type Step = 'file' | 'preview' | 'result'
 const ACCEPT = '.csv,.xlsx'
@@ -126,23 +127,18 @@ export function RepositoryImportWizard({ open, onClose }: { open: boolean; onClo
   })
 
   // A large import runs in the background; follow it.
-  const job = useQuery({
-    queryKey: ['repo-import-job', jobId],
-    queryFn: () => getRepoImportJob(jobId as string),
-    enabled: jobId !== null && !summary,
-    refetchInterval: (query) => {
-      const status = query.state.data?.status
-      return status === 'succeeded' || status === 'failed' ? false : 2000
-    },
-  })
-  useEffect(() => {
-    if (job.data?.status === 'succeeded' && job.data.result) {
-      setSummary(job.data.result)
+  const job = useImportJob({
+    queryKey: ['repo-import-job'],
+    jobId,
+    fetchJob: getRepoImportJob,
+    done: !!summary,
+    pollDelay: () => 2000,
+    onSucceeded: (result) => {
+      setSummary(result)
       refresh()
       show('success', 'The import finished')
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [job.data?.status])
+    },
+  })
 
   const rowsQuery = useQuery({
     queryKey: ['repo-import-rows', preview?.token, issuesOnly, shown],
@@ -585,8 +581,8 @@ export function RepositoryImportWizard({ open, onClose }: { open: boolean; onClo
 
         {step === 'result' && !summary && (
           <p aria-live="polite" className="py-4 text-center text-[var(--muted-foreground)]">
-            {job.data?.status === 'failed'
-              ? `The import failed: ${job.data.error ?? 'unknown error'}`
+            {job?.status === 'failed'
+              ? `The import failed: ${job.error ?? 'unknown error'}`
               : 'Importing in the background…'}
           </p>
         )}
