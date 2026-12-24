@@ -184,7 +184,7 @@ flowchart TB
 ## Level 2 — Defect Management Module
 
 **Diagram source**: [`diagrams/dfd-level2-defects.mmd`](diagrams/dfd-level2-defects.mmd)
-**Source code**: `backend/app/api/defects.py`, `backend/app/services/defect_service.py`
+**Source code**: `backend/app/api/defects.py`, `backend/app/services/defect_service/` (a package)
 
 ```mermaid
 flowchart TB
