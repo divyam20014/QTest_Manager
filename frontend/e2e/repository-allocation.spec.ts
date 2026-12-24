@@ -111,6 +111,7 @@ test('a repository case is approved, allocated to a tester and executed in the w
   const managerPage = await (await browser.newContext()).newPage()
   await loginViaUi(managerPage, tenant.tenantId, people.manager.email, PASSWORD)
   await managerPage.goto('/repository')
+  await managerPage.getByRole('tab', { name: 'Plan', exact: true }).click()
   await managerPage.getByRole('tab', { name: 'Allocation' }).click()
   await managerPage.getByRole('button', { name: /New allocation/ }).click()
   // Both cases are in the Payments module; ticking it allocates its approved cases.

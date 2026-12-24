@@ -1,7 +1,9 @@
+import type { ReactNode } from 'react'
+
 import { hasPermission, isManagerOrAbove } from '@/api/auth'
 import { NoAccess } from '@/components/NoAccess'
-import { UrlTabs } from '@/components/ui/tabs'
-import { Link } from 'react-router-dom'
+import { Tabs, UrlTabs, type TabItem } from '@/components/ui/tabs'
+import { Link, useSearchParams } from 'react-router-dom'
 
 import { useAuth } from '@/lib/auth'
 import { canAccessPath } from '@/lib/routeAccess'
@@ -16,6 +18,7 @@ import { SettingsTab } from './SettingsTab'
 import { SuitesTab } from './SuitesTab'
 import { TrashTab } from './TrashTab'
 import { WorkloadTab } from './WorkloadTab'
+import { groupOfTab, groupRepositoryTabs } from './repositoryTabs'
 
 /** ADR-164: the organization's test case repository and the platform's global library. */
 export function RepositoryPage() {
@@ -84,11 +87,52 @@ export function RepositoryPage() {
   // the case list and the structure tree scroll, each inside its own pane.
   return (
     <div className="mx-auto flex w-full max-w-[100rem] flex-col gap-3 md:h-[calc(100svh-7.5rem)]">
-      <UrlTabs
-        fill
-        items={items}
-        leading={heading}
-      />
+      <GroupedTabs items={items} leading={heading} />
     </div>
+  )
+}
+
+/**
+ * 3.8: the ten tabs are three groups (Library, Plan, Govern). The group strip carries the page title; the
+ * second row holds the tabs of the open group. The address keeps the one `?tab=` of the tab itself, so
+ * every earlier link still lands on the same tab (and so on its group).
+ */
+function GroupedTabs({ items, leading }: { items: TabItem[]; leading: ReactNode }) {
+  const [params, setParams] = useSearchParams()
+  const groups = groupRepositoryTabs(items.map((i) => i.key))
+  // A person who can open only one group needs no group strip.
+  if (groups.length < 2) return <UrlTabs fill items={items} leading={leading} />
+
+  const asked = params.get('tab')
+  const byKey = new Map(items.map((i) => [i.key, i]))
+  const askedGroup = asked ? groupOfTab(asked) : undefined
+  const group = groups.find((g) => g.key === askedGroup && g.tabs.includes(asked as string)) ?? groups[0]
+  const tab = asked && group.tabs.includes(asked) ? asked : group.tabs[0]
+  const choose = (key: string) => {
+    const next = new URLSearchParams(params)
+    // Only the very first tab of the page is the bare address.
+    if (key === groups[0].tabs[0]) next.delete('tab')
+    else next.set('tab', key)
+    setParams(next)
+  }
+  return (
+    <Tabs
+      fill
+      leading={leading}
+      value={group.key}
+      onValueChange={(key) => choose(groups.find((g) => g.key === key)!.tabs[0])}
+      items={groups.map((g) => ({
+        key: g.key,
+        label: g.label,
+        content: (
+          <Tabs
+            fill
+            value={tab}
+            onValueChange={choose}
+            items={g.tabs.map((k) => byKey.get(k)!)}
+          />
+        ),
+      }))}
+    />
   )
 }

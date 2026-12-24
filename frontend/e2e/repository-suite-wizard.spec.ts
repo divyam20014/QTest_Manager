@@ -139,6 +139,7 @@ test('a suite is created in steps and allocated, then a whole domain is allocate
   expect(bySuite.items).toHaveLength(1)
 
   // --- The Manager allocates the whole Banking domain to the other tester. ---
+  await page.getByRole('tab', { name: 'Plan', exact: true }).click()
   await page.getByRole('tab', { name: 'Allocation' }).click()
   await page.getByRole('button', { name: /New allocation/ }).click()
   const wiz2 = page.getByRole('dialog')

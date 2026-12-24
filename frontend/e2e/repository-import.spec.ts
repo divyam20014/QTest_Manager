@@ -34,6 +34,7 @@ test('a repository import needs the mandatory columns and reads a many-sheet wor
   await loginViaUi(page, tenant.tenantId, tenant.adminEmail, tenant.adminPassword)
   await page.goto('/repository')
   await expect(page.getByRole('heading', { name: 'Test Case Repository' })).toBeVisible()
+  await page.getByRole('tab', { name: 'Govern', exact: true }).click()
   await page.getByRole('tab', { name: 'Import / Export' }).click()
   await page.getByRole('button', { name: 'Import test cases' }).click()
   const dialog = page.getByRole('dialog')
@@ -103,6 +104,7 @@ test('a repository import needs the mandatory columns and reads a many-sheet wor
   ])
 
   // --- The import is in the history. ---
+  await page.getByRole('tab', { name: 'Govern', exact: true }).click()
   await page.getByRole('tab', { name: 'Import / Export' }).click()
   await expect(page.getByText('repository-import-workbook.xlsx')).toBeVisible()
 })

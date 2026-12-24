@@ -109,6 +109,7 @@ test('fan-out, duplicates, claiming, accept and decline and completion', async (
   const managerPage = await (await browser.newContext()).newPage()
   await loginViaUi(managerPage, tenant.tenantId, people.manager.email, PASSWORD)
   await managerPage.goto('/repository')
+  await managerPage.getByRole('tab', { name: 'Plan', exact: true }).click()
   await managerPage.getByRole('tab', { name: 'Allocation' }).click()
 
   // --- Everyone does all: one set, two testers, a run each, tied together as a group. ---------
@@ -239,6 +240,7 @@ test('fan-out, duplicates, claiming, accept and decline and completion', async (
     expect(done.status).toBe('completed')
     expect(done.completed_at).toBeTruthy()
     await managerPage.reload()
+    await managerPage.getByRole('tab', { name: 'Plan', exact: true }).click()
     await managerPage.getByRole('tab', { name: 'Allocation' }).click()
     await nativeSelect(managerPage, 'Status').selectOption({ label: 'Completed' })
     await expect(managerPage.getByRole('button', { name: 'Open pool', exact: true })).toBeVisible()
