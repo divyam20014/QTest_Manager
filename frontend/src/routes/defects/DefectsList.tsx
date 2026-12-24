@@ -1,7 +1,6 @@
 import { SortHeader, type SortState } from '@/components/table/SortHeader'
 import { useEffect, useMemo, useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { MoreHorizontal } from 'lucide-react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { ApiError } from '@/api/client'
@@ -28,7 +27,7 @@ import { ListFilterField, ListToolbar } from '@/components/list/ListToolbar'
 import { MoreFilters } from '@/components/list/MoreFilters'
 import { MoreActionsMenu } from '@/components/list/MoreActionsMenu'
 import { MultiCheckFilter } from '@/components/list/MultiCheckFilter'
-import { RowDetailDrawer, type RowDetailConfig } from '@/components/list/RowDetailDrawer'
+import { RowDetailDrawer } from '@/components/list/RowDetailDrawer'
 import { rowDetailProps } from '@/components/list/rowDetail'
 import { ColumnModeMenu } from '@/components/table/ColumnModeMenu'
 import { ResponsiveTable, type ResponsiveColumn } from '@/components/table/ResponsiveTable'
@@ -38,13 +37,10 @@ import { ViewsMenu } from '@/components/table/ViewsMenu'
 import { compactFilters, useApplyDefaultView, type ViewState } from '@/components/table/viewsHelpers'
 import { Button } from '@/components/ui/button'
 import { DateRangePicker } from '@/components/ui/date-range-picker'
-import { DropdownMenu } from '@/components/ui/dropdown-menu'
 import { EmptyState, ErrorState } from '@/components/ui/empty-state'
 import { ExportMenu, type ExportMenuItem } from '@/components/ui/ExportMenu'
 import { FilterTabs } from '@/components/ui/filter-tabs'
 import { filterTabId } from '@/components/ui/filterTabId'
-import { IconButton } from '@/components/ui/icon-button'
-import { LevelBadge } from '@/components/ui/LevelBadge'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Pagination } from '@/components/ui/pagination'
 import { SegmentedToggle } from '@/components/ui/segmented'
@@ -56,8 +52,6 @@ import { DefectBulkBar } from '@/routes/defects/DefectBulkBar'
 import { defectExportItems } from '@/lib/defectExport'
 import { exportColumnKeys, defectSortKey, pickerColumns, useDefectColumns } from '@/lib/defectColumns'
 import { DEFECT_STATUSES, STATUS_TABS, parseList, statusesForTab, sumStatusCounts, tabKeyForStatuses } from '@/lib/defectWorkflow'
-import { formatWhen } from '@/lib/formatWhen'
-import { levelTone } from '@/lib/statusTones'
 import { useToast } from '@/lib/toast'
 import { useCanListUsers } from '@/lib/useCanListUsers'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
@@ -70,64 +64,21 @@ import { useViewMode, type ViewMode } from '@/lib/viewMode'
 import { useListModes } from '@/lib/workspaceConfig'
 import { useDefectPermissions } from '@/lib/useDefectPermissions'
 import { ImportWizard } from '@/components/import/ImportWizard'
-import { DefectStatusBadge } from './DefectStatusBadge'
 import { buildDefectColumn } from './defectCells'
 import { TestCasePicker } from './pickers'
-import { severityTone } from './statusDisplay'
-import { defectEditPath, defectPath } from '@/lib/entityRoutes'
+import { defectPath } from '@/lib/entityRoutes'
+import { PAGE_SIZE, DEFAULT_SORT, DEFECT_VIEW_KEYS, VIEW_RESET, buildDefectScope, filterDefaults } from './defectListFilters'
+import { defectDetailConfig } from './defectRowDetail'
+import { DefectRowActions, toActionDefect } from './DefectRowActions'
+import { useKeyedSelection } from '@/lib/useKeyedSelection'
+import { nextSort, sortStateOf } from '@/lib/listSort'
 
-const PAGE_SIZE = 50
-const DEFAULT_SORT = '-created_at'
 // ADR-124: a board of defects by status is offered next to the list.
 const DEFECT_BUILT_IN_MODES: readonly ViewMode[] = ['list', 'board']
 
-// ADR-096 / ADR-119: the URL filters a saved view can hold, and the all-cleared state applying one starts from.
-const DEFECT_VIEW_KEYS = [
-  'search',
-  'projectId',
-  'status',
-  'severity',
-  'priority',
-  'assigneeId',
-  'reportedBy',
-  'moduleId',
-  'taskId',
-  'labels',
-  'testCaseId',
-  'createdFrom',
-  'createdTo',
-  'fixVersion',
-  'environment',
-  'resolution',
-] as const
-const VIEW_RESET = Object.fromEntries(DEFECT_VIEW_KEYS.map((k) => [k, ''])) as Record<string, string>
-
-const filterDefaults = {
-  search: '',
-  projectId: '',
-  status: '',
-  severity: '',
-  priority: '',
-  assigneeId: '',
-  reportedBy: '',
-  moduleId: '',
-  taskId: '',
-  labels: '',
-  testCaseId: '',
-  createdFrom: '',
-  createdTo: '',
-  fixVersion: '',
-  environment: '',
-  resolution: '',
-  view: '',
-  sort: DEFAULT_SORT,
-  page: '1',
-}
-
-function toDay(value: string, end: boolean): string | undefined {
-  if (!value) return undefined
-  return end ? new Date(`${value}T23:59:59`).toISOString() : new Date(value).toISOString()
-}
+/** The Defects list shows `created_at` under the `date_reported` header, so the two are one column. */
+const sameDefectSortColumn = (current: string, key: string) =>
+  current === key || (key === 'date_reported' && current === 'created_at')
 
 /** The Defects list: all projects at /defects, one project's tab at /defects?projectId=. */
 export function DefectsList() {
@@ -206,23 +157,7 @@ export function DefectsList() {
   })
 
   // The filters every query shares (the status counts leave `status` out: they feed the tabs).
-  const scope: DefectListFilters = {
-    search: debouncedSearch || undefined,
-    project_id: v.projectId || undefined,
-    severity: severities,
-    priority: priorities,
-    labels: parseList(v.labels),
-    assignee_id: v.assigneeId || undefined,
-    reported_by: v.reportedBy || undefined,
-    module_id: v.moduleId || undefined,
-    task_id: v.taskId || undefined,
-    test_case_id: v.testCaseId || undefined,
-    created_from: toDay(v.createdFrom, false),
-    created_to: toDay(v.createdTo, true),
-    fix_version: v.fixVersion || undefined,
-    environment: v.environment || undefined,
-    resolution: v.resolution || undefined,
-  }
+  const scope: DefectListFilters = buildDefectScope(v, debouncedSearch)
   const filters: DefectListFilters = { ...scope, status: statuses }
 
   const defectsQuery = useQuery({
@@ -258,10 +193,7 @@ export function DefectsList() {
     urlFilters.setFilters({ [key]: value, page: '1' })
   }
   function toggleSort(key: string) {
-    const current = sort.replace(/^-/, '')
-    const sameColumn = current === key || (key === 'date_reported' && current === 'created_at')
-    const next = !sameColumn ? key : sort.startsWith('-') ? key : `-${key}`
-    urlFilters.setFilters({ sort: next, page: '1' })
+    urlFilters.setFilters({ sort: nextSort(sort, key, sameDefectSortColumn), page: '1' })
   }
 
   // ---- chips --------------------------------------------------------------------------------
@@ -293,14 +225,7 @@ export function DefectsList() {
   }
 
   // ---- selection (export of the chosen rows, and the bulk bar) ----------------------------------------------------
-  const selectionKey = JSON.stringify([filters, sort])
-  const [selection, setSelection] = useState<{ key: string; ids: Map<string, string> }>({ key: selectionKey, ids: new Map() })
-  const selected = selection.key === selectionKey ? selection.ids : new Map<string, string>()
-  function updateSelection(change: (next: Map<string, string>) => void) {
-    const next = new Map(selected)
-    change(next)
-    setSelection({ key: selectionKey, ids: next })
-  }
+  const { selected, update: updateSelection } = useKeyedSelection<string>(JSON.stringify([filters, sort]))
   const capMessage = `You can select at most ${MAX_BULK_SELECTION} defects`
   const bulkEnabled = perms.canEdit || (perms.canAssign && canListUsers)
   const rowSelection = perms.canExport || bulkEnabled
@@ -347,11 +272,7 @@ export function DefectsList() {
 
   // ---- columns ---------------------------------------------------------------------------------
   const sortable = catalog?.sortable ?? ['display_id', 'title', 'severity', 'priority', 'status', 'assignee', 'date_reported', 'created_at', 'fix_version']
-  const sortState = (key: string): SortState => {
-    const current = sort.replace(/^-/, '')
-    const isActive = current === key || (key === 'date_reported' && current === 'created_at')
-    return !isActive ? 'none' : sort.startsWith('-') ? 'descending' : 'ascending'
-  }
+  const sortState = (key: string): SortState => sortStateOf(sort, key, sameDefectSortColumn)
   const sortHeader = (key: string, label: string) => (
     <SortHeader label={label} state={sortState(key)} onSort={() => toggleSort(key)} className="flex" />
   )
@@ -368,87 +289,27 @@ export function DefectsList() {
   )
   const tableColumnPrefs = { isVisible: () => true, width: tablePrefs.width, setWidth: tablePrefs.setWidth, density: tablePrefs.density }
 
-  const asAction = (d: Defect): ActionDefect => ({
-    id: d.id,
-    status: d.status,
-    title: d.title,
-    display_id: d.display_id,
-    resolution: d.resolution,
-    assigned_to: d.assigned_to,
-    reported_by: d.reported_by,
-    project_id: d.project_id,
-    row_version: d.row_version,
-  })
-
   const rowActions = (d: Defect) => (
-    <div className="flex justify-end">
-      <DropdownMenu
-        label={`Actions for ${d.display_id ?? d.title}`}
-        items={[
-          { label: 'Open', onSelect: () => navigate(defectPath(d.project_id, d.id)) },
-          ...(perms.canEdit ? [{ label: 'Edit', onSelect: () => navigate(defectEditPath(d.project_id, d.id)) }] : []),
-          ...(perms.canAssign && canListUsers ? [{ label: 'Assign', onSelect: () => setAssignTarget(asAction(d)) }] : []),
-          ...(perms.canChangeStatus || perms.canClose ? [{ label: 'Change status', onSelect: () => setStatusTarget(asAction(d)) }] : []),
-          ...(perms.canDelete
-            ? [
-                { type: 'separator' as const },
-                {
-                  label: 'Delete',
-                  destructive: true,
-                  onSelect: () =>
-                    ask({
-                      title: `Delete ${d.display_id ?? 'this defect'}?`,
-                      description: `"${d.title}" disappears from lists, dashboards and reports. Its history, links and comments are kept.`,
-                      confirmLabel: 'Delete defect',
-                      run: () => deleteMutation.mutateAsync(d.id),
-                    }),
-                },
-              ]
-            : []),
-        ]}
-        trigger={(props) => (
-          <IconButton {...props} tooltipAlign="end" aria-label={`Actions for ${d.display_id ?? d.title}`}>
-            <MoreHorizontal aria-hidden="true" />
-          </IconButton>
-        )}
-      />
-    </div>
+    <DefectRowActions
+      defect={d}
+      perms={perms}
+      canListUsers={canListUsers}
+      onAssign={(row) => setAssignTarget(toActionDefect(row))}
+      onChangeStatus={(row) => setStatusTarget(toActionDefect(row))}
+      onDelete={(row) =>
+        ask({
+          title: `Delete ${row.display_id ?? 'this defect'}?`,
+          description: `"${row.title}" disappears from lists, dashboards and reports. Its history, links and comments are kept.`,
+          confirmLabel: 'Delete defect',
+          run: () => deleteMutation.mutateAsync(row.id),
+        })
+      }
+    />
   )
 
   // ---- export: the current filtered set, or just the ticked rows; see lib/defectExport ----
   const shownExportKeys = exportColumnKeys(cols.keys, catalog?.export_columns)
   const exportItems: ExportMenuItem[] = defectExportItems({ filters, sort, shownKeys: shownExportKeys, selectedIds: [...selected.keys()] })
-
-  const detailConfig: RowDetailConfig<Defect> = {
-    entity: 'defect',
-    title: (d) => d.title,
-    badges: (d) => (
-      <>
-        <DefectStatusBadge status={d.status} label={d.status_label} />
-        <LevelBadge tone={severityTone(d.severity)}>{d.severity} severity</LevelBadge>
-        <LevelBadge tone={levelTone(d.priority)}>{d.priority} priority</LevelBadge>
-      </>
-    ),
-    fields: (d) => [
-      { label: 'Defect ID', value: <span className="font-mono text-xs">{d.display_id ?? d.id.slice(0, 8)}</span> },
-      { label: 'Project', value: d.project_name },
-      { label: 'Module', value: d.module_name ?? '—' },
-      { label: 'Assignee', value: d.assigned_to_name ?? 'Unassigned' },
-      { label: 'Reporter', value: d.reported_by_name ?? 'Unknown' },
-      { label: 'Environment', value: d.environment ?? '—' },
-      { label: 'Fix version', value: d.fix_version ?? '—' },
-      { label: 'Resolution', value: d.resolution ?? '—' },
-      { label: 'Labels', value: d.labels.length ? d.labels.join(', ') : '—' },
-      {
-        label: 'Test cases',
-        value: d.linked_test_cases.length ? d.linked_test_cases.map((t) => t.display_id ?? t.title).join(', ') : '—',
-      },
-      { label: 'Reported', value: formatWhen(d.date_reported ?? d.created_at) },
-      { label: 'Age', value: d.sla_breached ? 'SLA breached' : `${d.age_days}d` },
-    ],
-    description: (d) => d.description,
-    href: (d) => defectPath(d.project_id, d.id),
-  }
 
   const hasFilters = filterCount > 0 || !!v.search || statuses.length > 0
 
@@ -778,7 +639,7 @@ export function DefectsList() {
         />
       )}
       {rowMenu.menu}
-      <RowDetailDrawer row={detailRow} onClose={() => setDetailRow(null)} config={detailConfig} />
+      <RowDetailDrawer row={detailRow} onClose={() => setDetailRow(null)} config={defectDetailConfig} />
       <ImportWizard
         open={importOpen}
         onClose={() => setImportOpen(false)}

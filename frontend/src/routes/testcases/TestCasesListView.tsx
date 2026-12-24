@@ -22,12 +22,11 @@ import { listFieldOptions } from '@/api/fieldCustomization'
 import { exportUrl } from '@/api/csvImport'
 import { MoreActionsMenu } from '@/components/list/MoreActionsMenu'
 import { ListToolbar } from '@/components/list/ListToolbar'
-import { RowDetailDrawer, type RowDetailConfig } from '@/components/list/RowDetailDrawer'
+import { RowDetailDrawer } from '@/components/list/RowDetailDrawer'
 import { rowDetailProps } from '@/components/list/rowDetail'
 import { buildStatusTabs } from '@/components/list/statusTabs'
 import { FilterTabs } from '@/components/ui/filter-tabs'
 import { filterTabId } from '@/components/ui/filterTabId'
-import { LevelBadge } from '@/components/ui/LevelBadge'
 import { Pagination } from '@/components/ui/pagination'
 import { copySavedFilters } from '../testrepository/copySavedFilters'
 import { NEXT_ACTION, runNextAction } from './reviewActions'
@@ -36,11 +35,12 @@ import { ViewsMenu } from '@/components/table/ViewsMenu'
 import { useColumnPrefs } from '@/components/table/tablePrefs'
 import { hasPermission } from '@/api/auth'
 import { MAX_BULK_SELECTION } from '@/lib/bulkActions'
+import { nextSort } from '@/lib/listSort'
+import { useKeyedSelection } from '@/lib/useKeyedSelection'
+import { testCaseDetailConfig } from './testCaseRowDetail'
 import { TestCaseBulkBar, type BulkSelectedCase } from './TestCaseBulkBar'
 import { compactFilters, useApplyDefaultView, type ViewState } from '@/components/table/viewsHelpers'
 import { ResponsiveTable, type ResponsiveColumn } from '@/components/table/ResponsiveTable'
-import { QuarantinedBadge } from '@/components/ui/QuarantinedBadge'
-import { StatusBadge } from '@/components/ui/StatusBadge'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { EmptyState, ErrorState } from '@/components/ui/empty-state'
 import { Button } from '@/components/ui/button'
@@ -64,12 +64,9 @@ import { TestCaseFilterFields } from './TestCaseFilterFields'
 import { ManageModulesDialog, PickProjectDialog } from './ListDialogs'
 import { draftToPrefill, type QuickDraft } from '@/lib/quickCase'
 import { QuickCreateTestCaseDialog } from './QuickCreateTestCaseDialog'
-import { ExecutionStatusBadge } from './ExecutionStatusBadge'
 import { TestCaseColumnMenu } from './TestCaseColumnMenu'
 import { buildTestCaseColumn } from './testCaseCells'
-import { formatWhen } from '@/lib/formatWhen'
 import { STATUS_DISPLAY } from './statusDisplay'
-import { levelTone } from '@/lib/statusTones'
 import { ViewSwitcher } from '@/components/list/ViewSwitcher'
 import { useViewMode, type ViewMode } from '@/lib/viewMode'
 import { useListModes } from '@/lib/workspaceConfig'
@@ -337,9 +334,7 @@ export function TestCasesListView({ projectId: scopedProjectId }: { projectId?: 
   }
 
   function toggleSort(key: string) {
-    const currentKey = sort.replace(/^-/, '')
-    const next = currentKey !== key ? key : sort.startsWith('-') ? key : `-${key}`
-    urlFilters.setFilters({ sort: next, page: '1' })
+    urlFilters.setFilters({ sort: nextSort(sort, key), page: '1' })
   }
 
   function setPage(next: number) {
@@ -414,53 +409,19 @@ export function TestCasesListView({ projectId: scopedProjectId }: { projectId?: 
     labels: Object.fromEntries(STATUSES.map((s) => [s, STATUS_DISPLAY[s].label])),
   })
 
-  const detailConfig: RowDetailConfig<TestCase> = {
-    entity: 'test case',
-    title: (tc) => tc.title,
-    badges: (tc) => (
-      <>
-        <ExecutionStatusBadge status={tc.execution_status} />
-        <StatusBadge tone={STATUS_DISPLAY[tc.status].tone}>Review: {tc.review_status_label ?? tc.status_label}</StatusBadge>
-        <LevelBadge tone={levelTone(tc.priority)}>{tc.priority} priority</LevelBadge>
-        {tc.quarantined && <QuarantinedBadge title={tc.quarantine_reason} />}
-      </>
-    ),
-    fields: (tc) => [
-      { label: 'Test Case ID', value: <span className="font-mono text-xs">{tc.display_id ?? tc.id.slice(0, 8)}</span> },
-      { label: 'Project', value: projectName(tc.project_id) },
-      { label: 'Module', value: tc.module_path ?? 'Ungrouped' },
-      { label: 'Test type', value: tc.test_type ?? '—' },
-      { label: 'Severity', value: tc.severity ?? '—' },
-      { label: 'Automation', value: tc.automation_status ?? '—' },
-      { label: 'Environment', value: tc.environment ?? '—' },
-      { label: 'Requirement', value: tc.requirement_ref ?? '—' },
-      { label: 'Assignee', value: tc.assignee_id ? (usersById.get(tc.assignee_id) ?? 'Unknown') : 'Unassigned' },
-      { label: 'Executed by', value: tc.last_executed_by ?? '—' },
-      { label: 'Last execution', value: formatWhen(tc.last_executed_at) },
-      { label: 'Version', value: `v${tc.version_number}` },
-      { label: 'Steps', value: tc.steps.length },
-      { label: 'Created', value: new Date(tc.created_at).toLocaleDateString() },
-    ],
-    description: (tc) => tc.description,
-    href: (tc) => testCasePath(tc.project_id, tc.id),
-  }
+  const detailConfig = testCaseDetailConfig({
+    projectName,
+    assigneeName: (id) => usersById.get(id) ?? 'Unknown',
+  })
 
   const allItems = testCasesQuery.data?.items ?? []
   const visibleItems = allItems.filter((tc) => showDeprecated || status === 'deprecated' || tc.status !== 'deprecated')
   const hiddenCount = allItems.length - visibleItems.length
 
   // ADR-105 bulk selection: kept across pages while the filters are unchanged, cleared when they change (the key below).
-  const selectionKey = JSON.stringify([projectId, baseParams, status, showDeprecated])
-  const [selection, setSelection] = useState<{ key: string; items: Map<string, BulkSelectedCase> }>({
-    key: selectionKey,
-    items: new Map(),
-  })
-  const selectedCases = selection.key === selectionKey ? selection.items : new Map<string, BulkSelectedCase>()
-  function updateSelection(change: (next: Map<string, BulkSelectedCase>) => void) {
-    const next = new Map(selectedCases)
-    change(next)
-    setSelection({ key: selectionKey, items: next })
-  }
+  const { selected: selectedCases, update: updateSelection } = useKeyedSelection<BulkSelectedCase>(
+    JSON.stringify([projectId, baseParams, status, showDeprecated]),
+  )
   function addCapped(next: Map<string, BulkSelectedCase>, tc: TestCase) {
     if (next.size >= MAX_BULK_SELECTION) return false
     next.set(tc.id, { title: tc.title, quarantined: tc.quarantined, status: tc.status, rowVersion: tc.row_version })
