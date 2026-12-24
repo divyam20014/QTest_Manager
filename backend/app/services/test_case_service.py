@@ -28,6 +28,7 @@ from app.core.field_standards import (
     NOT_RUN,
     TEST_CASE_FIELDS,
 )
+from app.core.pagination import DEFAULT_LIST_CAP
 from app.core.text_sanitize import detect_text_format
 from app.models.audit import AuditLog
 from app.models.comment import Comment
@@ -809,7 +810,12 @@ def list_linked_requirements(
 
 
 def get_test_case_history(
-    db: Session, tenant_id: UUID, role_code: str, user_id: UUID, test_case_id: UUID
+    db: Session,
+    tenant_id: UUID,
+    role_code: str,
+    user_id: UUID,
+    test_case_id: UUID,
+    limit: int = DEFAULT_LIST_CAP,
 ) -> list[TestCaseHistoryEntryOut]:
     """Per-entity activity timeline (PV-9.3), reusing the existing
     hash-chained audit_logs table filtered by entity -- mirrors
@@ -830,8 +836,10 @@ def get_test_case_history(
             AuditLog.entity_type == "test_case",
             AuditLog.entity_id == test_case_id,
         )
-        .order_by(AuditLog.created_at.asc())
+        .order_by(AuditLog.created_at.desc())
+        .limit(limit)
     ).all()
+    rows.reverse()  # newest `limit` events, shown oldest first as before
     return [
         TestCaseHistoryEntryOut(
             id=log.id,

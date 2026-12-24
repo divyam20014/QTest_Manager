@@ -13,6 +13,7 @@ from app.core.auth import (
 )
 from app.core.db import get_db
 from app.core.idempotency import with_idempotency
+from app.core.pagination import list_limit
 from app.core.responses import envelope
 from app.schemas.test_case import (
     AutomationStatus,
@@ -208,9 +209,10 @@ def get_test_case_history(
     test_case_id: UUID,
     ctx: SessionContext = Depends(get_current_context),
     db: Session = Depends(get_db),
+    limit: int = Depends(list_limit),
 ) -> dict:
     history = test_case_service.get_test_case_history(
-        db, ctx.tenant_id, ctx.role_code, ctx.user_id, test_case_id
+        db, ctx.tenant_id, ctx.role_code, ctx.user_id, test_case_id, limit=limit
     )
     return envelope([h.model_dump(mode="json") for h in history])
 

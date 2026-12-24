@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.core.auth import SessionContext, get_current_context, require_permission
 from app.core.db import get_db
+from app.core.pagination import list_limit
 from app.core.responses import envelope
 from app.schemas.comment import CommentCreateRequest
 from app.services import comment_service
@@ -23,9 +24,16 @@ def list_test_case_comments(
     test_case_id: UUID,
     ctx: SessionContext = Depends(get_current_context),
     db: Session = Depends(get_db),
+    limit: int = Depends(list_limit),
 ) -> dict:
     comments = comment_service.list_comments(
-        db, ctx.tenant_id, ctx.role_code, ctx.user_id, OWNER_TYPE_TEST_CASE, test_case_id
+        db,
+        ctx.tenant_id,
+        ctx.role_code,
+        ctx.user_id,
+        OWNER_TYPE_TEST_CASE,
+        test_case_id,
+        limit=limit,
     )
     return envelope([c.model_dump(mode="json") for c in comments])
 
@@ -53,9 +61,10 @@ def list_defect_comments(
     defect_id: UUID,
     ctx: SessionContext = Depends(get_current_context),
     db: Session = Depends(get_db),
+    limit: int = Depends(list_limit),
 ) -> dict:
     comments = comment_service.list_comments(
-        db, ctx.tenant_id, ctx.role_code, ctx.user_id, OWNER_TYPE_DEFECT, defect_id
+        db, ctx.tenant_id, ctx.role_code, ctx.user_id, OWNER_TYPE_DEFECT, defect_id, limit=limit
     )
     return envelope([c.model_dump(mode="json") for c in comments])
 
@@ -83,9 +92,16 @@ def list_execution_step_comments(
     execution_step_id: UUID,
     ctx: SessionContext = Depends(get_current_context),
     db: Session = Depends(get_db),
+    limit: int = Depends(list_limit),
 ) -> dict:
     comments = comment_service.list_comments(
-        db, ctx.tenant_id, ctx.role_code, ctx.user_id, OWNER_TYPE_EXECUTION_STEP, execution_step_id
+        db,
+        ctx.tenant_id,
+        ctx.role_code,
+        ctx.user_id,
+        OWNER_TYPE_EXECUTION_STEP,
+        execution_step_id,
+        limit=limit,
     )
     return envelope([c.model_dump(mode="json") for c in comments])
 
@@ -119,9 +135,10 @@ def list_task_comments(
     task_id: UUID,
     ctx: SessionContext = Depends(get_current_context),
     db: Session = Depends(get_db),
+    limit: int = Depends(list_limit),
 ) -> dict:
     comments = comment_service.list_comments(
-        db, ctx.tenant_id, ctx.role_code, ctx.user_id, OWNER_TYPE_TASK, task_id
+        db, ctx.tenant_id, ctx.role_code, ctx.user_id, OWNER_TYPE_TASK, task_id, limit=limit
     )
     return envelope([c.model_dump(mode="json") for c in comments])
 

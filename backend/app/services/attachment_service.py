@@ -12,6 +12,7 @@ from app.core.config import get_settings
 from app.core.db import set_tenant_context
 from app.core.errors import NotFoundError, ValidationAppError
 from app.core.malware_scan import scan_upload
+from app.core.pagination import DEFAULT_LIST_CAP
 from app.core.storage import get_storage_backend
 from app.models.identity import User
 from app.models.test_case import Attachment
@@ -97,22 +98,36 @@ def _content_matches_extension(extension: str, contents: bytes) -> bool:
     return False
 
 
-def _to_out(db: Session, tenant_id: UUID, attachment: Attachment) -> AttachmentOut:
+def _to_out_many(
+    db: Session, tenant_id: UUID, attachments: list[Attachment]
+) -> list[AttachmentOut]:
+    """Serialises attachments with the uploader names loaded in one query in total."""
     # ADR-007 addendum: re-assert tenant context before every serializer
     # query, in case this runs after a commit in the same request.
     set_tenant_context(db, str(tenant_id))
-    uploader_name = db.execute(
-        select(User.name).where(User.id == attachment.uploaded_by)
-    ).scalar_one_or_none()
-    return AttachmentOut(
-        id=attachment.id,
-        file_name=attachment.file_name,
-        mime_type=attachment.mime_type,
-        size_bytes=attachment.size_bytes,
-        uploaded_by=attachment.uploaded_by,
-        uploaded_by_name=uploader_name,
-        uploaded_at=attachment.uploaded_at,
+    if not attachments:
+        return []
+    names = dict(
+        db.execute(
+            select(User.id, User.name).where(User.id.in_({a.uploaded_by for a in attachments}))
+        ).all()
     )
+    return [
+        AttachmentOut(
+            id=a.id,
+            file_name=a.file_name,
+            mime_type=a.mime_type,
+            size_bytes=a.size_bytes,
+            uploaded_by=a.uploaded_by,
+            uploaded_by_name=names.get(a.uploaded_by),
+            uploaded_at=a.uploaded_at,
+        )
+        for a in attachments
+    ]
+
+
+def _to_out(db: Session, tenant_id: UUID, attachment: Attachment) -> AttachmentOut:
+    return _to_out_many(db, tenant_id, [attachment])[0]
 
 
 def _storage_key(tenant_id: UUID, owner_type: str, owner_id: UUID, stored_name: str) -> str:
@@ -135,8 +150,15 @@ def _safe_stored_name(filename: str | None) -> str:
 
 
 def list_attachments(
-    db: Session, tenant_id: UUID, role_code: str, user_id: UUID, owner_type: str, owner_id: UUID
+    db: Session,
+    tenant_id: UUID,
+    role_code: str,
+    user_id: UUID,
+    owner_type: str,
+    owner_id: UUID,
+    limit: int = DEFAULT_LIST_CAP,
 ) -> list[AttachmentOut]:
+    """The newest `limit` attachments, newest first."""
     authorize_owner_access(db, tenant_id, role_code, user_id, owner_type, owner_id)
     set_tenant_context(db, str(tenant_id))
     rows = db.execute(
@@ -147,8 +169,9 @@ def list_attachments(
             Attachment.owner_id == owner_id,
         )
         .order_by(Attachment.uploaded_at.desc())
+        .limit(limit)
     ).scalars()
-    return [_to_out(db, tenant_id, a) for a in rows]
+    return _to_out_many(db, tenant_id, list(rows))
 
 
 def upload_attachment(

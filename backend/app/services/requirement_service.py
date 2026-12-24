@@ -17,6 +17,7 @@ from app.core.errors import (
     ValidationAppError,
 )
 from app.core.field_standards import DEFAULT_REQUIREMENT_PRIORITY, DEFAULT_REQUIREMENT_TYPE
+from app.core.pagination import DEFAULT_LIST_CAP
 from app.models.audit import AuditLog
 from app.models.identity import User
 from app.models.project import Project
@@ -378,7 +379,12 @@ def get_requirement(
 
 
 def get_requirement_history(
-    db: Session, tenant_id: UUID, role_code: str, user_id: UUID, requirement_id: UUID
+    db: Session,
+    tenant_id: UUID,
+    role_code: str,
+    user_id: UUID,
+    requirement_id: UUID,
+    limit: int = DEFAULT_LIST_CAP,
 ) -> list[RequirementHistoryEntryOut]:
     """Per-entity activity timeline (PV-9.3) -- see
     test_case_service.get_test_case_history / defect_service.get_defect_history
@@ -394,8 +400,10 @@ def get_requirement_history(
             AuditLog.entity_type == "requirement",
             AuditLog.entity_id == req.id,
         )
-        .order_by(AuditLog.created_at.asc())
+        .order_by(AuditLog.created_at.desc())
+        .limit(limit)
     ).all()
+    rows.reverse()  # newest `limit` events, shown oldest first as before
     return [
         RequirementHistoryEntryOut(
             id=log.id,

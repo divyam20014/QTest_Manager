@@ -18,6 +18,7 @@ from app.core.auth import (
 from app.core.db import get_db
 from app.core.errors import ForbiddenError
 from app.core.idempotency import with_idempotency
+from app.core.pagination import list_limit
 from app.core.policy import apply_access_rules, require_policy, resolve_project_id_for_resource
 from app.core.responses import envelope
 from app.schemas.defect import (
@@ -350,9 +351,10 @@ def get_defect_history(
     defect_id: UUID,
     ctx: SessionContext = Depends(get_current_context),
     db: Session = Depends(get_db),
+    limit: int = Depends(list_limit),
 ) -> dict:
     history = defect_service.get_defect_history(
-        db, ctx.tenant_id, ctx.role_code, ctx.user_id, defect_id
+        db, ctx.tenant_id, ctx.role_code, ctx.user_id, defect_id, limit=limit
     )
     return envelope([h.model_dump(mode="json") for h in history])
 

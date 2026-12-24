@@ -19,7 +19,7 @@ from app.main import app
 RECORD = Path(__file__).with_name("route_permissions.txt")
 
 # Dependencies that supply data and guard nothing.
-_NOT_GUARDS = {"get_db", "get_identify_db", "defect_filters"}
+_NOT_GUARDS = {"get_db", "get_identify_db", "defect_filters", "list_limit"}
 
 # Routes with no guard dependency at all: anyone can call them. Each needs a reason.
 PUBLIC_ROUTES = {

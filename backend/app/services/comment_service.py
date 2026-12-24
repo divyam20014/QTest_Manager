@@ -7,6 +7,7 @@ from app.core.audit import record_audit_event
 from app.core.auth import _load_role_and_permissions
 from app.core.db import set_tenant_context
 from app.core.errors import ForbiddenError, NotFoundError, UnauthorizedError, ValidationAppError
+from app.core.pagination import DEFAULT_LIST_CAP
 from app.models.comment import Comment, CommentMention
 from app.models.identity import User
 from app.schemas.comment import CommentCreateRequest, CommentOut, MentionedUserOut
@@ -14,43 +15,69 @@ from app.services import notification_service
 from app.services.owner_access import authorize_owner_access
 
 
-def _to_out(db: Session, tenant_id: UUID, comment: Comment) -> CommentOut:
+def _to_out_many(db: Session, tenant_id: UUID, comments: list[Comment]) -> list[CommentOut]:
+    """Serialises comments with the author names and mentions loaded in two queries in
+    total, however many comments there are."""
     set_tenant_context(db, str(tenant_id))
-    author_name = db.execute(
-        select(User.name).where(User.id == comment.author_id)
-    ).scalar_one_or_none()
-    mentions = db.execute(
-        select(User.id, User.name)
-        .join(CommentMention, CommentMention.user_id == User.id)
-        .where(CommentMention.comment_id == comment.id)
-    ).all()
-    return CommentOut(
-        id=comment.id,
-        owner_type=comment.owner_type,
-        owner_id=comment.owner_id,
-        body=comment.body,
-        author_id=comment.author_id,
-        author_name=author_name,
-        mentioned_users=[MentionedUserOut(id=uid, name=name) for uid, name in mentions],
-        created_at=comment.created_at,
+    if not comments:
+        return []
+    author_names = dict(
+        db.execute(
+            select(User.id, User.name).where(User.id.in_({c.author_id for c in comments}))
+        ).all()
     )
+    mentions: dict[UUID, list[MentionedUserOut]] = {}
+    for comment_id, uid, name in db.execute(
+        select(CommentMention.comment_id, User.id, User.name)
+        .join(User, CommentMention.user_id == User.id)
+        .where(CommentMention.comment_id.in_([c.id for c in comments]))
+    ).all():
+        mentions.setdefault(comment_id, []).append(MentionedUserOut(id=uid, name=name))
+    return [
+        CommentOut(
+            id=c.id,
+            owner_type=c.owner_type,
+            owner_id=c.owner_id,
+            body=c.body,
+            author_id=c.author_id,
+            author_name=author_names.get(c.author_id),
+            mentioned_users=mentions.get(c.id, []),
+            created_at=c.created_at,
+        )
+        for c in comments
+    ]
+
+
+def _to_out(db: Session, tenant_id: UUID, comment: Comment) -> CommentOut:
+    return _to_out_many(db, tenant_id, [comment])[0]
 
 
 def list_comments(
-    db: Session, tenant_id: UUID, role_code: str, user_id: UUID, owner_type: str, owner_id: UUID
+    db: Session,
+    tenant_id: UUID,
+    role_code: str,
+    user_id: UUID,
+    owner_type: str,
+    owner_id: UUID,
+    limit: int = DEFAULT_LIST_CAP,
 ) -> list[CommentOut]:
+    """The newest `limit` comments, oldest first."""
     authorize_owner_access(db, tenant_id, role_code, user_id, owner_type, owner_id)
     set_tenant_context(db, str(tenant_id))
-    rows = db.execute(
-        select(Comment)
-        .where(
-            Comment.tenant_id == tenant_id,
-            Comment.owner_type == owner_type,
-            Comment.owner_id == owner_id,
-        )
-        .order_by(Comment.created_at.asc())
-    ).scalars()
-    return [_to_out(db, tenant_id, c) for c in rows]
+    rows = list(
+        db.execute(
+            select(Comment)
+            .where(
+                Comment.tenant_id == tenant_id,
+                Comment.owner_type == owner_type,
+                Comment.owner_id == owner_id,
+            )
+            .order_by(Comment.created_at.desc())
+            .limit(limit)
+        ).scalars()
+    )
+    rows.reverse()
+    return _to_out_many(db, tenant_id, rows)
 
 
 def _can_open_record(

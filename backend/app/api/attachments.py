@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.auth import SessionContext, get_current_context, require_permission
 from app.core.db import get_db
+from app.core.pagination import list_limit
 from app.core.rate_limit import limiter
 from app.core.responses import envelope
 from app.services import attachment_service
@@ -27,6 +28,7 @@ def list_attachments(
     test_case_id: UUID,
     ctx: SessionContext = Depends(get_current_context),
     db: Session = Depends(get_db),
+    limit: int = Depends(list_limit),
 ) -> dict:
     attachments = attachment_service.list_attachments(
         db,
@@ -35,6 +37,7 @@ def list_attachments(
         ctx.user_id,
         OWNER_TYPE_TEST_CASE,
         test_case_id,
+        limit=limit,
     )
     return envelope([a.model_dump(mode="json") for a in attachments])
 
@@ -65,14 +68,10 @@ def list_defect_attachments(
     defect_id: UUID,
     ctx: SessionContext = Depends(get_current_context),
     db: Session = Depends(get_db),
+    limit: int = Depends(list_limit),
 ) -> dict:
     attachments = attachment_service.list_attachments(
-        db,
-        ctx.tenant_id,
-        ctx.role_code,
-        ctx.user_id,
-        OWNER_TYPE_DEFECT,
-        defect_id,
+        db, ctx.tenant_id, ctx.role_code, ctx.user_id, OWNER_TYPE_DEFECT, defect_id, limit=limit
     )
     return envelope([a.model_dump(mode="json") for a in attachments])
 
@@ -112,6 +111,7 @@ def list_execution_step_attachments(
     execution_step_id: UUID,
     ctx: SessionContext = Depends(get_current_context),
     db: Session = Depends(get_db),
+    limit: int = Depends(list_limit),
 ) -> dict:
     attachments = attachment_service.list_attachments(
         db,
@@ -120,6 +120,7 @@ def list_execution_step_attachments(
         ctx.user_id,
         OWNER_TYPE_EXECUTION_STEP,
         execution_step_id,
+        limit=limit,
     )
     return envelope([a.model_dump(mode="json") for a in attachments])
 
@@ -150,6 +151,7 @@ def list_requirement_attachments(
     requirement_id: UUID,
     ctx: SessionContext = Depends(get_current_context),
     db: Session = Depends(get_db),
+    limit: int = Depends(list_limit),
 ) -> dict:
     attachments = attachment_service.list_attachments(
         db,
@@ -158,6 +160,7 @@ def list_requirement_attachments(
         ctx.user_id,
         OWNER_TYPE_REQUIREMENT,
         requirement_id,
+        limit=limit,
     )
     return envelope([a.model_dump(mode="json") for a in attachments])
 
@@ -188,9 +191,10 @@ def list_task_attachments(
     task_id: UUID,
     ctx: SessionContext = Depends(get_current_context),
     db: Session = Depends(get_db),
+    limit: int = Depends(list_limit),
 ) -> dict:
     attachments = attachment_service.list_attachments(
-        db, ctx.tenant_id, ctx.role_code, ctx.user_id, OWNER_TYPE_TASK, task_id
+        db, ctx.tenant_id, ctx.role_code, ctx.user_id, OWNER_TYPE_TASK, task_id, limit=limit
     )
     return envelope([a.model_dump(mode="json") for a in attachments])
 

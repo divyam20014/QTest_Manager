@@ -27,6 +27,7 @@ from app.core.audit_diff import audit_diff
 from app.core.db import set_tenant_context
 from app.core.errors import ConflictError, ForbiddenError, NotFoundError, ValidationAppError
 from app.core.field_standards import DEFAULT_TASK_PRIORITY, DEFAULT_TASK_TYPE, MAX_TASK_DEPTH
+from app.core.pagination import DEFAULT_LIST_CAP
 from app.models.audit import AuditLog
 from app.models.defect import Defect
 from app.models.identity import User
@@ -176,7 +177,12 @@ def subtree_task_ids(db: Session, tenant_id: UUID, task_id: UUID) -> list[UUID]:
 
 
 def get_task_history(
-    db: Session, tenant_id: UUID, role_code: str, user_id: UUID, task_id: UUID
+    db: Session,
+    tenant_id: UUID,
+    role_code: str,
+    user_id: UUID,
+    task_id: UUID,
+    limit: int = DEFAULT_LIST_CAP,
 ) -> list[TaskHistoryEntryOut]:
     """Per-task activity timeline over the audit log (same shape as the requirement timeline)."""
     task = get_task(db, tenant_id, role_code, user_id, task_id)
@@ -189,8 +195,10 @@ def get_task_history(
             AuditLog.entity_type == "task",
             AuditLog.entity_id == task.id,
         )
-        .order_by(AuditLog.created_at.asc())
+        .order_by(AuditLog.created_at.desc())
+        .limit(limit)
     ).all()
+    rows.reverse()  # newest `limit` events, shown oldest first as before
     return [
         TaskHistoryEntryOut(
             id=log.id,

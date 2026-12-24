@@ -18,9 +18,22 @@ import json
 from datetime import datetime
 from uuid import UUID
 
+from fastapi import Query
 from sqlalchemy import and_, literal, or_, tuple_
 
 from app.core.errors import ValidationAppError
+
+# A cap on the per-entity lists that grow with use and have no paging of their own: comments,
+# attachments and the activity timelines (Stage 2, 4.6).  They return the newest `limit`
+# rows, in the order they always had, so a client that sends nothing sees what it always
+# did until a single record has more than DEFAULT_LIST_CAP entries.
+DEFAULT_LIST_CAP = 500
+MAX_LIST_CAP = 2000
+
+
+def list_limit(limit: int = Query(DEFAULT_LIST_CAP, ge=1, le=MAX_LIST_CAP)) -> int:
+    """FastAPI dependency for the optional `limit` query parameter on those lists."""
+    return limit
 
 
 def encode_cursor(created_at: datetime, row_id: UUID) -> str:

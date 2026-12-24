@@ -13,6 +13,7 @@ from app.core.auth import (
     require_resource_permission,
 )
 from app.core.db import get_db
+from app.core.pagination import list_limit
 from app.core.responses import envelope
 from app.schemas.task import (
     TaskCreateRequest,
@@ -214,8 +215,11 @@ def task_history(
     task_id: UUID,
     ctx: SessionContext = Depends(get_current_context),
     db: Session = Depends(get_db),
+    limit: int = Depends(list_limit),
 ) -> dict:
-    rows = task_service.get_task_history(db, ctx.tenant_id, ctx.role_code, ctx.user_id, task_id)
+    rows = task_service.get_task_history(
+        db, ctx.tenant_id, ctx.role_code, ctx.user_id, task_id, limit=limit
+    )
     return envelope([r.model_dump(mode="json") for r in rows])
 
 

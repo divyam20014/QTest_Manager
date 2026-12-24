@@ -10,6 +10,7 @@ from app.core.auth import (
     require_project_permission,
 )
 from app.core.db import get_db
+from app.core.pagination import list_limit
 from app.core.responses import envelope
 from app.schemas.requirement import (
     ConfirmLinkRequest,
@@ -132,9 +133,10 @@ def get_requirement_history(
     requirement_id: UUID,
     ctx: SessionContext = Depends(get_current_context),
     db: Session = Depends(get_db),
+    limit: int = Depends(list_limit),
 ) -> dict:
     history = requirement_service.get_requirement_history(
-        db, ctx.tenant_id, ctx.role_code, ctx.user_id, requirement_id
+        db, ctx.tenant_id, ctx.role_code, ctx.user_id, requirement_id, limit=limit
     )
     return envelope([h.model_dump(mode="json") for h in history])
 
