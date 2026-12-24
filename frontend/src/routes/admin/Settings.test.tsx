@@ -50,6 +50,19 @@ const open = (name: string) => userEvent.click(screen.getByRole('tab', { name })
 beforeEach(() => vi.spyOn(console, 'error').mockImplementation(() => undefined))
 
 describe('Settings tabs (ADR-191)', () => {
+  // 3.10: the tab names stay, and each tab opens with one plain sentence saying what it is for.
+  it.each([
+    ['General', /organization.s name, currency, time zone and look/i],
+    ['Fields', /the choices in dropdowns, what statuses are called and extra fields/i],
+    ['Rules', /what testers see and the rules for test runs, defects and capacity/i],
+    ['Integrations', /let other tools reach Q-Vera and switch on optional helpers/i],
+    ['Plan & data', /your plan, exporting your data and scheduled reports/i],
+  ])('the %s tab says what it is for', async (name, intro) => {
+    setup()
+    await open(name)
+    expect(await screen.findByText(intro)).toBeInTheDocument()
+  })
+
   it('has five tabs, each about one thing', () => {
     setup()
     expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([

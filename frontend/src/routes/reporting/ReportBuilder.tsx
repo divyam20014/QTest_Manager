@@ -34,6 +34,7 @@ import { Pagination } from '@/components/ui/pagination'
 import { Select } from '@/components/ui/select'
 import { SegmentedToggle } from '@/components/ui/segmented'
 import { ChartReport } from './ChartReport'
+import { REPORT_PRESETS, type ReportPreset } from './reportPresets'
 import { useConfirm } from '@/components/ui/useConfirm'
 import { useToast } from '@/lib/toast'
 
@@ -107,6 +108,8 @@ export function ReportBuilder() {
   const [current, setCurrent] = useState<SavedReport | null>(null)
   const [name, setName] = useState('')
   const [shared, setShared] = useState(false)
+  // 3.10: the field-by-field builder is behind "Advanced"; a saved report opens it so it can be edited.
+  const [advanced, setAdvanced] = useState(false)
 
   const meta = useMemo(() => sources.data?.find((s) => s.key === source), [sources.data, source])
   const fieldMap = useMemo(() => new Map((meta?.fields ?? []).map((f) => [f.key, f])), [meta])
@@ -155,8 +158,10 @@ export function ReportBuilder() {
   }
 
   const run = useMutation({
-    mutationFn: (p: { page: number; savedId?: string }) =>
-      p.savedId ? runSavedReport(p.savedId, p.page, PAGE_SIZE) : previewReport(buildDefinition(), p.page, PAGE_SIZE),
+    mutationFn: (p: { page: number; savedId?: string; definition?: ReportDefinition }) =>
+      p.savedId
+        ? runSavedReport(p.savedId, p.page, PAGE_SIZE)
+        : previewReport(p.definition ?? buildDefinition(), p.page, PAGE_SIZE),
     onSuccess: (data, vars) => {
       setResult(data)
       setPage(vars.page)
@@ -203,7 +208,16 @@ export function ReportBuilder() {
     setName(r.name)
     setShared(r.is_shared)
     loadDefinition(r.definition)
+    setAdvanced(true)
     run.mutate({ page: 1, savedId: r.id })
+  }
+
+  function openPreset(preset: ReportPreset) {
+    setCurrent(null)
+    setName('')
+    setShared(false)
+    loadDefinition(preset.definition)
+    run.mutate({ page: 1, definition: preset.definition })
   }
 
   function toggleField(key: string) {
@@ -321,6 +335,37 @@ export function ReportBuilder() {
           {renderSaved('Shared reports', others)}
         </aside>
         <div className="space-y-5">
+          <section aria-label="Ready-made reports" className="space-y-2">
+            <h2 className="text-sm font-semibold">Start from a ready-made report</h2>
+            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+              {REPORT_PRESETS.map((preset) => (
+                <Button
+                  key={preset.key}
+                  type="button"
+                  variant="outline"
+                  className="h-auto min-h-11 flex-col items-start gap-0.5 whitespace-normal py-2 text-left"
+                  disabled={run.isPending}
+                  onClick={() => openPreset(preset)}
+                >
+                  <span className="font-medium">{preset.label}</span>
+                  <span className="text-xs font-normal text-[var(--muted-foreground)]">{preset.description}</span>
+                </Button>
+              ))}
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="max-md:min-h-11"
+              aria-expanded={advanced}
+              aria-controls="report-advanced"
+              onClick={() => setAdvanced((v) => !v)}
+            >
+              Advanced: build your own
+            </Button>
+          </section>
+
+          <div id="report-advanced" hidden={!advanced} className="space-y-5">
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="space-y-1 text-sm">
               <span className="font-medium">Source</span>
@@ -544,6 +589,8 @@ export function ReportBuilder() {
               </label>
             ))}
           </section>
+
+          </div>
 
           <div className="grid gap-3 border-t pt-4 sm:grid-cols-[1fr_auto_auto]">
             <label className="space-y-1 text-sm">

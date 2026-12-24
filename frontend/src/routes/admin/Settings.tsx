@@ -23,6 +23,11 @@ import { SettingsGroup } from '@/routes/admin/settings/settingsShared'
 // Split into tabs (was ~15 stacked sections on one long-scrolling page --
 // each section kept its own existing Save button, unchanged; the tabs
 // are purely a navigation/grouping layer on top, not a behavior change).
+// 3.10: one plain sentence at the top of each tab, so the short tab names are explained where they are used.
+function TabIntro({ children }: { children: string }) {
+  return <p className="text-sm text-[var(--muted-foreground)]">{children}</p>
+}
+
 export function Settings() {
   const settingsQuery = useQuery({ queryKey: ['settings'], queryFn: getSettings })
   const forbidden = settingsQuery.error instanceof ApiError && settingsQuery.error.code === 'forbidden'
@@ -40,6 +45,7 @@ export function Settings() {
             label: 'General',
             content: (
               <div className="flex flex-col gap-4">
+                <TabIntro>Your organization's name, currency, time zone and look.</TabIntro>
                 <Card>
                   <CardHeader>
                     <CardTitle>Organization Settings</CardTitle>
@@ -68,6 +74,7 @@ export function Settings() {
             label: 'Fields',
             content: (
               <div className="flex flex-col gap-8">
+                <TabIntro>The choices in dropdowns, what statuses are called and extra fields on your records.</TabIntro>
                 <SettingsGroup title="Value lists" description="The choices offered in dropdowns across the workspace.">
                   <FieldOptionsCard fieldKey="defect_severity" title="Defect Severities" />
                   <FieldOptionsCard fieldKey="defect_priority" title="Defect Priorities" />
@@ -93,6 +100,7 @@ export function Settings() {
             label: 'Rules',
             content: (
               <div className="flex flex-col gap-4">
+                <TabIntro>What testers see and the rules for test runs, defects and capacity.</TabIntro>
                 <TesterVisibilityCard />
                 <TestRunRulesCard />
                 <DefectRulesCard />
@@ -105,6 +113,7 @@ export function Settings() {
             label: 'Integrations',
             content: (
               <div className="flex flex-col gap-4">
+                <TabIntro>Let other tools reach Q-Vera and switch on optional helpers.</TabIntro>
                 <ServiceTokensCard />
                 <AISettingsCard />
               </div>
@@ -115,6 +124,7 @@ export function Settings() {
             label: 'Plan & data',
             content: (
               <div className="flex flex-col gap-4">
+                <TabIntro>Your plan, exporting your data and scheduled reports.</TabIntro>
                 <SubscriptionCard />
                 <ExportCard />
                 <ScheduledReportsCard />

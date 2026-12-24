@@ -923,7 +923,7 @@ permission.
 test case priority or status, defect severity, status or root cause) grouped by
 project, domain or assignee, as a bar, pie or line chart, with its own filters
 and an Excel export. It was previously the **Aggregate** tab; old links open it.
-**Table** builds a report row by row: pick a source (test cases, test runs or defects), tick
+**Table** opens on a short list of **ready-made reports** (Defects by severity, Defects by status, Defects by release, Run summary, Test cases by priority); one click runs it. To make your own, press **Advanced: build your own** and pick a source (test cases, test runs or defects), tick
 the fields to show and reorder them with the arrow buttons, add filters (field,
 operator, value), optionally group by up to two fields to get a count per group,
 choose a sort and press **Run**. Results are paged. Type a name and press
@@ -1042,7 +1042,11 @@ status (Active, Deactivated) and sort. From here you can:
 
 **Access Control** has two tabs.
 
-- **Roles & Permissions** shows the permission matrix for each role. Admin,
+- **Roles & Permissions** shows the permission matrix for each role, grouped
+  under plain names such as Test Library, Defects and Users; each row says what
+  the permission lets someone do, with its code beneath. To start a custom role from an
+  existing one, choose **Copy permissions from** a role and **to** a custom role; the
+  copy is an unsaved change until you save it. Admin,
   Manager and Tester are the standard roles. **New role** creates a custom role
   with exactly the permissions you tick; a custom role that can view all
   projects is treated as Manager-level in the app. Edit a role, review the
@@ -1080,7 +1084,7 @@ manage statuses). A release freeze can include task changes: choose the action
 
 ### Settings
 
-**Settings** has five tabs:
+**Settings** has five tabs, and each opens with a line saying what it is for:
 
 - **General**: organization-wide configuration, and **Branding** (display name,
   primary colour and logo) below it. The display name can only be changed when a

@@ -30,6 +30,8 @@ test('Report builder: build, run, save, reload, export, and hidden-from-Testers'
 
     await admin.goto('/reporting/builder')
     await expect(admin.getByRole('heading', { name: 'Report builder' })).toBeVisible()
+    // 3.10: the field-by-field builder is behind Advanced.
+    await admin.getByRole('button', { name: 'Advanced: build your own' }).click()
 
     await admin.getByRole('button', { name: 'Add filter' }).click()
     await nativeSelect(admin, 'Filter 1 field').selectOption({ label: 'Severity' })

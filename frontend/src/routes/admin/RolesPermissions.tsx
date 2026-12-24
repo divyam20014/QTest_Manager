@@ -23,6 +23,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { LoadingBlock } from '@/components/ui/skeleton'
+import { permissionAreaLabel } from '@/lib/permissionAreas'
 import { useToast } from '@/lib/toast'
 import { useIsMobile } from '@/lib/useMediaQuery'
 import { AccessControlTabs } from './AccessControlTabs'
@@ -203,7 +204,10 @@ function PermissionMatrix({
     const out: Record<string, Permission[]> = {}
     for (const [group, perms] of Object.entries(grouped)) {
       const matches = perms.filter(
-        (p) => p.code.toLowerCase().includes(needle) || (p.description ?? '').toLowerCase().includes(needle),
+        (p) =>
+          p.code.toLowerCase().includes(needle) ||
+          (p.description ?? '').toLowerCase().includes(needle) ||
+          permissionAreaLabel(group).toLowerCase().includes(needle),
       )
       if (matches.length > 0) out[group] = matches
     }
@@ -269,6 +273,16 @@ function PermissionMatrix({
     setDrafts((prev) => ({ ...prev, [role.id]: base }))
   }
 
+  // Copy one role's permissions into a custom role as an unsaved change; the person still presses Save.
+  const [copyFromId, setCopyFromId] = useState('')
+  const [copyToId, setCopyToId] = useState('')
+  function copyPermissions() {
+    const from = roles.find((r) => r.id === copyFromId)
+    const to = roles.find((r) => r.id === copyToId)
+    if (!from || !to || to.is_system || from.id === to.id) return
+    setDrafts((prev) => ({ ...prev, [to.id]: new Set(currentCodes(from)) }))
+  }
+
   function cancelDraft(roleId: string) {
     setDrafts((prev) => {
       const next = { ...prev }
@@ -308,12 +322,47 @@ function PermissionMatrix({
             <Input
               id="permission-filter"
               type="search"
-              placeholder="e.g. defect, approve, project.view"
+              placeholder="e.g. defects, approve, Test Library"
               autoComplete="off"
               value={permissionFilter}
               onChange={(e) => setPermissionFilter(e.target.value)}
             />
           </div>
+          {editableRoles.length > 0 && (
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="copy-from">Copy permissions from</Label>
+                <Select id="copy-from" className="w-40" value={copyFromId} onChange={(e) => setCopyFromId(e.target.value)}>
+                  <option value="">Choose a role…</option>
+                  {roles.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="copy-to">Copy permissions to</Label>
+                <Select id="copy-to" className="w-40" value={copyToId} onChange={(e) => setCopyToId(e.target.value)}>
+                  <option value="">Choose a custom role…</option>
+                  {editableRoles.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={!copyFromId || !copyToId || copyFromId === copyToId}
+                onClick={copyPermissions}
+              >
+                Copy permissions
+              </Button>
+            </div>
+          )}
           <div className="flex gap-2">
             <Button
               type="button"
@@ -382,7 +431,7 @@ function PermissionMatrix({
                       className="flex min-h-11 flex-1 items-center gap-1 px-3 text-xs font-semibold uppercase text-[var(--muted-foreground)]"
                     >
                       {collapsed ? <ChevronRight className="size-4" /> : <ChevronDown className="size-4" />}
-                      {group}
+                      {permissionAreaLabel(group)}
                     </button>
                     {!mobileRole.is_system && !collapsed && (
                       <div className="flex gap-1 text-xs">
@@ -519,7 +568,7 @@ function PermissionMatrix({
                           ) : (
                             <ChevronDown className="size-3.5" />
                           )}
-                          {group}
+                          {permissionAreaLabel(group)}
                         </button>
                       </td>
                       {editableRoles.length > 0 &&
@@ -560,12 +609,8 @@ function PermissionMatrix({
                       perms.map((p) => (
                         <tr key={p.code} className="border-t border-[var(--border)]">
                           <td className="sticky left-0 bg-[var(--background)] px-2 py-2">
-                            <div className="font-mono text-xs">{p.code}</div>
-                            {p.description && (
-                              <div className="text-xs text-[var(--muted-foreground)]">
-                                {p.description}
-                              </div>
-                            )}
+                            {p.description && <div className="text-sm">{p.description}</div>}
+                            <div className="font-mono text-xs text-[var(--muted-foreground)]">{p.code}</div>
                           </td>
                           {roles.map((r) => {
                             const checked = currentCodes(r).has(p.code)
@@ -616,8 +661,8 @@ function PermissionMatrix({
 function PermissionLabel({ code, description }: { code: string; description?: string | null }) {
   return (
     <span className="min-w-0 flex-1">
-      <span className="block break-all font-mono text-xs">{code}</span>
-      {description && <span className="block text-xs text-[var(--muted-foreground)]">{description}</span>}
+      {description && <span className="block text-sm">{description}</span>}
+      <span className="block break-all font-mono text-xs text-[var(--muted-foreground)]">{code}</span>
     </span>
   )
 }
