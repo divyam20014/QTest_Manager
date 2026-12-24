@@ -1341,3 +1341,16 @@ In the project, a test case copied from the Test Library carries a **From Test L
 **Executing allocated test cases.** Allocated test cases appear in **My Work** with the allocation's name, and open in the usual Execution Console, where you record step results, evidence and defects as for any test run. The console shows which allocation the test case came from and the repository version it was copied from; if the repository has a newer approved version, it says so, but your run keeps the text it was allocated with. Execution never changes the repository test case.
 
 **Overview** (Repository > Overview). Shows how the repository is doing: how many test cases there are and in which state, what waits for approval, how they spread over domains, the repository's health (test cases missing steps, an expected result or a domain, or not revised for 180 days) and which test cases are reused most. If you may see allocations it also shows the allocated work: how far execution has come, the pass rate, overdue and unassigned test cases, how many allocated test cases are linked to a requirement, and the busiest projects.
+
+## Glossary
+
+Words this guide and the screens use, in alphabetical order. On the screen, hover over or focus a dotted-underlined word to read the same explanation.
+
+- **Allocation**: handing a set of approved Test Library test cases to a project and its testers, with a plan and dates, so each tester gets run cases to work on.
+- **Allocation group**: the allocations made together when every tester does all of the cases: one allocation per tester, opened side by side so progress can be compared and cancelled as one.
+- **Global Library**: test cases maintained by the platform and shared with organizations whose plan includes them. You read them and copy them into your own library; you cannot change the originals.
+- **Quarantine**: marking a flaky, unreliable test case so it can be left out of new runs without deleting it. Unquarantine it when it is trustworthy again.
+- **Repository version**: the version of a Test Library case that a project copy was made from. It shows when the library has a newer approved version.
+- **Run case**: one test case inside one test run, with its own assignee, due date and result. Retesting makes a new run case; the earlier one is kept.
+- **Shared steps**: a named set of steps you write once and insert into several test cases. Each test case gets its own copy, so changing the shared set later does not change cases already written.
+- **Traceability matrix**: a grid that links each requirement to the test cases that cover it and the defects found, so you can see what is untested.

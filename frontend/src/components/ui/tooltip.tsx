@@ -19,6 +19,7 @@ export function Tooltip({
   children,
   side = 'top',
   align = 'center',
+  wide = false,
   className,
 }: {
   content: ReactNode
@@ -26,6 +27,8 @@ export function Tooltip({
   side?: 'top' | 'bottom'
   /** `end` right-aligns the bubble to its trigger, for triggers at the right edge of a scrolling table. */
   align?: 'center' | 'end'
+  /** A longer explanation: the bubble wraps at a fixed width instead of staying on one line. */
+  wide?: boolean
   className?: string
 }) {
   const id = useId()
@@ -38,7 +41,8 @@ export function Tooltip({
         id={id}
         role="tooltip"
         className={cn(
-          'pointer-events-none absolute z-[var(--z-dropdown)] whitespace-nowrap rounded-[var(--radius-control)] bg-[var(--foreground)] px-2 py-1 text-xs text-[var(--background)] hidden shadow-md group-hover/tooltip:block group-focus-within/tooltip:block',
+          'pointer-events-none absolute z-[var(--z-dropdown)] rounded-[var(--radius-control)] bg-[var(--foreground)] px-2 py-1 text-xs text-[var(--background)] hidden shadow-md group-hover/tooltip:block group-focus-within/tooltip:block',
+          wide ? 'w-64 whitespace-normal' : 'whitespace-nowrap',
           align === 'end' ? 'right-0' : 'left-1/2 -translate-x-1/2',
           side === 'top' ? 'bottom-full mb-1.5' : 'top-full mt-1.5',
         )}

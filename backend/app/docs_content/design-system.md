@@ -283,3 +283,37 @@ Every data table uses `ResponsiveTable` with `useTablePrefs` and the single `Col
 - **Charts:** every chart carries `title` and `desc`; Recharts' keyboard layer stays on; status is never colour alone.
 - **Query panels:** every panel that fetches shows a loading block, an empty state and an `ErrorState` with retry.
 - **Tablet:** the sidebar defaults to collapsed between 768 and 1023px unless the user chose otherwise.
+
+## 14. Choosing the right control (Stage 2, 3.11)
+
+These rules settle the overlaps found in the product audit (`docs/product-audit/02-ui-ux-audit.md`, D1 to D8). They apply to new screens at once; an old screen is brought in line when it is next changed, not in one sweep.
+
+**Dialog, page or drawer (D1).**
+- **Dialog** for a short task that finishes in place: up to about five fields, no sections. Examples: rename, a quick create, a confirmation (`useConfirm`).
+- **Page** (or the route-backed `FormModal` used by New Test Case and New Defect) for a form with sections, steps or its own unsaved-changes guard.
+- **Drawer** (`Drawer`, `RowDetailDrawer`) to look at one row without leaving the list. A drawer shows facts and a link to the full page; it is not where long forms live.
+- Never stack a dialog on a dialog. If a step needs another question, make it a step of the same dialog or move to a page.
+
+**Tabs, toggle or view switch (D2).**
+- `Tabs` / `UrlTabs` / `LinkTabs`: different areas of a page, each with its own content. Keep the chosen tab in the address (`UrlTabs`) when people will link to it.
+- `SegmentedToggle`: two to four ways of looking at the same content (Table / Chart, Tasks / Backlog / Sprints). `ViewSwitcher` is a `SegmentedToggle` for List / Board / Calendar.
+- Status tabs with counts (All / Open / Closed) are filters, not areas: use `statusTabs`, and keep them outside the filter count.
+- Two rows of tab-like controls are allowed only when the first is a group of the second (the Test Library's Library / Plan / Govern).
+
+**Which picker (D3).**
+- A short fixed list: `Select`. Searchable single choice: `Combobox`. Several choices as chips: `MultiCombobox`.
+- Entities found by a server search (link a test case to a defect): `SearchPicker`.
+- A project's tasks as a tree: `TaskPicker`. A value that may also be typed (Fix Version, Environment): `PickOrType`.
+- Do not add a new picker; extend one of these.
+
+**Buttons (D4).**
+- One primary button per view. Everything that deletes or cannot be undone is confirmed through `useConfirm`, whose button is the destructive (red) style by default; pass `destructive: false` only for actions that are hard to reverse but not destructive (finishing a run).
+- `size="sm"` is the working size in toolbars and tables; the default size is for the single primary action of a form or page. Every size keeps the 44 px touch target on phones.
+
+**Paging (D5).** Lists use the shared `Pagination` (numbered). "Load more" is only for feeds that have no total (activity, audit). Do not hand-roll paging.
+
+**Loading (D6).** A block that fetches shows `LoadingBlock` (skeleton rows with a screen-reader label), then its empty state or an `ErrorState` with retry. No bare "Loading..." text; a spinner is only for a button that has been pressed.
+
+**Tables (D7).** Use `ResponsiveTable`. A raw `<table>` is only for the permission matrix and print views. Add the column picker and Views to a list when it has more than five columns or saved filters; otherwise leave them out rather than half-wiring them.
+
+**Words (D8).** When a label is a product word a new person may not know, wrap it in `GlossaryTerm`; the explanation comes from `lib/glossary.ts` and the same entries are in the user guide's glossary. A label that is not in the glossary renders unchanged, so wrapping is always safe.
