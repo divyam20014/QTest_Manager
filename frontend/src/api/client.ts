@@ -55,6 +55,52 @@ async function readEnvelope<T>(response: Response): Promise<ApiEnvelope<T> | nul
   }
 }
 
+/**
+ * Runs one request under a single abort path for both the caller's signal (React Query cancels stale
+ * queries) and our own timeout. The timeout covers reading the body too. A timeout surfaces as an
+ * `ApiError('timeout')`; any other failure is rethrown unchanged.
+ */
+async function withTimeout<R>(
+  signal: AbortSignal | null | undefined,
+  timeoutMs: number,
+  run: (signal: AbortSignal) => Promise<R>,
+): Promise<R> {
+  const controller = new AbortController()
+  const onCallerAbort = () => controller.abort(signal?.reason)
+  if (signal?.aborted) controller.abort(signal.reason)
+  else signal?.addEventListener('abort', onCallerAbort, { once: true })
+  let timedOut = false
+  const timer = setTimeout(() => {
+    timedOut = true
+    controller.abort()
+  }, timeoutMs)
+  try {
+    return await run(controller.signal)
+  } catch (error) {
+    if (timedOut) throw new ApiError('The request timed out. Please try again.', 'timeout')
+    throw error
+  } finally {
+    clearTimeout(timer)
+    signal?.removeEventListener('abort', onCallerAbort)
+  }
+}
+
+function failure(
+  response: Response,
+  body: ApiEnvelope<unknown> | null,
+  method: string,
+  path: string,
+): ApiError {
+  const code = body?.error?.code ?? 'unknown'
+  const message =
+    body?.error?.message ??
+    (response.status >= 500
+      ? `The server is not responding properly (${response.status}). Please try again.`
+      : 'Request failed')
+  logger.error(`API ${method} ${path} failed (${response.status})`, { code, message })
+  return new ApiError(message, code, response.status, body?.error?.fields)
+}
+
 export async function apiFetch<T>(
   path: string,
   init?: RequestInit,
@@ -64,85 +110,59 @@ export async function apiFetch<T>(
   // default to JSON when the caller isn't already sending FormData.
   const isFormData = init?.body instanceof FormData
 
-  // One abort path for both the caller's signal (React Query cancels stale queries) and
-  // our own timeout.
-  const controller = new AbortController()
-  const callerSignal = init?.signal
-  const onCallerAbort = () => controller.abort(callerSignal?.reason)
-  if (callerSignal?.aborted) controller.abort(callerSignal.reason)
-  else callerSignal?.addEventListener('abort', onCallerAbort, { once: true })
-  let timedOut = false
-  const timer = setTimeout(() => {
-    timedOut = true
-    controller.abort()
-  }, options?.timeoutMs ?? DEFAULT_TIMEOUT_MS)
-
-  let response: Response
-  let body: ApiEnvelope<T> | null
-  try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
+  const { response, body } = await withTimeout(init?.signal, options?.timeoutMs ?? DEFAULT_TIMEOUT_MS, async (signal) => {
+    const response = await fetch(`${API_BASE_URL}${path}`, {
       credentials: 'include',
       headers: { ...(isFormData ? {} : { 'Content-Type': 'application/json' }), ...init?.headers },
       ...init,
-      signal: controller.signal,
+      signal,
     })
-    body = await readEnvelope<T>(response)
-  } catch (error) {
-    if (timedOut) throw new ApiError('The request timed out. Please try again.', 'timeout')
-    throw error
-  } finally {
-    clearTimeout(timer)
-    callerSignal?.removeEventListener('abort', onCallerAbort)
-  }
+    return { response, body: await readEnvelope<T>(response) }
+  })
 
-  if (!response.ok || body?.error) {
-    const code = body?.error?.code ?? 'unknown'
-    const message =
-      body?.error?.message ??
-      (response.status >= 500
-        ? `The server is not responding properly (${response.status}). Please try again.`
-        : 'Request failed')
-    logger.error(`API ${init?.method ?? 'GET'} ${path} failed (${response.status})`, {
-      code,
-      message,
-    })
-    throw new ApiError(message, code, response.status, body?.error?.fields)
-  }
+  if (!response.ok || body?.error) throw failure(response, body, init?.method ?? 'GET', path)
 
   return (body?.data ?? null) as T
 }
 
-function filenameFromDisposition(header: string | null, fallback: string): string {
-  const match = header?.match(/filename="?([^";]+)"?/i)
-  return match?.[1] ?? fallback
+/** Longer ceiling for a file download than for an ordinary call; the bytes are read inside it. */
+export const DOWNLOAD_TIMEOUT_MS = 120_000
+
+/**
+ * A binary response (a file, an image) through the same cookie-authenticated channel and timeout as
+ * `apiFetch`. A failure (403, 404, a proxy error page, a timeout) is an `ApiError`, never a bare
+ * `Error`, so the caller can present it like any other API failure.
+ */
+export async function apiFetchBlob(
+  path: string,
+  init?: RequestInit,
+  options?: ApiFetchOptions,
+): Promise<{ blob: Blob; filename: string | null }> {
+  const result = await withTimeout(init?.signal, options?.timeoutMs ?? DOWNLOAD_TIMEOUT_MS, async (signal) => {
+    const response = await fetch(`${API_BASE_URL}${path}`, { credentials: 'include', ...init, signal })
+    if (!response.ok) return { response, body: await readEnvelope<unknown>(response), blob: null }
+    return { response, body: null, blob: await response.blob() }
+  })
+  if (!result.response.ok || !result.blob) throw failure(result.response, result.body, init?.method ?? 'GET', path)
+  const match = result.response.headers.get('Content-Disposition')?.match(/filename="?([^";]+)"?/i)
+  return { blob: result.blob, filename: match?.[1] ?? null }
 }
 
 /**
- * Downloads a binary file (e.g. an .xlsx export) through the same
- * cookie-authenticated channel as every other request, so a failure (403,
- * 500, network) can be shown to the user instead of the browser navigating
- * to a raw JSON error page. Throws `ApiError` like `apiFetch`.
+ * Downloads a binary file (e.g. an .xlsx export) so a failure (403, 500, network) can be shown to the
+ * user instead of the browser navigating to a raw JSON error page. Throws `ApiError` like `apiFetch`.
  */
 export async function downloadFile(path: string, fallbackName: string): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}${path}`, { credentials: 'include' })
-  if (!response.ok) {
-    let code = 'unknown'
-    let message = 'Download failed'
-    try {
-      const body = (await response.json()) as ApiEnvelope<unknown>
-      code = body.error?.code ?? code
-      message = body.error?.message ?? message
-    } catch {
-      // Non-JSON error body: keep the generic message.
-    }
-    logger.error(`API GET ${path} failed (${response.status})`, { code, message })
-    throw new ApiError(message, code, response.status)
-  }
-  const blob = await response.blob()
+  const { blob, filename } = await apiFetchBlob(path)
+  saveBlob(blob, filename ?? fallbackName)
+}
+
+/** Hands a blob to the browser as a file download. */
+export function saveBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  link.download = filenameFromDisposition(response.headers.get('Content-Disposition'), fallbackName)
+  link.download = filename
   document.body.appendChild(link)
   link.click()
   link.remove()

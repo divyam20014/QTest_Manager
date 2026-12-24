@@ -1,4 +1,4 @@
-import { API_BASE_URL, apiFetch } from '@/api/client'
+import { apiFetch, downloadFile } from '@/api/client'
 
 export type JobStatus = 'queued' | 'running' | 'succeeded' | 'failed'
 
@@ -21,21 +21,8 @@ export function getExportJob(jobId: string): Promise<ExportJob> {
   return apiFetch<ExportJob>(`/export/jobs/${jobId}`)
 }
 
-// Binary download, not the JSON envelope apiFetch expects -- fetched
-// directly and handed to the browser as a Blob, same pattern the CSV
-// import error-report download already uses.
+// Binary download, not the JSON envelope apiFetch expects: apiFetchBlob keeps the timeout and ApiError
+// handling, and the bytes are handed to the browser as a file.
 export async function downloadExport(jobId: string): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/export/jobs/${jobId}/download`, {
-    credentials: 'include',
-  })
-  if (!response.ok) {
-    throw new Error('Export download failed')
-  }
-  const blob = await response.blob()
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = `qtesthub-export-${jobId}.zip`
-  link.click()
-  URL.revokeObjectURL(url)
+  await downloadFile(`/export/jobs/${jobId}/download`, `qtesthub-export-${jobId}.zip`)
 }

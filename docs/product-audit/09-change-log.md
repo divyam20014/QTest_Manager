@@ -107,3 +107,11 @@ Scope of 3.10, as shipped: the presets are fixed in the front end (no API change
 Scope of 3.11, as shipped (the roadmap calls it "rules + gradual"): the rules are written and the glossary tooltip exists, but no existing screen was rebuilt to match. Not done, on purpose: changing the default button size (it would restyle every screen at once; the rule records `sm` as the working size instead); merging pickers into one (the rule says to extend the existing ones); replacing the 55 dialogs; wrapping glossary words in tab labels and dialog titles (those are plain strings). Already true when checked: `ViewSwitcher` is built on `SegmentedToggle`; `useConfirm` is red by default; loading blocks are used everywhere except one inline spinner in the import wizard; there is no bare "Loading..." text left to replace.
 
 Waves 0, 1 and 2 are complete. Wave 3 is in progress (3.1 to 3.7 and 3.9 to 3.11 done; 3.8 partly: tab grouping only). Not yet done: the rest of 3.8 (My Library toolbar, allocation drawer), and the final full suites, build, e2e and real-browser checks.
+
+### Wave 4 (architecture)
+
+| # | Finding | Change | Where |
+|---|---|---|---|
+| 4.1 | FE2 | **Every request goes through one client.** New `apiFetchBlob` (binary responses) shares `apiFetch`'s timeout and abort handling and raises `ApiError` for a 403, 404, proxy page or timeout. `downloadFile`, the Export download and the attachment preview now use it (the export and preview used to throw a bare `Error` or an `ApiError` with no status). The platform console's `platformFetch` now calls `apiFetch` and keeps its own rules (step-up retry, session-expired event); its errors now carry the HTTP status. No raw `fetch(` remains outside `api/client.ts`. | `api/client.ts`, `export.ts`, `attachments.ts`, `platformAdmin.ts` |
+
+Scope of 4.1, as shipped: attachment *upload* still uses `XMLHttpRequest`, kept on purpose because `fetch` cannot report upload progress. A download now has a 120 s ceiling (`DOWNLOAD_TIMEOUT_MS`) instead of none, and the export file takes the name the server sends (`Content-Disposition`), falling back to the old `qtesthub-export-<job>.zip`. The Export button in Settings still has no error handling around a failed download (it did not before); it now fails with an `ApiError`, ready for a toast in a later change.

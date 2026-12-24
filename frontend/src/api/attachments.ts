@@ -1,4 +1,4 @@
-import { API_BASE_URL, ApiError, apiFetch } from '@/api/client'
+import { API_BASE_URL, ApiError, apiFetch, apiFetchBlob } from '@/api/client'
 
 export type AttachmentOwnerType = 'test_case' | 'defect' | 'execution_step' | 'requirement' | 'task'
 
@@ -112,8 +112,6 @@ export function attachmentDownloadUrl(attachmentId: string): string {
 }
 
 export async function fetchAttachmentBlobUrl(attachmentId: string): Promise<string> {
-  const response = await fetch(attachmentDownloadUrl(attachmentId), { credentials: 'include' })
-  if (!response.ok) throw new ApiError('Could not load preview', 'unknown')
-  const blob = await response.blob()
+  const { blob } = await apiFetchBlob(`/attachments/${attachmentId}/download`)
   return URL.createObjectURL(blob)
 }

@@ -1,5 +1,5 @@
 import type { ChainVerificationResult, CreateCheckpointResult } from '@/api/audit'
-import { API_BASE_URL, type ApiEnvelope, ApiError } from '@/api/client'
+import { ApiError, apiFetch } from '@/api/client'
 import type { DocContent, DocList } from '@/api/docs'
 
 // Platform Administration is a deliberately separate auth plane from tenant
@@ -96,44 +96,26 @@ async function platformFetch<T>(
   init?: RequestInit,
   stepUpRetried = false,
 ): Promise<T> {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...init,
-    credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-      ...init?.headers,
-    },
-  })
-  let body: ApiEnvelope<T> | null = null
   try {
-    body = (await response.json()) as ApiEnvelope<T>
-  } catch {
-    body = null
-  }
-  if (!response.ok || body?.error) {
-    const code = body?.error?.code ?? 'unknown'
-    if (
-      response.status === 403 &&
-      code === STEP_UP_REQUIRED_CODE &&
-      !stepUpRetried &&
-      stepUpHandler
-    ) {
+    return await apiFetch<T>(path, init)
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status === undefined) throw error
+    // The platform console's own rules for a refused call (ADR-083): a fresh step-up code and one retry,
+    // and a signed-out or idle-expired session announced so the console can return to sign-in.
+    if (error.status === 403 && error.code === STEP_UP_REQUIRED_CODE && !stepUpRetried && stepUpHandler) {
       if (await stepUpHandler()) return platformFetch<T>(path, init, true)
     }
-    const idle = response.status === 401 && code === SESSION_IDLE_CODE
+    const idle = error.status === 401 && error.code === SESSION_IDLE_CODE
     const sessionGone =
-      response.status === 401 &&
+      error.status === 401 &&
       (!path.startsWith('/platform/auth/') || path.startsWith('/platform/auth/sessions'))
     if (idle || sessionGone) {
       window.dispatchEvent(
-        new CustomEvent(PLATFORM_SESSION_EXPIRED_EVENT, {
-          detail: { message: idle ? (body?.error?.message ?? null) : null },
-        }),
+        new CustomEvent(PLATFORM_SESSION_EXPIRED_EVENT, { detail: { message: idle ? error.message : null } }),
       )
     }
-    throw new ApiError(body?.error?.message ?? 'Request failed', code)
+    throw error
   }
-  return body?.data as T
 }
 
 // --- sign-in (ADR-074) ------------------------------------------------------
