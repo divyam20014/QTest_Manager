@@ -50,10 +50,10 @@ function stubFetch(handlers: Partial<Record<'login' | 'resend', Handler>>) {
   return calls
 }
 
+// 3.9: the email and the password are on one screen; this types the email.
 async function enterEmail(user: ReturnType<typeof userEvent.setup>, email: string) {
   await waitFor(() => expect(screen.getByLabelText('Email')).toBeInTheDocument())
   await user.type(screen.getByLabelText('Email'), email)
-  await user.click(screen.getByRole('button', { name: 'Continue to password' }))
 }
 
 describe('Login', () => {
@@ -62,7 +62,17 @@ describe('Login', () => {
     localStorage.clear()
   })
 
-  it('goes straight to the password step without looking the address up, then reaches MFA', async () => {
+  it('shows the email and the password together, with no Continue step', async () => {
+    stubFetch({})
+    renderLogin()
+    expect(await screen.findByLabelText('Email')).toBeInTheDocument()
+    expect(screen.getByLabelText('Password')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /continue to password/i })).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
+  })
+
+  it('signs in from one screen without looking the address up first, then reaches MFA', async () => {
     const user = userEvent.setup()
     const calls = stubFetch({
       login: (body) => {
@@ -74,7 +84,6 @@ describe('Login', () => {
     renderLogin()
     await enterEmail(user, 'admin@horizon.com')
 
-    expect(await screen.findByText(/signing in as/i)).toBeInTheDocument()
     expect(calls).toHaveLength(0) // nothing about the address was sent yet
 
     await user.type(screen.getByLabelText('Password'), 'AdminPassw0rd!')
@@ -156,7 +165,6 @@ describe('Login', () => {
     await enterEmail(user, 'admin@horizon.com')
 
     await user.click(await screen.findByRole('button', { name: /switch organization/i }))
-    expect(await screen.findByText(/signing in as/i)).toBeInTheDocument()
     await user.type(screen.getByLabelText('Password'), 'AdminPassw0rd!')
     await user.click(screen.getByRole('button', { name: 'Sign in' }))
     await screen.findByText(/enter your verification code/i)

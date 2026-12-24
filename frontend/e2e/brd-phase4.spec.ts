@@ -23,7 +23,7 @@ async function fulfillCors(route: Route, json: unknown, status = 200) {
 
 // ---------------------------------------------------------------- sign-up domain
 
-test('Signup: the insurance domain is an optional dropdown and is sent when chosen', async ({ page }) => {
+test('Signup: there is no insurance domain field (3.9); it is set later in Settings', async ({ page }) => {
   let payload: Record<string, unknown> | null = null
   await page.route('**/api/v1/auth/signup', async (route) => {
     if (route.request().method() === 'POST') payload = route.request().postDataJSON()
@@ -31,20 +31,16 @@ test('Signup: the insurance domain is an optional dropdown and is sent when chos
   })
 
   await page.goto('/signup')
-  const domain = nativeSelect(page, /Insurance Domain/)
-  await expect(domain).toBeVisible()
-  await expect(domain).not.toHaveAttribute('required', '')
-  const options = await domain.locator('option').allTextContents()
-  expect(options).toEqual(['Not specified', 'Motor', 'Health', 'Travel', 'Life', 'Property', 'Other / multiple'])
+  await expect(page.getByLabel(/Insurance Domain/)).toHaveCount(0)
 
   await page.getByLabel('Organization Name').fill('Mock Insurance Co')
   await page.getByLabel('Your Name').fill('Jamie Founder')
   await page.getByLabel('Work Email').fill('founder@mock-insurance.example')
   await page.getByLabel('Password').fill('FoundingAdmin1!')
-  await domain.selectOption('Health')
   await page.getByRole('button', { name: 'Create Account' }).click()
   await expect(page.getByText('Account created')).toBeVisible()
-  expect(payload).toMatchObject({ tenant_name: 'Mock Insurance Co', primary_domain: 'Health' })
+  expect(payload).toMatchObject({ tenant_name: 'Mock Insurance Co' })
+  expect(payload).not.toHaveProperty('primary_domain')
 })
 
 test('Signup: leaving the domain unset sends no primary_domain', async ({ page }) => {

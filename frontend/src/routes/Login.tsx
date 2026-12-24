@@ -63,29 +63,34 @@ function forgetRememberedTenant(email: string): void {
   }
 }
 
-const emailSchema = z.object({ email: z.string().email() })
-type EmailForm = z.infer<typeof emailSchema>
-
-const passwordSchema = z.object({ password: z.string().min(1, 'Password is required') })
-type PasswordForm = z.infer<typeof passwordSchema>
+// 3.9: the email and the password are asked together, so a password manager fills both and the
+// common one-organization sign-in is a single click.
+const credentialsSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(1, 'Password is required'),
+})
+type CredentialsForm = z.infer<typeof credentialsSchema>
 
 const codeSchema = z.object({ code: z.string().length(6, 'Enter the 6-digit code') })
 type CodeForm = z.infer<typeof codeSchema>
 
-type Step = 'email' | 'org-picker' | 'password' | 'mfa'
+type Step = 'credentials' | 'org-picker' | 'mfa'
 
 export function Login() {
-  const [step, setStep] = useState<Step>('email')
+  const [step, setStep] = useState<Step>('credentials')
   const [email, setEmail] = useState('')
   const [tenantMatches, setTenantMatches] = useState<TenantMatch[]>([])
   const [pendingPassword, setPendingPassword] = useState('')
-  const [resolvedTenant, setResolvedTenant] = useState<RememberedTenant | null>(null)
+  const [, setRememberedVersion] = useState(0)
   const [debugCode, setDebugCode] = useState<string | null>(null)
   const navigate = useNavigate()
   const { refresh } = useAuth()
 
-  const emailForm = useForm<EmailForm>({ resolver: zodResolver(emailSchema) })
-  const passwordForm = useForm<PasswordForm>({ resolver: zodResolver(passwordSchema) })
+  const credentialsForm = useForm<CredentialsForm>({ resolver: zodResolver(credentialsSchema) })
+  // A remembered organization for the typed address is sent along; otherwise the server works it
+  // out from the password (ADR-216), so nothing about the address is looked up before signing in.
+  const typedEmail = credentialsForm.watch('email') ?? ''
+  const resolvedTenant = typedEmail ? readRememberedTenant(typedEmail) : null
   const codeForm = useForm<CodeForm>({ resolver: zodResolver(codeSchema) })
 
   const loginMutation = useMutation({
@@ -118,34 +123,33 @@ export function Login() {
     },
   })
 
-  function submitEmail(values: EmailForm) {
+  function submitCredentials(values: CredentialsForm) {
     setEmail(values.email)
-    // A remembered organization is sent along; otherwise the server works it out from the
-    // password (ADR-216), so nothing about the address is looked up at this step.
-    setResolvedTenant(readRememberedTenant(values.email))
-    loginMutation.reset()
-    setStep('password')
+    const remembered = readRememberedTenant(values.email)
+    loginMutation.mutate({
+      ...(remembered ? { tenant_id: remembered.tenantId } : {}),
+      email: values.email,
+      password: values.password,
+    })
   }
 
   function pickTenant(match: TenantMatch) {
     const tenant = { tenantId: match.tenant_id, tenantName: match.tenant_name }
-    setResolvedTenant(tenant)
     rememberTenant(email, tenant)
     loginMutation.mutate({ tenant_id: match.tenant_id, email, password: pendingPassword })
   }
 
   function switchOrganization() {
-    forgetRememberedTenant(email)
-    setResolvedTenant(null)
+    forgetRememberedTenant(typedEmail)
+    setRememberedVersion((v) => v + 1)
     loginMutation.reset()
-    passwordForm.reset({ password: '' })
   }
 
-  function backToEmail() {
-    setStep('email')
+  function backToCredentials() {
+    setStep('credentials')
     setPendingPassword('')
     loginMutation.reset()
-    passwordForm.reset({ password: '' })
+    credentialsForm.setValue('password', '')
   }
 
   const credentialsError =
@@ -163,46 +167,15 @@ export function Login() {
       <Card className="qth-auth-card w-full max-w-sm">
         <CardHeader>
           <CardTitle as="h1" className="text-base text-[var(--foreground)]">
-            Q-Vera
+            Sign in
           </CardTitle>
           <p className="text-sm text-[var(--muted-foreground)]">
-            {step === 'email' && 'Sign in to your organization'}
+            {step === 'credentials' && 'Sign in to your organization'}
             {step === 'org-picker' && 'Choose your organization'}
-            {step === 'password' && 'Enter your password'}
             {step === 'mfa' && 'Enter your verification code'}
           </p>
         </CardHeader>
         <CardContent>
-          {step === 'email' && (
-            <form
-              className="flex flex-col gap-4"
-              onSubmit={emailForm.handleSubmit(submitEmail)}
-            >
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  inputMode="email"
-                  autoComplete="username"
-                  autoCapitalize="off"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  autoFocus
-                  aria-invalid={emailForm.formState.errors.email ? true : undefined}
-                  aria-describedby={emailForm.formState.errors.email ? 'email-error' : undefined}
-                  {...emailForm.register('email')}
-                />
-                {emailForm.formState.errors.email && (
-                  <p id="email-error" role="alert" className="text-xs text-[var(--destructive)]">
-                    {emailForm.formState.errors.email.message}
-                  </p>
-                )}
-              </div>
-              <Button type="submit">Continue to password</Button>
-            </form>
-          )}
-
           {step === 'org-picker' && (
             <div className="flex flex-col gap-3">
               <p className="text-xs text-[var(--muted-foreground)]">
@@ -219,49 +192,61 @@ export function Login() {
                   {match.tenant_name}
                 </Button>
               ))}
-              <Button type="button" variant="ghost" onClick={backToEmail}>
+              <Button type="button" variant="ghost" onClick={backToCredentials}>
                 Back
               </Button>
               <FormError>{credentialsError}</FormError>
             </div>
           )}
 
-          {step === 'password' && (
-            <form
-              className="flex flex-col gap-4"
-              onSubmit={passwordForm.handleSubmit((values) =>
-                loginMutation.mutate({
-                  ...(resolvedTenant ? { tenant_id: resolvedTenant.tenantId } : {}),
-                  email,
-                  password: values.password,
-                })
-              )}
-            >
-              <p className="text-xs text-[var(--muted-foreground)]">
-                {resolvedTenant ? (
-                  <>
-                    Signing in to <span className="font-medium">{resolvedTenant.tenantName}</span> as{' '}
-                    {email}.{' '}
-                    <button
-                      type="button"
-                      className="underline hover:text-[var(--foreground)]"
-                      onClick={switchOrganization}
-                    >
-                      Not you? Switch organization
-                    </button>
-                  </>
-                ) : (
-                  <>Signing in as {email}.</>
+          {step === 'credentials' && (
+            <form className="flex flex-col gap-4" onSubmit={credentialsForm.handleSubmit(submitCredentials)}>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="email">Email</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="username"
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  autoFocus
+                  aria-invalid={credentialsForm.formState.errors.email ? true : undefined}
+                  aria-describedby={credentialsForm.formState.errors.email ? 'email-error' : undefined}
+                  {...credentialsForm.register('email')}
+                />
+                {credentialsForm.formState.errors.email && (
+                  <p id="email-error" role="alert" className="text-xs text-[var(--destructive)]">
+                    {credentialsForm.formState.errors.email.message}
+                  </p>
                 )}
-              </p>
+              </div>
+              {resolvedTenant && (
+                <p className="text-xs text-[var(--muted-foreground)]">
+                  Signing in to <span className="font-medium">{resolvedTenant.tenantName}</span>.{' '}
+                  <button
+                    type="button"
+                    className="underline hover:text-[var(--foreground)]"
+                    onClick={switchOrganization}
+                  >
+                    Not you? Switch organization
+                  </button>
+                </p>
+              )}
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="password">Password</Label>
                 <PasswordInput
                   id="password"
                   autoComplete="current-password"
-                  autoFocus
-                  {...passwordForm.register('password')}
+                  aria-invalid={credentialsForm.formState.errors.password ? true : undefined}
+                  {...credentialsForm.register('password')}
                 />
+                {credentialsForm.formState.errors.password && (
+                  <p role="alert" className="text-xs text-[var(--destructive)]">
+                    {credentialsForm.formState.errors.password.message}
+                  </p>
+                )}
               </div>
               <FormError>{credentialsError}</FormError>
               {needsVerification && (
@@ -287,9 +272,6 @@ export function Login() {
                   Forgot your password?
                 </Link>
               </p>
-              <Button type="button" variant="ghost" onClick={backToEmail}>
-                Back
-              </Button>
             </form>
           )}
 
@@ -328,7 +310,7 @@ export function Login() {
                 variant="ghost"
                 onClick={() => {
                   codeForm.reset({ code: '' })
-                  setStep('email')
+                  backToCredentials()
                 }}
               >
                 Back

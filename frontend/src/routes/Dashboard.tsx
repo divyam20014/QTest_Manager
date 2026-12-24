@@ -30,6 +30,7 @@ import { OPEN_DEFECTS_HREF, OPEN_STATUSES } from '@/lib/defectWorkflow'
 import { useThemePreference } from '@/lib/useThemePreference'
 import { buildNeedsAttention, countTrend, rateTrend } from '@/routes/dashboardKpi'
 import { KpiCard, KpiCardSkeleton } from '@/routes/dashboardKpiCard'
+import { FirstRunHero, isFirstRun } from '@/routes/FirstRunHero'
 import { categoricalColor } from '@/routes/reporting/palette'
 
 // Clicking a KPI, chart segment, or activity row should take you to the
@@ -57,7 +58,7 @@ function OnboardingChecklist({
   onDismiss,
 }: {
   checklist: OnboardingChecklistData
-  onDismiss: () => void
+  onDismiss?: () => void
 }) {
   const pct = checklist.total > 0 ? Math.round((checklist.completed / checklist.total) * 100) : 0
   return (
@@ -69,16 +70,18 @@ function OnboardingChecklist({
             {checklist.completed} of {checklist.total} done
           </p>
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onDismiss}
-          aria-label="Dismiss getting-started checklist"
-          size="sm"
-          className="size-8 px-0 max-md:size-11"
-        >
-          <X className="size-4" />
-        </Button>
+        {onDismiss && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onDismiss}
+            aria-label="Dismiss getting-started checklist"
+            size="sm"
+            className="size-8 px-0 max-md:size-11"
+          >
+            <X className="size-4" />
+          </Button>
+        )}
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <div
@@ -302,8 +305,24 @@ export function Dashboard() {
   ) : undefined
   const canSeeAudit = canAccessPath(user, '/admin/audit-logs')
 
+  const firstRun = isFirstRun({
+    projectsLoaded: projectsQuery.isSuccess,
+    projectCount: projects.length,
+    checklistComplete: onboardingQuery.data ? onboardingQuery.data.is_complete : true,
+    canCreateProject: hasPermission(user, 'project.create'),
+  })
   const activity = activityQuery.data ?? []
   const activityShown = activity.slice(0, ACTIVITY_PREVIEW)
+
+  if (firstRun && onboardingQuery.data) {
+    return (
+      <div className="flex flex-col gap-6">
+        <PageHeader title="Dashboard" description="Welcome. Start by creating a project." />
+        <FirstRunHero />
+        <OnboardingChecklist checklist={onboardingQuery.data} />
+      </div>
+    )
+  }
 
   return (
     <div className="flex flex-col gap-6">

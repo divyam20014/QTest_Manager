@@ -352,9 +352,8 @@ export async function loginViaUi(
 ): Promise<void> {
   await page.goto('/login')
   await page.waitForSelector('text=Sign in to your organization')
+  // 3.9: the email and the password are on one screen.
   await page.fill('#email', email)
-  await page.click('button[type="submit"]:has-text("Continue")')
-  await page.waitForSelector('#password')
   await page.fill('#password', password)
   // Tier 4 / ADR-054: this step also renders a separate "Sign in with SSO"
   // button -- scoped to the submit button specifically so this doesn't hit

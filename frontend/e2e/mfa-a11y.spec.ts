@@ -105,11 +105,9 @@ test('tenant sign-in steps (email, password, MFA code) pass axe at all impacts',
   const problems: string[] = []
   await page.goto('/login')
   await page.waitForSelector('text=Sign in to your organization')
-  await scanAll(page, 'tenant-email', problems)
+  // 3.9: one sign-in screen with the email and the password together.
+  await scanAll(page, 'tenant-signin', problems)
   await page.fill('#email', tenant.adminEmail)
-  await page.click('button[type="submit"]:has-text("Continue")')
-  await page.waitForSelector('#password')
-  await scanAll(page, 'tenant-password', problems)
   await page.fill('#password', tenant.adminPassword)
   await page.click('button[type="submit"]:has-text("Sign in")')
   await page.waitForSelector('text=Enter your verification code')

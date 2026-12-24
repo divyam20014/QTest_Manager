@@ -99,7 +99,7 @@ test('Phase 4 screens: axe, overflow and phone tap targets in light and dark', a
       }
       page.on('console', onConsole)
       await page.goto('/signup')
-      await page.getByRole('combobox', { name: /Insurance Domain/ }).waitFor()
+      await page.getByLabel('Organization Name').waitFor()
       await page.evaluate((t) => {
         document.documentElement.dataset.theme = t
       }, theme)

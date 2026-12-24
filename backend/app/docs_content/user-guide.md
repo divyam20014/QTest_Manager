@@ -13,16 +13,19 @@ also see **For Managers**; Admins also see **For Admins**.
 If you were invited, you receive an invite link (by email, or directly from
 your Admin in non-production test environments). Open it and set your own
 password to activate your account; there is nothing to sign in with until you
-do. Otherwise sign in with the email and password your Admin gave you. You only
-type your email and password; if the same details work in more than one
+do. Otherwise sign in with the email and password your Admin gave you. Your email and
+password are on the same screen; if the same details work in more than one
 organization you then choose which one.
 
 **Forgot your password?** On the sign-in screen choose *Forgot your password?*,
 enter your email and open the link we send (it works once and expires in 30
 minutes). The page answers the same whether or not the address has an account.
 If an Admin reset your password for you, you are asked to choose your own
-before you can do anything else. A new organization's first Admin confirms their
-email by opening the link sent at signup before the first sign-in.
+before you can do anything else. Creating an organization asks only for its name, your name, your work email and a password; the
+main line of insurance is set later under **Settings**, and the first Admin confirms their
+email by opening the link sent at signup before the first sign-in. Until you create your first
+project, the Dashboard shows one **Create your first project** button and the getting-started
+checklist instead of empty figures.
 
 If your organization requires MFA, you are asked for a one-time code after your
 password (delivered by email, or shown on screen in non-production test

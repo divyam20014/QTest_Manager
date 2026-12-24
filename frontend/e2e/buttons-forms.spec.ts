@@ -55,7 +55,7 @@ test.describe('buttons and forms (phone)', () => {
     await page.goto('/login')
     // Login's email field uses react-hook-form validation on submit.
     await page.getByLabel('Email').fill('a@b')
-    await page.getByRole('button', { name: 'Continue to password' }).click()
+    await page.getByRole('button', { name: 'Sign in' }).click()
     const alert = page.getByRole('alert').first()
     await expect(alert).toBeVisible()
     await expect(page.getByLabel('Email')).toHaveAttribute('aria-invalid', 'true')
