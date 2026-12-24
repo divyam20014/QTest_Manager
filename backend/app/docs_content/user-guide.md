@@ -626,6 +626,19 @@ not change the project.
 
 ### Tasks and sub-tasks
 
+The Tasks tab has two switches. **Section** chooses what you are looking at: **Tasks**,
+**Backlog**, **Sprints** or **Requirements**. **Layout** (only inside Tasks) chooses how
+the tasks are laid out: **Hierarchy** (tasks with their sub-tasks), **Flat list** or
+**Board**. Going to the Backlog and back returns you to the layout you were using.
+A list of more than 25 tasks (or requirements) has the same footer as the other
+lists: "Showing 1-25 of 60", the page number and **Previous** / **Next**.
+
+**New task** asks for four things: **Title**, **Description**, **Assignee** and
+**Due date**. **More details** holds the Parent task, Priority, Type, Estimate,
+Release, Milestone and Start date; it opens by itself for a sub-task, for a task
+that already has something in it, and when the server names one of its fields.
+A new task starts at the default priority and type.
+
 A task has a **Type** (Task, Story or Chore, or the types your organization
 lists under Settings > Fields) and an optional **Estimate** in hours. The
 **Backlog** view of the Tasks tab lists the project's open tasks in one order

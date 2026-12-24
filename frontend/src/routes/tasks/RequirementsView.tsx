@@ -9,6 +9,7 @@ import { listRequirements, type RequirementListParams, type RequirementStatus } 
 import { Badge } from '@/components/ui/badge'
 import { ImportWizard } from '@/components/import/ImportWizard'
 import { Button } from '@/components/ui/button'
+import { Pagination } from '@/components/ui/pagination'
 import { EmptyState, ErrorState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
@@ -265,27 +266,14 @@ export function RequirementsView({ projectId, canImport = false }: { projectId: 
       )}
 
       {pages > 1 && (
-        <div className="flex items-center justify-end gap-2 text-sm">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => setFilters({ rpage: String(page - 1) })}
-          >
-            Previous
-          </Button>
-          <span className="text-[var(--muted-foreground)]">
-            Page {page} of {pages}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= pages}
-            onClick={() => setFilters({ rpage: String(page + 1) })}
-          >
-            Next
-          </Button>
-        </div>
+        <Pagination
+          page={page}
+          totalPages={pages}
+          total={total}
+          noun="requirement"
+          pageSize={REQUIREMENTS_PAGE_SIZE}
+          onPageChange={(p) => setFilters({ rpage: String(p) })}
+        />
       )}
     </div>
   )

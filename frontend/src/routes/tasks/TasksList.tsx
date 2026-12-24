@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronRight } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 
@@ -12,6 +12,7 @@ import { ColumnVisibilityMenu } from '@/components/table/ColumnVisibilityMenu'
 import { ResponsiveTable, type ResponsiveColumn } from '@/components/table/ResponsiveTable'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { Pagination } from '@/components/ui/pagination'
 import { EmptyState, ErrorState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -62,6 +63,10 @@ export function TasksList() {
   const urlFilters = useUrlFilters(FILTER_DEFAULTS)
   const v = urlFilters.values
   const page = Number(v.page) || 1
+  // The layout last used inside Tasks, so leaving for the Backlog and coming back keeps it (3.6).
+  const lastLayout = useRef<'tree' | 'flat' | 'board'>('tree')
+  if (v.view === 'flat' || v.view === 'board') lastLayout.current = v.view
+  else if (v.view === 'tree') lastLayout.current = 'tree'
   // The top bar's "+ New > Requirement" links here with ?action=new-requirement (ADR-128).
   const { setFilter } = urlFilters
   useEffect(() => {
@@ -366,20 +371,34 @@ export function TasksList() {
             </Select>
           </div>
         )}
+        {/* Two controls for two questions (3.6): which part of the plan, and how to lay the tasks out. The
+            address still carries one `view`, so every existing link keeps working. */}
         <SegmentedToggle
-          label="Task view"
-          value={v.view === 'flat' || v.view === 'board' || ownView ? v.view : 'tree'}
-          // Choosing a view starts it without a sprint or milestone filter.
-          onChange={(value) => urlFilters.setFilters({ view: value, page: '1', sprint: '', milestone: '' })}
+          label="Task section"
+          value={ownView ? (v.view as 'backlog' | 'sprints' | 'requirements') : 'tasks'}
+          // Choosing a section starts it without a sprint or milestone filter.
+          onChange={(value) =>
+            urlFilters.setFilters({ view: value === 'tasks' ? lastLayout.current : value, page: '1', sprint: '', milestone: '' })
+          }
           options={[
-            { value: 'tree', label: 'Hierarchy' },
-            { value: 'flat', label: 'Flat list' },
-            { value: 'board', label: 'Board' },
+            { value: 'tasks', label: 'Tasks' },
             { value: 'backlog', label: 'Backlog' },
             { value: 'sprints', label: 'Sprints' },
             { value: 'requirements', label: 'Requirements' },
           ]}
         />
+        {!ownView && (
+          <SegmentedToggle
+            label="Task layout"
+            value={v.view === 'flat' || v.view === 'board' ? v.view : 'tree'}
+            onChange={(value) => urlFilters.setFilters({ view: value, page: '1', sprint: '', milestone: '' })}
+            options={[
+              { value: 'tree', label: 'Hierarchy' },
+              { value: 'flat', label: 'Flat list' },
+              { value: 'board', label: 'Board' },
+            ]}
+          />
+        )}
         {!board && !ownView && (
           // Phones show cards, which ignore column choices (as on the other lists).
           <div className="max-md:hidden">
@@ -496,17 +515,14 @@ export function TasksList() {
       )}
 
       {flat && totalPages > 1 && (
-        <div className="flex items-center justify-end gap-2 text-sm">
-          <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => urlFilters.setFilter('page', String(page - 1))}>
-            Previous
-          </Button>
-          <span className="text-[var(--muted-foreground)]">
-            Page {page} of {totalPages}
-          </span>
-          <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => urlFilters.setFilter('page', String(page + 1))}>
-            Next
-          </Button>
-        </div>
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          total={total}
+          noun="task"
+          pageSize={PAGE_SIZE}
+          onPageChange={(p) => urlFilters.setFilter('page', String(p))}
+        />
       )}
 
       <NewRequirementDialog open={newRequirement} onClose={() => setNewRequirement(false)} projectId={projectId} />

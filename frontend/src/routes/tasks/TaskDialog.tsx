@@ -1,4 +1,5 @@
 import { LoadingBlock } from '@/components/ui/skeleton'
+import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -46,6 +47,13 @@ interface FormValues {
   milestone_id: string
   start_date: string
   due_date: string
+}
+
+/** The fields behind "More details"; Title, Description, Assignee and Due date stay on top. */
+const MORE_KEYS = ['parent_task_id', 'priority', 'task_type', 'estimate_hours', 'release_id', 'milestone_id', 'start_date']
+
+function hasMoreDetails(v: FormValues): boolean {
+  return !!(v.parent_task_id || v.estimate_hours || v.release_id || v.milestone_id || v.start_date)
 }
 
 const EMPTY: FormValues = {
@@ -115,6 +123,9 @@ export function TaskDialog({
   const [initial, setInitial] = useState<FormValues>(EMPTY)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState<string | null>(null)
+  // The less common fields sit behind "More details" (3.6); they open for a sub-task, for a task that
+  // already has something in them, and whenever the server names one of them.
+  const [moreOpen, setMoreOpen] = useState(false)
 
   const taskQuery = useQuery({
     queryKey: ['tasks', 'detail', taskId],
@@ -167,6 +178,12 @@ export function TaskDialog({
     }
   }, [open, editing, task, parentId])
 
+  useEffect(() => {
+    if (!open) return
+    if (!editing) setMoreOpen(!!parentId)
+    else if (task) setMoreOpen(hasMoreDetails(fromTask(task)))
+  }, [open, editing, task, parentId])
+
   const priorities = useMemo(() => priorityQuery.data ?? [], [priorityQuery.data])
   useEffect(() => {
     // New task: start on the middle/default priority the server would pick.
@@ -195,6 +212,7 @@ export function TaskDialog({
   function fail(error: unknown) {
     if (error instanceof ApiError) {
       setFieldErrors(error.fields ?? {})
+      if (Object.keys(error.fields ?? {}).some((k) => MORE_KEYS.includes(k))) setMoreOpen(true)
       setFormError(error.fields && Object.keys(error.fields).length > 0 ? null : error.message)
     } else {
       setFormError('Something went wrong. Try again.')
@@ -350,6 +368,37 @@ export function TaskDialog({
             )}
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <FormField id="task-assignee" label="Assignee" error={fieldErrors.assignee_id}>
+                {(f) => (
+                  <Select {...f} value={values.assignee_id} disabled={readOnly || !canManage} onChange={(e) => set('assignee_id', e.target.value)}>
+                    <option value="">Unassigned</option>
+                    {members.map((m) => (
+                      <option key={m.user_id} value={m.user_id}>
+                        {m.name}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              </FormField>
+              <FormField id="task-due" label="Due date" error={fieldErrors.due_date}>
+                {(f) => (
+                  <DatePicker {...f} value={values.due_date} disabled={readOnly} onChange={(e) => set('due_date', e.target.value)} />
+                )}
+              </FormField>
+            </div>
+
+            <button
+              type="button"
+              aria-expanded={moreOpen}
+              aria-controls="task-more-details"
+              onClick={() => setMoreOpen((o) => !o)}
+              className="flex items-center gap-1 self-start text-sm underline underline-offset-2 hover:text-[var(--foreground)]"
+            >
+              {moreOpen ? <ChevronDown className="size-4" aria-hidden="true" /> : <ChevronRight className="size-4" aria-hidden="true" />}
+              More details
+            </button>
+            <div id="task-more-details" hidden={!moreOpen} className={moreOpen ? undefined : 'hidden'}>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <FormField id="task-parent" label="Parent task" error={fieldErrors.parent_task_id}>
                 {(f) => (
                   <TaskPicker
@@ -402,18 +451,6 @@ export function TaskDialog({
                   />
                 )}
               </FormField>
-              <FormField id="task-assignee" label="Assignee" error={fieldErrors.assignee_id}>
-                {(f) => (
-                  <Select {...f} value={values.assignee_id} disabled={readOnly || !canManage} onChange={(e) => set('assignee_id', e.target.value)}>
-                    <option value="">Unassigned</option>
-                    {members.map((m) => (
-                      <option key={m.user_id} value={m.user_id}>
-                        {m.name}
-                      </option>
-                    ))}
-                  </Select>
-                )}
-              </FormField>
               <FormField id="task-release" label="Release" error={fieldErrors.release_id}>
                 {(f) => (
                   <Select {...f} value={values.release_id} disabled={readOnly || !canManage} onChange={(e) => set('release_id', e.target.value)}>
@@ -446,11 +483,7 @@ export function TaskDialog({
                   <DatePicker {...f} value={values.start_date} disabled={readOnly} onChange={(e) => set('start_date', e.target.value)} />
                 )}
               </FormField>
-              <FormField id="task-due" label="Due date" error={fieldErrors.due_date}>
-                {(f) => (
-                  <DatePicker {...f} value={values.due_date} disabled={readOnly} onChange={(e) => set('due_date', e.target.value)} />
-                )}
-              </FormField>
+            </div>
             </div>
           </>
         )}

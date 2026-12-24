@@ -39,6 +39,10 @@ vi.mock('@/api/projects', async (importOriginal) => ({
   listProjectMembers: () => Promise.resolve([]),
 }))
 
+vi.mock('./Backlog', () => ({ Backlog: () => <p>Backlog view</p> }))
+vi.mock('./Sprints', () => ({ Sprints: () => <p>Sprints view</p> }))
+vi.mock('./RequirementsView', () => ({ RequirementsView: () => <p>Requirements view</p> }))
+
 function task(id: string, title: string, parent: string | null, depth: number, over: Partial<Task> = {}): Task {
   return {
     id,
@@ -259,5 +263,54 @@ describe('TasksList', () => {
     setup()
     await screen.findByText('Payment form')
     expect(screen.queryByRole('checkbox', { name: 'Select Payment form' })).toBeNull()
+  })
+})
+
+describe('TasksList: sections and layouts are separate controls (3.6)', () => {
+  const pressed = (group: string, name: string) =>
+    within(screen.getByRole('group', { name: group })).getByRole('button', { name })
+
+  it('has a section switch (Tasks, Backlog, Sprints, Requirements) and a layout switch (Hierarchy, Flat list, Board)', async () => {
+    setup()
+    await screen.findByText('Payment form')
+    const sections = within(screen.getByRole('group', { name: 'Task section' })).getAllByRole('button')
+    expect(sections.map((b) => b.textContent)).toEqual(['Tasks', 'Backlog', 'Sprints', 'Requirements'])
+    const layouts = within(screen.getByRole('group', { name: 'Task layout' })).getAllByRole('button')
+    expect(layouts.map((b) => b.textContent)).toEqual(['Hierarchy', 'Flat list', 'Board'])
+    expect(pressed('Task section', 'Tasks')).toHaveAttribute('aria-pressed', 'true')
+    expect(pressed('Task layout', 'Hierarchy')).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('shows the layout switch only inside Tasks, and returns to the layout you left', async () => {
+    const user = userEvent.setup()
+    setup()
+    await screen.findByText('Payment form')
+    await user.click(pressed('Task layout', 'Flat list'))
+    await waitFor(() => expect(listTasks).toHaveBeenCalled())
+    await user.click(pressed('Task section', 'Backlog'))
+    expect(await screen.findByText('Backlog view')).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Task layout' })).toBeNull()
+    await user.click(pressed('Task section', 'Tasks'))
+    expect(await screen.findByRole('group', { name: 'Task layout' })).toBeInTheDocument()
+    expect(pressed('Task layout', 'Flat list')).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('opens the right section from a link that carries view=sprints', async () => {
+    setup('/projects/p1/tasks?view=sprints')
+    expect(await screen.findByText('Sprints view')).toBeInTheDocument()
+    expect(pressed('Task section', 'Sprints')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByRole('group', { name: 'Task layout' })).toBeNull()
+  })
+})
+
+describe('TasksList: shared pagination (3.6)', () => {
+  it('uses the shared footer, with the total and a Next button', async () => {
+    const user = userEvent.setup()
+    listTasks.mockResolvedValue({ items: [TREE[3]], total: 60 })
+    setup('/projects/p1/tasks?view=flat')
+    expect(await screen.findByText('Page 1 of 3 (60 tasks)')).toBeInTheDocument()
+    expect(screen.getByText('Showing 1-25 of 60')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    expect(await screen.findByText('Page 2 of 3 (60 tasks)')).toBeInTheDocument()
   })
 })

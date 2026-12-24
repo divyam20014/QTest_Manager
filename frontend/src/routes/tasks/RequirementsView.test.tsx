@@ -63,7 +63,9 @@ describe('RequirementsView', () => {
       expect(within(row).getByText(text)).toBeInTheDocument()
     }
     expect(screen.getByRole('status')).toHaveTextContent('60 requirements')
-    expect(screen.getByText('Page 1 of 3')).toBeInTheDocument()
+    // The shared footer (3.6): range, page and total.
+    expect(screen.getByText('Page 1 of 3 (60 requirements)')).toBeInTheDocument()
+    expect(screen.getByText('Showing 1-25 of 60')).toBeInTheDocument()
   })
 
   it('asks the server for the filtered page named in the address', async () => {
