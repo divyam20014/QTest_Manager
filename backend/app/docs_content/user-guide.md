@@ -602,9 +602,10 @@ anyone whose role can view all projects, including custom roles.
 ### Setting up projects
 
 **Projects** lists every active project. **New Project** needs only a name.
-**Domain** and **Priority** are on the form, and **More details (optional)**
-holds the status, manager, dates, budget and region; leave out what you do not
-use. **Copy setup from** starts the new project with another project's visible
+The form asks for the **Name**, the **Domain** and, if other projects exist,
+**Copy setup from**; **More details (optional)** holds the priority (Medium
+unless you change it), status, manager, dates, budget and region; leave out what
+you do not use. **Copy setup from** starts the new project with another project's visible
 tabs and module folders, and nothing else. In a project you manage members on the
 **Team** tab; builds, releases, suites and plans on **Plan** (a suite's **Create Run** opens the New Test Run form prefilled with the suite's name and date, where you can change the name and type and set an environment, build and due date; it then opens the new run); and the
 project's own details, visible tabs and deletion in **Project settings** (the
@@ -709,8 +710,8 @@ sub-task's due date cannot be later than its parent's.
 
 ### Task reports
 
-The project **Overview** has a **Task progress** widget (add it under Customise if
-your layout predates it): tasks done, a bar per status, and overdue, due-in-7-days
+The project **Overview** has a **Task progress** widget (shown by default; under
+Customise if your saved layout predates it): tasks done, a bar per status, and overdue, due-in-7-days
 and unassigned counts. The **Requirements Traceability Matrix** can be narrowed to
 one task, with or without its sub-tasks, and its CSV and Excel downloads follow;
 its coverage figure follows the task filter. The **Report
@@ -963,10 +964,14 @@ executed result**; a case that has never been executed is Not run, and deleted
 test cases are not counted. The progress bar in the project header shows the
 same executed share and pass rate.
 
-Below it are the widgets: Pass / fail distribution, Test execution trend, Defect
-severity, Module-wise coverage, Requirement traceability, Tester performance,
-Tester workload, Upcoming milestones, Release readiness, My pending activities,
-Overdue test cases, Recent activity and Recently reported defects. Each has a
+Below it, a project that nobody has customised shows six widgets that answer
+"is this project healthy?": Pass / fail distribution, Defect severity,
+Requirement traceability, Task progress and Upcoming milestones (with the Key
+numbers above). The others are one tick away under **Customise**: Test execution
+trend, Module-wise coverage, Tester performance, Tester workload, Release
+readiness, My pending activities, Overdue test cases, Recent activity, Recently
+reported defects, and the sprint, release scope, workload and fix loop widgets.
+A layout you or your project already saved is not changed. Each has a
 **View** link to the records behind it, a table view and a CSV download on the
 charts, and its own Retry if it cannot load. A widget your role may not see (for
 example the Tester comparisons when Reports are hidden from Testers) says so
@@ -977,7 +982,7 @@ your assigned test cases, every figure counts only those cases.
 their order: tick or untick a widget and use the arrow buttons to move it (sizes
 are fixed). **Save** keeps the layout for you only, in this project;
 **Reset to default** returns to the project default, or to the built-in layout
-when there is none. People who can edit the project (an Admin, or a Manager
+(the six above) when there is none. People who can edit the project (an Admin, or a Manager
 assigned to it) also see **Save as project default** and **Remove project
 default**: the default is what everyone sees until they save their own layout.
 Hiding every widget is allowed.

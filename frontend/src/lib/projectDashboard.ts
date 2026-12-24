@@ -131,10 +131,8 @@ export const WIDGET_META: Record<ProjectWidgetType, WidgetMeta> = {
   },
 }
 
-/** The built-in layout, mirroring `PROJECT_WIDGET_CATALOGUE` in `app/schemas/dashboards.py`. The API
- * is the authority; this is the fallback when the layout request fails, so the Overview still shows
- * its numbers. */
-export const DEFAULT_LAYOUT: ProjectLayoutWidget[] = [
+/** Every widget, in catalogue order, mirroring `PROJECT_WIDGET_CATALOGUE` in `app/schemas/dashboards.py`. */
+export const CATALOGUE_LAYOUT: ProjectLayoutWidget[] = [
   { widget_type: 'kpi_strip', size: 'L' },
   { widget_type: 'test_status', size: 'S' },
   { widget_type: 'execution_trend', size: 'M' },
@@ -155,6 +153,20 @@ export const DEFAULT_LAYOUT: ProjectLayoutWidget[] = [
   { widget_type: 'workload_week', size: 'M' },
   { widget_type: 'fix_loop', size: 'M' },
 ]
+
+/** What a project opens on until a layout is saved (3.7), mirroring `PROJECT_DEFAULT_WIDGETS`: the six
+ * widgets that answer "is this project healthy?". The API is the authority; this is the fallback when
+ * the layout request fails, so the Overview still shows its numbers. Everything else in the catalogue
+ * is one tick away in Customise. */
+export const DEFAULT_WIDGET_TYPES: ProjectWidgetType[] = [
+  'kpi_strip',
+  'test_status',
+  'defect_severity',
+  'requirement_traceability',
+  'task_progress',
+  'upcoming_milestones',
+]
+export const DEFAULT_LAYOUT: ProjectLayoutWidget[] = CATALOGUE_LAYOUT.filter((w) => DEFAULT_WIDGET_TYPES.includes(w.widget_type))
 
 // --- layout editing ------------------------------------------------------------------------
 

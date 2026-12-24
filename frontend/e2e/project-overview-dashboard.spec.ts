@@ -68,6 +68,25 @@ async function getJson(page: Page, path: string) {
   return (await res.json()).data
 }
 
+// 3.7: a project that nobody customised opens on six widgets. The tests below that read the others
+// say so first, through the API, instead of relying on the old everything-on default.
+const ALL_WIDGETS = [
+  'kpi_strip', 'test_status', 'execution_trend', 'defect_severity', 'module_coverage',
+  'requirement_traceability', 'task_progress', 'tester_performance', 'tester_workload',
+  'upcoming_milestones', 'release_readiness', 'my_pending', 'overdue_cases', 'recent_activity',
+  'recent_defects', 'sprint_progress', 'release_scope', 'workload_week', 'fix_loop',
+]
+const BUILTIN_SIX = [
+  'kpi_strip', 'test_status', 'defect_severity', 'requirement_traceability', 'task_progress',
+  'upcoming_milestones',
+]
+const layoutBody = (types: string[]) => ({ widgets: types.map((widget_type) => ({ widget_type, size: 'M' })) })
+/** Saves every widget as the signed-in user's own layout for the project. */
+async function showAllWidgets(page: Page) {
+  const res = await page.request.put(`${API_BASE_URL}/projects/${t.projectId}/dashboard`, { data: layoutBody(ALL_WIDGETS) })
+  expect(res.ok(), await res.text()).toBeTruthy()
+}
+
 const kpi = (page: Page, key: string) => page.locator(`[data-testid="kpi-${key}"] a`)
 async function kpiValue(page: Page, key: string): Promise<number> {
   return Number(await kpi(page, key).getAttribute('data-value'))
@@ -291,6 +310,7 @@ test('admin: every key number equals the API and the list it links to, and nothi
 test('operational widgets: overdue and upcoming come from real due dates and link to the records', async ({ page }) => {
   test.setTimeout(240_000)
   await signIn(page, 'admin')
+  await showAllWidgets(page)
   await page.goto(`/projects/${t.projectId}`)
   const overdue = page.getByTestId('widget-overdue_cases')
   await expect(overdue.getByText(t.overdueTitle)).toBeVisible({ timeout: 30_000 })
@@ -369,6 +389,13 @@ test('run assignment: the due date is editable per run case and shows in My Work
 test('customise: show, hide and order widgets, reset, per-user layouts and the project default', async ({ browser, page }) => {
   test.setTimeout(300_000)
   await signIn(page, 'admin')
+  // Start clean (no own layout) and make "what everyone sees" the full set with a project default, so
+  // the steps below still exercise the same 19 widgets; removing that default at the end must land on
+  // the six built-in ones (3.7).
+  const cleared = await page.request.delete(`${API_BASE_URL}/projects/${t.projectId}/dashboard`)
+  expect(cleared.ok(), await cleared.text()).toBeTruthy()
+  const published = await page.request.put(`${API_BASE_URL}/projects/${t.projectId}/dashboard/default`, { data: layoutBody(ALL_WIDGETS) })
+  expect(published.ok(), await published.text()).toBeTruthy()
   await page.goto(`/projects/${t.projectId}`)
   await expect(kpi(page, 'total')).toBeVisible({ timeout: 30_000 })
   const builtin = await widgetOrder(page)
@@ -452,7 +479,8 @@ test('customise: show, hide and order widgets, reset, per-user layouts and the p
   await page.getByTestId('project-quick-actions').getByRole('button', { name: 'Customise' }).click()
   await panel.getByRole('button', { name: 'Remove project default' }).click()
   await expect(page.getByText('Project default layout removed')).toBeVisible()
-  expect(await widgetOrder(page)).toEqual(builtin)
+  // The built-in layout is the six health widgets (3.7); the others stay in Customise.
+  expect(await widgetOrder(page)).toEqual(BUILTIN_SIX)
 })
 
 test('a case-scoped Tester sees only their own numbers, still through the same lists', async ({ browser }) => {
@@ -460,6 +488,7 @@ test('a case-scoped Tester sees only their own numbers, still through the same l
   const { ctx, page } = await newPage(browser, { width: 1280, height: 900 })
   try {
     await signIn(page, 'tester')
+    await showAllWidgets(page)
     await page.goto(`/projects/${t.projectId}`)
     await expect(kpi(page, 'total')).toHaveAttribute('data-value', '2', { timeout: 30_000 })
     const status = await getJson(page, `/reports/project-test-status?project_id=${t.projectId}`)
@@ -512,6 +541,7 @@ for (const [label, width, height] of [
     const { ctx, page } = await newPage(browser, { width, height })
     try {
       await signIn(page, 'admin')
+      await showAllWidgets(page)
       await page.goto(`/projects/${t.projectId}`)
       await expect(kpi(page, 'total')).toHaveAttribute('data-value', '6', { timeout: 30_000 })
       await expect(page.getByTestId('widget-overdue_cases').getByText(t.overdueTitle)).toBeVisible({ timeout: 30_000 })
@@ -540,6 +570,7 @@ for (const theme of ['light', 'dark'] as const) {
     const { ctx, page } = await newPage(browser, { width: 1280, height: 900 }, theme)
     try {
       await signIn(page, 'admin')
+      await showAllWidgets(page)
       await page.goto(`/projects/${t.projectId}`)
       await expect(kpi(page, 'total')).toHaveAttribute('data-value', '6', { timeout: 30_000 })
       await expect(page.getByTestId('widget-overdue_cases').getByText(t.overdueTitle)).toBeVisible({ timeout: 30_000 })
@@ -572,6 +603,7 @@ test('screenshots (only with OVERVIEW_SHOTS_DIR): the Overview at four widths in
       const { ctx, page } = await newPage(browser, { width, height: width < 800 ? 900 : 900 }, theme)
       try {
         await signIn(page, 'admin')
+        await showAllWidgets(page)
         await page.goto(`/projects/${t.projectId}`)
         await expect(kpi(page, 'total')).toHaveAttribute('data-value', '6', { timeout: 30_000 })
         await expect(page.getByTestId('widget-overdue_cases').getByText(t.overdueTitle)).toBeVisible({ timeout: 30_000 })

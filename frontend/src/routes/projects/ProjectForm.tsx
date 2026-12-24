@@ -121,31 +121,18 @@ export function ProjectForm({
         </FormField>
       )}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <FormField id="domain" label="Domain" error={errors.domain?.message}>
-          {(field) => (
-            <Select {...field} {...form.register('domain')}>
-              <option value="">Not set</option>
-              {domainChoices.map((d) => (
-                <option key={d} value={d}>
-                  {d}
-                </option>
-              ))}
-            </Select>
-          )}
-        </FormField>
-        <FormField id="priority" label="Priority" error={errors.priority?.message}>
-          {(field) => (
-            <Select {...field} {...form.register('priority')}>
-              {PRIORITIES.map((p) => (
-                <option key={p} value={p}>
-                  {p}
-                </option>
-              ))}
-            </Select>
-          )}
-        </FormField>
-      </div>
+      <FormField id="domain" label="Domain" error={errors.domain?.message}>
+        {(field) => (
+          <Select {...field} {...form.register('domain')}>
+            <option value="">Not set</option>
+            {domainChoices.map((d) => (
+              <option key={d} value={d}>
+                {d}
+              </option>
+            ))}
+          </Select>
+        )}
+      </FormField>
 
       <details
         open={moreOpen}
@@ -154,6 +141,17 @@ export function ProjectForm({
       >
         <summary className="cursor-pointer py-2 text-sm font-medium max-md:py-3">More details (optional)</summary>
         <div className="flex flex-col gap-3 pb-3">
+      <FormField id="priority" label="Priority" error={errors.priority?.message}>
+        {(field) => (
+          <Select {...field} {...form.register('priority')}>
+            {PRIORITIES.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </Select>
+        )}
+      </FormField>
       <FormField id="status" label="Status" error={errors.status?.message}>
         {(field) => (
           <Select {...field} {...form.register('status')}>

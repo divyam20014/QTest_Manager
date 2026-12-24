@@ -65,8 +65,10 @@ test('project dashboard: default tab, scoped numbers, tabs, details, breadcrumb,
   await page.goto(`/projects/${a}`)
   await expect(page.getByRole('heading', { level: 1, name: 'Alpha Project' })).toBeVisible()
   // ADR-123: the Overview is the configurable dashboard (key numbers plus widgets).
-  for (const h of ['Pass / fail distribution', 'Test execution trend (30 days)', 'Overdue test cases']) {
-    await expect(page.getByRole('heading', { level: 2, name: h })).toBeVisible()
+  // 3.7: six widgets by default; the trend and the overdue list are opt-in under Customise.
+  await expect(page.getByRole('heading', { level: 2, name: 'Pass / fail distribution' })).toBeVisible()
+  for (const h of ['Test execution trend (30 days)', 'Overdue test cases']) {
+    await expect(page.getByRole('heading', { level: 2, name: h })).toHaveCount(0)
   }
   await expect(
     page.getByRole('navigation', { name: 'Project sections' }).getByRole('link', { name: 'Overview', exact: true }),

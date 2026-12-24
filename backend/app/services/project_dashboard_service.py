@@ -27,6 +27,7 @@ from app.models.dashboard import Dashboard, DashboardWidget
 from app.models.project import Project
 from app.schemas.dashboards import (
     PROJECT_DASHBOARD_NAME,
+    PROJECT_DEFAULT_WIDGETS,
     PROJECT_WIDGET_CATALOGUE,
     ProjectWidgetIn,
 )
@@ -76,7 +77,11 @@ def _widgets_of(db: Session, dashboard_id: UUID) -> list[dict[str, str]]:
 
 
 def _builtin() -> list[dict[str, str]]:
-    return [{"widget_type": k, "size": s} for k, s in PROJECT_WIDGET_CATALOGUE]
+    return [
+        {"widget_type": k, "size": s}
+        for k, s in PROJECT_WIDGET_CATALOGUE
+        if k in PROJECT_DEFAULT_WIDGETS
+    ]
 
 
 def get_layout(db: Session, ctx: SessionContext, project_id: UUID) -> dict[str, Any]:

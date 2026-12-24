@@ -21,13 +21,14 @@ const blank: ProjectFormValues = {
   region: '',
 }
 
-function setup(over: Partial<ProjectFormValues> = {}, domains: string[] = ['Fintech']) {
+function setup(over: Partial<ProjectFormValues> = {}, domains: string[] = ['Fintech'], templates: { id: string; name: string }[] = []) {
   const onSubmit = vi.fn()
   const { container } = render(
     <ProjectForm
       inDialog
       defaultValues={{ ...blank, ...over }}
       domains={domains}
+      templates={templates}
       submitLabel="Create Project"
       isSubmitting={false}
       onSubmit={onSubmit}
@@ -36,6 +37,7 @@ function setup(over: Partial<ProjectFormValues> = {}, domains: string[] = ['Fint
   return {
     onSubmit,
     more: () => container.querySelector('details')!,
+    container,
     // The visible control is the app's own listbox; the choices live in its native select.
     domainChoices: () => [...container.querySelector<HTMLSelectElement>('select[name="domain"]')!.options].map((o) => o.value),
   }
@@ -62,6 +64,17 @@ describe('ProjectForm', () => {
       region: null,
       priority: 'Medium',
     })
+  })
+
+  it('asks for three things up front: name, domain and what to copy from; priority is a detail (3.7)', () => {
+    const { more, container } = setup({}, ['Fintech'], [{ id: 'p0', name: 'Template' }])
+    const inMore = (selector: string) => more().contains(container.querySelector(selector))
+    expect(container.querySelector('input[name="name"]')).not.toBeNull()
+    expect(inMore('input[name="name"]')).toBe(false)
+    expect(inMore('select[name="domain"]')).toBe(false)
+    expect(inMore('select[name="template_project_id"]')).toBe(false)
+    expect(inMore('select[name="priority"]')).toBe(true)
+    expect(inMore('select[name="status"]')).toBe(true)
   })
 
   it('opens the folded details when the problem is inside them', async () => {

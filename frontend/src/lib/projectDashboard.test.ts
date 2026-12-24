@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { ProjectLayoutWidget } from '@/api/projectDashboard'
 
 import {
+  CATALOGUE_LAYOUT,
   DEFAULT_LAYOUT,
   OPEN_DEFECT_STATUS_PARAM,
   WIDGET_META,
@@ -17,12 +18,33 @@ import {
   toDraft,
 } from './projectDashboard'
 
-const catalogue = DEFAULT_LAYOUT.map((w) => ({ widget_type: w.widget_type, default_size: w.size }))
+const catalogue = CATALOGUE_LAYOUT.map((w) => ({ widget_type: w.widget_type, default_size: w.size }))
+
+describe('the default Overview (3.7)', () => {
+  it('opens on six widgets that answer "is this project healthy?", none needing the report endpoints', () => {
+    expect(DEFAULT_LAYOUT.map((w) => w.widget_type)).toEqual([
+      'kpi_strip',
+      'test_status',
+      'defect_severity',
+      'requirement_traceability',
+      'task_progress',
+      'upcoming_milestones',
+    ])
+    for (const w of DEFAULT_LAYOUT) expect(WIDGET_META[w.widget_type].needsReports).toBe(false)
+  })
+
+  it('keeps every other widget in the catalogue, ready to switch on in Customise', () => {
+    const draft = toDraft(DEFAULT_LAYOUT, catalogue)
+    expect(draft).toHaveLength(CATALOGUE_LAYOUT.length)
+    expect(draft.filter((d) => d.visible)).toHaveLength(6)
+    expect(draft.filter((d) => !d.visible).map((d) => d.widget_type)).toContain('execution_trend')
+  })
+})
 
 describe('project dashboard layout', () => {
   it('has metadata for every built-in widget, in one order', () => {
-    expect(DEFAULT_LAYOUT.map((w) => w.widget_type).sort()).toEqual(Object.keys(WIDGET_META).sort())
-    expect(new Set(DEFAULT_LAYOUT.map((w) => w.widget_type)).size).toBe(DEFAULT_LAYOUT.length)
+    expect(CATALOGUE_LAYOUT.map((w) => w.widget_type).sort()).toEqual(Object.keys(WIDGET_META).sort())
+    expect(new Set(CATALOGUE_LAYOUT.map((w) => w.widget_type)).size).toBe(CATALOGUE_LAYOUT.length)
   })
 
   it('builds a draft with the layout first (visible) and everything else hidden', () => {
@@ -53,7 +75,7 @@ describe('project dashboard layout', () => {
   })
 
   it('moves one step and stops at the ends', () => {
-    const draft = toDraft(DEFAULT_LAYOUT, catalogue)
+    const draft = toDraft(CATALOGUE_LAYOUT, catalogue)
     const moved = moveDraft(draft, 1, -1)
     expect(moved[0].widget_type).toBe('test_status')
     expect(moved[1].widget_type).toBe('kpi_strip')
@@ -62,16 +84,16 @@ describe('project dashboard layout', () => {
   })
 
   it('hides a widget by leaving it out of the stored layout', () => {
-    const draft = setDraftVisible(toDraft(DEFAULT_LAYOUT, catalogue), 'tester_performance', false)
+    const draft = setDraftVisible(toDraft(CATALOGUE_LAYOUT, catalogue), 'tester_performance', false)
     expect(fromDraft(draft).some((w) => w.widget_type === 'tester_performance')).toBe(false)
-    expect(fromDraft(draft)).toHaveLength(DEFAULT_LAYOUT.length - 1)
+    expect(fromDraft(draft)).toHaveLength(CATALOGUE_LAYOUT.length - 1)
   })
 
   it('compares layouts by order and size', () => {
-    expect(sameLayout(DEFAULT_LAYOUT, [...DEFAULT_LAYOUT])).toBe(true)
-    expect(sameLayout(DEFAULT_LAYOUT, DEFAULT_LAYOUT.slice(1))).toBe(false)
-    const swapped = [DEFAULT_LAYOUT[1], DEFAULT_LAYOUT[0], ...DEFAULT_LAYOUT.slice(2)]
-    expect(sameLayout(DEFAULT_LAYOUT, swapped)).toBe(false)
+    expect(sameLayout(CATALOGUE_LAYOUT, [...CATALOGUE_LAYOUT])).toBe(true)
+    expect(sameLayout(CATALOGUE_LAYOUT, CATALOGUE_LAYOUT.slice(1))).toBe(false)
+    const swapped = [CATALOGUE_LAYOUT[1], CATALOGUE_LAYOUT[0], ...CATALOGUE_LAYOUT.slice(2)]
+    expect(sameLayout(CATALOGUE_LAYOUT, swapped)).toBe(false)
   })
 })
 
@@ -109,7 +131,7 @@ describe('links land on lists that read these filters', () => {
 
 describe('Task progress widget (ADR-127)', () => {
   it('is in the built-in layout right after requirement traceability, and described', () => {
-    const order = DEFAULT_LAYOUT.map((w) => w.widget_type)
+    const order = CATALOGUE_LAYOUT.map((w) => w.widget_type)
     expect(order.indexOf('task_progress')).toBe(order.indexOf('requirement_traceability') + 1)
     expect(WIDGET_META.task_progress).toMatchObject({ label: 'Task progress', needsReports: false })
   })

@@ -503,10 +503,23 @@ def _w(*keys: str, size: str = "M") -> dict:
     return {"widgets": [{"widget_type": k, "size": size} for k in keys]}
 
 
+# Stage 2 / 3.7: a project with no saved layout opens on the six widgets that answer "is this
+# project healthy?"; the other thirteen are in the catalogue, one tick away in Customise.
+BUILTIN_ORDER = [
+    "kpi_strip",
+    "test_status",
+    "defect_severity",
+    "requirement_traceability",
+    "task_progress",
+    "upcoming_milestones",
+]
+
+
 def test_builtin_layout_and_catalogue(client: TestClient, seeded: dict) -> None:
     got = _layout(client, seeded["project_id"])
     assert got["layout_source"] == "builtin"
-    assert [w["widget_type"] for w in got["widgets"]] == DEFAULT_ORDER
+    assert [w["widget_type"] for w in got["widgets"]] == BUILTIN_ORDER
+    assert [w["widget_type"] for w in got["default_widgets"]] == BUILTIN_ORDER
     assert [c["widget_type"] for c in got["catalogue"]] == DEFAULT_ORDER
     assert got["can_set_default"] is True and got["has_project_default"] is False
 
@@ -522,7 +535,7 @@ def test_own_layout_round_trip_reset_and_validation(client: TestClient, seeded: 
     assert client.put(path, json={"widgets": []}).json()["data"]["widgets"] == []
     assert _layout(client, p)["layout_source"] == "user"
     reset = client.delete(path).json()["data"]
-    assert reset["layout_source"] == "builtin" and len(reset["widgets"]) == len(DEFAULT_ORDER)
+    assert reset["layout_source"] == "builtin" and len(reset["widgets"]) == len(BUILTIN_ORDER)
     for body in (
         _w("kpi_strip", "kpi_strip"),  # duplicate
         _w("nope"),  # unknown type

@@ -165,6 +165,19 @@ PROJECT_WIDGET_CATALOGUE: tuple[tuple[str, str], ...] = (
 )
 PROJECT_WIDGET_TYPES = tuple(key for key, _ in PROJECT_WIDGET_CATALOGUE)
 
+# Stage 2 / 3.7: what a project opens on until someone saves a layout: the six widgets that answer
+# "is this project healthy?" (results, defects, coverage, work, schedule). None of them reads the
+# report endpoints a Tester may be refused. Every other catalogue widget is one tick away in
+# Customise. A saved own or project layout is never touched by this.
+PROJECT_DEFAULT_WIDGETS: tuple[str, ...] = (
+    "kpi_strip",
+    "test_status",
+    "defect_severity",
+    "requirement_traceability",
+    "task_progress",
+    "upcoming_milestones",
+)
+
 ProjectWidgetType = Literal[
     "kpi_strip",
     "test_status",
