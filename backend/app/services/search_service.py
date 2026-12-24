@@ -10,7 +10,7 @@ from app.models.task import Task
 from app.models.test_case import TestCase
 from app.schemas.search import SearchResponse, SearchResultEntry
 from app.services import tester_visibility
-from app.services.reporting_service import _accessible_project_ids
+from app.services.reporting_service import accessible_project_ids
 
 MAX_RESULTS_PER_TYPE = 10
 
@@ -22,7 +22,7 @@ def search(
     title, scoped to projects the caller can see (ADR-019/027's existing
     Tester-restricted-to-assigned-projects rule) -- no dedicated search
     engine, just a straightforward query per entity type."""
-    accessible = _accessible_project_ids(db, tenant_id, role_code, user_id)
+    accessible = accessible_project_ids(db, tenant_id, role_code, user_id)
     # ADR-186: the person's text is matched literally (a `%` or `_` is not a wildcard), against the
     # title and against the record's own id (BUG_000012), so an id typed from a message finds it.
     escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")

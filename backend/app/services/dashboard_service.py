@@ -28,7 +28,7 @@ from app.schemas.dashboards import (
     settings_size_ok,
 )
 from app.services import report_builder_service
-from app.services.reporting_service import _accessible_project_ids
+from app.services.reporting_service import accessible_project_ids
 
 MANAGE = "tenant.settings.manage"
 
@@ -54,7 +54,7 @@ def _visible_project_ids(db: Session, ctx: SessionContext, ids: set[UUID]) -> se
             select(Project.id).where(Project.tenant_id == ctx.tenant_id, Project.id.in_(ids))
         ).scalars()
     )
-    accessible = _accessible_project_ids(db, ctx.tenant_id, ctx.role_code, ctx.user_id)
+    accessible = accessible_project_ids(db, ctx.tenant_id, ctx.role_code, ctx.user_id)
     return found if accessible is None else found & accessible
 
 

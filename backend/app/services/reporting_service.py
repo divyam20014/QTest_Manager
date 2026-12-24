@@ -101,7 +101,7 @@ COMPLETED_RUN_CASE_STATUSES = ("passed", "failed", "blocked", "ignored")
 DEFAULT_SLA_DAYS = 10
 
 
-def _accessible_project_ids(
+def accessible_project_ids(
     db: Session, tenant_id: UUID, role_code: str, user_id: UUID
 ) -> set[UUID] | None:
     """ADR-027: Tester's dashboard/reporting scope mirrors ADR-019's
@@ -228,7 +228,7 @@ def get_dashboard_summary(
     """ADR-079: with `project_id`, every figure is narrowed to that one project (still
     intersected with what the caller may see, so a project outside their scope gives
     zeros, like the other reports)."""
-    accessible = _accessible_project_ids(db, tenant_id, role_code, user_id)
+    accessible = accessible_project_ids(db, tenant_id, role_code, user_id)
 
     project_query = select(Project).where(Project.tenant_id == tenant_id)
     if accessible is not None:
@@ -358,7 +358,7 @@ def get_dashboard_summary(
 def get_domain_distribution(
     db: Session, tenant_id: UUID, role_code: str, user_id: UUID
 ) -> list[DomainDistributionEntry]:
-    accessible = _accessible_project_ids(db, tenant_id, role_code, user_id)
+    accessible = accessible_project_ids(db, tenant_id, role_code, user_id)
 
     # ADR-113: one grouped query per measure for ALL domains (was five domains x
     # four queries, the step-verdict one a scan of the whole run/step graph each).
@@ -599,7 +599,7 @@ def get_activity_stream(
         # ADR-079: only events whose entity belongs to this project, found by resolving the
         # latest tenant events to their projects (audit rows carry no project id). A
         # project the caller may not see has no visible activity.
-        scope = _accessible_project_ids(db, tenant_id, role_code, user_id)
+        scope = accessible_project_ids(db, tenant_id, role_code, user_id)
         if scope is not None and project_id not in scope:
             return []
         window = db.execute(base_query.limit(_ACTIVITY_FEED_CANDIDATE_WINDOW)).all()
@@ -621,7 +621,7 @@ def get_activity_stream(
             )
             for log, name in in_project[:ACTIVITY_FEED_LIMIT]
         ]
-    accessible = _accessible_project_ids(db, tenant_id, role_code, user_id)
+    accessible = accessible_project_ids(db, tenant_id, role_code, user_id)
     if accessible is None:
         # Admin/manager-tier: tenant-wide visibility of work activity,
         # same as every other report in this app -- the universal
@@ -702,7 +702,7 @@ def get_aggregate_report(
     whenever a priority/status filter is applied, which is correct: there
     is nothing for such a filter to match against.
     """
-    accessible = _accessible_project_ids(db, tenant_id, role_code, user_id)
+    accessible = accessible_project_ids(db, tenant_id, role_code, user_id)
 
     # ADR-113: the test case is only joined in when a priority/status filter needs
     # its columns (every run case has a case, and a defect's case link is optional,
@@ -869,7 +869,7 @@ def get_execution_trend(
     """Daily pass/fail/ignore verdict counts over the trailing `days` days
     (spec D's "Execution Trends" metric) -- a time-bucketed series, distinct
     from the current-state snapshot the other metrics compute."""
-    accessible = _accessible_project_ids(db, tenant_id, role_code, user_id)
+    accessible = accessible_project_ids(db, tenant_id, role_code, user_id)
 
     query = _step_query(
         tenant_id,
@@ -913,7 +913,7 @@ def get_defect_trend(
     (PV-6.5) -- distinct from get_domain_distribution's current-snapshot
     open-count, this is a time series of the defect *flow*, mirroring
     get_execution_trend's shape for the analogous metric."""
-    accessible = _accessible_project_ids(db, tenant_id, role_code, user_id)
+    accessible = accessible_project_ids(db, tenant_id, role_code, user_id)
 
     opened_query = (
         select(func.date(Defect.created_at).label("day"), func.count())
@@ -966,7 +966,7 @@ def get_defect_aging_summary(
     its severity's SLA budget (PV-6.2) via the same compute_aging used on
     every DefectOut -- this just aggregates it instead of showing it
     per-defect."""
-    accessible = _accessible_project_ids(db, tenant_id, role_code, user_id)
+    accessible = accessible_project_ids(db, tenant_id, role_code, user_id)
 
     # ADR-113: aggregated in SQL (one row per severity) instead of loading every
     # open defect. Same rule as `compute_aging` for an open defect: breached when
@@ -1021,7 +1021,7 @@ def get_reopen_summary(
 ) -> ReopenSummary:
     """PV-6.3 reopen-rate analytics -- counts defect_service.reopen_defect
     events, which are the only writer of reopened_count/last_reopened_at."""
-    accessible = _accessible_project_ids(db, tenant_id, role_code, user_id)
+    accessible = accessible_project_ids(db, tenant_id, role_code, user_id)
 
     def scoped(q: Any) -> Any:
         q = q.join(Project, Project.id == Defect.project_id).where(Project.tenant_id == tenant_id)
@@ -1124,7 +1124,7 @@ def get_release_readiness(
     Without `release_id` every figure covers the whole project (ADR-137). With one, the figures
     are the release page's own (`release_service.figures`), so the two can never disagree
     (audit F20): same scope, same open-defect and coverage rules."""
-    accessible = _accessible_project_ids(db, tenant_id, role_code, user_id)
+    accessible = accessible_project_ids(db, tenant_id, role_code, user_id)
     if accessible is not None and project_id not in accessible:
         raise ForbiddenError("Project not accessible")
     project = _get_project_or_404(db, tenant_id, project_id)
@@ -1200,7 +1200,7 @@ def get_workload_summary(
     """PV-7.2: per-user breakdown to spot over/under-loaded testers.
     "Defects reported" rather than "assigned" -- Defect has no assignee
     field today, only reported_by."""
-    accessible = _accessible_project_ids(db, tenant_id, role_code, user_id)
+    accessible = accessible_project_ids(db, tenant_id, role_code, user_id)
     if accessible is not None and project_id not in accessible:
         raise ForbiddenError("Project not accessible")
 
@@ -1268,7 +1268,7 @@ def get_flaky_tests(
     between consecutive runs while pinned to the SAME test_case_version_id
     -- a flip tied to a version change is a legitimate behavior change,
     not flakiness."""
-    accessible = _accessible_project_ids(db, tenant_id, role_code, user_id)
+    accessible = accessible_project_ids(db, tenant_id, role_code, user_id)
     if accessible is not None and project_id not in accessible:
         raise ForbiddenError("Project not accessible")
 
@@ -1350,7 +1350,7 @@ def get_traceability_matrix(
     started_at, completed_at) since a case's run can still be in progress
     (no completed_at yet) and should still count as the most recent attempt
     if its run is the newest one touching that case."""
-    accessible = _accessible_project_ids(db, tenant_id, role_code, user_id)
+    accessible = accessible_project_ids(db, tenant_id, role_code, user_id)
     if accessible is not None and project_id not in accessible:
         raise ForbiddenError("Project not accessible")
     _get_project_or_404(db, tenant_id, project_id)
@@ -1784,7 +1784,7 @@ def get_quality_metrics(
       `approved` (a snapshot, not period-bound).
     Soft-deleted runs/defects are excluded by the ORM-level filter.
     """
-    accessible = _accessible_project_ids(db, tenant_id, role_code, user_id)
+    accessible = accessible_project_ids(db, tenant_id, role_code, user_id)
     since = func.now() - func.make_interval(0, 0, 0, days)
 
     def scope(query: Any, project_col: Any) -> Any:
@@ -2104,7 +2104,7 @@ def get_defect_leakage(
     environment (Environment.name, else the legacy free-text column) is 'production'
     or 'prod' (case-insensitive). Releases have no status column, so the date is the
     only 'released' signal."""
-    accessible = _accessible_project_ids(db, tenant_id, role_code, user_id)
+    accessible = accessible_project_ids(db, tenant_id, role_code, user_id)
     if project_id is not None:
         if accessible is not None and project_id not in accessible:
             raise ForbiddenError("Project not accessible")
@@ -2333,7 +2333,7 @@ def _require_project_scope(
 ) -> Project:
     """403 for a project outside a Tester's scope, 404 for an unknown project (like the other
     project-scoped reports); the caller can never aggregate another project."""
-    accessible = _accessible_project_ids(db, tenant_id, role_code, user_id)
+    accessible = accessible_project_ids(db, tenant_id, role_code, user_id)
     if accessible is not None and project_id not in accessible:
         raise ForbiddenError("Project not accessible")
     return _get_project_or_404(db, tenant_id, project_id)

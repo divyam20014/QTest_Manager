@@ -22,6 +22,7 @@ import hashlib
 import hmac
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from importlib import import_module
 from uuid import UUID
 
 from sqlalchemy import func, literal, select, text, tuple_
@@ -248,10 +249,6 @@ def create_checkpoint(db: Session, scope: str) -> AuditChainCheckpoint | None:
     chain or an earlier checkpoint fails verification: anchoring a chain that
     is already broken would launder the tampering into a "good" checkpoint.
     """
-    # Lazy imports: the verify_chain functions in these modules call
-    # verify_checkpoints above, so a top-level import would be circular.
-    from app.services import audit_service, platform_audit_service
-
     tenant_id = parse_scope(scope)
     _bind_scope(db, scope)
     db.execute(
@@ -268,11 +265,12 @@ def create_checkpoint(db: Session, scope: str) -> AuditChainCheckpoint | None:
         db.rollback()
         return None
 
-    result = (
-        platform_audit_service.verify_chain(db)
-        if tenant_id is None
-        else audit_service.verify_chain(db, tenant_id)
-    )
+    # Resolved by name, not imported: both modules' verify_chain call verify_checkpoints
+    # above, so importing them here would be a cycle (Stage 2, 4.5).
+    if tenant_id is None:
+        result = import_module("app.services.platform_audit_service").verify_chain(db)
+    else:
+        result = import_module("app.services.audit_service").verify_chain(db, tenant_id)
     if not result.valid:
         db.rollback()
         raise ConflictError(

@@ -32,7 +32,7 @@ from app.schemas.dashboards import (
     ProjectWidgetIn,
 )
 from app.services.project_service import is_assigned
-from app.services.reporting_service import _accessible_project_ids
+from app.services.reporting_service import accessible_project_ids
 
 
 def _visible_project(db: Session, ctx: SessionContext, project_id: UUID) -> Project:
@@ -41,7 +41,7 @@ def _visible_project(db: Session, ctx: SessionContext, project_id: UUID) -> Proj
     project = db.execute(
         select(Project).where(Project.tenant_id == ctx.tenant_id, Project.id == project_id)
     ).scalar_one_or_none()
-    accessible = _accessible_project_ids(db, ctx.tenant_id, ctx.role_code, ctx.user_id)
+    accessible = accessible_project_ids(db, ctx.tenant_id, ctx.role_code, ctx.user_id)
     if project is None or (accessible is not None and project_id not in accessible):
         raise NotFoundError("Project not found")
     return project

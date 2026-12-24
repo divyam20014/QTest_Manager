@@ -48,7 +48,7 @@ from app.schemas.report_builder import (
     SavedReportUpdate,
 )
 from app.services import tester_visibility
-from app.services.reporting_service import _accessible_project_ids
+from app.services.reporting_service import accessible_project_ids
 
 ERASED_NAME = "Erased user"
 
@@ -338,7 +338,7 @@ def _scoped_base(
     entity, base, exprs, project_col, tenant_col = _build_source(definition.source)
     specs = SOURCES[definition.source]
     base = base.where(tenant_col == ctx_tenant)
-    accessible = _accessible_project_ids(db, ctx_tenant, role_code, user_id)
+    accessible = accessible_project_ids(db, ctx_tenant, role_code, user_id)
     if accessible is not None:
         base = base.where(project_col.in_(accessible))
     if definition.source == "test_cases":
