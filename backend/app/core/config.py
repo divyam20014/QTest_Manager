@@ -178,6 +178,11 @@ class Settings(BaseSettings):
     # ai_credential_encryption_key/smtp_host being empty.
     sentry_dsn: str = ""
 
+    # Stage 2 (5.1): GET /api/v1/metrics (Prometheus text format). Empty = the endpoint does
+    # not exist (404). When set, a scraper must send it as `Authorization: Bearer <token>`.
+    # The reverse proxies never forward this path; Prometheus scrapes the API directly.
+    metrics_token: str = ""
+
     # Tier 0 / ADR-052: platform-admin brute-force lockout (mirrors the
     # spirit of MFA's attempt_count, applied to the HTTP Basic plane since
     # a full session+MFA replacement was deliberately deferred -- see

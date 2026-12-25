@@ -103,6 +103,7 @@ GET /api/v1/my-work/tasks  ->  signed-in
 GET /api/v1/notifications  ->  signed-in
 GET /api/v1/notifications/unread-count  ->  signed-in
 GET /api/v1/onboarding/checklist  ->  signed-in
+GET /api/v1/ops/metrics  ->  require_metrics_token
 GET /api/v1/platform/admins  ->  require_platform_admin
 GET /api/v1/platform/audit-events  ->  require_platform_admin
 GET /api/v1/platform/audit-events/checkpoints  ->  require_platform_admin

@@ -209,6 +209,9 @@ _PUBLIC_OR_SEPARATE_AUTH_PREFIXES = (
     # service-token bearer auth, a wholly separate scheme from the session
     # cookie this sweep is built to check.
     "/api/v1/ci/",
+    # ADR-223: the Prometheus endpoint has its own bearer token (METRICS_TOKEN) and is a 404
+    # while that is unset; its token checks live in tests/test_metrics.py.
+    "/api/v1/ops/",
 )
 _PRE_SESSION_ROUTES = {
     ("POST", "/api/v1/auth/login"),

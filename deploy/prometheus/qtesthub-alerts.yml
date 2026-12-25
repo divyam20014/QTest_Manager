@@ -1,0 +1,55 @@
+# Alert rules for the metrics Q-Vera exposes (Stage 2, 5.1 / ADR-223).
+# Metric names: qtesthub_http_requests_total, qtesthub_http_request_duration_seconds,
+# qtesthub_db_pool_size / _checked_out / _overflow (summed over the API workers).
+# The thresholds are starting points; tune them against a normal week of your own traffic.
+groups:
+  - name: qtesthub-api
+    rules:
+      - alert: QtestHubApiDown
+        expr: up{job="qtesthub-api"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "The Q-Vera API is not answering the metrics scrape"
+          description: "No scrape of the API has succeeded for 2 minutes. Check `docker compose ps` and the api logs."
+
+      - alert: QtestHubHighErrorRate
+        expr: |
+          sum(rate(qtesthub_http_requests_total{status=~"5.."}[5m]))
+            / sum(rate(qtesthub_http_requests_total[5m])) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "More than 5% of API requests are failing with a 5xx"
+          description: "Look at the api logs for the request ids of the failing calls; the log lines carry tenant_id and user_id."
+
+      - alert: QtestHubSlowRequests
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(qtesthub_http_request_duration_seconds_bucket[5m]))) > 2
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "The slowest 5% of API requests take longer than 2 seconds"
+          description: "Find the slow routes with: topk(5, histogram_quantile(0.95, sum by (route, le) (rate(qtesthub_http_request_duration_seconds_bucket[5m]))))"
+
+      - alert: QtestHubDbPoolBusy
+        expr: sum(qtesthub_db_pool_checked_out) / sum(qtesthub_db_pool_size) > 0.9
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "The database connection pool is almost fully in use"
+          description: "More than 90% of the pooled connections are checked out. Requests will start to queue; see DB_POOL_SIZE and DB_MAX_OVERFLOW."
+
+      - alert: QtestHubDbPoolOverflowing
+        expr: sum(qtesthub_db_pool_overflow) > 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "The API keeps opening connections beyond the pool size"
+          description: "Overflow connections have been in use for 15 minutes: the pool is too small for the load, or a request is holding a connection too long."

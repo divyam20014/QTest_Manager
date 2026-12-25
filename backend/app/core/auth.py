@@ -11,6 +11,7 @@ from app.core.config import get_settings
 from app.core.csrf import enforce_same_origin
 from app.core.db import get_db, set_tenant_context
 from app.core.errors import AppError, ForbiddenError, UnauthorizedError
+from app.core.logging import bind_actor
 from app.core.pii import viewer_for
 from app.core.policy import (
     apply_access_rules,
@@ -180,6 +181,7 @@ def get_current_context(request: Request, db: Session = Depends(get_db)) -> Sess
         db.commit()
 
     set_tenant_context(db, str(session_row.tenant_id))
+    bind_actor(session_row.tenant_id, session_row.user_id)  # for this request's log lines
     role_code, display_role, permissions = _load_role_and_permissions(
         db, session_row.tenant_id, session_row.user_id
     )

@@ -2909,3 +2909,16 @@ The importer's project check used the role's name, so only the role code `tester
 - **The pattern for the rest.** `reporting_service`, `allocation_service` and `test_case_service` are next in the audit; each gets the same treatment, one at a time.
 
 **Not changed.** No behaviour, no API, no database, no test. Logger names in these modules now carry the submodule name.
+
+## ADR-223: Metrics endpoint, and tenant and user in the logs (stage 2, 5.1)
+
+**Context.** The architecture audit found no operational metrics (BE7: only optional Sentry, JSON logs and `/ready`) and logs that carried a request id but not who the request was for, with nothing to keep an email address out of a message (BE6).
+
+**Decision.**
+- **Metrics.** `GET /api/v1/ops/metrics` returns the Prometheus text format: `qtesthub_http_requests_total` and `qtesthub_http_request_duration_seconds` (labels: method, route template, status), `qtesthub_http_requests_in_flight`, and `qtesthub_db_pool_size` / `_checked_out` / `_overflow`. (`/api/v1/metrics` was already taken by the report builder's metric definitions.) The route is the matched template, never the raw path, and an unknown path is one shared `unmatched` label, so neither ids nor a scanner can grow the label set. No tenant or user is ever a label.
+- **Off by default, token only.** The endpoint answers 404 until `METRICS_TOKEN` is set, then needs it as a bearer token (constant-time compare). Both reverse proxies refuse `/api/v1/ops/`; Prometheus scrapes the `api` service directly on the internal network. The route is recorded in `route_permissions.txt` as guarded by `require_metrics_token`.
+- **Several workers.** The API runs 2 to 4 uvicorn workers, and a scrape reaches one. The compose files set `PROMETHEUS_MULTIPROC_DIR` (emptied at container start) so `prometheus_client` keeps each worker's numbers in files and the endpoint adds them up. Without it (tests, a single dev process) the in-process registry is used. A worker removes the gauge files of workers that no longer run when it starts, so a crashed worker's last value is not added to the live ones'. New dependency: `prometheus-client` (pinned).
+- **Alerts.** `deploy/prometheus/qtesthub-alerts.yml` has five rules (API down, 5xx rate, p95 latency, pool nearly full, pool overflowing) and `prometheus.example.yml` an example scrape config.
+- **Logs.** Every JSON line of a signed-in request now carries `tenant_id` and `user_id`, set by the sign-in check into a holder the request's middleware creates (the check runs in a worker thread, where setting a context variable would be lost). The formatter replaces anything shaped like an email address with `[email]` in the message and in exception text.
+
+**Not covered, on purpose.** The background worker process is not scraped, so job counts and durations are not measured yet. Service-token and platform-admin requests do not bind tenant or user to their log lines. The `[email]` filter catches the common shape only; it does not make it safe to log personal data. Durations are measured at the API edge and include the time spent in the other middleware.

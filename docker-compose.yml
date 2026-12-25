@@ -67,6 +67,10 @@ services:
       IDENTIFY_DB_PASSWORD: ${IDENTIFY_DB_PASSWORD:-qtesthub_identify}
       ENVIRONMENT: ${ENVIRONMENT:-development}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      # ADR-223: Prometheus endpoint (off while METRICS_TOKEN is empty). The directory lets the
+      # workers' numbers be added together; it is emptied each time the container starts.
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      PROMETHEUS_MULTIPROC_DIR: /tmp/prometheus
       MFA_DELIVERY_MODE: ${MFA_DELIVERY_MODE:-simulated}
       # ADR-113: uvicorn worker processes and the SQLAlchemy pool each one owns.
       # Load test (docs/Load_Stress_Test_Report.md): two workers topped out at ~15 req/s

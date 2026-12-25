@@ -17,6 +17,7 @@ Scope note: this is the endpoint inventory agreed at planning time to validate m
 | Method | Path | Purpose |
 |---|---|---|
 | GET | /health | Liveness only — always returns `{"status":"ok"}` if the process is up. |
+| GET | /ops/metrics | Prometheus scrape target (request counts and latency by route template, requests in flight, database pool). 404 unless `METRICS_TOKEN` is set, then `Authorization: Bearer <token>` is required; the reverse proxies refuse the path (ADR-223). Not in the OpenAPI schema. |
 | GET | /ready | Readiness — does a real `SELECT 1` against the database; 503 if unreachable (SAAS-GAP-16). Used by the `api` service's Docker healthcheck. |
 
 ## Platform Administration (no tenant context)

@@ -118,6 +118,10 @@ services:
       AI_CREDENTIAL_ENCRYPTION_KEY: ${AI_CREDENTIAL_ENCRYPTION_KEY:?Set AI_CREDENTIAL_ENCRYPTION_KEY in .env}
       # ADR-085: signs audit-chain checkpoints; keep it outside the database.
       AUDIT_CHECKPOINT_HMAC_KEY: ${AUDIT_CHECKPOINT_HMAC_KEY:?Set AUDIT_CHECKPOINT_HMAC_KEY in .env (>= 32 chars, unique)}
+      # ADR-223: Prometheus endpoint (off while METRICS_TOKEN is empty). The directory lets the
+      # workers' numbers be added together; it is emptied each time the container starts.
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      PROMETHEUS_MULTIPROC_DIR: /tmp/prometheus
       SENTRY_DSN: ${SENTRY_DSN:-}
       # Client IP for rate limits and IP allowlists. Two proxies append to
       # X-Forwarded-For here (edge `proxy` -> `web`), and the edge overwrites any
@@ -154,7 +158,7 @@ services:
       MALWARE_SCAN_HOST: ${MALWARE_SCAN_HOST-clamav}
       MALWARE_SCAN_TIMEOUT_SECONDS: ${MALWARE_SCAN_TIMEOUT_SECONDS:-30}
     # The schema is migrated by the one-shot `migrate` service, so no `alembic upgrade head` here.
-    command: ["sh", "-c", "chown -R app:app /data/attachments && su app -s /bin/sh -c 'uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers ${WEB_CONCURRENCY:-4} --timeout-keep-alive 30'"]
+    command: ["sh", "-c", "chown -R app:app /data/attachments && rm -rf $$PROMETHEUS_MULTIPROC_DIR && mkdir -p $$PROMETHEUS_MULTIPROC_DIR && chown app:app $$PROMETHEUS_MULTIPROC_DIR && su app -s /bin/sh -c 'uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers ${WEB_CONCURRENCY:-4} --timeout-keep-alive 30'"]
     depends_on:
       db:
         condition: service_healthy

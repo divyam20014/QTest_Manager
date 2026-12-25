@@ -45,6 +45,7 @@ flowchart TB
         SMTP["SMTP Server\n(MFA + notification email, real mode)"]
         S3["S3 / S3-compatible Object Store"]
         Sentry["Sentry\n(error monitoring, optional)"]
+        Prometheus["Prometheus\n(metrics, optional, internal network)"]
     end
 
     Browser -- "HTTPS, cookies (qth_session)" --> Nginx
@@ -66,13 +67,14 @@ flowchart TB
     AICore -- "HTTPS REST\n(Fernet-decrypted tenant API key)" --> Gemini
     FastAPI -. "MFA_DELIVERY_MODE=real\nNOTIFICATION_EMAIL_DELIVERY_MODE=real" .-> SMTP
     FastAPI -. "SENTRY_DSN set" .-> Sentry
+    Prometheus -. "scrape GET /api/v1/ops/metrics\nBearer METRICS_TOKEN (not via nginx)" .-> FastAPI
 
     Worker <-- "background_jobs table\n(RLS-exempt, cross-tenant scan)" --> Postgres
     Worker --> Storage
     Worker -. "report_schedule_service\nreportlab PDF + SMTP" .-> SMTP
 
     classDef external fill:#eee,stroke:#999,stroke-dasharray: 3 3;
-    class Gemini,SMTP,S3,Sentry,CISystem external;
+    class Gemini,SMTP,S3,Sentry,Prometheus,CISystem external;
 ```
 
 ## Component descriptions

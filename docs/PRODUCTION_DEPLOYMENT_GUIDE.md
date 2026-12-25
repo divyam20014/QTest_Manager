@@ -274,6 +274,16 @@ leave a production deployment running this way.
   one your proxy/client already set, generating one otherwise), echoed back
   on the response and attached to every log line emitted while handling that
   request — use it to correlate a user-reported error with your logs.
+  Lines for a signed-in request also carry `tenant_id` and `user_id` (ids only), and
+  anything shaped like an email address is replaced with `[email]` (ADR-223).
+- **Metrics:** `GET /api/v1/ops/metrics` (Prometheus text format) is off until you set
+  `METRICS_TOKEN` in `.env` (e.g. `openssl rand -hex 32`); it then needs
+  `Authorization: Bearer <that value>`. The reverse proxies refuse the path, so run
+  Prometheus on the same Docker network and scrape `api:8000` directly; see
+  `deploy/prometheus/prometheus.example.yml` and the alert rules in
+  `deploy/prometheus/qtesthub-alerts.yml` (API down, 5xx rate, p95 latency, database pool
+  nearly full or overflowing). It reports the numbers of all API workers together. The
+  background `worker` is not measured yet.
 - **Error monitoring:** optional Sentry integration, off by default. Set
   `SENTRY_DSN` in `.env` to enable; leave blank to skip entirely (no
   behavior change, no extra outbound network calls).

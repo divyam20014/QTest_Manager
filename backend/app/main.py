@@ -5,7 +5,7 @@ import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
@@ -56,7 +56,6 @@ from app.api import (
     resource,
     roles,
     saved_views,
-    user_pins,
     search,
     service_tokens,
     shared_steps,
@@ -71,19 +70,21 @@ from app.api import (
     test_plans,
     test_suites,
     user_guide,
+    user_pins,
     users,
     workspace,
 )
 from app.api import (
     settings as settings_api,
 )
+from app.core import ops_metrics
 from app.core.audit import record_audit_event
 from app.core.auth import client_ip
 from app.core.config import get_settings, validate_for_production
 from app.core.db import SessionLocal, engine, set_tenant_context
 from app.core.errors import ARCHIVED_SQLSTATE, AppError, ProjectArchivedError
 from app.core.log_safety import redact_path
-from app.core.logging import configure_logging, logger, request_id_var
+from app.core.logging import actor_var, configure_logging, logger, request_id_var
 from app.core.pii import PII_HINT, count_foreign_pii, mask_pii
 from app.core.rate_limit import limiter
 from app.core.responses import envelope
@@ -112,6 +113,7 @@ if settings.sentry_enabled:
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     logger.info("Q-Vera API starting up (environment=%s)", settings.environment)
+    ops_metrics.prune_dead_workers()
     yield
 
 
@@ -260,16 +262,44 @@ async def platform_audit_client_ip(request: Request, call_next):
 @app.middleware("http")
 async def log_requests(request: Request, call_next):
     start = time.perf_counter()
-    response = await call_next(request)
-    duration_ms = (time.perf_counter() - start) * 1000
-    logger.info(
-        "%s %s %s %.1fms",
-        request.method,
-        redact_path(request.url.path),
-        response.status_code,
-        duration_ms,
-    )
+    # Filled in by the sign-in check (core.auth) so this line, and every line logged while the
+    # request is handled, names the tenant and user it was for.
+    actor: dict[str, str] = {}
+    actor_token = actor_var.set(actor)
+    try:
+        response = await call_next(request)
+        duration_ms = (time.perf_counter() - start) * 1000
+        logger.info(
+            "%s %s %s %.1fms",
+            request.method,
+            redact_path(request.url.path),
+            response.status_code,
+            duration_ms,
+        )
+    finally:
+        actor_var.reset(actor_token)
     return response
+
+
+@app.middleware("http")
+async def record_metrics(request: Request, call_next):
+    # Outermost, so it times the whole request. The metrics endpoint is not counted: a scrape
+    # should not show up in the numbers it is reading.
+    if request.url.path == ops_metrics.METRICS_PATH:
+        return await call_next(request)
+    start = time.perf_counter()
+    status = 500  # what a request that raises past every handler ends as
+    ops_metrics.IN_FLIGHT.inc()
+    try:
+        response = await call_next(request)
+        status = response.status_code
+        return response
+    finally:
+        ops_metrics.IN_FLIGHT.dec()
+        route = ops_metrics.route_label(request)
+        ops_metrics.REQUESTS.labels(request.method, route, str(status)).inc()
+        ops_metrics.DURATION.labels(request.method, route).observe(time.perf_counter() - start)
+        ops_metrics.observe_pool(engine)
 
 
 @app.exception_handler(AppError)
@@ -423,6 +453,19 @@ app.include_router(onboarding.router, prefix="/api/v1")
 app.include_router(calendar.router, prefix="/api/v1")
 app.include_router(marketing.public_router, prefix="/api/v1")
 app.include_router(marketing.admin_router, prefix="/api/v1")
+
+
+@app.get(
+    ops_metrics.METRICS_PATH,
+    include_in_schema=False,
+    dependencies=[Depends(ops_metrics.require_metrics_token)],
+)
+def metrics_endpoint() -> Response:
+    """Prometheus scrape target. 404 unless METRICS_TOKEN is set, then bearer-token only; the
+    reverse proxies do not forward this path (ADR-223)."""
+    ops_metrics.observe_pool(engine)
+    body, content_type = ops_metrics.render()
+    return Response(content=body, media_type=content_type)
 
 
 @app.get("/api/v1/health")

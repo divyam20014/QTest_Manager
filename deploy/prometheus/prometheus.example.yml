@@ -1,0 +1,20 @@
+# Example Prometheus scrape config for Q-Vera (Stage 2, 5.1 / ADR-223).
+#
+# The metrics endpoint is not served through the reverse proxies. Run Prometheus on the same
+# Docker network as the `api` service (or add it to docker-compose.prod.yml) and scrape it
+# directly. METRICS_TOKEN must be set in .env, and the same value goes in `credentials` below
+# (or, better, in a file mounted into the Prometheus container: `credentials_file`).
+global:
+  scrape_interval: 15s
+
+rule_files:
+  - /etc/prometheus/qtesthub-alerts.yml
+
+scrape_configs:
+  - job_name: qtesthub-api
+    metrics_path: /api/v1/ops/metrics
+    authorization:
+      type: Bearer
+      credentials_file: /etc/prometheus/metrics-token   # one line: the METRICS_TOKEN value
+    static_configs:
+      - targets: ["api:8000"]
