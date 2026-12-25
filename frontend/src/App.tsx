@@ -60,7 +60,7 @@ const DashboardView = lazyRoute(() => import('@/routes/dashboards/DashboardView'
 const Reporting = lazyRoute(() => import('@/routes/reporting/Reporting'), 'Reporting')
 const ReportBuilder = lazyRoute(() => import('@/routes/reporting/ReportBuilder'), 'ReportBuilder')
 const RepositoryPage = lazyRoute(() => import('@/routes/repository/RepositoryPage'), 'RepositoryPage')
-const TestRepository = lazyRoute(() => import('@/routes/testrepository/TestRepository'), 'TestRepository')
+const TestRepository = lazyRoute(() => import('@/routes/testcases/TestRepository'), 'TestRepository')
 const TestCaseDetail = lazyRoute(() => import('@/routes/testcases/TestCaseDetail'), 'TestCaseDetail')
 const TestCasesList = lazyRoute(() => import('@/routes/testcases/TestCasesList'), 'TestCasesList')
 const TestCaseCreatePage = lazyRoute(() => import('@/routes/testcases/TestCaseFormPage'), 'TestCaseCreatePage')

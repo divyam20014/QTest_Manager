@@ -10,7 +10,6 @@ to what.
 
 | Path | What it is |
 |---|---|
-| `nginx/nginx.conf` | Edge reverse proxy / TLS termination config (a synced copy of the canonical `deploy/nginx/reverse-proxy.conf`, which is what `docker-compose.prod.yml` actually mounts) |
 | `scripts/backup_database.sh` | Delegates to `scripts/db_backup.sh` |
 | `scripts/restore_database.sh` | Delegates to `scripts/db_restore.sh` — **destructive**, requires typed confirmation |
 | `scripts/backup_files.sh` | Delegates to `scripts/attachments_backup.sh` (only backs up anything when `STORAGE_BACKEND=local`) |

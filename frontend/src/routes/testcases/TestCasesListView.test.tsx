@@ -8,7 +8,7 @@ import type { MeResponse } from '@/api/auth'
 import { ToastProvider } from '@/lib/toast'
 
 import { TestCasesList } from './TestCasesList'
-import { TestRepository } from '../testrepository/TestRepository'
+import { TestRepository } from './TestRepository'
 
 let me: MeResponse
 vi.mock('@/lib/auth', async (importOriginal) => ({
@@ -47,7 +47,7 @@ vi.mock('@/api/fieldCustomization', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/api/fieldCustomization')>()),
   listFieldOptions: () => Promise.resolve([]),
 }))
-vi.mock('../testrepository/copySavedFilters', () => ({ copySavedFilters: () => Promise.resolve(0) }))
+vi.mock('./copySavedFilters', () => ({ copySavedFilters: () => Promise.resolve(0) }))
 
 function tc(id: string, title: string, projectId: string, status = 'draft') {
   return {
