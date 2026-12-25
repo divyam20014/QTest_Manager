@@ -445,7 +445,9 @@ def test_author_cannot_approve_their_own_case_but_another_approver_can(
 ) -> None:
     """Maker-checker: a non-admin author is refused; an Admin (a different person) may approve."""
     tenant_id, project_id = _setup_admin_and_project(client, platform_admin)
-    manager_id = _create_user(client, "mgr@horizon.com", "Manager One", "manager", "ManagerPassw0rd!")
+    manager_id = _create_user(
+        client, "mgr@horizon.com", "Manager One", "manager", "ManagerPassw0rd!"
+    )
     client.post(f"/api/v1/projects/{project_id}/members", json={"user_id": manager_id})
     manager = TestClient(client.app)
     _login_and_verify(manager, tenant_id, "mgr@horizon.com", "ManagerPassw0rd!")

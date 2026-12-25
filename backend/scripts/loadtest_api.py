@@ -10,9 +10,9 @@ response size, errors). Only httpx + stdlib. Run from any machine that can reach
 Read-only: GETs only (the CSV/XLSX exports are GETs as well). Needs MFA_DELIVERY_MODE=simulated.
 """
 
-import os
 import argparse
 import asyncio
+import os
 import statistics
 import subprocess
 import time
@@ -61,11 +61,21 @@ def endpoints(pid: str, role: str) -> list[tuple[str, str, dict, bool]]:
         ("test-cases search 'payment'", "/test-cases", {"search": "payment"}, False),
         ("test-cases search 'case 12345'", "/test-cases", {"search": "case 12345"}, False),
         ("test-cases status=approved", "/test-cases", {"status": "approved"}, False),
-        ("test-cases deep page 500 (ps=100)", "/test-cases", {"page": 500, "page_size": 100}, False),
+        (
+            "test-cases deep page 500 (ps=100)",
+            "/test-cases",
+            {"page": 500, "page_size": 100},
+            False,
+        ),
         ("test-cases sort=-title", "/test-cases", {"sort": "-title"}, False),
         ("test-cases sort=priority", "/test-cases", {"sort": "priority"}, False),
         ("project test-cases (default)", f"/projects/{pid}/test-cases", {}, False),
-        ("project test-cases deep page 50", f"/projects/{pid}/test-cases", {"page": 50, "page_size": 100}, False),
+        (
+            "project test-cases deep page 50",
+            f"/projects/{pid}/test-cases",
+            {"page": 50, "page_size": 100},
+            False,
+        ),
         ("test-runs list", "/test-runs", {}, False),
         ("test-runs list search 'Run 12'", "/test-runs", {"search": "Run 12"}, False),
         ("test-runs status=finished", "/test-runs", {"status": "finished"}, False),
@@ -81,14 +91,34 @@ def endpoints(pid: str, role: str) -> list[tuple[str, str, dict, bool]]:
         ("dashboard summary (project)", "/dashboard/summary", {"project_id": pid}, False),
         ("dashboard domain-distribution", "/dashboard/domain-distribution", {}, False),
         ("dashboard activity-stream", "/dashboard/activity-stream", {}, False),
-        ("report aggregate run_status/project", "/reports/aggregate", {"metric": "run_status", "group_by": "project"}, False),
-        ("report aggregate priority/domain", "/reports/aggregate", {"metric": "priority", "group_by": "domain"}, False),
-        ("report aggregate defect_status/assignee", "/reports/aggregate", {"metric": "defect_status", "group_by": "assignee"}, False),
+        (
+            "report aggregate run_status/project",
+            "/reports/aggregate",
+            {"metric": "run_status", "group_by": "project"},
+            False,
+        ),
+        (
+            "report aggregate priority/domain",
+            "/reports/aggregate",
+            {"metric": "priority", "group_by": "domain"},
+            False,
+        ),
+        (
+            "report aggregate defect_status/assignee",
+            "/reports/aggregate",
+            {"metric": "defect_status", "group_by": "assignee"},
+            False,
+        ),
         ("report execution-trend", "/reports/execution-trend", {}, False),
         ("report defect-trend", "/reports/defect-trend", {}, False),
         ("report defect-aging", "/reports/defect-aging", {}, False),
         ("report defect-reopen-summary", "/reports/defect-reopen-summary", {}, False),
-        ("report release-readiness (project)", "/reports/release-readiness", {"project_id": pid}, False),
+        (
+            "report release-readiness (project)",
+            "/reports/release-readiness",
+            {"project_id": pid},
+            False,
+        ),
         ("report workload (project)", "/reports/workload", {"project_id": pid}, False),
         *[
             (f"report {name} (project)", f"/reports/{name}", {"project_id": pid}, False)
@@ -105,7 +135,12 @@ def endpoints(pid: str, role: str) -> list[tuple[str, str, dict, bool]]:
         ("report flaky-tests (project)", "/reports/flaky-tests", {"project_id": pid}, False),
         ("report quality-metrics", "/reports/quality-metrics", {}, False),
         ("report defect-leakage", "/reports/defect-leakage", {}, False),
-        ("report traceability-matrix (project)", "/reports/traceability-matrix", {"project_id": pid}, False),
+        (
+            "report traceability-matrix (project)",
+            "/reports/traceability-matrix",
+            {"project_id": pid},
+            False,
+        ),
         ("requirements list (project)", f"/projects/{pid}/requirements", {}, False),
         ("requirements coverage (project)", f"/projects/{pid}/requirements/coverage", {}, False),
         ("notifications list", "/notifications", {}, False),
@@ -116,14 +151,24 @@ def endpoints(pid: str, role: str) -> list[tuple[str, str, dict, bool]]:
     if role in ("admin", "manager"):
         e += [
             ("audit-logs list", "/audit-logs", {}, False),
-            ("audit-logs filter action+entity", "/audit-logs", {"action": "defect.status_changed", "entity_type": "defect"}, False),
+            (
+                "audit-logs filter action+entity",
+                "/audit-logs",
+                {"action": "defect.status_changed", "entity_type": "defect"},
+                False,
+            ),
             ("audit-logs deep offset 100000", "/audit-logs", {"offset": 100000}, False),
             ("audit verify-chain (500k rows)", "/audit-logs/verify-chain", {}, True),
             ("audit export", "/audit-logs/export", {}, True),
         ]
     e += [
         ("EXPORT project test-cases CSV", f"/projects/{pid}/test-cases/export.csv", {}, True),
-        ("EXPORT aggregate XLSX", "/reports/aggregate/export.xlsx", {"metric": "run_status", "group_by": "project"}, True),
+        (
+            "EXPORT aggregate XLSX",
+            "/reports/aggregate/export.xlsx",
+            {"metric": "run_status", "group_by": "project"},
+            True,
+        ),
         ("EXPORT compliance XLSX", "/reports/compliance-export.xlsx", {}, True),
     ]
     return e
@@ -167,7 +212,9 @@ def mem(container: str) -> str:
     try:
         out = subprocess.run(
             ["docker", "stats", "--no-stream", "--format", "{{.MemUsage}}", container],
-            capture_output=True, text=True, timeout=30,
+            capture_output=True,
+            text=True,
+            timeout=30,
         ).stdout.strip()
         return out.split("/")[0].strip()
     except Exception:  # noqa: BLE001
@@ -193,13 +240,21 @@ async def run_role(args, role: str) -> list[str]:
         await measure(c, path, params, 1, 1)  # warm-up (not counted)
         a = await measure(c, path, params, 3 if heavy else args.n1, 1)
         if heavy:
-            b = {"p50": float("nan"), "p95": float("nan"), "max": float("nan"), "errs": "", "nerr": 0}
+            b = {
+                "p50": float("nan"),
+                "p95": float("nan"),
+                "max": float("nan"),
+                "errs": "",
+                "nerr": 0,
+            }
             note = f" mem {m0}->{mem(args.api_container)}" if args.api_container else ""
         else:
             b = await measure(c, path, params, args.n20, 20)
             note = ""
         errs = (a["errs"] + "," + b["errs"]).strip(",")
-        print(f"{role:7} {name:45} c1 p50={a['p50']:8.1f} c20 p50={b['p50']:8.1f} {errs}", flush=True)
+        print(
+            f"{role:7} {name:45} c1 p50={a['p50']:8.1f} c20 p50={b['p50']:8.1f} {errs}", flush=True
+        )
         lines.append(
             f"| {name} | {a['p50']:.0f} | {a['p95']:.0f} | {a['max']:.0f} | "
             f"{b['p50']:.0f} | {b['p95']:.0f} | {b['max']:.0f} | {a['size'] / 1024:.1f} | {errs}{note} |"

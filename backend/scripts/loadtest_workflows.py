@@ -25,11 +25,10 @@ MFA_DELIVERY_MODE=simulated and a relaxed AUTH_RATE_LIMIT_MULTIPLIER. Only httpx
         --duration 60 --out perf_load.md
 """
 
-import os
 import argparse
 import asyncio
+import os
 import random
-import statistics
 import time
 from collections import defaultdict
 
@@ -127,7 +126,10 @@ class VU:
         await self.call("GET projects", "GET", "/projects")
         await self.call("GET test-cases (project)", "GET", f"/projects/{pid}/test-cases")
         await self.call(
-            "GET test-cases search", "GET", "/test-cases", params={"search": random.choice(["payment", "claim", "policy"])}
+            "GET test-cases search",
+            "GET",
+            "/test-cases",
+            params={"search": random.choice(["payment", "claim", "policy"])},
         )
         await self.call("GET defects", "GET", "/defects", params={"page_size": 20})
         await self.call("GET notifications/unread-count", "GET", "/notifications/unread-count")
@@ -138,11 +140,16 @@ class VU:
         pid = random.choice(self.ctx["pids"])
         await self.call("GET reports/execution-trend", "GET", "/reports/execution-trend")
         await self.call(
-            "GET reports/aggregate", "GET", "/reports/aggregate",
+            "GET reports/aggregate",
+            "GET",
+            "/reports/aggregate",
             params={"metric": "run_status", "group_by": "project"},
         )
         await self.call(
-            "GET reports/release-readiness", "GET", "/reports/release-readiness", params={"project_id": pid}
+            "GET reports/release-readiness",
+            "GET",
+            "/reports/release-readiness",
+            params={"project_id": pid},
         )
 
     async def author(self) -> None:
@@ -157,22 +164,34 @@ class VU:
             "description": "Created by the workflow load test",
             "steps": STEPS,
         }
-        case = await self.call("POST test-case (create)", "POST", f"/projects/{pid}/test-cases", json=body)
+        case = await self.call(
+            "POST test-case (create)", "POST", f"/projects/{pid}/test-cases", json=body
+        )
         if not case:
             return
         cid = case["id"]
         await self.call("POST test-case submit-review", "POST", f"/test-cases/{cid}/submit-review")
         # Maker-checker: the author cannot approve their own case (403 is the product rule).
-        await self.call("POST test-case approve", "POST", f"/test-cases/{cid}/approve", ok_codes=(403,))
+        await self.call(
+            "POST test-case approve", "POST", f"/test-cases/{cid}/approve", ok_codes=(403,)
+        )
         await self.call("GET test-case", "GET", f"/test-cases/{cid}")
-        await self.call("PATCH test-case", "PATCH", f"/test-cases/{cid}", json={"title": body["title"] + " v2"})
+        await self.call(
+            "PATCH test-case", "PATCH", f"/test-cases/{cid}", json={"title": body["title"] + " v2"}
+        )
 
     async def execute(self) -> None:
         pid = self.ctx["author_project"]
         ids = random.sample(self.ctx["pool"], 2)
         run = await self.call(
-            "POST test-run (create)", "POST", f"/projects/{pid}/test-runs",
-            json={"name": f"LT run {random.randrange(10**9)}", "run_type": "Smoke", "test_case_ids": ids},
+            "POST test-run (create)",
+            "POST",
+            f"/projects/{pid}/test-runs",
+            json={
+                "name": f"LT run {random.randrange(10**9)}",
+                "run_type": "Smoke",
+                "test_case_ids": ids,
+            },
         )
         if not run:
             return
@@ -185,8 +204,15 @@ class VU:
         steps = steps if isinstance(steps, list) else (steps or {}).get("items", [])
         for s in steps:
             await self.call("POST step open", "POST", f"/execution-steps/{s['id']}/open")
-            await self.call("POST step verdict", "POST", f"/execution-steps/{s['id']}/verdict", json={"verdict": "pass"})
-        await self.call("GET my-work run-cases", "GET", "/my-work/run-cases", params={"project_id": pid})
+            await self.call(
+                "POST step verdict",
+                "POST",
+                f"/execution-steps/{s['id']}/verdict",
+                json={"verdict": "pass"},
+            )
+        await self.call(
+            "GET my-work run-cases", "GET", "/my-work/run-cases", params={"project_id": pid}
+        )
 
     async def defect(self) -> None:
         pid = self.ctx["author_project"]
@@ -205,8 +231,15 @@ class VU:
         if not d:
             return
         did = d["id"]
-        await self.call("PATCH defect status", "PATCH", f"/defects/{did}/status", json={"status": "Open"})
-        await self.call("POST defect comment", "POST", f"/defects/{did}/comments", json={"body": "Looking into it"})
+        await self.call(
+            "PATCH defect status", "PATCH", f"/defects/{did}/status", json={"status": "Open"}
+        )
+        await self.call(
+            "POST defect comment",
+            "POST",
+            f"/defects/{did}/comments",
+            json={"body": "Looking into it"},
+        )
         await self.call("GET defect", "GET", f"/defects/{did}")
 
     async def run_flow(self, flow: str) -> None:
@@ -231,8 +264,13 @@ async def setup(base: str, tenant: str) -> dict:
         r = await v.c.post(
             f"/projects/{pid}/test-cases",
             json={
-                "title": f"LT pool case {i}", "priority": "High", "module_id": mod,
-                "preconditions": "p", "test_data": "d", "expected_result": "e", "steps": STEPS,
+                "title": f"LT pool case {i}",
+                "priority": "High",
+                "module_id": mod,
+                "preconditions": "p",
+                "test_data": "d",
+                "expected_result": "e",
+                "steps": STEPS,
             },
         )
         r.raise_for_status()
@@ -245,7 +283,7 @@ async def setup(base: str, tenant: str) -> dict:
 
 
 async def vu_loop(vu: VU, until: float, think: float) -> None:
-    flows, weights = zip(*MIX.items())
+    flows, weights = zip(*MIX.items(), strict=False)
     while time.time() < until:
         await vu.run_flow(random.choices(flows, weights)[0])
         if think:
@@ -254,7 +292,9 @@ async def vu_loop(vu: VU, until: float, think: float) -> None:
 
 async def stage(args, ctx: dict, vus: int, duration: int, think: float):
     st = Stats()
-    users = [VU(args.base, args.tenant_id, ACCOUNTS[i % len(ACCOUNTS)], st, ctx) for i in range(vus)]
+    users = [
+        VU(args.base, args.tenant_id, ACCOUNTS[i % len(ACCOUNTS)], st, ctx) for i in range(vus)
+    ]
     sem = asyncio.Semaphore(8)
 
     async def li(u):
@@ -285,8 +325,14 @@ def summarize(title: str, st: Stats, wall: float, vus: int) -> list[str]:
         "|---|---:|---:|---:|---:|",
     ]
     for f, v in sorted(st.flows.items()):
-        out.append(f"| {f} | {len(v)} | {pct(v, .5) / 1000:.2f} | {pct(v, .95) / 1000:.2f} | {st.flow_err[f]} |")
-    out += ["", "| Request | n | p50 ms | p95 ms | max ms | errors |", "|---|---:|---:|---:|---:|---|"]
+        out.append(
+            f"| {f} | {len(v)} | {pct(v, .5) / 1000:.2f} | {pct(v, .95) / 1000:.2f} | {st.flow_err[f]} |"
+        )
+    out += [
+        "",
+        "| Request | n | p50 ms | p95 ms | max ms | errors |",
+        "|---|---:|---:|---:|---:|---|",
+    ]
     names = sorted(set(st.lat) | set(st.err), key=lambda n: -pct(st.lat.get(n, []), 0.95))
     for n in names:
         v = st.lat.get(n, [])
@@ -299,15 +345,26 @@ def summarize(title: str, st: Stats, wall: float, vus: int) -> list[str]:
 
 
 async def login_mode(args) -> list[str]:
-    out = ["### Sign-in throughput (password + MFA verify)", "", "| concurrency | n | req/s | p50 ms | p95 ms | errors |", "|---:|---:|---:|---:|---:|---:|"]
+    out = [
+        "### Sign-in throughput (password + MFA verify)",
+        "",
+        "| concurrency | n | req/s | p50 ms | p95 ms | errors |",
+        "|---:|---:|---:|---:|---:|---:|",
+    ]
     for conc in (1, 5, 10, 20):
         n = max(20, conc * 4)
         st = Stats()
         sem = asyncio.Semaphore(conc)
 
-        async def one():
+        async def one(st=st, sem=sem):  # bound now: awaited within this iteration anyway
             async with sem:
-                u = VU(args.base, args.tenant_id, ACCOUNTS[len(st.lat["login"]) % len(ACCOUNTS)], st, {})
+                u = VU(
+                    args.base,
+                    args.tenant_id,
+                    ACCOUNTS[len(st.lat["login"]) % len(ACCOUNTS)],
+                    st,
+                    {},
+                )
                 t = time.perf_counter()
                 try:
                     await u.login()
@@ -320,7 +377,9 @@ async def login_mode(args) -> list[str]:
         await asyncio.gather(*[one() for _ in range(n)])
         w = time.perf_counter() - t0
         v = st.lat["login"]
-        out.append(f"| {conc} | {n} | {n / w:.1f} | {pct(v, .5):.0f} | {pct(v, .95):.0f} | {st.errors} |")
+        out.append(
+            f"| {conc} | {n} | {n / w:.1f} | {pct(v, .5):.0f} | {pct(v, .95):.0f} | {st.errors} |"
+        )
     return out + [""]
 
 
@@ -359,7 +418,10 @@ async def main() -> None:
             st, wall, ls = await stage(args, ctx, args.vus, args.duration, args.think)
             out += summarize(f"Load: {args.vus} VUs, think {args.think}s", st, wall, args.vus)
         else:
-            summary = ["| VUs | req/s | errors % | p50 ms | p95 ms | p99 ms |", "|---:|---:|---:|---:|---:|---:|"]
+            summary = [
+                "| VUs | req/s | errors % | p50 ms | p95 ms | p99 ms |",
+                "|---:|---:|---:|---:|---:|---:|",
+            ]
             body = []
             for n in [int(x) for x in args.ramp.split(",")]:
                 st, wall, ls = await stage(args, ctx, n, args.duration, args.think)

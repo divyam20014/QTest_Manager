@@ -240,7 +240,7 @@ def _latest_exec_select(
         .correlate(TestRunCase)
         .scalar_subquery()
     )
-    columns = [
+    columns: list[Any] = [
         TestRunCase.test_case_id.label("test_case_id"),
         TestRunCase.id.label("run_case_id"),
         TestRunCase.status.label("status"),
@@ -839,7 +839,7 @@ def get_test_case_history(
         .order_by(AuditLog.created_at.desc())
         .limit(limit)
     ).all()
-    rows.reverse()  # newest `limit` events, shown oldest first as before
+    rows = list(reversed(rows))  # newest `limit` events, shown oldest first as before
     return [
         TestCaseHistoryEntryOut(
             id=log.id,

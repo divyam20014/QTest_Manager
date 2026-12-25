@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
-from tests.test_repository_approval import R, Org, _decide, _ok, _submit
+from tests.test_repository_approval import Org, R, _decide, _ok, _submit
 
 S = f"{R}/suites"
 

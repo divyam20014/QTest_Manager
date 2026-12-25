@@ -329,8 +329,8 @@ def test_real_delivery_mode_without_smtp_fails_loudly(
 def test_real_delivery_mode_sends_email_via_smtp(
     client: TestClient, platform_admin: dict, monkeypatch
 ) -> None:
-    from app.core.config import get_settings
     from app.core import smtp
+    from app.core.config import get_settings
 
     settings = get_settings()
     monkeypatch.setattr(settings, "notification_email_delivery_mode", "real")

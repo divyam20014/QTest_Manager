@@ -36,7 +36,8 @@ def main() -> None:
             sys.exit(f"No platform admin with email {args.email}")
         code = platform_auth_service.reset_mfa(db, admin)
         print(
-            f"MFA reset for {mask_email(args.email)}. They must re-enrol an authenticator at next sign-in."
+            f"MFA reset for {mask_email(args.email)}. "
+            "They must re-enrol an authenticator at next sign-in."
         )
         print(f"One-time enrolment code (shown once; give it to them separately): {code}")
 

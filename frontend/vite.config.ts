@@ -39,13 +39,15 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
     exclude: ['e2e/**', 'node_modules/**'],
-    // `npm run test:coverage`. No threshold yet: this records the baseline first (a number that
-    // is raised as tests are added, never lowered).
+    // `npm run test:coverage`. Measured 2026-12-26 (160 files, 1093 tests): statements 61.26%,
+    // branches 58.64%, functions 50.04%, lines 62.85%. The floor sits about one point below, so
+    // ordinary churn passes and a real drop fails. Raise it as tests are added; never lower it.
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
       exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/**/*.d.ts'],
       reporter: ['text-summary', 'html'],
+      thresholds: { statements: 60, branches: 57, functions: 49, lines: 61 },
     },
   },
 })

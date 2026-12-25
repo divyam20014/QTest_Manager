@@ -5,7 +5,6 @@ import io
 import json
 import threading
 
-import pytest
 from fastapi.testclient import TestClient
 from openpyxl import Workbook, load_workbook
 from sqlalchemy import text
@@ -649,10 +648,10 @@ def test_unknown_headers_are_kept_and_can_be_mapped_by_hand(
 ) -> None:
     Org(client, platform_admin, "Rio Fourteen", "riofourteen")
     content = (
-        "Ref,Realm,Line,Part,Story,What,How to,Outcome,Rank\n"
-        "TC_000701,Insurance,Motor,Claims,A scenario,Check the claim page,"
-        "1. Open | | Opens,It works,High\n"
-    ).encode()
+        b"Ref,Realm,Line,Part,Story,What,How to,Outcome,Rank\n"
+        b"TC_000701,Insurance,Motor,Claims,A scenario,Check the claim page,"
+        b"1. Open | | Opens,It works,High\n"
+    )
     # Nothing is recognised: the file is read, every column is kept, and it cannot be imported.
     first = _ok(preview(client, content))
     assert first["unknown_columns"] == [
@@ -724,11 +723,11 @@ def test_headers_are_matched_by_name_alias_or_a_close_spelling_in_any_order(
     Org(client, platform_admin, "Rio Fourteen B", "riofourteenb")
     # shuffled, differently named, one misspelled, one decorated
     content = (
-        "Steps to Execute,Importance *,Feature,Expcted Result (mandatory),TC No,Product,"
-        "Test Case Name,Pre-requisite,Domain,Test Scenario,Details\n"
-        "1. Open it | | Opens,P1,Claims,The form opens,TC_000900,Motor,Verify the claim form,"
-        "A policy,Insurance,Claim scenario,Checks the form\n"
-    ).encode()
+        b"Steps to Execute,Importance *,Feature,Expcted Result (mandatory),TC No,Product,"
+        b"Test Case Name,Pre-requisite,Domain,Test Scenario,Details\n"
+        b"1. Open it | | Opens,P1,Claims,The form opens,TC_000900,Motor,Verify the claim form,"
+        b"A policy,Insurance,Claim scenario,Checks the form\n"
+    )
     data = _ok(preview(client, content))
     how = {m["header"]: (m["field"], m["match"]) for m in data["mapping"]}
     assert how["TC No"] == ("display_id", "exact")
@@ -1030,13 +1029,13 @@ def test_rows_without_an_id_continue_the_case_above_and_columns_may_be_shuffled(
 ) -> None:
     Org(client, platform_admin, "Rio Sixteen F", "riosixteenf")
     content = (
-        "Expected Result,Test Steps,Description,Scenario Description,Module,Product,Domain,"
-        "Test Case ID,Severity\n"
-        "Opens,Open the app,Start the app,Startup,Boot,Core,Platform,TC_000810,Major\n"
-        "Shows home,Wait,,,,,,,\n"
-        "Closes,Quit,,,,,,,\n"
-        "Done,Do it,Another case,Startup,Boot,Core,Platform,TC_000811,Minor\n"
-    ).encode()
+        b"Expected Result,Test Steps,Description,Scenario Description,Module,Product,Domain,"
+        b"Test Case ID,Severity\n"
+        b"Opens,Open the app,Start the app,Startup,Boot,Core,Platform,TC_000810,Major\n"
+        b"Shows home,Wait,,,,,,,\n"
+        b"Closes,Quit,,,,,,,\n"
+        b"Done,Do it,Another case,Startup,Boot,Core,Platform,TC_000811,Minor\n"
+    )
     data = _ok(preview(client, content))
     assert data["totals"]["rows"] == 2 and data["totals"]["errors"] == 0
     assert data["missing_columns"] == []

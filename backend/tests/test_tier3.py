@@ -85,16 +85,12 @@ def test_create_module_and_assign_test_case(client: TestClient, platform_admin: 
     _, project_id = _setup_admin_and_project(client, platform_admin)
     case = _create_case(client, project_id, "Verify Deductible Math")
 
-    module = client.post(
-        f"/api/v1/projects/{project_id}/modules", json={"name": "Claims Intake"}
-    )
+    module = client.post(f"/api/v1/projects/{project_id}/modules", json={"name": "Claims Intake"})
     assert module.status_code == 200, module.text
     module_id = module.json()["data"]["id"]
     assert module.json()["data"]["test_case_count"] == 0
 
-    assign = client.post(
-        f"/api/v1/test-cases/{case['id']}/module", json={"module_id": module_id}
-    )
+    assign = client.post(f"/api/v1/test-cases/{case['id']}/module", json={"module_id": module_id})
     assert assign.status_code == 200
 
     fetched = client.get(f"/api/v1/test-cases/{case['id']}").json()["data"]
@@ -108,9 +104,9 @@ def test_nested_module_and_delete_reassigns_children(
     client: TestClient, platform_admin: dict
 ) -> None:
     _, project_id = _setup_admin_and_project(client, platform_admin)
-    parent = client.post(
-        f"/api/v1/projects/{project_id}/modules", json={"name": "Parent"}
-    ).json()["data"]
+    parent = client.post(f"/api/v1/projects/{project_id}/modules", json={"name": "Parent"}).json()[
+        "data"
+    ]
     child = client.post(
         f"/api/v1/projects/{project_id}/modules",
         json={"name": "Child", "parent_id": parent["id"]},

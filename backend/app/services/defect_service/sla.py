@@ -92,7 +92,10 @@ def sweep_sla_breaches(db: Session) -> int:
             d.assigned_to for d in candidates if d.assigned_to is not None
         }
         emails = (
-            dict(db.execute(select(User.id, User.email).where(User.id.in_(people))).all())
+            {
+                uid: email
+                for uid, email in db.execute(select(User.id, User.email).where(User.id.in_(people)))
+            }
             if people
             else {}
         )

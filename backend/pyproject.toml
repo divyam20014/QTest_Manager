@@ -13,11 +13,35 @@ ignore = ["B008"]
 # line-length rule is relaxed for that one file.
 [tool.ruff.lint.per-file-ignores]
 "scripts/seed_demo_tenant.py" = ["E501"]
+# Load-test tooling: wide tables and report strings, not application code.
+"scripts/loadtest_*.py" = ["E501"]
+"scripts/seed_loadtest.py" = ["E501"]
+# Tests carry long literals (expected text, payloads); wrapping them hides what is asserted.
+"tests/*" = ["E501"]
+# Migrations are history that has already run in other people's databases. They are not
+# rewritten for style: no line length, no modern-typing rewrites, no import re-sorting.
+"alembic/versions/*.py" = ["E501", "UP", "I", "F401"]
 
 [tool.mypy]
 python_version = "3.12"
 strict = false
 ignore_missing_imports = true
+
+# Ratchet: `mypy app` is blocking in CI. These modules still have known errors (recorded
+# 2026-12-26, 5.3) and are skipped until each is fixed; remove an entry as soon as its module
+# is clean. New modules are checked from day one, and nothing here may be added to.
+[[tool.mypy.overrides]]
+module = [
+    "app.services.allocation_service",
+    "app.services.csv_import_service",
+    "app.services.repository_analytics_service",
+    "app.services.repository_approval_service",
+    "app.services.repository_file_mapper",
+    "app.services.repository_import_service",
+    "app.services.repository_service",
+    "app.services.test_case_service",
+]
+ignore_errors = true
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

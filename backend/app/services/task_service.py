@@ -198,7 +198,7 @@ def get_task_history(
         .order_by(AuditLog.created_at.desc())
         .limit(limit)
     ).all()
-    rows.reverse()  # newest `limit` events, shown oldest first as before
+    rows = list(reversed(rows))  # newest `limit` events, shown oldest first as before
     return [
         TaskHistoryEntryOut(
             id=log.id,

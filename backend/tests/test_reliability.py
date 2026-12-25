@@ -5,14 +5,14 @@ from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select, text
+from sqlalchemy import text
 
 from app.core.config import get_settings
 from app.core.email_outbox import queue_email
 from app.core.sweep_lock import sweep_lock
 from app.models.background_job import BackgroundJob
 from app.services import job_service
-from tests.test_auth_flow import _bootstrap_tenant, _login_and_verify
+from tests.test_auth_flow import _bootstrap_tenant
 
 
 # ---------------------------------------------------------------- outbox

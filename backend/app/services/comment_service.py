@@ -21,11 +21,12 @@ def _to_out_many(db: Session, tenant_id: UUID, comments: list[Comment]) -> list[
     set_tenant_context(db, str(tenant_id))
     if not comments:
         return []
-    author_names = dict(
-        db.execute(
+    author_names = {
+        uid: name
+        for uid, name in db.execute(
             select(User.id, User.name).where(User.id.in_({c.author_id for c in comments}))
-        ).all()
-    )
+        )
+    }
     mentions: dict[UUID, list[MentionedUserOut]] = {}
     for comment_id, uid, name in db.execute(
         select(CommentMention.comment_id, User.id, User.name)

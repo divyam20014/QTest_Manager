@@ -3,7 +3,7 @@ workspace; the repository master record is never touched by it."""
 
 from fastapi.testclient import TestClient
 
-from tests.test_repository_allocation import A, API, World, _enough_seats, rr  # noqa: F401
+from tests.test_repository_allocation import API, A, World, _enough_seats, rr  # noqa: F401
 from tests.test_repository_approval import R, _decide, _ok, _submit
 
 
@@ -12,9 +12,7 @@ def test_a_tester_executes_allocated_work_in_the_existing_workspace(
 ) -> None:
     w = World(client, platform_admin, "Exec One", "execone")
     (case,) = w.cases(1)
-    detail = w.allocate(
-        name="Smoke", test_case_ids=[case["id"]], assignment=rr("t1", world=w)
-    )
+    detail = w.allocate(name="Smoke", test_case_ids=[case["id"]], assignment=rr("t1", world=w))
     t1 = w.testers["t1"][0]
     run_case_id = detail["items"][0]["run_case_id"]
 

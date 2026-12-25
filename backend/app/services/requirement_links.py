@@ -75,13 +75,14 @@ def link_by_reference(
     }
     if not requirements:
         return 0
-    existing = set(
-        db.execute(
+    existing = {
+        (requirement_id, test_case_id)
+        for requirement_id, test_case_id in db.execute(
             select(
                 RequirementTestCaseLink.requirement_id, RequirementTestCaseLink.test_case_id
             ).where(RequirementTestCaseLink.test_case_id.in_(list(wanted)))
-        ).all()
-    )
+        )
+    }
     added = 0
     for case_id, tokens in wanted.items():
         for token in sorted(tokens):

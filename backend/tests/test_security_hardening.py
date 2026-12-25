@@ -279,9 +279,7 @@ def test_every_protected_route_is_actually_protected() -> None:
 
 
 @pytest.mark.parametrize("method,path_template", _PROTECTED_ROUTES)
-def test_no_session_cookie_rejects_every_protected_route(
-    method: str, path_template: str
-) -> None:
+def test_no_session_cookie_rejects_every_protected_route(method: str, path_template: str) -> None:
     anon_client = TestClient(app)  # fresh client, no cookies ever set
     path = _fill_path_params(path_template)
     response = anon_client.request(method, path, json={} if method in ("POST", "PATCH") else None)
@@ -327,16 +325,20 @@ def test_tester_gets_403_on_a_sample_of_admin_and_manager_only_routes(
         ("GET", "/api/v1/audit-logs/export", None),
         ("DELETE", f"/api/v1/projects/{project['id']}", None),
         ("POST", f"/api/v1/projects/{project['id']}/members", {"user_id": str(uuid4())}),
-        ("POST", "/api/v1/projects", {
-            "name": "Tester Should Not Create This",
-            "domain": "Motor",
-            "priority": "Low",
-            "manager_name": "M",
-            "start_date": "2026-01-01",
-            "end_date": "2026-12-31",
-            "budget": "100",
-            "region": "NA",
-        }),
+        (
+            "POST",
+            "/api/v1/projects",
+            {
+                "name": "Tester Should Not Create This",
+                "domain": "Motor",
+                "priority": "Low",
+                "manager_name": "M",
+                "start_date": "2026-01-01",
+                "end_date": "2026-12-31",
+                "budget": "100",
+                "region": "NA",
+            },
+        ),
     ]
     for method, path, body in admin_or_manager_only:
         response = tester_client.request(method, path, json=body)
@@ -388,9 +390,9 @@ def test_unregistered_mutation_methods_on_audit_logs_are_rejected(
 
     for method in ("PUT", "PATCH", "DELETE"):
         response = client.request(method, f"/api/v1/audit-logs/{log_id}", json={})
-        assert response.status_code == 404, (
-            f"{method} /api/v1/audit-logs/{{id}} returned {response.status_code}"
-        )
+        assert (
+            response.status_code == 404
+        ), f"{method} /api/v1/audit-logs/{{id}} returned {response.status_code}"
 
 
 # ---------------------------------------------------------------------------
@@ -571,9 +573,7 @@ def test_attachment_upload_sanitizes_traversal_filename(
     )
 
 
-def test_attachment_deleted_with_parent_test_case(
-    client: TestClient, platform_admin: dict
-) -> None:
+def test_attachment_deleted_with_parent_test_case(client: TestClient, platform_admin: dict) -> None:
     """Deleting a test case must not leave its attachments reachable. ADR-116: the
     delete is soft, so the rows and files are kept with the case's history, but they
     are no longer downloadable (the owner's test case is gone for every caller)."""

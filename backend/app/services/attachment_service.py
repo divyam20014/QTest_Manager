@@ -107,11 +107,12 @@ def _to_out_many(
     set_tenant_context(db, str(tenant_id))
     if not attachments:
         return []
-    names = dict(
-        db.execute(
+    names = {
+        uid: name
+        for uid, name in db.execute(
             select(User.id, User.name).where(User.id.in_({a.uploaded_by for a in attachments}))
-        ).all()
-    )
+        )
+    }
     return [
         AttachmentOut(
             id=a.id,
@@ -211,7 +212,7 @@ def upload_attachment(
     scan_upload(contents)
 
     checksum = hashlib.sha256(contents).hexdigest()
-    stored_name =f"{uuid.uuid4()}_{_safe_stored_name(file.filename)}"
+    stored_name = f"{uuid.uuid4()}_{_safe_stored_name(file.filename)}"
     storage_key = _storage_key(tenant_id, owner_type, owner_id, stored_name)
     storage_reference = get_storage_backend().save(storage_key, contents)
 
