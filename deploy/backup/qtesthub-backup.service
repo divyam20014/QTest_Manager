@@ -1,0 +1,17 @@
+# Stage 2, 5.2 (IN5): systemd alternative to cron. Install with the two .timer files:
+#   sudo cp qtesthub-backup.service qtesthub-backup.timer qtesthub-backup-check.service \
+#           qtesthub-backup-check.timer /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now qtesthub-backup.timer qtesthub-backup-check.timer
+# A failed run shows as `failed` in `systemctl status qtesthub-backup` and in
+# `journalctl -u qtesthub-backup`; add OnFailure= to alert from there.
+[Unit]
+Description=Q-Vera database and attachments backup
+After=docker.service
+Wants=docker.service
+
+[Service]
+Type=oneshot
+User=qtesthub
+EnvironmentFile=/etc/qtesthub/backup.env
+WorkingDirectory=/opt/qtesthub
+ExecStart=/opt/qtesthub/scripts/backup_all.sh

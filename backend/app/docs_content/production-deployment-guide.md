@@ -149,9 +149,19 @@ non-zero, so cron or monitoring notices. Both warn loudly when left unset.
 Remote retention is a bucket lifecycle rule; `BACKUP_RETENTION_DAYS` (default
 14) only prunes local copies.
 
-**Recommended schedule:** a nightly `db_backup.sh` + `attachments_backup.sh`
-run (cron or your platform's scheduler). Do a restore drill into a scratch
-database at least quarterly.
+**Schedule it (Stage 2, 5.2).** `scripts/backup_all.sh` is the one entry point to
+schedule: it runs the database and the attachments backup (one failing does not skip
+the other) and writes `$BACKUP_DIR/.last_success` only when **both** succeeded.
+`scripts/backup_check.sh [hours]` (default 30) reads that file and exits 1 when the
+last good backup is older than the limit (2 if there never was one), so a job that
+ran but failed, or did not run at all, is noticed. Ready-made schedules are in
+`deploy/backup/`: `qtesthub-backup.cron` (cron.d) or the `qtesthub-backup*.service` /
+`.timer` pairs (systemd), both running at 02:15 with the freshness check at 08:00.
+Put the settings in `/etc/qtesthub/backup.env` (template: `backup.env.example`), a
+file that holds only backup settings and not the application's `.env`. With
+`STORAGE_BACKEND=s3` set `BACKUP_SKIP_ATTACHMENTS=true`. The cron and systemd files
+were not run on a real host; try one run by hand (`sudo -u qtesthub` ...) before
+relying on the timer. Do a restore drill into a scratch database at least quarterly.
 
 **Restore** (`scripts/db_restore.sh [--yes] <dump-file>[.enc]`) is destructive —
 it drops and recreates the target database. Stop `api` and `worker` first.
@@ -379,6 +389,28 @@ background job queue itself — see the `worker` row in §1's table; scaling
 that beyond one replica would need the job-claim query's `FOR UPDATE SKIP
 LOCKED` pattern re-verified under concurrency, not just more replicas) — both
 are tracked as separate, later roadmap items, not part of this guide.
+
+## 8a. Container hardening and shutdown (Stage 2, 5.2; ADR-224)
+
+`docker-compose.prod.yml` starts the Python containers with a read-only root
+filesystem (`read_only: true`, plus a 256 MB `/tmp` tmpfs), every Linux capability
+dropped, and `no-new-privileges`. `api` and `worker` start as root only long enough
+to fix the owner of `/data/attachments` (they keep `CHOWN`, `DAC_OVERRIDE`, `FOWNER`,
+`SETUID`, `SETGID` for that), then drop to the unprivileged `app` user with
+`exec setpriv`; `migrate` keeps only `SETUID`/`SETGID`. `db` is locked down the same
+way; `web` and `proxy` have `no-new-privileges` only, and `clamav` is unchanged. The
+app can write only to `/tmp` and to the volumes you mount; anything else fails with
+"read-only file system". If a feature you add needs another writable path, add a
+tmpfs or a volume for it, do not drop `read_only`.
+
+Because each process is started with `exec`, uvicorn (and the worker) is PID 1 and
+gets `SIGTERM` from `docker stop` directly: the API shuts down in about a second, and
+the worker finishes the job it is on and exits (a job still running after Docker's
+grace period, 10 s by default, is killed and requeued by the stale-job reaper;
+raise it with `stop_grace_period:` if you run very long exports).
+
+`CORS_ALLOW_ORIGINS` must be a JSON list, `["https://app.example.com"]`; a bare URL
+stops the app at startup with a settings error.
 
 ## 9. Clean-environment verification checklist
 

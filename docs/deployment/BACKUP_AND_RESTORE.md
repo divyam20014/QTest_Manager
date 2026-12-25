@@ -39,6 +39,11 @@ Produces `backups/attachments_<UTC-timestamp>.tar.gz`.
 
 ## 3. Schedule and retention
 
+**On the production compose host use `scripts/backup_all.sh` and the schedules in
+`deploy/backup/`** (cron or systemd), with `scripts/backup_check.sh` to catch a missed
+or failed run: see `docs/PRODUCTION_DEPLOYMENT_GUIDE.md` section 5. The rest of this
+section is for hosts using the `deployment/scripts/` versions.
+
 Run both scripts back-to-back, on the same schedule (e.g. a nightly cron job
 or your platform's scheduled-job feature), so the pair is point-in-time
 consistent. Ship the resulting files to durable, off-host storage (object

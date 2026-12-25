@@ -1,0 +1,10 @@
+[Unit]
+Description=Check that a recent Q-Vera backup succeeded
+
+[Service]
+Type=oneshot
+User=qtesthub
+EnvironmentFile=/etc/qtesthub/backup.env
+WorkingDirectory=/opt/qtesthub
+# Fails (exit 1 = stale, 2 = never) when the last good backup is over 30 hours old.
+ExecStart=/opt/qtesthub/scripts/backup_check.sh 30

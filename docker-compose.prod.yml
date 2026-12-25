@@ -21,11 +21,60 @@ x-logging: &default-logging
     max-size: "10m"
     max-file: "5"
 
+# Stage 2, 5.2 (IN2): container hardening shared by the Python services.
+# no-new-privileges: a process cannot gain privileges through a setuid binary.
+# cap_drop ALL + read_only: nothing in the container can change its own image; the only
+# writable places are the tmpfs and the volumes a service mounts. Each service adds back
+# exactly the capabilities its entrypoint needs (the api and worker start as root to fix the
+# ownership of /data/attachments, then `setpriv` drops to the unprivileged `app` user).
+x-hardened: &hardened
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  read_only: true
+  tmpfs:
+    - /tmp:size=256m,mode=1777
+
+# The settings `api` and `worker` must agree on (mail, attachment storage): one copy, so
+# changing one cannot silently leave the other behind.
+x-delivery-env: &delivery-env
+  NOTIFICATION_EMAIL_DELIVERY_MODE: ${NOTIFICATION_EMAIL_DELIVERY_MODE:-real}
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_USERNAME: ${SMTP_USERNAME:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-no-reply@example.com}
+  SMTP_USE_TLS: ${SMTP_USE_TLS:-true}
+  STORAGE_BACKEND: ${STORAGE_BACKEND:-local}
+  S3_BUCKET: ${S3_BUCKET:-}
+  S3_REGION: ${S3_REGION:-us-east-1}
+  S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-}
+  S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+  S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+  USER_INVITE_TTL_HOURS: ${USER_INVITE_TTL_HOURS:-72}
+
 services:
   db:
     logging: *default-logging
     image: postgres:16-alpine
     restart: unless-stopped
+    # Stage 2, 5.2: the image's entrypoint starts as root, fixes the data directory's owner and
+    # drops to `postgres`, so it needs these five capabilities and nothing else.
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETUID
+      - SETGID
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /run/postgresql
     mem_limit: ${DB_MEM_LIMIT:-2g}
     cpus: ${DB_CPUS:-2.0}
     environment:
@@ -66,7 +115,11 @@ services:
     build:
       context: ./backend
     restart: "no"
-    command: ["su", "app", "-s", "/bin/sh", "-c", "alembic upgrade head"]
+    <<: *hardened
+    cap_add:
+      - SETUID
+      - SETGID
+    command: ["setpriv", "--reuid=app", "--regid=app", "--init-groups", "sh", "-c", "HOME=/home/app exec alembic upgrade head"]
     environment:
       DATABASE_URL: postgresql+psycopg://qtesthub_app:${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env}@db:5432/${POSTGRES_DB:?Set POSTGRES_DB in .env}
       MIGRATION_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:?Set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB}
@@ -75,7 +128,7 @@ services:
       IDENTIFY_DB_PASSWORD: ${IDENTIFY_DB_PASSWORD}
       ENVIRONMENT: production
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:?Set CORS_ALLOW_ORIGINS in .env, e.g. https://app.example.com}
+      CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:?Set CORS_ALLOW_ORIGINS in .env as a JSON list, e.g. ["https://app.example.com"]}
       AI_CREDENTIAL_ENCRYPTION_KEY: ${AI_CREDENTIAL_ENCRYPTION_KEY:?Set AI_CREDENTIAL_ENCRYPTION_KEY in .env}
       AUDIT_CHECKPOINT_HMAC_KEY: ${AUDIT_CHECKPOINT_HMAC_KEY:?Set AUDIT_CHECKPOINT_HMAC_KEY in .env (>= 32 chars, unique)}
     depends_on:
@@ -87,6 +140,13 @@ services:
     build:
       context: ./backend
     restart: unless-stopped
+    <<: *hardened
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETUID
+      - SETGID
     environment:
       # The api holds only the two runtime roles. The database owner URL
       # (MIGRATION_DATABASE_URL) and the role-creation passwords stay on the one-shot
@@ -99,22 +159,9 @@ services:
       ENVIRONMENT: production
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       MFA_DELIVERY_MODE: ${MFA_DELIVERY_MODE:-real}
-      NOTIFICATION_EMAIL_DELIVERY_MODE: ${NOTIFICATION_EMAIL_DELIVERY_MODE:-real}
-      SMTP_HOST: ${SMTP_HOST:-}
-      SMTP_PORT: ${SMTP_PORT:-587}
-      SMTP_USERNAME: ${SMTP_USERNAME:-}
-      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-no-reply@example.com}
-      SMTP_USE_TLS: ${SMTP_USE_TLS:-true}
-      # ADR-053: attachment storage backend + tenant user-invite lifetime.
-      STORAGE_BACKEND: ${STORAGE_BACKEND:-local}
-      S3_BUCKET: ${S3_BUCKET:-}
-      S3_REGION: ${S3_REGION:-us-east-1}
-      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-}
-      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
-      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
-      USER_INVITE_TTL_HOURS: ${USER_INVITE_TTL_HOURS:-72}
-      CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:?Set CORS_ALLOW_ORIGINS in .env, e.g. https://app.example.com}
+      # ADR-053: mail, attachment storage and invite lifetime (shared with the worker).
+      <<: *delivery-env
+      CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:?Set CORS_ALLOW_ORIGINS in .env as a JSON list, e.g. ["https://app.example.com"]}
       AI_CREDENTIAL_ENCRYPTION_KEY: ${AI_CREDENTIAL_ENCRYPTION_KEY:?Set AI_CREDENTIAL_ENCRYPTION_KEY in .env}
       # ADR-085: signs audit-chain checkpoints; keep it outside the database.
       AUDIT_CHECKPOINT_HMAC_KEY: ${AUDIT_CHECKPOINT_HMAC_KEY:?Set AUDIT_CHECKPOINT_HMAC_KEY in .env (>= 32 chars, unique)}
@@ -158,7 +205,7 @@ services:
       MALWARE_SCAN_HOST: ${MALWARE_SCAN_HOST-clamav}
       MALWARE_SCAN_TIMEOUT_SECONDS: ${MALWARE_SCAN_TIMEOUT_SECONDS:-30}
     # The schema is migrated by the one-shot `migrate` service, so no `alembic upgrade head` here.
-    command: ["sh", "-c", "chown -R app:app /data/attachments && rm -rf $$PROMETHEUS_MULTIPROC_DIR && mkdir -p $$PROMETHEUS_MULTIPROC_DIR && chown app:app $$PROMETHEUS_MULTIPROC_DIR && su app -s /bin/sh -c 'uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers ${WEB_CONCURRENCY:-4} --timeout-keep-alive 30'"]
+    command: ["sh", "-c", "chown -R app:app /data/attachments && rm -rf $$PROMETHEUS_MULTIPROC_DIR && mkdir -p $$PROMETHEUS_MULTIPROC_DIR && chown app:app $$PROMETHEUS_MULTIPROC_DIR && exec setpriv --reuid=app --regid=app --init-groups sh -c 'HOME=/home/app exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers ${WEB_CONCURRENCY:-4} --timeout-keep-alive 30'"]
     depends_on:
       db:
         condition: service_healthy
@@ -185,6 +232,8 @@ services:
       args:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api/v1}
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     mem_limit: ${WEB_MEM_LIMIT:-256m}
     cpus: ${WEB_CPUS:-0.5}
     depends_on:
@@ -204,10 +253,17 @@ services:
     logging: *default-logging
     build:
       context: ./backend
+    <<: *hardened
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETUID
+      - SETGID
     # Tier 4 / ADR-054: mirrors the api service's own CMD -- see the
     # identical note in docker-compose.yml for why this is needed when
     # STORAGE_BACKEND=local.
-    command: ["sh", "-c", "chown -R app:app /data/attachments && su app -s /bin/sh -c 'python -m app.worker'"]
+    command: ["sh", "-c", "chown -R app:app /data/attachments && exec setpriv --reuid=app --regid=app --init-groups sh -c 'HOME=/home/app exec python -m app.worker'"]
     restart: unless-stopped
     environment:
       DATABASE_URL: postgresql+psycopg://qtesthub_app:${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env}@db:5432/${POSTGRES_DB:?Set POSTGRES_DB in .env}
@@ -216,20 +272,7 @@ services:
       SENTRY_DSN: ${SENTRY_DSN:-}
       # The worker writes attachments/exports and sends mail, so it needs the same
       # storage and SMTP settings as the api (otherwise STORAGE_BACKEND=s3 is ignored).
-      STORAGE_BACKEND: ${STORAGE_BACKEND:-local}
-      S3_BUCKET: ${S3_BUCKET:-}
-      S3_REGION: ${S3_REGION:-us-east-1}
-      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-}
-      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
-      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
-      NOTIFICATION_EMAIL_DELIVERY_MODE: ${NOTIFICATION_EMAIL_DELIVERY_MODE:-real}
-      SMTP_HOST: ${SMTP_HOST:-}
-      SMTP_PORT: ${SMTP_PORT:-587}
-      SMTP_USERNAME: ${SMTP_USERNAME:-}
-      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-no-reply@example.com}
-      SMTP_USE_TLS: ${SMTP_USE_TLS:-true}
-      USER_INVITE_TTL_HOURS: ${USER_INVITE_TTL_HOURS:-72}
+      <<: *delivery-env
       # ADR-212: finished-job payloads and tenant-export archives are purged after this.
       JOB_RETENTION_DAYS: ${JOB_RETENTION_DAYS:-14}
       # ADR-213: retries for exports, and how long "running" may last before the reaper acts.
@@ -283,6 +326,8 @@ services:
     logging: *default-logging
     image: nginx:1.27-alpine
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     mem_limit: ${PROXY_MEM_LIMIT:-256m}
     cpus: ${PROXY_CPUS:-0.5}
     depends_on:

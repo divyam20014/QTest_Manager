@@ -1,0 +1,12 @@
+# Stage 2, 5.2 (IN5): nightly backup, and a check that it worked.
+# Install as /etc/cron.d/qtesthub-backup (cron.d format: the sixth field is the user).
+# Needs /etc/qtesthub/backup.env (see backup.env.example). Set MAILTO to get mail when a job
+# prints to stderr or fails; cron sends nothing if it is empty.
+MAILTO=ops@example.com
+SHELL=/bin/bash
+
+# 02:15 every night: database + attachments, encrypted and copied off the host if configured.
+15 2 * * *  qtesthub  set -a; . /etc/qtesthub/backup.env; set +a; cd "$QTESTHUB_DIR" && ./scripts/backup_all.sh >> /var/log/qtesthub-backup.log 2>&1
+
+# 08:00 every morning: exits non-zero, so cron mails you, when the last good backup is over 30 hours old.
+0 8 * * *   qtesthub  set -a; . /etc/qtesthub/backup.env; set +a; cd "$QTESTHUB_DIR" && ./scripts/backup_check.sh 30

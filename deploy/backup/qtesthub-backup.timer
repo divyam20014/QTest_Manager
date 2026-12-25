@@ -1,0 +1,11 @@
+[Unit]
+Description=Nightly Q-Vera backup
+
+[Timer]
+OnCalendar=*-*-* 02:15:00
+# If the host was off at 02:15, run once when it comes back.
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

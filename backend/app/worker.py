@@ -6,6 +6,7 @@ container alongside `api` in both docker-compose.yml and
 docker-compose.prod.yml.
 """
 
+import signal
 import threading
 import time
 
@@ -22,6 +23,24 @@ from app.services import (
 )
 
 settings = get_settings()
+
+# Stage 2, 5.2 (IN1): set by SIGTERM / SIGINT (`docker stop`). Every wait below is a wait on this
+# flag, so the worker notices within a moment, finishes the job it is on, and exits. Python as
+# PID 1 ignores SIGTERM unless a handler is installed, which used to make `docker stop` wait out
+# the whole grace period and then kill the container. A job that outlives the grace period is
+# still requeued by the stale-job reaper, as after any crash.
+_stopping = threading.Event()
+
+
+def request_stop(signum: int | None = None, frame: object | None = None) -> None:
+    """Signal handler (also callable directly): asks the loops to finish and exit."""
+    _stopping.set()
+
+
+def install_signal_handlers() -> None:
+    signal.signal(signal.SIGTERM, request_stop)
+    signal.signal(signal.SIGINT, request_stop)
+
 
 # Pass C (deferred item #4, bug #19): the SLA-breach sweep is a periodic
 # check, not a per-job-claim action, so it runs on its own cadence
@@ -124,7 +143,7 @@ def run_sweeps_forever() -> None:
             lambda n: f"Report-schedule sweep sent {n} report(s)" if n else None,
         ),
     ]
-    while True:
+    while not _stopping.is_set():
         now = time.monotonic()
         for name, interval, work, describe in schedule:
             if now - last.get(name, 0.0) >= interval:
@@ -136,14 +155,16 @@ def run_sweeps_forever() -> None:
             _run_sweep(
                 "audit-checkpoints", audit_checkpoint_service.run_checkpoints, _log_checkpoints
             )
-        time.sleep(5.0)
+        _stopping.wait(5.0)
 
 
 def run_forever() -> None:
     configure_logging(settings.log_level, service_name="qtesthub-worker")
     logger.info("Q-Vera background worker starting up")
+    if threading.current_thread() is threading.main_thread():
+        install_signal_handlers()
     threading.Thread(target=run_sweeps_forever, name="sweeps", daemon=True).start()
-    while True:
+    while not _stopping.is_set():
         db = SessionLocal()
         try:
             claimed = job_service.run_once(db)
@@ -155,7 +176,8 @@ def run_forever() -> None:
             db.close()
 
         if not claimed:
-            time.sleep(settings.worker_poll_interval_seconds)
+            _stopping.wait(settings.worker_poll_interval_seconds)
+    logger.info("Q-Vera background worker stopped")
 
 
 if __name__ == "__main__":

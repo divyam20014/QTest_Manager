@@ -137,7 +137,7 @@ services:
     # /data/attachments root-owned and unwritable by api afterward (the
     # bug that surfaced when the tenant-export job tried to create a
     # subdirectory there).
-    command: ["sh", "-c", "chown -R app:app /data/attachments && su app -s /bin/sh -c 'python -m app.worker'"]
+    command: ["sh", "-c", "chown -R app:app /data/attachments && exec setpriv --reuid=app --regid=app --init-groups sh -c 'HOME=/home/app exec python -m app.worker'"]
     restart: unless-stopped
     environment:
       DATABASE_URL: postgresql+psycopg://qtesthub_app:${APP_DB_PASSWORD:-qtesthub_app}@db:5432/${POSTGRES_DB:-qtesthub}
