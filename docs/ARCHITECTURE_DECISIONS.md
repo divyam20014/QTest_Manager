@@ -2898,6 +2898,22 @@ The importer's project check used the role's name, so only the role code `tester
 
 **Consequences.** Not changed, on purpose: the default `ENVIRONMENT` (the validator already fails closed for every value except development and test, and changing the default would break local setups); gating the AI assistant by permission (the tenant must already enable AI with a key, the plan quota applies and the route is rate limited). An SVG logo with script or outside references is now refused (it was accepted before). Anyone who sets a 129-character or longer password would have been unable to sign in; new passwords are now refused above 128. Production deployments must set `NOTIFICATION_EMAIL_DELIVERY_MODE=real` with `SMTP_HOST` (the prod compose already defaults to real). Operators who ran owner-level scripts inside the `api` container must pass `MIGRATION_DATABASE_URL` themselves. The nginx redaction was syntax-checked with `nginx -t` but not exercised with a live request.
 
+## ADR-221: "Test Library" naming and the Wave 1 and 2 navigation decisions (stage 2)
+
+**Context.** The product audit found that the same things went by different names in different places ("Repository", "Test Library", "Reports", "Reporting", "Layout"), that the sidebar listed every project's data together with no way to say "I am working in this project", and that people with no tenant-wide access landed on a Dashboard that was not theirs. This ADR records the decisions taken in Wave 1 (the rename) and Wave 2 (navigation) and the limits they were given. It was reserved as ADR-221 when the work began and is written after the later ADRs.
+
+**Decision.**
+- **"Repository" is "Test Library" in everything a person reads**: sidebar, tab title, breadcrumb, shortcut label, page heading, "My Library", "Copy to my library", toasts. **Routes, API paths, table names, permission codes and code identifiers keep `repository`** (`/repository`, `/api/v1/repository/...`, `repository.edit`). A rename of stored or addressed names would break bookmarks, saved views, exports and the permission model for no reader benefit.
+- **Labels only for the other naming fixes** (2.1): the reporting area reads "Reports", "Layout" reads "Navigation & layout", the Roles and Access Rules pages have their own tab titles. No route changed.
+- **A project switcher in the sidebar** (2.3). The chosen project is kept per person on the device (`localStorage`, not sent to the server) and is also set by opening a project page. While one is chosen the sidebar links for Test Cases, Defects, Reports and Test Runs open that project's scoped view. The cross-project pages are not changed, so `/defects` typed by hand still shows all projects.
+- **Favourites and Recents are stored on the server per user** (2.5, table `user_pin_lists`, `GET /me/pins`, `PUT /me/pins/{kind}`, whole-list last-write-wins) so they follow a person between browsers. The browser copy stays the working copy and uploads after a pause.
+- **Role-based landing** (2.5): a role without tenant-wide access (a Tester) opens My Work on the first visit of a browser session; later visits and every other role get the Dashboard. A custom role with `project.view.all` counts as a manager.
+- **Sidebar layout is a tenant setting** (2.6, `workspace_config.sidebar_layout`): **By area** (default, unchanged) or **By lifecycle** (Plan, Design, Run, Fix, Report). It regroups pages that already have an entry; the saved order and hidden entries still apply inside each group. One choice for the organization, not per user, and off by default.
+
+**Not decided, on purpose.** Tasks is not renamed "Work items" (a rename touches most screens and docs). Suites, Sprints, Requirements, Releases and allocations do not get sidebar entries of their own (they are tabs of Plan and the Test Library). The `test-plans` address was not renamed. The stored run-case status `ignored` and the Execution Status value `Skipped` keep their names behind the "N/A" label. Each of these is listed in the "Scope of ..." notes of `docs/product-audit/09-change-log.md`.
+
+**Consequence.** Code, API, permissions and the database say "repository" while the product says "Test Library"; a developer searching for one will not find the other without this note.
+
 ## ADR-222: Large services become packages behind an unchanged import surface (stage 2, 4.2)
 
 **Context.** The architecture audit (BE1) found several service files of 1,700 to 2,800 lines. `defect_service` was the largest (2,761 lines, 99 top-level definitions covering create, update, workflow, links, listing, search and serialisation) and the busiest hub in the code graph. Nobody could review a change to one part without scrolling past the others.
@@ -2953,3 +2969,17 @@ The importer's project check used the role's name, so only the role code `tester
 - **Failed sign-ins are still logged, not audited** (the rest of C11). Auditing them needs a decision on volume and on what a failed attempt for an unknown address may record.
 - **No user-agent or IP binding** of tenant sessions (the platform plane has it). It would sign out people who change network (mobile, VPN) and needs its own decision.
 - The `email_ref` key is the audit checkpoint key, so rotating that key changes the references for new events; old and new references for the same address then differ.
+
+## ADR-226: Starlette 1.11 and FastAPI 0.136, pinned together; backend coverage floor (stage 2, 5.5)
+
+**Context.** `fastapi==0.115.6` capped Starlette below 0.42, so 14 advisories on Starlette 0.41.3 could not be fixed without moving FastAPI. `pip-audit` in CI is blocking.
+
+**Decision.**
+- `fastapi` 0.136.3 and `starlette` 1.11.2, both pinned. `pydantic` 2.14.4 and `pydantic-settings` 2.16.4 move with them. `PyJWT` is removed because nothing in `app` imports it.
+- FastAPI stays below 0.137. From there included routers are lazy and `app.routes` no longer lists every route, which the route-permission and malformed-id sweeps and the metrics route label rely on. Adapting them is a separate step.
+- The backend now has a coverage floor of 93% (`--cov-fail-under=93` in the Makefile and CI). The full run measured 95%.
+- The malformed-id sweep reads the annotation from `field_info`, because FastAPI's field objects no longer expose it directly.
+
+**Found by the full run, fixed here.** `user_pin_lists` (Wave 2.5) was in neither the export list nor `EXCLUDED_TABLES`, so the tenant export test (ADR-138) was red; it is now exported. One 5.4 test picked an audit row by position and passed or failed with row order; it now picks by `email_ref`.
+
+**Not done.** No lock file, no image digests, no Dependabot. Pillow CVE-2026-137940 has no fix version.

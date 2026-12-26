@@ -57,6 +57,18 @@ Each step is its own pull request, merged only when the gates below are green.
 - Pin the base images by digest (`python:3.12-slim`, `postgres:16`, `nginx`, `clamav`) and let a scheduled job open update pull requests. Today they are tags, which can change between two builds of the same commit.
 - Add Dependabot or Renovate for pip, npm, docker and GitHub Actions, grouped weekly, so upgrades arrive in small steps rather than as one large catch-up like this one.
 
-## Not done in 5.3
+## Done in 5.5
 
-No pin was changed, the lock was not generated, and none of the gates above was run, because they need the full suite. The first production release after Wave 5 should not ship with Starlette 0.41.3.
+The upgrade was applied (ADR-226).
+
+| Package | Before | After |
+|---|---|---|
+| `fastapi` | 0.115.6 | 0.136.3 |
+| `starlette` | 0.41.3 (implied) | 1.11.2, pinned |
+| `pydantic` | 2.10.4 | 2.14.4 |
+| `pydantic-settings` | 2.7.0 | 2.16.4 |
+| `PyJWT[crypto]` | 2.15.0 | removed (nothing imports `jwt`) |
+
+FastAPI stops at 0.136.3 on purpose. From 0.137, included routers stay lazy and `app.routes` no longer lists every route, which breaks the route-permission sweep, the malformed-id sweep and the metrics route label. Moving past it needs those adapted first. Starlette is pinned so a FastAPI range cannot hold it back again.
+
+Gates run: full backend suite 2,385 tests (one deselected as before), `ruff check .`, `mypy app`, `pip-audit`. `pip-audit` now reports only Pillow CVE-2026-137940, which has no fixed version published. The lock file, base image digests and Dependabot from the section above are still not done.

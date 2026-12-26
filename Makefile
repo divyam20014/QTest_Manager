@@ -17,7 +17,7 @@ typecheck:
 	cd frontend && npx tsc -b --noEmit
 
 test-backend:
-	cd backend && python -m pytest tests -q --log-level=CRITICAL --cov=app --cov-report=term:skip-covered \
+	cd backend && python -m pytest tests -q --log-level=CRITICAL --cov=app --cov-report=term:skip-covered --cov-fail-under=93 \
 	  --deselect tests/test_csv_import.py::test_bulk_import_2000_rows_under_2_5_seconds
 
 test-frontend:

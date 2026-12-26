@@ -93,6 +93,7 @@ from app.models.test_data_set import TestDataSet, TestDataSetRow
 from app.models.test_module import TestModule
 from app.models.test_plan import TestPlan, TestPlanRun
 from app.models.test_suite import TestSuite, TestSuiteCase
+from app.models.user_pin_list import UserPinList
 from app.services import job_service
 
 TENANT_EXPORT_JOB_TYPE = "tenant_export"
@@ -205,6 +206,7 @@ _EXPORT_MODELS: list[tuple[str, type[DeclarativeBase]]] = [
     ("field_options", FieldOption),
     ("status_labels", StatusLabel),
     ("saved_views", SavedView),
+    ("user_pin_lists", UserPinList),
     ("saved_reports", SavedReport),
     ("report_schedules", ReportSchedule),
     ("dashboards", Dashboard),
@@ -298,9 +300,7 @@ def _write_table(
 _EXPORT_BATCH_SIZE = 1000
 
 
-def _stream_table(
-    archive: zipfile.ZipFile, manifest: dict[str, int], name: str, rows: Any
-) -> None:
+def _stream_table(archive: zipfile.ZipFile, manifest: dict[str, int], name: str, rows: Any) -> None:
     """Writes one table as a JSON array, one row at a time, straight into the archive."""
     count = 0
     with archive.open(f"{name}.json", "w", force_zip64=True) as out:

@@ -61,8 +61,13 @@ def test_user_created_and_invited_events_hold_no_raw_email(
         rows = _audit_metadata(owner_engine, tenant_id, action)
         assert rows, action
         assert "tester.person@horizon.com" not in str(rows)
+    # Pick the event by its reference: the bootstrap admin has a user.created event too, and
+    # rows come back in no guaranteed order.
+    wanted_ref = audit_email_fields("tester.person@horizon.com")["email_ref"]
     created_meta = next(
-        m for m in _audit_metadata(owner_engine, tenant_id, "user.created") if "role" in m
+        m
+        for m in _audit_metadata(owner_engine, tenant_id, "user.created")
+        if m.get("email_ref") == wanted_ref
     )
     assert created_meta["email_masked"] == "t***@horizon.com"
     assert created_meta["email_ref"] == audit_email_fields("tester.person@horizon.com")["email_ref"]

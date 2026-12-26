@@ -145,7 +145,7 @@ def create_invite(
     )
 
 
-_EMAIL = TypeAdapter(EmailStr)
+_EMAIL: TypeAdapter[str] = TypeAdapter(EmailStr)
 _INVITE_ROLES = ("admin", "manager", "tester")
 _ROLE_ALIASES = {"developer": "tester", "dev": "tester", "qa": "tester", "pm": "manager"}
 

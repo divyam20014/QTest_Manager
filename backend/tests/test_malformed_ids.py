@@ -24,9 +24,12 @@ ALLOWLIST = {
 
 
 def _is_uuid_param(field) -> bool:
-    return getattr(field, "type_", None) is uuid.UUID or "UUID" in str(
-        getattr(field, "annotation", "")
+    # FastAPI >= 0.120 hands back ModelField objects that keep the annotation on
+    # `field_info`; older releases exposed `type_` / `annotation` directly.
+    annotation = getattr(field, "annotation", None) or getattr(
+        getattr(field, "field_info", None), "annotation", ""
     )
+    return getattr(field, "type_", None) is uuid.UUID or "UUID" in str(annotation)
 
 
 def _cases() -> list[tuple[str, str, str]]:
