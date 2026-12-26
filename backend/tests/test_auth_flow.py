@@ -180,9 +180,7 @@ def test_user_management_and_last_admin_guard(client: TestClient, platform_admin
     assert dup_response.status_code == 409
 
     # Reactivating a deactivated user is supported via the same PATCH.
-    reactivate_response = client.patch(
-        f"/api/v1/users/{manager_id}", json={"is_active": True}
-    )
+    reactivate_response = client.patch(f"/api/v1/users/{manager_id}", json={"is_active": True})
     assert reactivate_response.status_code == 200
     assert reactivate_response.json()["data"]["is_active"] is True
 
@@ -318,7 +316,12 @@ def test_cannot_revoke_own_current_session_via_endpoint(
     tenant_id = bootstrap["tenant"]["id"]
     _login_and_verify(client, tenant_id, "admin@horizon.com", "AdminPassw0rd!")
 
-    current_session_id = client.cookies.get("qth_session")
+    # The cookie is a secret; the id the API lists (and accepts for revoking) is a separate label.
+    current_session_id = next(
+        s["id"]
+        for s in client.get("/api/v1/auth/sessions").json()["data"]["sessions"]
+        if s["is_current"]
+    )
     response = client.delete(f"/api/v1/auth/sessions/{current_session_id}")
     assert response.status_code == 409
 
@@ -342,7 +345,11 @@ def test_cannot_revoke_another_users_session(client: TestClient, platform_admin:
     )
     tester_client = TestClient(client.app)
     _login_and_verify(tester_client, tenant_id, "tester@horizon.com", "TesterPassw0rd!")
-    tester_session_id = tester_client.cookies.get("qth_session")
+    tester_session_id = next(
+        s["id"]
+        for s in tester_client.get("/api/v1/auth/sessions").json()["data"]["sessions"]
+        if s["is_current"]
+    )
 
     response = client.delete(f"/api/v1/auth/sessions/{tester_session_id}")
     assert response.status_code == 404

@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.audit import record_audit_event
 from app.core.db import set_tenant_context
 from app.core.errors import ConflictError, ForbiddenError, NotFoundError, ValidationAppError
+from app.core.pii import audit_email_fields
 from app.core.project_access import permissions_of_role
 from app.core.security import hash_password, verify_password
 from app.models.identity import Role, User
@@ -126,7 +127,7 @@ def create_user(db: Session, tenant_id: UUID, actor_user_id: UUID, req: UserCrea
         action="user.created",
         entity_type="user",
         entity_id=user.id,
-        metadata={"email": req.email, "role": req.role},
+        metadata={**audit_email_fields(req.email), "role": req.role},
     )
     db.commit()
     return user

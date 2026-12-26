@@ -12,6 +12,7 @@ from app.core.audit import record_audit_event
 from app.core.config import get_settings
 from app.core.db import set_tenant_context
 from app.core.errors import AppError, ConfigurationError, UnauthorizedError, ValidationAppError
+from app.core.pii import audit_email_fields
 from app.core.security import hash_password, verify_password
 from app.core.smtp import open_smtp
 from app.models.identity import Role, User
@@ -124,7 +125,7 @@ def create_invite(
         entity_type="user_invite",
         entity_id=invite.id,
         metadata={
-            "email": req.email,
+            **audit_email_fields(req.email),
             "role": req.role,
             "project_ids": [str(p) for p in project_ids],
         },
@@ -319,7 +320,7 @@ def accept_invite(db: Session, token: str, password: str) -> User:
         action="user.invite_accepted",
         entity_type="user",
         entity_id=user.id,
-        metadata={"email": invite.email, "invite_id": str(invite.id)},
+        metadata={**audit_email_fields(invite.email), "invite_id": str(invite.id)},
     )
     db.commit()
     return user

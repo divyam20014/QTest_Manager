@@ -4,6 +4,8 @@ dedicated, filterable, Admin-only endpoint over the full chain)."""
 
 from fastapi.testclient import TestClient
 
+from app.core.pii import audit_email_fields
+
 
 def _bootstrap_tenant(client: TestClient, platform_admin: dict) -> dict:
     response = client.post(
@@ -48,9 +50,9 @@ def test_admin_can_list_and_filter_audit_logs(client: TestClient, platform_admin
     all_logs = client.get("/api/v1/audit-logs").json()["data"]
     assert len(all_logs) >= 2  # tenant bootstrap + user creation, at minimum
 
-    user_created = client.get(
-        "/api/v1/audit-logs", params={"action": "user.created"}
-    ).json()["data"]
+    user_created = client.get("/api/v1/audit-logs", params={"action": "user.created"}).json()[
+        "data"
+    ]
     # One row for the tenant-bootstrap admin itself, one for the manager
     # just created above -- most recent first.
     assert len(user_created) == 2
@@ -117,11 +119,14 @@ def test_audit_log_response_includes_metadata_and_prev_hash(
         },
     )
 
-    created = client.get(
-        "/api/v1/audit-logs", params={"action": "user.created"}
-    ).json()["data"]
-    row = next(r for r in created if r["metadata"]["email"] == "manager@horizon.com")
-    assert row["metadata"] == {"email": "manager@horizon.com", "role": "manager"}
+    created = client.get("/api/v1/audit-logs", params={"action": "user.created"}).json()["data"]
+    # 5.4 (C11): no raw address in the audit log; a masked form and a keyed reference instead.
+    row = next(r for r in created if r["metadata"].get("email_masked") == "m***@horizon.com")
+    assert row["metadata"] == {
+        **audit_email_fields("manager@horizon.com"),
+        "role": "manager",
+    }
+    assert "manager@horizon.com" not in str(row["metadata"])
     assert len(row["prev_hash"]) == 64
     assert row["tenant_id"] == tenant_id
 
@@ -143,9 +148,7 @@ def test_audit_logs_filter_by_entity_id_and_date_range(
     ).json()["data"]
     manager_id = created["id"]
 
-    by_entity = client.get(
-        "/api/v1/audit-logs", params={"entity_id": manager_id}
-    ).json()["data"]
+    by_entity = client.get("/api/v1/audit-logs", params={"entity_id": manager_id}).json()["data"]
     assert len(by_entity) == 1
     assert by_entity[0]["entity_id"] == manager_id
 
@@ -182,7 +185,9 @@ def test_audit_logs_export_csv_contains_header_and_rows(
     text = response.text
     assert "Audit ID" in text
     assert "Previous Hash" in text
-    assert "manager@horizon.com" in text
+    # 5.4 (C11): the export carries the masked form and the reference, never the address.
+    assert "m***@horizon.com" in text
+    assert "manager@horizon.com" not in text
 
 
 def test_tester_cannot_export_audit_logs(client: TestClient, platform_admin: dict) -> None:
@@ -235,7 +240,7 @@ def test_user_can_view_own_account_history_without_audit_permission(
     assert all(entry["entity_id"] == created["id"] for entry in history)
 
     # Scoped to self only -- never returns another user's history.
-    admin_only_action = client.get(
-        "/api/v1/audit-logs", params={"action": "user.created"}
-    ).json()["data"]
+    admin_only_action = client.get("/api/v1/audit-logs", params={"action": "user.created"}).json()[
+        "data"
+    ]
     assert len(admin_only_action) >= 2  # sanity: more exist tenant-wide than this user's own

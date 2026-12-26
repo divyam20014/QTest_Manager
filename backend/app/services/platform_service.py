@@ -9,7 +9,7 @@ from app.core.config import get_settings
 from app.core.db import set_tenant_context
 from app.core.errors import ConflictError, NotFoundError, RateLimitedError
 from app.core.logging import logger
-from app.core.pii import mask_email
+from app.core.pii import audit_email_fields, mask_email
 from app.core.security import hash_password
 from app.models.identity import PlatformAdmin, Role, User
 from app.models.identity import Session as SessionModel
@@ -107,7 +107,7 @@ def create_tenant_with_admin(
         action="user.created",
         entity_type="user",
         entity_id=admin.id,
-        metadata={"email": req.admin_email, "role": "admin", "bootstrap": True},
+        metadata={**audit_email_fields(req.admin_email), "role": "admin", "bootstrap": True},
     )
     db.commit()
     return tenant, admin

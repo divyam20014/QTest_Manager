@@ -9,11 +9,11 @@ secure enough to deploy" without re-reading the whole codebase.
   (whenever `ENVIRONMENT != "development"` — i.e. always in a real
   deployment). See `backend/app/core/auth.py::set_session_cookie`.
 - **No signed-JWT secret to manage**: sessions are DB-backed opaque tokens
-  (a `sessions` table row; the cookie value is just its UUID, looked up on
-  every request) rather than a self-contained signed token — there is no
+  (a `sessions` table row; the cookie value is a random 256-bit secret and only
+  its SHA-256 is stored, ADR-225; looked up on every request) rather than a self-contained signed token — there is no
   server-side signing key whose compromise would forge arbitrary sessions.
-- **Expiration**: an idle timeout (`SESSION_TTL_MINUTES`, default 1440 (24 hours) — a
-  session not seen for this long is revoked on its next use) and an absolute
+- **Expiration**: an idle timeout (`SESSION_TTL_MINUTES`, default 60 (1 hour; it was
+  24 hours before ADR-225) — a session not seen for this long is revoked on its next use) and an absolute
   ceiling (`SESSION_ABSOLUTE_TTL_HOURS`, default 24, set once MFA succeeds).
 - **Secure logout**: `POST /auth/logout` sets `revoked_at` on the session row
   server-side (not just clearing the cookie client-side) — a captured,

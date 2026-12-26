@@ -20,6 +20,7 @@ from app.core.logging import logger
 from app.core.mfa import generate_otp_code, send_mfa_code
 from app.core.pii import mask_email
 from app.core.security import hash_password, verify_password
+from app.core.session_tokens import find_session, new_token
 from app.models.identity import MfaChallenge, User
 from app.models.identity import Session as SessionModel
 from app.models.tenant import Tenant
@@ -123,10 +124,10 @@ def discover_login_tenants(
 
 def start_login(
     db: Session, tenant_id: UUID, email: str, password: str, request: Request | None = None
-) -> tuple[SessionModel, str | None]:
+) -> tuple[SessionModel, str, str | None]:
     """Verifies credentials and opens an MFA-pending session (FR-AUTH-002/003).
 
-    Returns (session_row, plaintext_code). The plaintext code is only
+    Returns (session_row, cookie_secret, plaintext_code). The plaintext code is only
     non-None in 'simulated' delivery mode (ADR-011); callers must not log or
     return it in 'real' mode.
     """
@@ -182,9 +183,11 @@ def start_login(
         _enforce_ip_allowlist(db, tenant_id, request)
 
     now = datetime.now(UTC)
+    secret, secret_hash = new_token()
     session_row = SessionModel(
         tenant_id=tenant_id,
         user_id=user.id,
+        token_hash=secret_hash,
         expires_at=now + timedelta(minutes=MFA_CODE_TTL_MINUTES),
         mfa_verified=False,
         must_change_password=user.must_change_password,
@@ -218,19 +221,19 @@ def start_login(
     # real deployment must not give the code to whoever is signing in.
     local = settings.environment.strip().lower() in {"development", "test"}
     returned_code = code if settings.mfa_delivery_mode == "simulated" and local else None
-    return session_row, returned_code
+    return session_row, secret, returned_code
 
 
-def verify_mfa(db: Session, session_id: UUID, code: str) -> SessionModel:
-    session_row = db.execute(
-        select(SessionModel).where(SessionModel.id == session_id)
-    ).scalar_one_or_none()
+def verify_mfa(db: Session, cookie_secret: str, code: str) -> tuple[SessionModel, str | None]:
+    """Completes sign-in. Returns (session_row, new_cookie_secret); the secret is None when the
+    session was already verified and the caller keeps its cookie."""
+    session_row = find_session(db, cookie_secret)
     if session_row is None or session_row.revoked_at is not None:
         raise UnauthorizedError("Session not found")
     if session_row.expires_at < datetime.now(UTC):
         raise UnauthorizedError("Session expired, please log in again")
     if session_row.mfa_verified:
-        return session_row
+        return session_row, None
 
     set_tenant_context(db, str(session_row.tenant_id))
 
@@ -277,9 +280,11 @@ def verify_mfa(db: Session, session_id: UUID, code: str) -> SessionModel:
     # session-fixation mitigation (rotate the ID after a privilege change),
     # not just an in-place flag flip.
     now = datetime.now(UTC)
+    new_secret, new_secret_hash = new_token()
     new_session = SessionModel(
         tenant_id=session_row.tenant_id,
         user_id=session_row.user_id,
+        token_hash=new_secret_hash,
         expires_at=now + timedelta(hours=settings.session_absolute_ttl_hours),
         last_seen_at=now,
         mfa_verified=True,
@@ -297,7 +302,7 @@ def verify_mfa(db: Session, session_id: UUID, code: str) -> SessionModel:
         entity_id=new_session.user_id,
     )
     db.commit()
-    return new_session
+    return new_session, new_secret
 
 
 def logout(db: Session, session_id: UUID) -> None:

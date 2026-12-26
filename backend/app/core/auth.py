@@ -27,8 +27,8 @@ from app.core.project_access import (
     projects_of_request,
     tier_of,
 )
+from app.core.session_tokens import find_session
 from app.models.identity import Permission, Role, RolePermission, User
-from app.models.identity import Session as SessionModel
 from app.models.tenant import Tenant
 
 settings = get_settings()
@@ -81,14 +81,12 @@ def _enforce_ip_allowlist(db: Session, tenant_id: UUID, request: Request) -> Non
     enforce_ip_allowlist(db, tenant_id, client_ip(request))
 
 
-def parse_session_cookie(request: Request) -> UUID:
+def parse_session_cookie(request: Request) -> str:
+    """The raw cookie secret (not the session id; see app.core.session_tokens)."""
     raw = request.cookies.get(settings.session_cookie_name)
     if not raw:
         raise UnauthorizedError("Not authenticated")
-    try:
-        return UUID(raw)
-    except ValueError as exc:
-        raise UnauthorizedError("Invalid session") from exc
+    return raw
 
 
 def _load_role_and_permissions(
@@ -133,11 +131,7 @@ def get_current_context(request: Request, db: Session = Depends(get_db)) -> Sess
     its tenant_id becomes the trusted context for every other query this
     request makes)."""
     enforce_same_origin(request)  # CSRF: reject a foreign Origin on state-changing calls
-    session_id = parse_session_cookie(request)
-
-    session_row = db.execute(
-        select(SessionModel).where(SessionModel.id == session_id)
-    ).scalar_one_or_none()
+    session_row = find_session(db, parse_session_cookie(request))
     if session_row is None:
         raise UnauthorizedError("Session not found")
     if session_row.revoked_at is not None:
@@ -340,10 +334,10 @@ def require_any_permission(*codes: str):
     return _checker
 
 
-def set_session_cookie(response: Response, session_id: UUID) -> None:
+def set_session_cookie(response: Response, secret: str) -> None:
     response.set_cookie(
         key=settings.session_cookie_name,
-        value=str(session_id),
+        value=secret,
         httponly=True,
         samesite="lax",
         secure=settings.environment != "development",

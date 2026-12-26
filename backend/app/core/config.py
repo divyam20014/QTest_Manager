@@ -30,7 +30,9 @@ class Settings(BaseSettings):
     )
 
     session_cookie_name: str = "qth_session"
-    session_ttl_minutes: int = 1440
+    # Idle window: a session unused for this long is ended (C10). The absolute limit below is
+    # separate; an active user is not signed out by this, only an abandoned browser is.
+    session_ttl_minutes: int = 60
     session_absolute_ttl_hours: int = 24
 
     # Multiplies the per-minute sign-in/MFA rate limits (app/core/rate_limit.py

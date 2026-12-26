@@ -72,9 +72,7 @@ def signup(req: TenantCreateRequest, request: Request, db: Session = Depends(get
             admin_user_id=admin.id,
             verification_required=verification_required,
             verification_token=(
-                verification_token
-                if settings.notification_email_delivery_mode != "real"
-                else None
+                verification_token if settings.notification_email_delivery_mode != "real" else None
             ),
         ).model_dump(mode="json")
     )
@@ -149,10 +147,10 @@ def login(
                 }
             )
         tenant_id = accepted[0][0]
-    session_row, debug_code = auth_service.start_login(
+    _, secret, debug_code = auth_service.start_login(
         db, tenant_id, req.email, req.password, request
     )
-    set_session_cookie(response, session_row.id)
+    set_session_cookie(response, secret)
     payload: dict = {"mfa_required": True}
     if debug_code is not None:
         payload["debug_code"] = debug_code
@@ -164,9 +162,9 @@ def login(
 def verify_mfa(
     req: MfaVerifyRequest, request: Request, response: Response, db: Session = Depends(get_db)
 ) -> dict:
-    session_id = parse_session_cookie(request)
-    session_row = auth_service.verify_mfa(db, session_id, req.code)
-    set_session_cookie(response, session_row.id)
+    _, new_secret = auth_service.verify_mfa(db, parse_session_cookie(request), req.code)
+    if new_secret is not None:
+        set_session_cookie(response, new_secret)
     return envelope({"verified": True})
 
 

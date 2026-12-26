@@ -240,6 +240,9 @@ class Session(Base, TenantScopedMixin):
     user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id"), nullable=False
     )
+    # SHA-256 of the secret in the cookie (C10). `id` is only a label shown in the session list.
+    # NULL only for a row issued before token hashing existed; see app.core.session_tokens.
+    token_hash: Mapped[str | None] = mapped_column(String, nullable=True, unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     last_seen_at: Mapped[datetime] = mapped_column(

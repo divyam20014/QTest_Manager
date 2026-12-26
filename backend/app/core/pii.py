@@ -8,6 +8,8 @@ new schema with an `email` or `phone` field is covered without touching its rout
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import re
 from dataclasses import dataclass
 from typing import Any
@@ -40,6 +42,23 @@ def mask_email(value: str) -> str:
     if not at or not local:
         return "***"
     return f"{local[0]}***@{domain}"
+
+
+def audit_email_fields(email: str) -> dict[str, str]:
+    """What an audit event may say about an address (C11).
+
+    The audit log is append-only and hash-chained, so a row cannot be edited when its subject is
+    later erased. Rows therefore never get the address itself: `email_masked` is for a person
+    reading the trail, `email_ref` is a keyed hash (HMAC-SHA-256, first 16 bytes as hex) so an
+    auditor can still tell that two events concern the same address. Without the server's key
+    the reference cannot be turned back into, or checked against, an address.
+    """
+    from app.core.config import get_settings
+
+    key = get_settings().audit_checkpoint_hmac_key.encode()
+    normalised = email.strip().lower()
+    ref = hmac.new(key, b"audit-email-ref:" + normalised.encode(), hashlib.sha256).hexdigest()[:32]
+    return {"email_masked": mask_email(normalised), "email_ref": ref}
 
 
 def mask_phone(value: str) -> str:

@@ -5,8 +5,9 @@ Anonymise, never hard-delete: every business row (comments, defects, test runs,
 ...) keeps pointing at the same `users.id`, which after erasure is a pseudonym
 ("Erased user"). The append-only, hash-chained `audit_logs` and the signed
 `audit_chain_checkpoints` are NOT touched: rewriting a hashed row would break
-verification. Some historical audit metadata (e.g. `user.created`) contains the
-email typed at the time; that is the documented remaining gap (ADR-086).
+verification. Audit rows written before ADR-225 (e.g. `user.created`) contain the email
+typed at the time; that is the documented remaining gap (ADR-086). Newer rows carry only a
+masked form and a keyed reference.
 """
 
 import secrets
@@ -36,7 +37,8 @@ NOTES = [
     "Irreversible: the name and email cannot be recovered afterwards.",
     "Comments, defects, test cases and runs they authored are kept, attributed to 'Erased user'.",
     "Audit log entries and checkpoints are never modified; older entries may still contain "
-    "the email or name typed at the time (see ADR-086).",
+    "the email or name typed at the time; entries written since ADR-225 hold only a masked "
+    "email and a keyed reference (see ADR-086).",
 ]
 
 

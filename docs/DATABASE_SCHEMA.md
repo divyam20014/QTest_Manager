@@ -175,9 +175,10 @@ Constraint: application layer must block deleting/deactivating the last active `
 ### `sessions`
 | Column | Type | Notes |
 |---|---|---|
-| id | UUID PK | session token identifier (opaque cookie value references this) |
+| id | UUID PK | a label for the session (shown in the session list, used to revoke one). It is **not** the credential (ADR-225) |
 | tenant_id | UUID NOT NULL FK tenants | |
 | user_id | UUID NOT NULL FK users | |
+| token_hash | TEXT NULL UNIQUE | SHA-256 of the random secret in the cookie; the secret is never stored. NULL only on a row issued before ADR-225, accepted by id until it expires |
 | created_at | TIMESTAMPTZ NOT NULL DEFAULT now() | |
 | expires_at | TIMESTAMPTZ NOT NULL | |
 | mfa_verified | BOOLEAN NOT NULL DEFAULT false | |
