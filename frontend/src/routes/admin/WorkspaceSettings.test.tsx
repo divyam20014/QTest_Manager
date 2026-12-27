@@ -82,7 +82,7 @@ describe('WorkspaceSettings', () => {
     for (const label of ['Test Cases', 'Test Runs', 'Defects', 'Reports']) {
       expect(inList('Sidebar entry order').getByRole('checkbox', { name: `Show ${label}` })).toBeChecked()
     }
-    for (const label of ['Tasks', 'Plan', 'Team']) {
+    for (const label of ['Work items', 'Plan', 'Team']) {
       expect(screen.getByRole('checkbox', { name: `Show ${label}` })).toBeChecked()
     }
     // The list view cannot be switched off: it has no control at all.

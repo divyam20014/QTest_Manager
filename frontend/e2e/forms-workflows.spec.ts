@@ -60,9 +60,11 @@ test('quick-create, link requirements, create and start (1280)', async ({ page, 
   await expect(dialog.getByRole('alert').first()).toContainText('At least 5 characters')
   await expect(dialog.getByLabel('Title')).toHaveAttribute('aria-invalid', 'true')
 
-  // Every field the API requires, two steps by keyboard, then Ctrl+Enter.
+  // 3.4: only a title is required; the rest sits under "Add details (optional)". Fill it all,
+  // two steps by keyboard, then Ctrl+Enter.
   await dialog.getByLabel('Title').fill('Quick one: claim intake')
   await nativeSelect(dialog, 'Module').selectOption(moduleId)
+  await dialog.getByRole('button', { name: 'Add details (optional)' }).click()
   await dialog.getByLabel('Preconditions').fill('Adjuster is signed in')
   await dialog.getByLabel('Test Data').fill('claim=C-100')
   await dialog.getByLabel('Expected Result').fill('The claim is saved')
@@ -86,6 +88,7 @@ test('quick-create, link requirements, create and start (1280)', async ({ page, 
   const keptPriority = await nativeSelect(dialog, 'Priority').inputValue()
   expect(keptPriority).not.toBe('')
   await nativeSelect(dialog, 'Module').selectOption(moduleId)
+  await dialog.getByRole('button', { name: 'Add details (optional)' }).click()
   await dialog.getByLabel('Preconditions').fill('Adjuster is signed in')
   await dialog.getByLabel('Test Data').fill('claim=C-200')
   await dialog.getByLabel('Expected Result').fill('The claim is saved')

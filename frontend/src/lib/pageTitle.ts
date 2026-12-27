@@ -40,7 +40,7 @@ const SEGMENT_TITLES: Record<string, string> = {
 }
 
 const PROJECT_TAB_TITLES: Record<string, string> = {
-  tasks: 'Tasks',
+  tasks: 'Work items',
   'test-plans': 'Plan',
   releases: 'Releases',
   team: 'Team',

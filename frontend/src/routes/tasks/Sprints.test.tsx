@@ -71,11 +71,11 @@ function detail(of: Sprint, unfinished: number): SprintDetail {
 const ACTIVE = sprint('a', 'Sprint 1', 'active')
 const NEXT = sprint('b', 'Sprint 2', 'planned')
 
-function setup({ canPlan = true, selectedId = '' } = {}) {
+function setup({ canPlan = true, selectedId = '', url = '/' } = {}) {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <ToastProvider>
-        <MemoryRouter>
+        <MemoryRouter initialEntries={[url]}>
           <Sprints projectId="p1" canPlan={canPlan} selectedId={selectedId} onSelect={() => {}} />
         </MemoryRouter>
       </ToastProvider>
@@ -160,6 +160,17 @@ describe('Sprints', () => {
     setup()
     await userEvent.click(await screen.findByRole('button', { name: 'Remove Half done from the sprint' }))
     await waitFor(() => expect(setTaskSprint).toHaveBeenCalledWith('2', null))
+  })
+
+  it('opens the new-sprint form from the top bar "+ New" link (?action=new-sprint)', async () => {
+    setup({ url: '/?action=new-sprint' })
+    expect(await screen.findByRole('dialog', { name: 'New sprint' })).toBeInTheDocument()
+  })
+
+  it('does not open the form for someone who cannot plan', async () => {
+    setup({ canPlan: false, url: '/?action=new-sprint' })
+    await screen.findAllByText('Sprint 1', { exact: false })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('creates a sprint, refusing an end before the start', async () => {

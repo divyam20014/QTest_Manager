@@ -32,14 +32,14 @@ ignore_missing_imports = true
 # is clean. New modules are checked from day one, and nothing here may be added to.
 [[tool.mypy.overrides]]
 module = [
-    "app.services.allocation_service",
+    "app.services.allocation_service.*",
     "app.services.csv_import_service",
     "app.services.repository_analytics_service",
     "app.services.repository_approval_service",
     "app.services.repository_file_mapper",
     "app.services.repository_import_service",
     "app.services.repository_service",
-    "app.services.test_case_service",
+    "app.services.test_case_service.*",
 ]
 ignore_errors = true
 

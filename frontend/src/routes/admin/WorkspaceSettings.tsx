@@ -320,7 +320,7 @@ export function WorkspaceSettings() {
             {(
               [
                 ['areas', 'By area', 'Project Management, Test Management, Defect Management, Reports & Analytics.'],
-                ['lifecycle', 'By lifecycle', 'Plan, Design, Run, Fix, Report. With a project chosen, its Plan and Tasks pages join Plan.'],
+                ['lifecycle', 'By lifecycle', 'Plan, Design, Run, Fix, Report. With a project chosen, its Plan and Work items pages join Plan.'],
               ] as const
             ).map(([value, label, hint]) => (
               <label key={value} className="flex cursor-pointer items-start gap-3 text-sm">

@@ -206,7 +206,7 @@ test('Tester: no compliance Excel button, and cannot fetch it', async ({ page, b
   const testerPage = await ctx.newPage()
   await loginViaUi(testerPage, tenant.tenantId, email, password)
   await testerPage.goto('/reporting')
-  await expect(testerPage.getByRole('heading', { name: 'Reporting' })).toBeVisible()
+  await expect(testerPage.getByRole('heading', { name: 'Reports', exact: true })).toBeVisible()
   await expect(testerPage.getByRole('button', { name: 'Export', exact: true })).toHaveCount(0)
   const denied = await testerPage.request.get(`${API_BASE_URL}/reports/compliance-export.xlsx`)
   expect(denied.status()).toBe(403)

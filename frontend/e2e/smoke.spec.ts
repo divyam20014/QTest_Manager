@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 test('app shell renders', async ({ page }) => {
   await page.goto('/login')
-  await expect(page.getByRole('heading', { name: 'Q-Vera' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
 })
 
 test('signed-out visitors get the public home page at /', async ({ page }) => {

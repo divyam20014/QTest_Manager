@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams, useSearchParams } from 'react-router-dom'
 
@@ -29,6 +29,7 @@ import { useConfirm } from '@/components/ui/useConfirm'
 import { useAuth } from '@/lib/auth'
 import { useProjectAccess } from '@/lib/useProjectAccess'
 import { PLAN_STATUS_LABEL, PLAN_STATUS_TONE } from '@/lib/testPlans'
+import { useQuickAction } from '@/lib/useQuickAction'
 import { useToast } from '@/lib/toast'
 import { NewTestRunDialog } from '@/routes/execution/NewTestRunDialog'
 import { Backlog } from '@/routes/tasks/Backlog'
@@ -151,6 +152,8 @@ export function TestSuitesCard({ projectId, canManage }: { projectId: string; ca
   const { show: showToast } = useToast()
   const { ask, dialog: confirmDialog } = useConfirm()
   const [suiteName, setSuiteName] = useState('')
+  const suiteNameRef = useRef<HTMLInputElement>(null)
+  useQuickAction('new-suite', canManage, () => suiteNameRef.current?.focus())
   const [selectedCaseIds, setSelectedCaseIds] = useState<string[]>([])
 
   const suitesQuery = useQuery({
@@ -259,6 +262,7 @@ export function TestSuitesCard({ projectId, canManage }: { projectId: string; ca
         {canManage && (
           <div className="flex flex-col gap-2 border-t border-[var(--border)] pt-3">
             <Input
+              ref={suiteNameRef}
               placeholder="New suite name (e.g. Regression Suite - Critical Path)" aria-label="New suite name"
               value={suiteName}
               onChange={(e) => setSuiteName(e.target.value)}

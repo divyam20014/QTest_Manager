@@ -101,7 +101,7 @@ function setup(path = '/projects/p1/tasks') {
 }
 
 const titles = () =>
-  within(screen.getByRole('table', { name: 'Tasks' }))
+  within(screen.getByRole('table', { name: 'Work items' }))
     .getAllByRole('row')
     .slice(1)
     .map((r) => r.textContent ?? '')
@@ -274,10 +274,10 @@ describe('TasksList: sections and layouts are separate controls (3.6)', () => {
     setup()
     await screen.findByText('Payment form')
     const sections = within(screen.getByRole('group', { name: 'Task section' })).getAllByRole('button')
-    expect(sections.map((b) => b.textContent)).toEqual(['Tasks', 'Backlog', 'Sprints', 'Requirements'])
+    expect(sections.map((b) => b.textContent)).toEqual(['Work items', 'Backlog', 'Sprints', 'Requirements'])
     const layouts = within(screen.getByRole('group', { name: 'Task layout' })).getAllByRole('button')
     expect(layouts.map((b) => b.textContent)).toEqual(['Hierarchy', 'Flat list', 'Board'])
-    expect(pressed('Task section', 'Tasks')).toHaveAttribute('aria-pressed', 'true')
+    expect(pressed('Task section', 'Work items')).toHaveAttribute('aria-pressed', 'true')
     expect(pressed('Task layout', 'Hierarchy')).toHaveAttribute('aria-pressed', 'true')
   })
 
@@ -290,7 +290,7 @@ describe('TasksList: sections and layouts are separate controls (3.6)', () => {
     await user.click(pressed('Task section', 'Backlog'))
     expect(await screen.findByText('Backlog view')).toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'Task layout' })).toBeNull()
-    await user.click(pressed('Task section', 'Tasks'))
+    await user.click(pressed('Task section', 'Work items'))
     expect(await screen.findByRole('group', { name: 'Task layout' })).toBeInTheDocument()
     expect(pressed('Task layout', 'Flat list')).toHaveAttribute('aria-pressed', 'true')
   })

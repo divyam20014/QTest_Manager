@@ -220,12 +220,21 @@ test('favourites and recent: star on detail pages, sidebar areas, order, persist
 
     // A stale entry (the record is gone) can be removed by hand.
     const ghost = '00000000-0000-0000-0000-000000000000'
-    await page.evaluate((id) => {
-      const key = Object.keys(localStorage).find((k) => k.startsWith('qtesthub:favourites:'))!
-      const list = JSON.parse(localStorage.getItem(key)!)
-      list.unshift({ type: 'defect', id, title: 'Gone defect', url: `/defects/${id}`, at: Date.now() })
-      localStorage.setItem(key, JSON.stringify(list))
-    }, ghost)
+    // Since 2.5 the server list is the one that counts on load, so the entry is added there.
+    await page.evaluate(
+      async ({ id, base }) => {
+        const got = await (await fetch(`${base}/me/pins`, { credentials: 'include' })).json()
+        const items = [{ type: 'defect', id, title: 'Gone defect', url: `/defects/${id}`, at: Date.now() }, ...(got.data?.favourites ?? [])]
+        const res = await fetch(`${base}/me/pins/favourites`, {
+          method: 'PUT',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ items }),
+        })
+        if (!res.ok) throw new Error(`PUT pins ${res.status}`)
+      },
+      { id: ghost, base: API_BASE_URL },
+    )
     await page.reload()
     await favourites.getByRole('link', { name: 'Gone defect' }).click()
     await expect(page).toHaveURL(new RegExp(`/defects/${ghost}$`))
@@ -283,7 +292,7 @@ test('My Work: a tester sees their run cases and defects, a manager their review
     await shot(tp, 'mywork-1280-light')
     expect(formatFindings('my-work light', await axeFindings(tp))).toEqual([])
 
-    await tp.getByRole('tab', { name: /^Tasks/ }).click()
+    await tp.getByRole('tab', { name: /^Work items/ }).click()
     await expect(tp.getByRole('link', { name: /Settlement engine/ })).toHaveAttribute(
       'href',
       `/projects/${t.projectId}/tasks/${t.taskId}`,
@@ -343,7 +352,7 @@ test('My Work: the admin sees the defect they reported; loading and error states
     await expect(page.getByText('No run cases waiting on you')).toBeVisible()
 
     await page.getByRole('tab', { name: /^Defects/ }).click()
-    await expect(page.getByRole('link', { name: /Seeded defect/ })).toContainText('Reported by me')
+    await expect(page.getByRole('main').getByRole('link', { name: /Seeded defect/ })).toContainText('Reported by me')
     await shot(page, 'mywork-1280-dark')
     expect(formatFindings('my-work dark', await axeFindings(page))).toEqual([])
     await shot(page, 'sidebar-1280-dark')
@@ -402,11 +411,11 @@ for (const width of [1440, 1280, 1024, 768]) {
       await expect(palette).toBeVisible()
       await expect(page.getByLabel('Command palette search')).toBeFocused()
       await page.getByLabel('Command palette search').fill('Apex')
-      await expect(palette.getByRole('button', { name: /Apex Motor Claims\s*Project/ })).toBeVisible()
+      await expect(palette.getByRole('button', { name: /Apex Motor Claims\s*Project/ }).first()).toBeVisible()
       await page.getByLabel('Command palette search').fill('Sprint')
-      await expect(palette.getByRole('button', { name: /Sprint run\s*Test run/ })).toBeVisible()
+      await expect(palette.getByRole('button', { name: /Sprint run\s*Test run/ }).first()).toBeVisible()
       await page.getByLabel('Command palette search').fill('Verify settle')
-      await expect(palette.getByRole('button', { name: /Verify settlement\s*Test Case/ })).toBeVisible()
+      await expect(palette.getByRole('button', { name: /Verify settlement\s*Test Case/ }).first()).toBeVisible()
       await page.keyboard.press('Escape')
       await expect(palette).toBeHidden()
       await page.keyboard.press('Control+k')
@@ -476,9 +485,12 @@ for (const theme of ['light', 'dark'] as const) {
       await signIn(page, 'tester')
       // Star the project so the sheet has a Favourites section.
       await page.goto(`/projects/${t.projectId}`)
-      const star = page.getByRole('button', { name: 'Add to favourites' })
+      // Favourites are saved on the server per user, so the dark run starts with the light run's star.
+      const star = page.getByRole('button', { name: /^(Add to|Remove from) favourites/ })
+      await expect(star).toBeVisible()
       expect((await star.boundingBox())!.height).toBeGreaterThanOrEqual(44)
-      await star.click()
+      if ((await star.getAttribute('aria-pressed')) !== 'true') await star.click()
+      await expect(star).toHaveAttribute('aria-pressed', 'true')
       await page.goto(`/projects/${t.projectId}/test-cases`)
       const bar = page.getByTestId('top-bar')
       const crumbs = page.getByRole('navigation', { name: 'Breadcrumb' })
@@ -496,6 +508,8 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(bar.getByRole('button', { name: /sidebar$/ })).toBeHidden()
       expect(await overflowOf(page)).toBeLessThanOrEqual(0)
       await shot(page, `topbar-375-${theme}`)
+      // axe needs the page heading, which renders once the list has loaded.
+      await expect(page.getByRole('heading', { level: 1, name: 'Test Cases' })).toBeVisible()
       expect(formatFindings(`phone top bar ${theme}`, await axeFindings(page))).toEqual([])
 
       const bar2 = page.getByRole('navigation', { name: 'Primary' })
@@ -516,9 +530,8 @@ for (const theme of ['light', 'dark'] as const) {
       expect(await overflowOf(page)).toBeLessThanOrEqual(0)
       await shot(page, `mywork-375-${theme}`)
       expect(formatFindings(`phone my work ${theme}`, await axeFindings(page))).toEqual([])
-      // On a phone the queue is reached through More, Test Runs, then the Active executions link.
-      await bar2.getByRole('button', { name: 'More' }).click()
-      await page.getByRole('dialog', { name: 'More' }).getByRole('link', { name: 'Test Runs' }).click()
+      // On a phone the queue is reached through the Test Runs tab (2.2), then the Active executions link.
+      await bar2.getByRole('link', { name: /^Test Runs/ }).click()
       await page.getByRole('main').getByRole('link', { name: 'Active executions' }).click()
       await expect(page).toHaveURL(/\/test-runs\?tab=executions$/)
       expect(await overflowOf(page)).toBeLessThanOrEqual(0)

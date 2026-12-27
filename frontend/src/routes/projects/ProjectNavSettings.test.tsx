@@ -55,7 +55,7 @@ describe('ProjectNavSettings', () => {
     for (const label of ['Overview', 'Test Cases', 'Test Runs', 'Defects', 'Reports']) {
       expect(screen.queryByRole('checkbox', { name: `Show ${label} tab` })).toBeNull()
     }
-    for (const label of ['Tasks', 'Plan', 'Team']) {
+    for (const label of ['Work items', 'Plan', 'Team']) {
       expect(screen.getByRole('checkbox', { name: `Show ${label} tab` })).toBeChecked()
     }
   })

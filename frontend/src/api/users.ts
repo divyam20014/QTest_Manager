@@ -83,6 +83,8 @@ export interface BulkInviteRow {
   email: string
   name: string
   role: string
+  /** Project names separated by ";"; the person joins them on accepting. */
+  projects?: string
 }
 
 export interface BulkInviteRowResult {

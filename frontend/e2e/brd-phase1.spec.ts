@@ -213,7 +213,7 @@ test('A run cannot be created for a project with no test cases', async ({ page, 
   await page.goto(`/projects/${project.id}/test-runs`)
   await page.getByRole('button', { name: 'New Test Run' }).click()
   await page.fill('#run-name', 'Run with nothing in it')
-  await expect(page.getByText(/No approved test cases in this project yet/)).toBeVisible()
+  await expect(page.getByText(/No approved test cases available/)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Create Test Run' })).toBeDisabled()
 
   // The server refuses it too, independently of the UI.
@@ -281,7 +281,7 @@ test('Execution Console: MM:SS timer, defect quick view, and the run summary', a
   const tile = (label: string) => summary.locator('dl').first().locator('div', { hasText: label })
   await expect(tile('Passed').locator('dd')).toHaveText('1')
   await expect(tile('Failed').locator('dd')).toHaveText('1')
-  await expect(tile('Ignored').locator('dd')).toHaveText('0')
+  await expect(tile('N/A').locator('dd')).toHaveText('0')
   await expect(tile('Open').locator('dd')).toHaveText('0')
   await expect(summary.getByText('Blocked')).toHaveCount(0)
   await expect(summary.locator('div', { hasText: /^Defects raised/ }).locator('dd')).toHaveText('1')

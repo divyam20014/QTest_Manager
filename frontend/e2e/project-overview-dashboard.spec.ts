@@ -295,7 +295,8 @@ test('admin: every key number equals the API and the list it links to, and nothi
   await expect(page.getByText('Typo on the intake form')).toHaveCount(0)
   expect(await listedTotal(page)).toBe(summary.defects.critical_count)
 
-  // Module coverage rows equal the module-filtered list.
+  // Module coverage rows equal the module-filtered list. The widget is not in the built-in six (3.7).
+  await showAllWidgets(page)
   await page.goto(`/projects/${t.projectId}`)
   const modules = (await getJson(page, `/reports/module-coverage?project_id=${t.projectId}`)).rows as { module_id: string; module_name: string; total: number }[]
   expect(modules.map((m) => m.module_name).sort()).toEqual(['Claims intake', 'Payouts'])

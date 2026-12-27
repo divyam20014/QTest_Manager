@@ -19,7 +19,9 @@ test('rerun failed creates a linked run with only the failed case and opens it',
   await loginViaUi(page, t.tenantId, t.adminEmail, t.adminPassword)
   await page.goto(`/test-runs/${t.runId}`)
   await expect(page.getByRole('heading', { name: 'Sprint run' })).toBeVisible({ timeout: 15000 })
-  await page.getByRole('button', { name: 'Rerun failed' }).click()
+  // 3.1: the run is active, so Finish Run is the main button and Rerun failed is in the menu.
+  await page.getByRole('button', { name: 'More run actions' }).click()
+  await page.getByRole('menuitem', { name: 'Rerun failed' }).click()
   await expect(page.getByRole('heading', { name: 'Sprint run (rerun)' })).toBeVisible({ timeout: 15000 })
   await expect(page).not.toHaveURL(new RegExp(`/test-runs/${t.runId}$`))
   await expect(page.getByText('Verify settlement')).toBeVisible()
@@ -31,7 +33,8 @@ test('rerun failed creates a linked run with only the failed case and opens it',
   expect(run.cases).toHaveLength(1)
 
   // Nothing failed or blocked in the new run yet, so there is nothing to rerun.
-  await expect(page.getByRole('button', { name: 'Rerun failed' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'More run actions' }).click()
+  await expect(page.getByRole('menuitem', { name: 'Rerun failed' })).toHaveCount(0)
 })
 
 test('a saved view on the defects list can be saved, applied and deleted', async ({ page }) => {

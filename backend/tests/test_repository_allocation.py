@@ -1036,7 +1036,8 @@ def test_eligible_testers_and_workload(
 def test_a_heavy_workload_warns(client: TestClient, platform_admin: dict, monkeypatch) -> None:
     from app.services import allocation_service
 
-    monkeypatch.setattr(allocation_service, "WARN_OVER", 2)
+    # The threshold is read in `planning` (allocation_service is a package).
+    monkeypatch.setattr(allocation_service.planning, "WARN_OVER", 2)
     w = World(client, platform_admin, "Alloc Twenty", "alloc20")
     c = w.cases(3)
     detail = w.allocate(test_case_ids=[x["id"] for x in c], assignment=rr("t1", world=w))

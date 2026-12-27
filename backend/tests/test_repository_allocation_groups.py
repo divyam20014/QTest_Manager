@@ -100,7 +100,8 @@ def test_each_is_validated_on_the_server(
         == 403
     )
     # too many executions at once
-    monkeypatch.setattr(allocation_service, "MAX_FAN_OUT", 3)
+    # The cap is read in `create` (allocation_service is a package).
+    monkeypatch.setattr(allocation_service.create, "MAX_FAN_OUT", 3)
     big = w.raw(test_case_ids=ids, assignment=each("t1", "t2", world=w))
     assert big.status_code == 422 and "executions" in big.text
     assert _ok(w.manager.get(A))["total"] == 0

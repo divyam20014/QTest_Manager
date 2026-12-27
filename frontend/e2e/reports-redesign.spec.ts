@@ -19,11 +19,11 @@ test('tabs, Export menu, filter chips and chart card actions', async ({ page }) 
   await page.setViewportSize({ width: 1280, height: 900 })
   await loginViaUi(page, t.tenantId, t.adminEmail, t.adminPassword)
   await page.goto('/reporting')
-  await expect(page.getByRole('heading', { name: 'Reporting', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Reports', level: 1 })).toBeVisible()
 
-  // Tabs: Execution | Defects | Quality | Compliance | Report builder.
+  // Tabs: Execution | Defects | Quality | Metrics | Compliance | Report builder (2.2 added Metrics).
   const tabs = page.getByRole('navigation', { name: 'Report sections' })
-  await expect(tabs.getByRole('link')).toHaveText(['Execution', 'Defects', 'Quality', 'Compliance', 'Report builder'])
+  await expect(tabs.getByRole('link')).toHaveText(['Execution', 'Defects', 'Quality', 'Metrics', 'Compliance', 'Report builder'])
   await expect(tabs.getByRole('link', { name: 'Execution' })).toHaveAttribute('aria-current', 'page')
 
   // One Export dropdown: PDF, CSV, Excel, Print.

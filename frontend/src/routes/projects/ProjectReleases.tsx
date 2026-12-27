@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { ApiError } from '@/api/client'
@@ -27,6 +27,7 @@ import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { useConfirm } from '@/components/ui/useConfirm'
 import { useToast } from '@/lib/toast'
+import { useQuickAction } from '@/lib/useQuickAction'
 
 function ReleaseEditDialog({
   release,
@@ -122,6 +123,8 @@ export function BuildsReleasesCard({ projectId, canManage }: { projectId: string
   const [buildName, setBuildName] = useState('')
   const [buildRelease, setBuildRelease] = useState('')
   const [releaseName, setReleaseName] = useState('')
+  const releaseNameRef = useRef<HTMLInputElement>(null)
+  useQuickAction('new-release', canManage, () => releaseNameRef.current?.focus())
   const [editing, setEditing] = useState<Release | null>(null)
   const { show: showToast } = useToast()
   const { ask, dialog: confirmDialog } = useConfirm()
@@ -296,6 +299,7 @@ export function BuildsReleasesCard({ projectId, canManage }: { projectId: string
           {canManage && (
             <div className="mt-2 flex gap-2">
               <Input
+                ref={releaseNameRef}
                 className="flex-1"
                 placeholder="New release name" aria-label="New release name"
                 value={releaseName}

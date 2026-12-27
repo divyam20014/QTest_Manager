@@ -15,12 +15,10 @@ commit runs through the existing background-job queue.
 
 from __future__ import annotations
 
-import gzip
-import json
 import re
 from collections.abc import Collection
 from dataclasses import dataclass, field, replace
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -31,7 +29,7 @@ from sqlalchemy.orm import Session
 
 from app.core.audit import record_audit_events_bulk
 from app.core.config import get_settings
-from app.core.errors import ConflictError, ForbiddenError, NotFoundError, ValidationAppError
+from app.core.errors import ForbiddenError, NotFoundError, ValidationAppError
 from app.core.field_standards import (
     AUTOMATION_STATUSES,
     BUILD_FOUND_MAX,
@@ -82,6 +80,7 @@ from app.services import (
     defect_service,
     display_id_service,
     field_option_service,
+    import_pipeline,
     job_service,
     requirement_links,
     requirement_service,
@@ -1258,21 +1257,6 @@ def validate(
 # --- sessions ----------------------------------------------------------------------------
 
 
-def _pack(payload: dict[str, Any]) -> bytes:
-    return gzip.compress(json.dumps(payload, separators=(",", ":")).encode("utf-8"), 3)
-
-
-def _unpack(blob: bytes) -> dict[str, Any]:
-    return json.loads(gzip.decompress(blob).decode("utf-8"))
-
-
-def purge_expired(db: Session, tenant_id: UUID) -> None:
-    db.execute(
-        text("DELETE FROM import_sessions WHERE tenant_id = :t AND expires_at < now()"),
-        {"t": str(tenant_id)},
-    )
-
-
 def _issues(outcome: Outcome) -> tuple[list[dict[str, Any]], bool]:
     issues: list[dict[str, Any]] = []
     for row in outcome.rows:
@@ -1339,62 +1323,21 @@ def create_preview(
         "ignored_columns": mapped.ignored_columns,
     }
     counts = outcome.counts()
-    payload = _pack(
-        {
+    session = import_pipeline.store_preview(
+        db,
+        actor,
+        kind=kind,
+        project_id=project.id,
+        filename=filename,
+        payload={
             "meta": meta,
             "rows": [[n, cells] for n, cells in mapped.rows],
             "results": [r.as_dict() for r in outcome.rows],
             "modules_to_create": outcome.modules_to_create,
-        }
+        },
+        counts=counts,
     )
-    if len(payload) > settings.import_session_max_bytes:
-        raise ValidationAppError("The file is too large to preview; split it into smaller files")
-    purge_expired(db, actor.tenant_id)
-    session = ImportSession(
-        tenant_id=actor.tenant_id,
-        user_id=actor.user_id,
-        kind=kind,
-        project_id=project.id,
-        filename=(filename or "")[:255] or None,
-        status="pending",
-        payload=payload,
-        row_count=counts["rows"],
-        valid_count=counts["importable"],
-        error_count=counts["errors"],
-        expires_at=datetime.now(UTC) + timedelta(minutes=settings.import_session_ttl_minutes),
-    )
-    db.add(session)
-    db.commit()
     return _preview_body(session, outcome, meta)
-
-
-def _load_session(
-    db: Session,
-    actor: Actor,
-    kind: str,
-    token: str,
-    *,
-    lock: bool = False,
-    any_status: bool = False,
-) -> ImportSession:
-    try:
-        session_id = UUID(token)
-    except ValueError as exc:
-        raise NotFoundError("The import preview was not found or has expired") from exc
-    query = select(ImportSession).where(
-        ImportSession.tenant_id == actor.tenant_id,
-        ImportSession.user_id == actor.user_id,
-        ImportSession.kind == kind,
-        ImportSession.id == session_id,
-    )
-    if lock:
-        query = query.with_for_update()
-    session = db.execute(query).scalar_one_or_none()
-    if session is None or session.expires_at < datetime.now(UTC):
-        raise NotFoundError("The import preview was not found or has expired")
-    if not any_status and session.status != "pending":
-        raise ConflictError("This preview has already been imported")
-    return session
 
 
 def preview_rows(
@@ -1407,8 +1350,8 @@ def preview_rows(
     offset: int,
     limit: int,
 ) -> dict[str, Any]:
-    session = _load_session(db, actor, kind, token, any_status=True)
-    data = _unpack(session.payload)
+    session = import_pipeline.load_session(db, actor, kind, token, any_status=True)
+    data = import_pipeline.unpack(session.payload)
     results: list[dict[str, Any]] = data["results"]
     if status in ("valid", "warning", "error"):
         results = [r for r in results if r["status"] == status]
@@ -1697,7 +1640,7 @@ def _run_commit(db: Session, actor: Actor, session: ImportSession, mode: str) ->
     assert session.project_id is not None  # only repository imports have none
     actor = actor_on_project(db, actor, session.project_id, kind)
     project = load_project(db, actor, session.project_id)
-    data = _unpack(session.payload)
+    data = import_pipeline.unpack(session.payload)
     rows = [(int(n), cells) for n, cells in data["rows"]]
     outcome = validate(db, actor, kind, project, rows)
     counts = outcome.counts()
@@ -1805,7 +1748,7 @@ def commit(
 ) -> dict[str, Any]:
     if mode not in MODES:
         raise ValidationAppError("mode must be 'all_or_nothing' or 'skip_invalid'")
-    session = _load_session(db, actor, kind, token, lock=True)
+    session = import_pipeline.load_session(db, actor, kind, token, lock=True)
     if mode == "all_or_nothing" and session.error_count:
         raise ValidationAppError(
             f"{session.error_count} row(s) have errors; nothing was imported. Fix the file and "
@@ -1852,26 +1795,13 @@ def run_commit_job(db: Session, job: Any) -> dict[str, Any]:
         permissions=frozenset(payload.get("permissions", [])),
     )
     session_id = UUID(payload["session_id"])
-    session = db.execute(
-        select(ImportSession)
-        .where(ImportSession.tenant_id == actor.tenant_id, ImportSession.id == session_id)
-        .with_for_update()
-    ).scalar_one_or_none()
-    if session is None:
-        raise NotFoundError("The import preview was not found or has expired")
+    session = import_pipeline.lock_session_for_job(db, actor.tenant_id, session_id)
     try:
         summary = _run_commit(db, actor, session, payload["mode"])
         db.commit()
     except Exception:
         db.rollback()
-        from app.core.db import set_tenant_context
-
-        set_tenant_context(db, str(actor.tenant_id))
-        db.execute(
-            text("UPDATE import_sessions SET status = 'pending' WHERE id = :i AND tenant_id = :t"),
-            {"i": str(session_id), "t": str(actor.tenant_id)},
-        )
-        db.commit()
+        import_pipeline.reset_to_pending(db, actor.tenant_id, session_id)
         raise
     summary["async"] = True
     return summary

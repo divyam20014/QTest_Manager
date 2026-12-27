@@ -197,7 +197,7 @@ test('test repository, test runs and projects share the same layout', async ({ p
   await expect(page.getByText('No projects match these filters')).toBeVisible()
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Clear all' }).click()
-  await expect(page.getByRole('link', { name: 'Apex Motor Claims' })).toBeVisible()
+  await expect(page.getByRole('main').getByRole('link', { name: 'Apex Motor Claims' })).toBeVisible()
 })
 
 // ADR-195. Each list's Views menu sends its own filter keys and the API allowlists them, so saving
@@ -218,7 +218,7 @@ test('saved views: projects round trip and default; test cases and test runs can
   }
 
   await page.goto('/projects')
-  await expect(page.getByRole('link', { name: 'Apex Motor Claims' })).toBeVisible()
+  await expect(page.getByRole('main').getByRole('link', { name: 'Apex Motor Claims' })).toBeVisible()
   await page.getByRole('button', { name: /^Filters/ }).click()
   await nativeSelect(page.getByRole('dialog', { name: 'Filters' }), 'Domain').selectOption('Health')
   await page.keyboard.press('Escape')
@@ -226,7 +226,7 @@ test('saved views: projects round trip and default; test cases and test runs can
   await save('Health projects')
 
   await page.getByRole('button', { name: 'Clear all' }).click()
-  await expect(page.getByRole('link', { name: 'Apex Motor Claims' })).toBeVisible()
+  await expect(page.getByRole('main').getByRole('link', { name: 'Apex Motor Claims' })).toBeVisible()
   await views.click()
   await page.getByRole('menuitem', { name: 'Health projects' }).click()
   await expect(page.getByRole('list', { name: 'Active filters' }).getByText('Domain: Health')).toBeVisible()

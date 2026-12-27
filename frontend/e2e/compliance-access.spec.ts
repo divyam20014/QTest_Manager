@@ -48,7 +48,7 @@ test('Compliance Reports is offered to, and opens for, only the roles that can e
   await page.goto('/reporting')
   await expect(page.getByTestId('no-access')).toHaveCount(0)
   // ...but without the compliance export buttons it cannot use.
-  await expect(page.getByRole('heading', { name: 'Reporting', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Reports', exact: true })).toBeVisible()
   await expect(complianceLink(page)).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Export', exact: true })).toHaveCount(0)
 

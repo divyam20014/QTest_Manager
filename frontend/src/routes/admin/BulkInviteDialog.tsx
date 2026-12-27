@@ -113,7 +113,8 @@ export function BulkInviteDialog({ open, onClose }: { open: boolean; onClose: ()
           <>
             <p className="text-[var(--muted-foreground)]">
               Upload a CSV with the columns <strong>email</strong>, <strong>name</strong> and{' '}
-              <strong>role</strong> (admin, manager or tester; developer and PM also work). Up to{' '}
+              <strong>role</strong> (admin, manager or tester; developer and PM also work). An optional{' '}
+              <strong>projects</strong> column adds each person to projects by name, separated by semicolons. Up to{' '}
               {MAX_INVITE_ROWS} people per file.{' '}
               <button type="button" onClick={downloadTemplate} className="text-[var(--link)] underline hover:no-underline">
                 Download a template

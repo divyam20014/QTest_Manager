@@ -91,14 +91,30 @@ def test_services_have_no_top_level_import_cycle() -> None:
 # needs its dispatch rewritten (job handlers, or the project/allocation/test-case core),
 # which is more than 4.5 should carry.  The list may only shrink: a *new* cycle fails the
 # test, and so does fixing one without removing it from here.
+# (The first is the same cycle as before 4.2b; it now names the parts of the two packages that
+# were split out of its members, as the defect_service entry does.)
 KNOWN_LOCAL_CYCLES = [
     [
         "app.services.allocation_service",
+        "app.services.allocation_service.assignment",
+        "app.services.allocation_service.common",
+        "app.services.allocation_service.create",
+        "app.services.allocation_service.lifecycle",
+        "app.services.allocation_service.planning",
+        "app.services.allocation_service.read",
+        "app.services.allocation_service.sources",
         "app.services.execution_service",
         "app.services.project_service",
         "app.services.repository_service",
         "app.services.repository_suite_service",
         "app.services.test_case_service",
+        "app.services.test_case_service.common",
+        "app.services.test_case_service.listing",
+        "app.services.test_case_service.quarantine",
+        "app.services.test_case_service.review",
+        "app.services.test_case_service.serialise",
+        "app.services.test_case_service.versions",
+        "app.services.test_case_service.write",
     ],
     [
         "app.services.defect_export_service",

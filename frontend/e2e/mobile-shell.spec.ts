@@ -19,14 +19,14 @@ test('mobile shell: bottom tab bar navigates and the More sheet opens, traps foc
   await expect(page.getByRole('button', { name: 'Collapse sidebar' })).toBeHidden()
 
   // Tab targets are at least 44px tall.
-  for (const name of ['Dashboard', 'My Work', 'Projects', 'Defects', 'More']) {
+  for (const name of ['Dashboard', 'My Work', 'Projects', 'Test Runs', 'More']) {
     const box = await bar.getByRole(name === 'More' ? 'button' : 'link', { name: new RegExp(`^${name}`) }).boundingBox()
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)
   }
 
-  await bar.getByRole('link', { name: 'Defects' }).click()
-  await expect(page).toHaveURL(/\/defects$/)
-  await expect(bar.getByRole('link', { name: 'Defects' })).toHaveAttribute('aria-current', 'page')
+  await bar.getByRole('link', { name: 'Test Runs' }).click()
+  await expect(page).toHaveURL(/\/test-runs$/)
+  await expect(bar.getByRole('link', { name: 'Test Runs' })).toHaveAttribute('aria-current', 'page')
 
   // No horizontal overflow, and the bar does not hide the end of the page.
   const overflow = await page.evaluate(
@@ -38,9 +38,10 @@ test('mobile shell: bottom tab bar navigates and the More sheet opens, traps foc
   await more.click()
   const sheet = page.getByRole('dialog', { name: 'More' })
   await expect(sheet).toBeVisible()
-  // What left the bar is listed here (ADR-133); what is on the bar is not repeated.
+  // What left the bar is listed here (ADR-133, changed in 2.2: Test Runs is a tab, Defects is in the sheet); what is on the bar is not repeated.
   await expect(sheet.getByRole('link', { name: 'Test Cases' })).toBeVisible()
-  await expect(sheet.getByRole('link', { name: 'Test Runs' })).toBeVisible()
+  await expect(sheet.getByRole('link', { name: 'Defects' })).toBeVisible()
+  await expect(sheet.getByRole('link', { name: 'Test Runs' })).toHaveCount(0)
   await expect(sheet.getByRole('link', { name: 'Projects' })).toHaveCount(0)
   await expect(sheet.getByRole('button', { name: 'Ask AI' })).toBeVisible()
   await expect(sheet.getByRole('button', { name: 'Appearance' })).toBeVisible()

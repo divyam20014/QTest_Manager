@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { bootstrapTenant, loginViaUi } from './fixtures'
+import { API_BASE_URL, bootstrapTenant, loginViaUi } from './fixtures'
 
 // UI/UX remediation Phase D: Dashboard. Four KPI cards (each one link, ADR-110),
 // chart panels with a table alternative and a trend range control, charts that
@@ -21,12 +21,31 @@ async function fulfillCors(route: import('@playwright/test').Route, status: numb
   return route.fulfill({ status, headers, json: status >= 400 ? { data: null, error: json } : { data: json, error: null } })
 }
 
+// The Dashboard shows a first-run hero (not the KPI cards) while the tenant has no project (3.9),
+// so these specs give the tenant one project, with no execution activity yet.
+async function seedProject(page: import('@playwright/test').Page) {
+  const response = await page.request.post(`${API_BASE_URL}/projects`, {
+    data: {
+      name: 'Dash Project',
+      domain: 'Motor',
+      priority: 'High',
+      manager_name: 'Jane Manager',
+      start_date: '2026-01-01',
+      end_date: '2026-12-31',
+      budget: '1000.00',
+      region: 'North America',
+    },
+  })
+  if (!response.ok()) throw new Error(`POST /projects failed (${response.status()}): ${await response.text()}`)
+}
+
 const overflowOf = (page: import('@playwright/test').Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 
-test('empty tenant: honest empty states, working tile links, no overflow', async ({ page, request }) => {
+test('empty project: honest empty states, working tile links, no overflow', async ({ page, request }) => {
   const tenant = await bootstrapTenant(request, 'DashD')
   await loginViaUi(page, tenant.tenantId, tenant.adminEmail, tenant.adminPassword)
+  await seedProject(page)
 
   for (const width of [1280, 768, 390]) {
     await page.setViewportSize({ width, height: 900 })
@@ -54,6 +73,7 @@ test('empty tenant: honest empty states, working tile links, no overflow', async
 test('a failed summary shows an error state and recovers on retry', async ({ page, request }) => {
   const tenant = await bootstrapTenant(request, 'DashD')
   await loginViaUi(page, tenant.tenantId, tenant.adminEmail, tenant.adminPassword)
+  await seedProject(page)
   await page.route('**/api/v1/dashboard/summary', (route) => fulfillCors(route, 500, { code: 'internal_error', message: 'boom' }))
   await page.goto('/')
   await expect(page.getByText("Couldn't load this").first()).toBeVisible({ timeout: 15000 })
@@ -65,6 +85,7 @@ test('a failed summary shows an error state and recovers on retry', async ({ pag
 test('charts: table view, trend range, and colours follow the app theme toggle', async ({ page, request }) => {
   const tenant = await bootstrapTenant(request, 'DashD')
   await loginViaUi(page, tenant.tenantId, tenant.adminEmail, tenant.adminPassword)
+  await seedProject(page)
 
   const points = Array.from({ length: 7 }, (_, i) => ({
     date: `2026-11-0${i + 1}`,

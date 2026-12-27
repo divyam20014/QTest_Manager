@@ -27,7 +27,7 @@ test('signed-in app uses Plus Jakarta Sans and lazy route chunks load without co
   for (const [path, heading] of [
     ['/projects', 'Projects'],
     ['/defects', 'Defects'],
-    ['/reporting', 'Reporting'],
+    ['/reporting', 'Reports'],
     ['/admin/roles', 'Roles & Permissions'],
     ['/settings', 'Settings'],
   ] as const) {
@@ -87,7 +87,7 @@ test('reduced motion: charts do not animate and CSS motion is flattened', async 
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await loginViaUi(page, tenant.tenantId, tenant.adminEmail, tenant.adminPassword)
   await page.goto('/reporting')
-  await expect(page.getByRole('heading', { name: 'Reporting', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Reports', level: 1 })).toBeVisible()
   await expect(page.locator('main button').first()).toBeVisible()
   const duration = await page.evaluate(() => getComputedStyle(document.querySelector('main button')!).transitionDuration)
   expect(parseFloat(duration)).toBeLessThan(0.01)

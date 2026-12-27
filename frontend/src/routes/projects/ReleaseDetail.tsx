@@ -48,7 +48,7 @@ export function ReleaseDetail() {
   const cases = f.cases
   const caseTotal = cases.passed + cases.failed + cases.blocked + cases.not_run + cases.not_applicable
   const figures: { kind: ScopeKind; label: string; value: string; detail?: string }[] = [
-    { kind: 'tasks', label: 'Tasks', value: `${f.tasks_done} of ${f.scope.tasks} done` },
+    { kind: 'tasks', label: 'Work items', value: `${f.tasks_done} of ${f.scope.tasks} done` },
     { kind: 'requirements', label: 'Requirements', value: `${f.requirements_covered} of ${f.scope.requirements} covered by a test` },
     {
       kind: 'cases',

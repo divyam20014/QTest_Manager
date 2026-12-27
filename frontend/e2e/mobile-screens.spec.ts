@@ -76,6 +76,8 @@ test('mobile screens: cards, pinned verdict bar, dashboard, traceability, roles,
   page,
   request,
 }) => {
+  // A long walk over many routes, each compiled on first visit by the dev server.
+  test.setTimeout(240_000)
   const tenant = await bootstrapTenant(request, 'MobileScreens')
   await loginViaUi(page, tenant.tenantId, tenant.adminEmail, tenant.adminPassword)
   const { project, run } = await seed(page)
@@ -214,8 +216,10 @@ test('mobile screens: cards, pinned verdict bar, dashboard, traceability, roles,
   await expect(page.getByRole('heading', { name: 'Apex Motor Claims' })).toBeVisible()
   await noHorizontalOverflow(page)
   await page.goto('/test-repository')
+  await expect(page.getByRole('list', { name: 'Test cases' })).toBeVisible()
   await page.getByRole('list', { name: 'Test cases' }).getByRole('link').first().click()
-  await expect(page.getByRole('button', { name: 'Edit' })).toBeVisible()
+  // The detail route compiles on first visit in the dev server, which takes a while.
+  await expect(page.getByRole('button', { name: 'Edit' })).toBeVisible({ timeout: 45000 })
   await noHorizontalOverflow(page)
 })
 

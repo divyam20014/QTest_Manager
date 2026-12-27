@@ -33,7 +33,7 @@ test('a repository import needs the mandatory columns and reads a many-sheet wor
 
   await loginViaUi(page, tenant.tenantId, tenant.adminEmail, tenant.adminPassword)
   await page.goto('/repository')
-  await expect(page.getByRole('heading', { name: 'Test Case Repository' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Test Library' })).toBeVisible()
   await page.getByRole('tab', { name: 'Govern', exact: true }).click()
   await page.getByRole('tab', { name: 'Import / Export' }).click()
   await page.getByRole('button', { name: 'Import test cases' }).click()
@@ -80,7 +80,9 @@ test('a repository import needs the mandatory columns and reads a many-sheet wor
   await dialog.getByRole('button', { name: 'Done' }).click()
 
   // --- The test cases are in the repository, in the right places, with all their steps. ---
-  await page.getByRole('tab', { name: 'My Repository' }).click()
+  // 3.8: My Library is in the Library group; the page was left on Govern.
+  await page.getByRole('tab', { name: 'Library', exact: true }).click()
+  await page.getByRole('tab', { name: 'My Library' }).click()
   await expect(page.getByText('Raise a card limit')).toBeVisible()
   await expect(page.getByText('Lower a card limit')).toBeVisible()
   await expect(page.getByText('Pay with a card')).toBeVisible()

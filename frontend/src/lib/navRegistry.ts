@@ -196,7 +196,7 @@ export function lifecycleEntries(entries: NavLeaf[], projectId: string | null | 
   const base = `/projects/${projectId}`
   const projectPages: NavLeaf[] = [
     { id: 'lc-project-plan', group: 'lc-plan', to: `${base}/test-plans`, label: 'Plan', icon: CalendarRange },
-    { id: 'lc-project-tasks', group: 'lc-plan', to: `${base}/tasks`, label: 'Tasks', icon: ListTodo },
+    { id: 'lc-project-tasks', group: 'lc-plan', to: `${base}/tasks`, label: 'Work items', icon: ListTodo },
   ]
   const at = regrouped.findIndex((e) => e.id === 'projects')
   // Plan and Tasks now cover the project pages, so Projects stays lit on the list alone.

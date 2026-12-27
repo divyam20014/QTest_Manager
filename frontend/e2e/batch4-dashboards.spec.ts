@@ -34,7 +34,7 @@ test('Custom dashboards: build, reorder, persist, privacy, team default, axe', a
     await expect(nativeSelect(admin, 'View', { exact: true })).toHaveValue('')
     await admin.getByRole('link', { name: 'Customise' }).click()
     await expect(admin.getByRole('heading', { name: 'Manage dashboards', level: 1 })).toBeVisible()
-    await expect(admin.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Manage')
+    await expect(admin.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Dashboards')
     await admin.getByRole('button', { name: 'New dashboard' }).click()
     await admin.getByLabel('Dashboard name').fill('Ops board')
     await admin.getByRole('button', { name: 'Create dashboard', exact: true }).click()

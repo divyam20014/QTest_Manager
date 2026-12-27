@@ -28,7 +28,15 @@ describe('quick-create actions', () => {
   })
 
   it('offers test runs and requirements only inside a project, and only with permission', () => {
-    expect(kinds(manager, PID)).toEqual(['test-case', 'test-run', 'defect', 'project', 'requirement'])
+    expect(kinds(manager, PID)).toEqual([
+      'test-case',
+      'test-run',
+      'defect',
+      'project',
+      'requirement',
+      'test-suite',
+      'release',
+    ])
     expect(kinds(tester, PID)).toEqual(['test-case', 'defect'])
   })
 
@@ -51,6 +59,21 @@ describe('quick-create actions', () => {
     })
     expect(kinds(planner)).not.toContain('task')
     expect(kinds(tester, PID)).not.toContain('task')
+  })
+
+  it('offers suite, sprint and release inside a project, to the people who can plan (2.9)', () => {
+    const planner = user('manager', ['planning.manage'])
+    expect(getQuickCreateActions(planner, PID).find((a) => a.kind === 'sprint')).toMatchObject({
+      label: 'New sprint',
+      paletteLabel: 'Create Sprint',
+      path: `/projects/${PID}/test-plans?section=sprints&action=new-sprint`,
+    })
+    const paths = Object.fromEntries(getQuickCreateActions(manager, PID).map((a) => [a.kind, a.path]))
+    expect(paths['test-suite']).toBe(`/projects/${PID}/test-plans?action=new-suite`)
+    expect(paths['release']).toBe(`/projects/${PID}/test-plans?section=releases&action=new-release`)
+    // Not outside a project, and not for a tester.
+    expect(kinds(manager)).not.toContain('test-suite')
+    expect(kinds(tester, PID)).not.toEqual(expect.arrayContaining(['sprint', 'release', 'test-suite']))
   })
 
   it('reads the project id from a project path', () => {

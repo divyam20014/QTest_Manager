@@ -93,7 +93,7 @@ export function ProjectDashboard() {
             Customise
           </Button>
           {hasPermission(user, 'testrun.create') && (
-            <Link to={`/projects/${project.id}/test-runs`} className={buttonVariants()}>
+            <Link to={`/projects/${project.id}/test-runs?action=create`} className={buttonVariants()}>
               New test run
             </Link>
           )}

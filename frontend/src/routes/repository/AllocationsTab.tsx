@@ -31,7 +31,7 @@ import { ResponsiveTable, type ResponsiveColumn } from '@/components/table/Respo
 import { Badge, type BadgeTone } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { Dialog, DialogFooter } from '@/components/ui/dialog'
+import { DialogFooter, Drawer } from '@/components/ui/dialog'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
 import { DatePicker } from '@/components/ui/date-picker'
@@ -254,7 +254,7 @@ function GroupDialog({ id, onClose, onOpenMember }: { id: string; onClose: () =>
   const g = group.data
   if (!g) {
     return (
-      <Dialog open onClose={onClose} title="Allocation group">
+      <Drawer open onClose={onClose} title="Allocation group" className="max-w-3xl">
         {group.isError ? (
           <p role="alert" className="py-6 text-center text-sm text-[var(--status-serious)]">
             Could not load this group.
@@ -262,12 +262,12 @@ function GroupDialog({ id, onClose, onOpenMember }: { id: string; onClose: () =>
         ) : (
           <LoadingBlock label="Loading…" />
         )}
-      </Dialog>
+      </Drawer>
     )
   }
   const finished = g.progress.passed + g.progress.failed + g.progress.ignored
   return (
-    <Dialog open onClose={onClose} title={g.name} className="max-w-3xl">
+    <Drawer open onClose={onClose} title={g.name} className="max-w-3xl">
       <div className="flex flex-col gap-4 overflow-y-auto text-sm">
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={g.status === 'active' ? 'info' : 'neutral'}>{g.status}</Badge>
@@ -310,7 +310,7 @@ function GroupDialog({ id, onClose, onOpenMember }: { id: string; onClose: () =>
         onConfirm={() => cancel.mutate()}
         onClose={() => setCancelling(false)}
       />
-    </Dialog>
+    </Drawer>
   )
 }
 
@@ -351,18 +351,18 @@ function AllocationDialog({ id, onClose }: { id: string; onClose: () => void }) 
   const a = detail.data
   if (detail.isLoading) {
     return (
-      <Dialog open onClose={onClose} title="Allocation">
+      <Drawer open onClose={onClose} title="Allocation" className="max-w-3xl">
         <LoadingBlock label="Loading…" />
-      </Dialog>
+      </Drawer>
     )
   }
   if (!a) {
     return (
-      <Dialog open onClose={onClose} title="Allocation">
+      <Drawer open onClose={onClose} title="Allocation" className="max-w-3xl">
         <p role="alert" className="py-6 text-center text-sm text-[var(--status-serious)]">
           Could not load this allocation.
         </p>
-      </Dialog>
+      </Drawer>
     )
   }
   const active = a.status === 'active'
@@ -378,7 +378,36 @@ function AllocationDialog({ id, onClose }: { id: string; onClose: () => void }) 
     })
 
   return (
-    <Dialog open onClose={onClose} title={a.name} className="max-w-4xl">
+    // 3.8b: assigning and editing are panels inside this one drawer, not dialogs stacked on it.
+    // The drawer's name follows the panel so the screen reader hears where it is.
+    <Drawer
+      open
+      onClose={onClose}
+      title={changing ? (changing.kind === 'reassign' ? 'Reassign test cases' : 'Assign test cases') : editing ? 'Edit allocation' : a.name}
+      className="max-w-3xl"
+    >
+      {changing ? (
+        <ChangePanel
+          a={a}
+          changing={changing}
+          onClose={() => setChanging(null)}
+          onDone={() => {
+            setChanging(null)
+            setSelected(new Set())
+            refresh()
+          }}
+        />
+      ) : editing ? (
+        <EditPanel
+          a={a}
+          onClose={() => setEditing(false)}
+          onDone={() => {
+            setEditing(false)
+            refresh()
+          }}
+        />
+      ) : (
+      <>
       <div className="flex flex-col gap-4 overflow-y-auto text-sm">
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={active ? 'info' : 'neutral'}>{a.status}</Badge>
@@ -462,19 +491,8 @@ function AllocationDialog({ id, onClose }: { id: string; onClose: () => void }) 
         </Button>
       </DialogFooter>
 
-      {changing && (
-        <ChangeDialog
-          a={a}
-          changing={changing}
-          onClose={() => setChanging(null)}
-          onDone={() => {
-            setChanging(null)
-            setSelected(new Set())
-            refresh()
-          }}
-        />
+      </>
       )}
-      {editing && <EditDialog a={a} onClose={() => setEditing(false)} onDone={() => { setEditing(false); refresh() }} />}
       <ConfirmDialog
         open={cancelling}
         title="Cancel this allocation?"
@@ -485,7 +503,7 @@ function AllocationDialog({ id, onClose }: { id: string; onClose: () => void }) 
         onConfirm={() => cancel.mutate()}
         onClose={() => setCancelling(false)}
       />
-    </Dialog>
+    </Drawer>
   )
 }
 
@@ -545,7 +563,7 @@ function HistoryList({ id }: { id: string }) {
   )
 }
 
-function ChangeDialog({
+function ChangePanel({
   a,
   changing,
   onClose,
@@ -592,7 +610,7 @@ function ChangeDialog({
   const ready = (strategy === 'none' ? reassign : picked.size > 0) && (!reassign || changing.ids.length > 0 || fromUser !== '')
 
   return (
-    <Dialog open onClose={onClose} title={reassign ? 'Reassign test cases' : 'Assign test cases'}>
+    <div>
       <form
         className="flex flex-col gap-3 text-sm"
         onSubmit={(e) => {
@@ -666,11 +684,11 @@ function ChangeDialog({
           </Button>
         </DialogFooter>
       </form>
-    </Dialog>
+    </div>
   )
 }
 
-function EditDialog({ a, onClose, onDone }: { a: AllocationDetail; onClose: () => void; onDone: () => void }) {
+function EditPanel({ a, onClose, onDone }: { a: AllocationDetail; onClose: () => void; onDone: () => void }) {
   const { show } = useToast()
   const [name, setName] = useState(a.name)
   const [priority, setPriority] = useState<RepoPriority>(a.priority)
@@ -695,7 +713,7 @@ function EditDialog({ a, onClose, onDone }: { a: AllocationDetail; onClose: () =
   })
   const error = save.error instanceof ApiError ? save.error.message : null
   return (
-    <Dialog open onClose={onClose} title="Edit allocation">
+    <div>
       <form
         className="flex flex-col gap-3 text-sm"
         onSubmit={(e) => {
@@ -752,6 +770,6 @@ function EditDialog({ a, onClose, onDone }: { a: AllocationDetail; onClose: () =
           </Button>
         </DialogFooter>
       </form>
-    </Dialog>
+    </div>
   )
 }

@@ -40,6 +40,7 @@ test('cards: hover lifts the card by 2px and darkens the border, the card is one
   await seedProject(page)
   await page.goto('/')
   const card = page.locator('[data-interactive]').first()
+  await page.waitForLoadState('networkidle')
   await expect(card).toBeVisible()
 
   // One link target per card: no nested anchors. ADR-211: hover changes the border and lifts the card by 2px.
@@ -85,9 +86,14 @@ test('phone tab bar: badge, sliding indicator, hide on scroll, pinned console', 
 
   await page.goto('/')
   const bar = page.getByRole('navigation', { name: 'Primary' })
-  const defects = bar.getByRole('link', { name: /^Defects/ })
-  await expect(defects).toHaveAccessibleName(/^Defects ?, 1 open$/)
-  await expect(defects.getByTestId('tab-badge')).toHaveText('1')
+  // ADR-133, changed in 2.2: Defects is no longer a tab. Its open count is on its row in the More sheet.
+  await expect(bar.getByRole('link', { name: /^Defects/ })).toHaveCount(0)
+  await bar.getByRole('button', { name: /^More/ }).click()
+  const sheet = page.getByRole('dialog', { name: 'More' })
+  await expect(sheet.getByRole('link', { name: /^Defects ?, 1 open$/ })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(sheet).toBeHidden()
+  const testRuns = bar.getByRole('link', { name: 'Test Runs' })
 
   // Sliding indicator follows the active tab.
   const indicator = bar.getByTestId('tab-indicator')
@@ -128,7 +134,7 @@ test('phone tab bar: badge, sliding indicator, hide on scroll, pinned console', 
   await expect(bar).toHaveAttribute('data-hidden', 'false')
 
   await page.goto('/')
-  await expect(defects).toBeVisible()
+  await expect(testRuns).toBeVisible()
   expect(formatFindings('tab bar', await axeFindings(page))).toEqual([])
 })
 

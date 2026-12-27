@@ -165,7 +165,7 @@ describe('lifecycle sidebar layout (2.6)', () => {
     expect(plan.items.map((i) => [i.label, i.to])).toEqual([
       ['Projects', '/projects'],
       ['Plan', `/projects/${P}/test-plans`],
-      ['Tasks', `/projects/${P}/tasks`],
+      ['Work items', `/projects/${P}/tasks`],
     ])
   })
 

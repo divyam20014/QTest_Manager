@@ -356,7 +356,7 @@ export function MyWork() {
       : []),
     {
       key: 'tasks',
-      label: 'Tasks',
+      label: 'Work items',
       count: countOf(tasks.isSuccess, tasks.data?.total),
       content: <TasksPanel query={tasks} />,
     },

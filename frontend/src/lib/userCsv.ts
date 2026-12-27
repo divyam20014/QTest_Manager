@@ -1,11 +1,13 @@
-// Parsing for the bulk user-invite upload. Columns: email, name, role (header row required,
-// any order, any case). The server validates each row again; this only turns text into rows
+// Parsing for the bulk user-invite upload. Columns: email, name, role, and an optional
+// projects column of project names separated by ";" (header row required, any order, any case). The server validates each row again; this only turns text into rows
 // and flags what cannot be read at all.
 
 export interface InviteCsvRow {
   email: string
   name: string
   role: string
+  /** Project names separated by ";" or "|"; empty when the column is absent. */
+  projects: string
 }
 
 export interface InviteCsvParse {
@@ -15,7 +17,7 @@ export interface InviteCsvParse {
 }
 
 export const INVITE_CSV_TEMPLATE =
-  'email,name,role\nasha.rao@example.com,Asha Rao,tester\nvikram.shah@example.com,Vikram Shah,manager\n'
+  'email,name,role,projects\nasha.rao@example.com,Asha Rao,tester,Apollo; Beta\nvikram.shah@example.com,Vikram Shah,manager,\n'
 
 export const MAX_INVITE_ROWS = 500
 
@@ -64,6 +66,7 @@ export function parseInviteCsv(text: string): InviteCsvParse {
   const iEmail = col('email')
   const iName = col('name')
   const iRole = col('role')
+  const iProjects = col('projects') // optional
   const missing = [
     ['email', iEmail],
     ['name', iName],
@@ -82,6 +85,7 @@ export function parseInviteCsv(text: string): InviteCsvParse {
     email: (r[iEmail] ?? '').trim(),
     name: (r[iName] ?? '').trim(),
     role: (r[iRole] ?? '').trim(),
+    projects: iProjects === -1 ? '' : (r[iProjects] ?? '').trim(),
   }))
   if (rows.length === 0) return { rows: [], errors: ['The file has a header row but no people.'] }
   if (rows.length > MAX_INVITE_ROWS) {

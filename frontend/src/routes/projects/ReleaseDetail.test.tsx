@@ -72,7 +72,7 @@ beforeEach(() => {
 describe('ReleaseDetail', () => {
   it('shows the figures for this release only and opens the records behind a number', async () => {
     setup()
-    expect(await screen.findByRole('button', { name: /Tasks: 3 of 4 done/ })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /Work items: 3 of 4 done/ })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /Defects: 2 open of 3/ }))
     const list = await screen.findByRole('list', { name: 'Defects in this release' })
     expect(within(list).getByRole('link', { name: 'Crash on save' })).toHaveAttribute('href', '/projects/p1/defects/d1')

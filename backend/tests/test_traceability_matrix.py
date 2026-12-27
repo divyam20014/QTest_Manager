@@ -117,9 +117,7 @@ def test_uncovered_requirement_shows_all_zero(client: TestClient, platform_admin
     assert row["coverage_percentage"] == 0.0
 
 
-def test_mixed_verdicts_compute_correct_breakdown(
-    client: TestClient, platform_admin: dict
-) -> None:
+def test_mixed_verdicts_compute_correct_breakdown(client: TestClient, platform_admin: dict) -> None:
     _, project_id = _setup_admin_and_project(client, platform_admin)
     req = _create_requirement(client, project_id, "REQ needing mixed verdicts")
 
@@ -183,12 +181,13 @@ def test_traceability_matrix_rejects_inaccessible_project(
 def test_traceability_matrix_refuses_instead_of_truncating_past_its_ceiling(
     client: TestClient, platform_admin: dict, monkeypatch
 ) -> None:
-    from app.services import reporting_service
+    from app.services.reporting_service import traceability
 
     _, project_id = _setup_admin_and_project(client, platform_admin)
     _create_requirement(client, project_id, "First")
     _create_requirement(client, project_id, "Second")
-    monkeypatch.setattr(reporting_service, "TRACEABILITY_MAX_REQUIREMENTS", 1)
+    # The cap is read where the matrix is built, so patch it there (reporting_service is a package).
+    monkeypatch.setattr(traceability, "TRACEABILITY_MAX_REQUIREMENTS", 1)
 
     response = client.get(f"/api/v1/reports/traceability-matrix?project_id={project_id}")
     assert response.status_code == 422, response.text

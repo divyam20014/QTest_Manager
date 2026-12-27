@@ -96,7 +96,7 @@ test('project dashboard: default tab, scoped numbers, tabs, details, breadcrumb,
   await page.goto(`/projects/${a}`)
   // ADR-128: requirements live in tasks, so the Requirements tab is gone and the Tasks tab is next.
   await expect(tabs.getByRole('link', { name: 'Requirements' })).toHaveCount(0)
-  await tabs.getByRole('link', { name: 'Tasks' }).click()
+  await tabs.getByRole('link', { name: 'Work items' }).click()
   await expect(page).toHaveURL(new RegExp(`/projects/${a}/tasks$`))
   await page.goto(`/projects/${a}`)
   await tabs.getByRole('link', { name: 'Defects' }).click()

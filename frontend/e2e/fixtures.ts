@@ -510,7 +510,7 @@ export async function changeDefectStatus(
   await page.getByRole('menuitem', { name: status, exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Change status' })
   // A move that asks for nothing (3.5) is applied from the menu itself: no dialog, just the toast.
-  const applied = page.getByText(/ is now /).first()
+  const applied = page.getByText(new RegExp(` is now ${status}\\b`)).first()
   await Promise.race([dialog.waitFor(), applied.waitFor()])
   if (!(await dialog.isVisible())) {
     await page.waitForLoadState('networkidle')

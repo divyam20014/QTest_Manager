@@ -71,8 +71,8 @@ test('data tables have accessible names; inputs that only had a placeholder are 
   const dialog = page.getByRole('dialog', { name: 'New Project' })
   await dialog.locator('#name').fill('Labelled Inputs Project')
   await dialog.locator('#domain').selectOption('Motor')
-  await dialog.locator('#priority').selectOption('High')
   await openProjectMoreDetails(dialog)
+  await dialog.locator('#priority').selectOption('High')
   await dialog.locator('#manager_name').fill('Jane Manager')
   await dialog.locator('#start_date').fill('2026-01-01')
   await dialog.locator('#end_date').fill('2026-12-31')
@@ -82,8 +82,8 @@ test('data tables have accessible names; inputs that only had a placeholder are 
   await expect(page.getByRole('table', { name: 'Projects' })).toBeVisible({ timeout: 10000 })
 
   await page.getByRole('link', { name: 'Labelled Inputs Project' }).click()
-  // ADR-131: Planning holds suites and plans, and in a second section builds and releases.
-  await page.click('nav[aria-label="Project sections"] >> text=Planning')
+  // ADR-131: Plan (was Planning) holds suites and plans, and in a second section builds and releases.
+  await page.getByRole('navigation', { name: 'Project sections' }).getByRole('link', { name: 'Plan', exact: true }).click()
   for (const name of ['New suite name', 'New plan name']) {
     await expect(page.getByRole('textbox', { name })).toBeVisible()
   }

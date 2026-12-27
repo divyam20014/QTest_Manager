@@ -111,7 +111,7 @@ test('header and tab strip: name, status, owner, progress, favourite, real tabs,
     const labels = names.map((n) => n.replace(/\s*\d+$/, '').trim())
     // Tasks (ADR-127) is an optional tab that sits right after Overview.
     // ADR-128: no Requirements tab; requirements are created and managed in tasks.
-    expect(labels.slice(0, 6)).toEqual(['Overview', 'Tasks', 'Test Cases', 'Test Runs', 'Defects', 'Reports'])
+    expect(labels.slice(0, 6)).toEqual(['Overview', 'Work items', 'Test Cases', 'Test Runs', 'Defects', 'Reports'])
     expect(labels).not.toContain('Requirements')
     // ADR-131: Settings and Activity open from the header; releases are part of Planning.
     for (const moved of ['Settings', 'Activity', 'Releases']) expect(labels).not.toContain(moved)
@@ -164,7 +164,7 @@ test('every moved tab has a real page and the old /details URL redirects to the 
   try {
     await signIn(page, 'admin')
     const expectations: [string, string][] = [
-      ['test-plans', 'Planning'],
+      ['test-plans', 'Plan'],
       ['team', 'Team'],
       ['activity', 'Activity'],
       ['settings', 'Project settings'],
@@ -184,7 +184,7 @@ test('every moved tab has a real page and the old /details URL redirects to the 
     await expect(page.getByRole('tab', { name: 'Releases & builds' })).toHaveAttribute('aria-selected', 'true')
     await expect(page.getByRole('textbox', { name: 'New release name' })).toBeVisible()
     await expect(page.getByRole('textbox', { name: 'New build name' })).toBeVisible()
-    await expect(tabs(page).getByRole('link', { name: 'Planning', exact: true })).toHaveAttribute('aria-current', 'page')
+    await expect(tabs(page).getByRole('link', { name: 'Plan', exact: true })).toHaveAttribute('aria-current', 'page')
     await page.goto(`/projects/${t.projectId}/details`)
     await expect(page).toHaveURL(new RegExp(`/projects/${t.projectId}$`))
     await expect(page.getByTestId('project-header')).toBeVisible()
@@ -281,7 +281,7 @@ test('settings: reorder with buttons and keyboard, hide optional tabs, save, rel
     await page.getByRole('button', { name: 'Move Reports up' }).focus()
     await page.keyboard.press('Enter')
     await expect(page.getByRole('button', { name: 'Move Reports up' })).toBeFocused()
-    await page.getByRole('checkbox', { name: 'Show Planning tab' }).uncheck()
+    await page.getByRole('checkbox', { name: 'Show Plan tab' }).uncheck()
     await page.getByRole('checkbox', { name: 'Show Team tab' }).uncheck()
     await expect(page.getByRole('button', { name: 'Save tabs' })).toBeEnabled()
     await page.getByRole('button', { name: 'Save tabs' }).click()
@@ -293,20 +293,20 @@ test('settings: reorder with buttons and keyboard, hide optional tabs, save, rel
     expect(saved.order.slice(0, 6)).toEqual(['overview', 'tasks', 'test-cases', 'defects', 'reports', 'test-runs'])
     await page.reload()
     await expect(page.getByRole('heading', { level: 2, name: 'Project navigation' })).toBeVisible()
-    await expect(tabs(page).getByRole('link', { name: 'Planning', exact: true })).toHaveCount(0)
+    await expect(tabs(page).getByRole('link', { name: 'Plan', exact: true })).toHaveCount(0)
     await expect(tabs(page).getByRole('link', { name: 'Team', exact: true })).toHaveCount(0)
-    await expect(tabs(page).getByRole('link', { name: 'Tasks', exact: true })).toBeVisible()
+    await expect(tabs(page).getByRole('link', { name: 'Work items', exact: true })).toBeVisible()
     const labels = (await tabs(page).getByRole('link').allInnerTexts()).map((n) => n.replace(/\s*\d+$/, '').trim())
-    expect(labels.slice(0, 6)).toEqual(['Overview', 'Tasks', 'Test Cases', 'Defects', 'Reports', 'Test Runs'])
-    await expect(page.getByRole('checkbox', { name: 'Show Planning tab' })).not.toBeChecked()
+    expect(labels.slice(0, 6)).toEqual(['Overview', 'Work items', 'Test Cases', 'Defects', 'Reports', 'Test Runs'])
+    await expect(page.getByRole('checkbox', { name: 'Show Plan tab' })).not.toBeChecked()
 
     // Hidden is not blocked: the direct link opens with a notice that offers the way back.
     await page.goto(`/projects/${betaId}/releases`)
-    await expect(page.getByRole('heading', { level: 1, name: 'Planning' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Plan' })).toBeVisible()
     const notice = page.getByTestId('hidden-tab-notice')
-    await expect(notice).toContainText('Planning tab is hidden')
+    await expect(notice).toContainText('Plan tab is hidden')
     await expect(notice.getByRole('link', { name: 'Show it in project settings' })).toBeVisible()
-    await expect(tabs(page).getByRole('link', { name: 'Planning', exact: true })).toHaveCount(0)
+    await expect(tabs(page).getByRole('link', { name: 'Plan', exact: true })).toHaveCount(0)
 
     // Releases are editable (PATCH /releases/{id}).
     const created = await api(page, 'post', `/projects/${betaId}/releases`, { name: 'R 1.0' })
@@ -334,7 +334,7 @@ test('settings: reorder with buttons and keyboard, hide optional tabs, save, rel
     await page.getByRole('button', { name: 'Reset to defaults' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Reset to defaults' }).click()
     await expect(page.getByText('Project tabs reset to the defaults')).toBeVisible()
-    await expect(tabs(page).getByRole('link', { name: 'Planning', exact: true })).toBeVisible()
+    await expect(tabs(page).getByRole('link', { name: 'Plan', exact: true })).toBeVisible()
     expect((await (await api(page, 'get', `/projects/${betaId}`)).json()).data.nav_config).toBeNull()
   } finally {
     await ctx.close()

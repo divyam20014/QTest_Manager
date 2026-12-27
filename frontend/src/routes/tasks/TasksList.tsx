@@ -296,7 +296,7 @@ export function TasksList() {
         compactOnPhone
         title={
           <>
-            Tasks
+            Work items
             {/* The project header above names the project, so phones skip it here. */}
             {projectQuery.data && <span className="max-md:hidden"> — {projectQuery.data.name}</span>}
           </>
@@ -381,7 +381,7 @@ export function TasksList() {
             urlFilters.setFilters({ view: value === 'tasks' ? lastLayout.current : value, page: '1', sprint: '', milestone: '' })
           }
           options={[
-            { value: 'tasks', label: 'Tasks' },
+            { value: 'tasks', label: 'Work items' },
             { value: 'backlog', label: 'Backlog' },
             { value: 'sprints', label: 'Sprints' },
             { value: 'requirements', label: 'Requirements' },
@@ -458,7 +458,7 @@ export function TasksList() {
         />
       ) : (
       <ResponsiveTable
-        label="Tasks"
+        label="Work items"
         prefs={columnPrefs}
         rows={rows}
         rowKey={(t) => t.id}

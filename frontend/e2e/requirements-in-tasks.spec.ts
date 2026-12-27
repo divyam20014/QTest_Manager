@@ -37,7 +37,7 @@ test('there is no Requirements tab, and its old URL lands on Tasks', async ({ pa
 
   await page.goto(`/projects/${projectId}`)
   const tabs = page.getByRole('navigation', { name: 'Project sections' })
-  await expect(tabs.getByRole('link', { name: 'Tasks', exact: true })).toBeVisible()
+  await expect(tabs.getByRole('link', { name: 'Work items', exact: true })).toBeVisible()
   await expect(tabs.getByRole('link', { name: 'Requirements' })).toHaveCount(0)
 
   await page.goto(`/projects/${projectId}/requirements`)
@@ -66,7 +66,7 @@ test('a requirement is created on its task and opens from there', async ({ page,
   // The requirement page keeps its task, and the Tasks tab is the current one.
   await expect(page.getByRole('link', { name: /Quotation engine/ }).first()).toBeVisible()
   const tabs = page.getByRole('navigation', { name: 'Project sections' })
-  await expect(tabs.getByRole('link', { name: 'Tasks', exact: true })).toHaveAttribute('aria-current', 'page')
+  await expect(tabs.getByRole('link', { name: 'Work items', exact: true })).toHaveAttribute('aria-current', 'page')
 })
 
 test('the quick-create link opens the dialog, and a loose requirement goes to the default task', async ({

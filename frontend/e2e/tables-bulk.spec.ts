@@ -38,7 +38,8 @@ async function rowHeight(page: Page) {
 async function openList(page: Page, email: string, password: string) {
   await loginViaUi(page, t.tenantId, email, password)
   await page.goto(`/projects/${t.projectId}/test-cases`)
-  await expect(page.getByRole('link', { name: titles[0] })).toBeVisible()
+  // The list request can take a few seconds while the shared e2e stack is busy.
+  await expect(page.getByRole('link', { name: titles[0] })).toBeVisible({ timeout: 20_000 })
 }
 
 test('density and column visibility persist; select-all label', async ({ page }) => {

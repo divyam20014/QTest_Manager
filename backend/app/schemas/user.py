@@ -83,6 +83,9 @@ class BulkInviteRow(BaseModel):
     email: str
     name: str
     role: str
+    # Project names, separated by ";" or "|". Each person joins them when they accept. Names
+    # are matched without regard to case; a name that matches no project is a row error.
+    projects: str = ""
 
 
 class BulkInviteRequest(BaseModel):

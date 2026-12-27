@@ -32,6 +32,7 @@ import { fetchSprintReport } from '@/api/deliveryReports'
 import { scopeChange } from '@/lib/deliveryReports'
 import { formatHours, SPRINT_STATE_LABEL, sprintFlags } from '@/lib/planning'
 import { useToast } from '@/lib/toast'
+import { useQuickAction } from '@/lib/useQuickAction'
 
 const errorText = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message : fallback)
 const STATE_TONE = { planned: 'neutral', active: 'info', closed: 'positive' } as const
@@ -51,6 +52,7 @@ export function Sprints({
   onSelect: (sprintId: string) => void
 }) {
   const [creating, setCreating] = useState(false)
+  useQuickAction('new-sprint', canPlan, () => setCreating(true))
   const list = useQuery({ queryKey: ['sprints', projectId], queryFn: () => listSprints(projectId) })
   const sprints = list.data ?? []
   const selected = sprints.find((s) => s.id === selectedId) ?? sprints[0]

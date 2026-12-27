@@ -70,6 +70,49 @@ describe('usePinSync (2.5)', () => {
     await waitFor(() => expect(readPinned(FAV).map((i) => i.id)).toEqual(['kept']))
   })
 
+  it('a visit not yet uploaded survives a reload that happens inside the upload delay', async () => {
+    getPins.mockResolvedValue({ favourites: [], recents: [] })
+    const first = renderHook(() => usePinSync())
+    await waitFor(() => expect(savePins).not.toHaveBeenCalled())
+    await waitFor(() => expect(getPins).toHaveBeenCalled())
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(50)
+    })
+    // The person opens a record, then reloads before the 1.5 s upload fires.
+    updatePinned(REC, () => [pin('just-visited', 90)])
+    first.unmount()
+    resetPinnedStoreForTests()
+    savePins.mockClear()
+
+    getPins.mockResolvedValue({ favourites: [], recents: [pin('older', 10)] })
+    renderHook(() => usePinSync())
+    await waitFor(() => expect(readPinned(REC).map((i) => i.id)).toEqual(['just-visited', 'older']))
+    await waitFor(() => expect(savePins).toHaveBeenCalledWith('recents', expect.any(Array)))
+  })
+
+  it('a pin made while the first load is still pending is kept, not overwritten', async () => {
+    // A browser that has synced before, so the server list normally replaces the local one.
+    getPins.mockResolvedValue({ favourites: [], recents: [] })
+    const first = renderHook(() => usePinSync())
+    await waitFor(() => expect(getPins).toHaveBeenCalled())
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(50)
+    })
+    first.unmount()
+    resetPinnedStoreForTests()
+    savePins.mockClear()
+
+    let release: (v: unknown) => void = () => {}
+    getPins.mockReturnValue(new Promise((resolve) => (release = resolve)))
+    renderHook(() => usePinSync())
+    // The person stars something before the slow response arrives.
+    updatePinned(FAV, () => [pin('starred-while-loading', 80)])
+    await act(async () => {
+      release({ favourites: [pin('server', 10)], recents: [] })
+    })
+    await waitFor(() => expect(readPinned(FAV).map((i) => i.id)).toEqual(['starred-while-loading', 'server']))
+  })
+
   it('uploads a later change after a short delay, once', async () => {
     getPins.mockResolvedValue({ favourites: [], recents: [] })
     renderHook(() => usePinSync())

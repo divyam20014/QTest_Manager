@@ -19,7 +19,7 @@ const AREAS: Record<string, string> = {
   repository: 'Test Library',
   requirement: 'Requirements',
   role: 'Roles',
-  task: 'Tasks',
+  task: 'Work items',
   task_status: 'Task statuses',
   team: 'Teams',
   tenant: 'Organization settings',

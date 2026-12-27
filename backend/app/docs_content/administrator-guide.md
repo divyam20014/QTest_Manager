@@ -189,8 +189,9 @@ change their role (`admin` / `manager` / `tester` — the three fixed roles,
 see `docs/USER_GUIDE.md` for what each can do) from the same screen.
 
 To invite a whole team at once, choose **Invite from CSV** in the **Add user** menu. Upload a file with
-the columns `email`, `name` and `role` (a template can be downloaded in the
-dialog; up to 500 people). `developer` and `qa` are read as tester, `pm` as
+the columns `email`, `name` and `role`, and optionally `projects` (project names separated by
+semicolons; each person joins them on accepting, and a name that matches no project is
+reported on that row). A template can be downloaded in the dialog; up to 500 people. `developer` and `qa` are read as tester, `pm` as
 manager. The file is checked first and every row is shown as ready or with the
 reason it will be skipped; **Send invites** then invites only the ready rows.
 Where no email provider is configured the dialog offers the invite links as a

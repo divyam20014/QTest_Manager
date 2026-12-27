@@ -43,6 +43,6 @@ describe('record page titles inside a project (ADR-127)', () => {
     expect(getPageTitle(`/projects/${P}/defects/${ID}/edit`)).toBe('Edit Defect')
     expect(getPageTitle(`/projects/${P}/defects/new`)).toBe('New Defect')
     expect(getPageTitle(`/projects/${P}/tasks/${ID}`)).toBe('Task Detail')
-    expect(getPageTitle(`/projects/${P}/tasks`)).toBe('Project Tasks')
+    expect(getPageTitle(`/projects/${P}/tasks`)).toBe('Project Work items')
   })
 })

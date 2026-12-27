@@ -139,7 +139,7 @@ describe('switchTarget', () => {
 describe('Tasks tab (ADR-127)', () => {
   it('is an optional tab right after Overview that every member can open', () => {
     const tasks = PROJECT_TABS.find((t) => t.key === 'tasks')
-    expect(tasks).toMatchObject({ label: 'Tasks', core: false, hideable: true })
+    expect(tasks).toMatchObject({ label: 'Work items', core: false, hideable: true })
     expect(tasks?.to('p1')).toBe('/projects/p1/tasks')
     expect(DEFAULT_TAB_ORDER.slice(0, 3)).toEqual(['overview', 'tasks', 'test-cases'])
     expect(keys(resolveProjectTabs('p1', null, tester))).toContain('tasks')

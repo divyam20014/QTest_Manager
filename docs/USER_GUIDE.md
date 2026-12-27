@@ -56,7 +56,7 @@ A quick map of where things live:
 - **One project's numbers, plans, people and settings?** Projects, then the
   project. Its header has a **project switcher** (search by name; your recent
   projects come first and you stay on the same tab where the other project has
-  it), and its tabs hold the Overview dashboard, Tasks (with the requirements),
+  it), and its tabs hold the Overview dashboard, Work items (with the requirements),
   Test Cases, Test Runs, Defects, Reports, Plan and Team. Activity and
   project Settings open from the two icons in the header.
 - **The same records as a board or a calendar?** The **List / Board / Calendar**
@@ -88,7 +88,7 @@ the narrow icon-only sidebar or in the phone menu.
 
 The header is one calm row: the sidebar button and the breadcrumb on the left
 (only the current page on a phone), one search field in the middle, **+ New** (a
-test case, run, defect, requirement, task or project, as your role allows; inside a project the task and requirement go to that project), the
+test case, run, defect, requirement, task, sprint, test suite, release or project, as your role allows; inside a project the task, requirement, sprint, suite and release go to that project, and the Plan page focuses or opens the form for the one you chose), the
 notification bell and your account menu on the right. The search field (or
 Ctrl/Cmd+K) opens the command palette: type to find test cases, defects,
 requirements, projects and test runs, to start something new, or to jump to any
@@ -114,7 +114,7 @@ always land on it.
 
 **My Work** is one page of what is waiting on you, with a tab each for **Run
 cases** (assigned to you and not finished, grouped as In progress, Failed -
-retest, Blocked and Not run; each one opens the Execution Console), **Tasks**
+retest, Blocked and Not run; each one opens the Execution Console), **Work items**
 (tasks and sub-tasks assigned to you, from every project you can open, until
 they are done; overdue ones first, then by due date),
 **Defects** (open defects assigned to you or reported by you) and **Reviews**
@@ -211,13 +211,13 @@ is the **project switcher**: type to search, recent projects come first, and
 choosing one keeps you on the same tab when the other project has it, otherwise
 it opens that project's Overview.
 
-The tabs are **Overview**, **Tasks** (tasks, sub-tasks and the requirements in
+The tabs are **Overview**, **Work items** (tasks, sub-tasks and the requirements in
 them), **Test Cases**, **Test Runs**, **Defects**, **Reports**, **Plan** and
 **Team** (members and project roles). **Plan** (it was called Planning) holds
 everything that plans the work as sub-tabs: **Suites & plans**, **Sprints**,
 **Backlog**, **Requirements**, **Milestones**, **Workload** and **Releases &
 builds** (managers can edit a release's name, target date, status and notes).
-Sprints, Backlog and Requirements are the same views as on the Tasks tab, with
+Sprints, Backlog and Requirements are the same views as on the Work items tab, with
 the same rights; they are here so planning is in one place. A link such as
 `.../test-plans?section=sprints` opens a sub-tab; the address `/test-plans` is
 unchanged, so old links still work. Two icons in the project
@@ -234,7 +234,7 @@ as a page, and an old link or bookmark to it opens the project's Overview.
 
 **Choosing the tabs.** In **Project settings > Project navigation**, a manager can
 move tabs up or down with the arrow buttons (they work from the keyboard, and the
-change is announced) and untick **Show** for Tasks, Plan or Team. Overview,
+change is announced) and untick **Show** for Work items, Plan or Team. Overview,
 Test Cases, Test Runs, Defects and Reports are always shown (they can be moved).
 **Save tabs** stores it for everyone on that project; **Reset to defaults** puts
 the standard order back. A hidden tab is only left out of the tab row: its page
@@ -566,9 +566,9 @@ the **Retests** tab, and the earlier failure stays in the history.
 
 Severity, priority and status names are your organization's own sets.
 
-### Tasks (view and update)
+### Work items (view and update)
 
-A project's **Tasks** tab lists the pieces of work the requirements, test cases and
+A project's **Work items** tab lists the pieces of work the requirements, test cases and
 defects belong to. A task can have sub-tasks; the list shows them indented under
 their parent, and you can switch to a flat list or a board. Open a task to see
 what is in it and how it is going: progress, requirement coverage, pass rate,
@@ -584,7 +584,7 @@ open a task and choose its **Requirements** tab, or open a test case and follow 
 **Linked Requirements** card. As a Tester you read requirements and see their linked
 test cases and coverage; use it to understand why a case exists. Creating or
 versioning requirements is a Manager task. The **Traceability Matrix** (a button on
-the Tasks tab, also under Reports) shows coverage per requirement.
+the Work items tab, also under Reports) shows coverage per requirement.
 
 ### What a Tester sees when visibility is limited
 
@@ -628,10 +628,10 @@ active in that team who is not on the project yet, each with their own role. It
 adds the people who are in the team at that moment: changing the team later does
 not change the project.
 
-### Tasks and sub-tasks
+### Work items and sub-tasks
 
-The Tasks tab has two switches. **Section** chooses what you are looking at: **Tasks**,
-**Backlog**, **Sprints** or **Requirements**. **Layout** (only inside Tasks) chooses how
+The Work items tab has two switches. **Section** chooses what you are looking at: **Work items**,
+**Backlog**, **Sprints** or **Requirements**. **Layout** (only inside Work items) chooses how
 the tasks are laid out: **Hierarchy** (tasks with their sub-tasks), **Flat list** or
 **Board**. Going to the Backlog and back returns you to the layout you were using.
 A list of more than 25 tasks (or requirements) has the same footer as the other
@@ -645,7 +645,7 @@ A new task starts at the default priority and type.
 
 A task has a **Type** (Task, Story or Chore, or the types your organization
 lists under Settings > Fields) and an optional **Estimate** in hours. The
-**Backlog** view of the Tasks tab lists the project's open tasks in one order
+**Backlog** view of the Work items tab lists the project's open tasks in one order
 that everyone shares. If you may manage tasks, move one to the top, up or down
 with the buttons beside it.
 
@@ -682,7 +682,7 @@ waiting task. Q-Vera refuses links that would go round in a circle, and links
 between a task and its own sub-tasks. Adding and removing dependencies needs
 permission to manage tasks.
 
-Use a project's **Tasks** tab to group the work. **New Task** creates a task;
+Use a project's **Work items** tab to group the work. **New Task** creates a task;
 open a task and choose **Add sub-task** to break it down (up to five levels).
 Give a task an assignee, a priority, a release and start and due dates. A
 sub-task's due date cannot be later than its parent's.
@@ -718,7 +718,7 @@ Customise if your saved layout predates it): tasks done, a bar per status, and o
 and unassigned counts. The **Requirements Traceability Matrix** can be narrowed to
 one task, with or without its sub-tasks, and its CSV and Excel downloads follow;
 its coverage figure follows the task filter. The **Report
-builder** has a **Tasks** source (status, kind of status, level, parent, assignee,
+builder** has a **Work items** source (status, kind of status, level, parent, assignee,
 release, dates, overdue, and counts of sub-tasks, requirements, test cases and
 defects) and a **Task** field on defects. Search (and the command palette) finds
 tasks by title or by their TASK_ id.
@@ -728,11 +728,11 @@ tasks by title or by their TASK_ id.
 Requirements live in tasks. Open a task, choose its **Requirements** tab and
 **New requirement** to add one; it is created in that task. You can also use
 **+ New** in the top bar and choose **Requirement**, or **New Requirement** on the
-Tasks tab: pick the task, or leave it empty to file the requirement under the
+Work items tab: pick the task, or leave it empty to file the requirement under the
 project's **Unassigned requirements** task (see below). Open a requirement to edit it
 (each edit is a new version, the earlier wording is kept), move it to another task,
 and link the test cases that cover it. The **Traceability Matrix** (the button on the
-Tasks tab) shows coverage gaps: requirements with no linked test case yet. If AI
+Work items tab) shows coverage gaps: requirements with no linked test case yet. If AI
 features are enabled you can generate draft test cases from a requirement's text.
 The result is always a draft: a person reviews and accepts it before it becomes a
 real test case.
@@ -1020,7 +1020,9 @@ status (Active, Deactivated) and sort. From here you can:
     join. The person gets an invite link to set their own password and is added to
     those projects when they accept. Without a project they see none until someone
     adds them (Project > Team). This is the normal way to add people.
-  - **Invite from CSV**: invite many people from a file.
+  - **Invite from CSV**: invite many people from a file. An optional `projects` column
+    lists project names separated by semicolons; each person joins those projects when
+    they accept.
   - **Create with a password**: create someone directly with a temporary password.
 - Change a user's role from the **Role** column.
 - Use the **...** menu on a row (**Actions for <name>**) to **Reset password**,
@@ -1143,7 +1145,7 @@ data. People who may not open an area never see it, whatever you choose here.
   Reports & Analytics. **By lifecycle** uses Plan, Design, Run, Fix and Report:
   Projects under Plan, Test Cases and Test Library under Design, Test Runs under
   Run, Defects under Fix, Reports under Report. When a project is chosen in the
-  sidebar's project switcher, that project's **Plan** and **Tasks** pages also
+  sidebar's project switcher, that project's **Plan** and **Work items** pages also
   appear under Plan. The phone menu and command palette use the same grouping.
   Nothing is added or removed and the choice applies to everyone in the
   organization.

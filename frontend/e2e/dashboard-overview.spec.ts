@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
 
-import { bootstrapTenant, loginViaUi } from './fixtures'
+import { API_BASE_URL, bootstrapTenant, loginViaUi } from './fixtures'
 
 // ADR-110: Overview dashboard redesign -- four KPI cards (whole card = link, with a
 // previous-period trend), trend range control, honest empty state, Customize button.
@@ -17,12 +17,39 @@ async function fulfillCors(route: Route, status: number, json: unknown) {
   return route.fulfill({ status, headers, json: { data: json, error: null } })
 }
 
+// The Dashboard shows a first-run hero (not the KPI cards) while the tenant has no project (3.9),
+// so these specs give the tenant one project, with no execution activity yet.
+async function seedProject(page: Page) {
+  const response = await page.request.post(`${API_BASE_URL}/projects`, {
+    data: {
+      name: 'Dash Project',
+      domain: 'Motor',
+      priority: 'High',
+      manager_name: 'Jane Manager',
+      start_date: '2026-01-01',
+      end_date: '2026-12-31',
+      budget: '1000.00',
+      region: 'North America',
+    },
+  })
+  if (!response.ok()) throw new Error(`POST /projects failed (${response.status()}): ${await response.text()}`)
+}
+
 async function signIn(page: Page, request: Parameters<typeof bootstrapTenant>[0]) {
   const tenant = await bootstrapTenant(request, 'DashOv')
   await loginViaUi(page, tenant.tenantId, tenant.adminEmail, tenant.adminPassword)
+  await seedProject(page)
 }
 
-test('empty tenant: short empty state with a Start a test run action, no big n/a', async ({ page, request }) => {
+test('a brand-new tenant leads with Create your first project instead of empty cards', async ({ page, request }) => {
+  const tenant = await bootstrapTenant(request, 'DashOvNew')
+  await loginViaUi(page, tenant.tenantId, tenant.adminEmail, tenant.adminPassword)
+  await expect(page.getByRole('heading', { name: 'Create your first project', level: 2 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Getting started' })).toBeVisible()
+  await expect(page.getByTestId('kpi-card')).toHaveCount(0)
+})
+
+test('empty project: short empty state with a Start a test run action, no big n/a', async ({ page, request }) => {
   await signIn(page, request)
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto('/')

@@ -108,7 +108,7 @@ export function SidebarProjectSwitcher({ collapsed }: { collapsed: boolean }) {
       <button
         ref={triggerRef}
         type="button"
-        aria-label={`Switch project (now ${label})`}
+        aria-label={`${label} (Switch project)`}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}

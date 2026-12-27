@@ -7,7 +7,7 @@ export const SEGMENT_LABELS: Record<string, string> = {
   projects: 'Projects',
   'my-work': 'My Work',
   requirements: 'Requirements',
-  tasks: 'Tasks',
+  tasks: 'Work items',
   'task-statuses': 'Task Statuses',
   'test-cases': 'Test Cases',
   'test-repository': 'Test Cases',
@@ -118,7 +118,7 @@ export function buildCrumbs(pathname: string, names: CrumbNames = {}): Crumb[] {
       const hasPage = !(index === 0 && NO_LIST_PAGE.has(segments[0]))
       // ADR-128: requirements live in tasks; there is no Requirements list to link to.
       if (projectId && index === 2 && segment === 'requirements') {
-        return { path: `/projects/${projectId}/tasks`, label: 'Tasks', link: true, current: false }
+        return { path: `/projects/${projectId}/tasks`, label: 'Work items', link: true, current: false }
       }
       // The project's Defects tab is the project-filtered list at /defects.
       if (projectId && index === 2 && segment === 'defects') {

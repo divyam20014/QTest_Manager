@@ -34,7 +34,8 @@ test('projects: title, empty state with action for Admin, none for Tester', asyn
   await page.context().clearCookies()
   await tester(page)
   await page.goto('/projects')
-  await expect(page.getByText('No projects yet')).toBeVisible()
+  // A Tester cannot create projects, so the empty state says they are not on one yet.
+  await expect(page.getByText('You are not on any project yet')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Create your first project' })).toHaveCount(0)
 })
 

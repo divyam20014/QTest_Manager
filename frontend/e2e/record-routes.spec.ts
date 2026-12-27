@@ -50,7 +50,7 @@ test('records open inside their project and the old URLs redirect there', async 
   const tabs = page.getByRole('navigation', { name: 'Project sections' })
 
   const cases: [string, string, string, string][] = [
-    [`/requirements/${ids.requirementId}`, `/projects/${ids.projectId}/requirements/${ids.requirementId}`, 'Tasks', 'Routing requirement'],
+    [`/requirements/${ids.requirementId}`, `/projects/${ids.projectId}/requirements/${ids.requirementId}`, 'Work items', 'Routing requirement'],
     [`/test-cases/${ids.testCaseId}`, `/projects/${ids.projectId}/test-cases/${ids.testCaseId}`, 'Test Cases', 'Routing test case'],
     [`/defects/${ids.defectId}`, `/projects/${ids.projectId}/defects/${ids.defectId}`, 'Defects', 'Routing defect'],
   ]

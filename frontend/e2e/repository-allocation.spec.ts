@@ -99,11 +99,11 @@ test('a repository case is approved, allocated to a tester and executed in the w
   // --- The Admin sees the repository and its overview. ---
   await loginViaUi(page, tenant.tenantId, tenant.adminEmail, tenant.adminPassword)
   await page.goto('/repository')
-  await expect(page.getByRole('heading', { name: 'Test Case Repository' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Test Library' })).toBeVisible()
   await page.getByRole('tab', { name: 'Overview' }).click()
   await expect(page.getByText('Pending approvals')).toBeVisible()
   await expect(page.getByRole('list', { name: 'Test cases by status' })).toContainText('Approved')
-  await page.getByRole('tab', { name: 'My Repository' }).click()
+  await page.getByRole('tab', { name: 'My Library' }).click()
   await expect(page.getByText('Decline an expired card')).toBeVisible()
   await expect(page.getByText('Accept a valid card')).toBeVisible()
 

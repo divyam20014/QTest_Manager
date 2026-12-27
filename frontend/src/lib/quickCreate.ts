@@ -1,7 +1,16 @@
 import { hasPermission, isManagerOrAbove, type MeResponse } from '@/api/auth'
 import { defectNewPath } from '@/lib/entityRoutes'
 
-export type QuickCreateKind = 'test-case' | 'test-run' | 'defect' | 'project' | 'requirement' | 'task'
+export type QuickCreateKind =
+  | 'test-case'
+  | 'test-run'
+  | 'defect'
+  | 'project'
+  | 'requirement'
+  | 'task'
+  | 'sprint'
+  | 'test-suite'
+  | 'release'
 
 export interface QuickCreateAction {
   kind: QuickCreateKind
@@ -23,8 +32,10 @@ export function projectIdFromPath(pathname: string): string | undefined {
  * menu and the command palette. Each target is an existing list page that opens
  * its own create dialog on `?action=create`. Permissions mirror what those pages
  * themselves require, so nothing is offered that the page would then hide.
- * Test runs and requirements are created inside a project, so they are only
- * offered when a project is open (`projectId`).
+ * Test runs, requirements, sprints, suites and releases are created inside a project, so
+ * they are only offered when a project is open (`projectId`). Suites, sprints and releases
+ * are made on the Plan tab; the link carries `?action=new-...` and that page focuses or opens
+ * its own form (lib/useQuickAction.ts).
  */
 export function getQuickCreateActions(user: MeResponse | null, projectId?: string): QuickCreateAction[] {
   if (!user) return []
@@ -68,6 +79,28 @@ export function getQuickCreateActions(user: MeResponse | null, projectId?: strin
       label: 'New task',
       paletteLabel: 'Create Task',
       path: `/projects/${projectId}/tasks?action=new-task`,
+    })
+  }
+  if (projectId && hasPermission(user, 'planning.manage')) {
+    out.push({
+      kind: 'sprint',
+      label: 'New sprint',
+      paletteLabel: 'Create Sprint',
+      path: `/projects/${projectId}/test-plans?section=sprints&action=new-sprint`,
+    })
+  }
+  if (projectId && isManagerOrAbove(user)) {
+    out.push({
+      kind: 'test-suite',
+      label: 'New test suite',
+      paletteLabel: 'Create Test Suite',
+      path: `/projects/${projectId}/test-plans?action=new-suite`,
+    })
+    out.push({
+      kind: 'release',
+      label: 'New release',
+      paletteLabel: 'Create Release',
+      path: `/projects/${projectId}/test-plans?section=releases&action=new-release`,
     })
   }
   return out

@@ -2,7 +2,7 @@
 import type { ReleaseReadiness, ScopeKind } from '@/api/releaseMgmt'
 
 export const SCOPE_LABEL: Record<ScopeKind, string> = {
-  tasks: 'Tasks',
+  tasks: 'Work items',
   requirements: 'Requirements',
   runs: 'Test runs',
   plans: 'Test plans',

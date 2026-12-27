@@ -100,7 +100,7 @@ describe('record pages inside a project (ADR-127)', () => {
 
   it('points a requirement at the Tasks tab, because requirements live in tasks (ADR-128)', () => {
     const crumbs = buildCrumbs(`/projects/${PID}/requirements/${ID}`, { project: 'Apollo' })
-    expect(crumbs.map((c) => c.label)).toEqual(['Dashboard', 'Projects', 'Apollo', 'Tasks', 'Requirement'])
+    expect(crumbs.map((c) => c.label)).toEqual(['Dashboard', 'Projects', 'Apollo', 'Work items', 'Requirement'])
     expect(crumbs[3]).toMatchObject({ path: `/projects/${PID}/tasks`, link: true })
   })
 
@@ -116,7 +116,7 @@ describe('record pages inside a project (ADR-127)', () => {
       'Dashboard',
       'Projects',
       'Apollo',
-      'Tasks',
+      'Work items',
       'Task',
     ])
   })

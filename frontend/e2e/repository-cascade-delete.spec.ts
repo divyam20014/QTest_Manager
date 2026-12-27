@@ -48,7 +48,7 @@ test('deleting a sub-module and a domain takes their test cases with them', asyn
 
   await loginViaUi(page, tenant.tenantId, tenant.adminEmail, tenant.adminPassword)
   await page.goto('/repository')
-  await page.getByRole('tab', { name: 'My Repository' }).click()
+  await page.getByRole('tab', { name: 'My Library' }).click()
   await expect(page.getByText('Pay by card')).toBeVisible()
   await expect(page.getByText('Refund a payment')).toBeVisible()
 

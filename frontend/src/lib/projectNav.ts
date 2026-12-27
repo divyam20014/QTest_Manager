@@ -33,7 +33,7 @@ export interface ProjectTabDef {
 
 export const PROJECT_TABS: readonly ProjectTabDef[] = [
   { key: 'overview', label: 'Overview', core: true, hideable: false, description: 'Health, trends and risk at a glance.', to: (id) => `/projects/${id}` },
-  { key: 'tasks', label: 'Tasks', core: false, hideable: true, description: 'Tasks and sub-tasks that group requirements, test cases and defects.', to: (id) => `/projects/${id}/tasks` },
+  { key: 'tasks', label: 'Work items', core: false, hideable: true, description: 'Tasks and sub-tasks that group requirements, test cases and defects.', to: (id) => `/projects/${id}/tasks` },
   { key: 'test-cases', label: 'Test Cases', core: true, hideable: false, description: 'The test cases of this project.', to: (id) => `/projects/${id}/test-cases` },
   { key: 'test-runs', label: 'Test Runs', core: true, hideable: false, description: 'Test execution cycles and results.', to: (id) => `/projects/${id}/test-runs` },
   { key: 'defects', label: 'Defects', core: true, hideable: false, description: 'Defects reported against the project.', to: (id) => `/defects?projectId=${id}` },

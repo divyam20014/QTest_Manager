@@ -135,7 +135,7 @@ test('fan-out, duplicates, claiming, accept and decline and completion', async (
     const table = group.getByRole('table', { name: 'Testers in this group' })
     await expect(table).toContainText('alice')
     await expect(table).toContainText('bob')
-    await group.getByRole('button', { name: 'Close dialog' }).click()
+    await group.getByRole('button', { name: 'Close panel' }).click()
 
     // Each tester has the whole set, in their own run.
     for (const api of [aliceApi, bobApi]) {
@@ -209,7 +209,7 @@ test('fan-out, duplicates, claiming, accept and decline and completion', async (
     await edit.getByRole('button', { name: 'Save' }).click()
     const pool = managerPage.getByRole('dialog', { name: 'Open pool' })
     await expect(pool).toContainText('Testers can claim (up to 1 each)')
-    await pool.getByRole('button', { name: 'Close dialog' }).click()
+    await pool.getByRole('button', { name: 'Close panel' }).click()
   })
 
   await test.step('a tester claims a test case, up to the cap', async () => {

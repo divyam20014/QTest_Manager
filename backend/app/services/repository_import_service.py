@@ -35,7 +35,7 @@ import csv
 import io
 import json
 from dataclasses import dataclass, replace
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -72,7 +72,7 @@ from app.models.test_case import TestCase
 from app.schemas.repository import RepoCaseCreate
 from app.schemas.test_case import StepIn
 from app.services import import_export_service as ies
-from app.services import job_service
+from app.services import import_pipeline, job_service
 from app.services import repository_file_mapper as mapper
 from app.services import repository_service as repo
 
@@ -717,32 +717,20 @@ def create_preview(
         "missing_columns": mapped.missing_columns,
     }
     counts = outcome.counts()
-    payload = ies._pack(
-        {
+    session = import_pipeline.store_preview(
+        db,
+        actor,
+        kind=KIND,
+        project_id=None,
+        filename=filename,
+        payload={
             "meta": meta,
             "rows": [[n, cells] for n, cells in mapped.rows],
             "results": [r.as_dict() for r in outcome.rows],
             "positions_to_create": outcome.modules_to_create,
-        }
+        },
+        counts=counts,
     )
-    if len(payload) > settings.import_session_max_bytes:
-        raise ValidationAppError("The file is too large to preview; split it into smaller files")
-    ies.purge_expired(db, actor.tenant_id)
-    session = ImportSession(
-        tenant_id=actor.tenant_id,
-        user_id=actor.user_id,
-        kind=KIND,
-        project_id=None,
-        filename=(filename or "")[:255] or None,
-        status="pending",
-        payload=payload,
-        row_count=counts["rows"],
-        valid_count=counts["importable"],
-        error_count=counts["errors"],
-        expires_at=datetime.now(UTC) + timedelta(minutes=settings.import_session_ttl_minutes),
-    )
-    db.add(session)
-    db.commit()
     updates = sum(1 for r in outcome.rows if r.plan.get("update_id") and not r.errors)
     duplicates = sum(1 for r in outcome.rows if r.plan.get("duplicate_of") and not r.errors)
     issues, truncated = ies._issues(outcome)
@@ -820,7 +808,7 @@ def _run_commit(
     options: Options,
 ) -> dict[str, Any]:
     """Validate again and write in the caller's transaction (no commit here)."""
-    data = ies._unpack(session.payload)
+    data = import_pipeline.unpack(session.payload)
     rows = [(int(n), cells) for n, cells in data["rows"]]
     present = set(data["meta"].get("present_columns", []))
     outcome = validate_rows(db, actor, rows, options, present=present)
@@ -1041,7 +1029,9 @@ def _record(
             tenant_id=actor.tenant_id,
             user_id=actor.user_id,
             filename=session.filename,
-            file_type=(ies._unpack(session.payload).get("meta", {}) or {}).get("file_type"),
+            file_type=(import_pipeline.unpack(session.payload).get("meta", {}) or {}).get(
+                "file_type"
+            ),
             mode=options.mode,
             update_existing=options.update_existing,
             skip_duplicates=options.skip_duplicates,
@@ -1073,8 +1063,8 @@ def commit(
         raise ValidationAppError("mode must be 'all_or_nothing' or 'skip_invalid'")
     if options.update_existing:
         _actor(actor, "repository.edit")
-    session = ies._load_session(db, actor, KIND, token, lock=True)
-    missing = ies._unpack(session.payload)["meta"].get("missing_columns") or []
+    session = import_pipeline.load_session(db, actor, KIND, token, lock=True)
+    missing = import_pipeline.unpack(session.payload)["meta"].get("missing_columns") or []
     if missing:
         raise ValidationAppError(
             "The file lacks the mandatory column(s): " + ", ".join(missing) + ". Add them to the "
@@ -1162,16 +1152,7 @@ def run_commit_job(db: Session, job: Any) -> dict[str, Any]:
         permissions=frozenset(payload.get("permissions", [])),
     )
     options = Options(**payload["options"])
-    session = db.execute(
-        select(ImportSession)
-        .where(
-            ImportSession.tenant_id == actor.tenant_id,
-            ImportSession.id == UUID(payload["session_id"]),
-        )
-        .with_for_update()
-    ).scalar_one_or_none()
-    if session is None:
-        raise NotFoundError("The import preview was not found or has expired")
+    session = import_pipeline.lock_session_for_job(db, actor.tenant_id, UUID(payload["session_id"]))
     history_id = UUID(payload["history_id"])
     try:
         summary = _run_commit(db, actor, session, options)
@@ -1309,8 +1290,8 @@ def history_error_report(db: Session, actor: ies.Actor, history_id: UUID) -> str
 def preview_error_report(db: Session, actor: ies.Actor, token: str) -> str:
     """The rows of a preview that have errors or warnings, as CSV, before committing."""
     _actor(actor, "repository.import")
-    session = ies._load_session(db, actor, KIND, token, any_status=True)
-    results = ies._unpack(session.payload)["results"]
+    session = import_pipeline.load_session(db, actor, KIND, token, any_status=True)
+    results = import_pipeline.unpack(session.payload)["results"]
     entries = [
         {
             "row_number": r["row_number"],

@@ -85,6 +85,44 @@ def test_bulk_invite_dry_run_creates_nothing(client: TestClient, platform_admin:
     assert "pending" in again["results"][0]["message"]
 
 
+def test_bulk_invite_adds_people_to_the_projects_named_in_the_row(
+    client: TestClient, platform_admin: dict
+) -> None:
+    _admin(client, platform_admin)
+    apex = _create_project(client)
+    rows = [
+        {
+            "email": "dev1@horizon.com",
+            "name": "Dev One",
+            "role": "tester",
+            "projects": f"  {apex['name'].upper()} ; {apex['name']} ",  # case, spaces, repeats
+        },
+        {"email": "dev2@horizon.com", "name": "Dev Two", "role": "tester", "projects": "No Such"},
+        {"email": "dev3@horizon.com", "name": "Dev Three", "role": "tester"},
+    ]
+    preview = _bulk(client, rows, dry_run=True).json()["data"]
+    assert [r["status"] for r in preview["results"]] == ["ready", "error", "ready"]
+    assert "No Such" in preview["results"][1]["message"]
+
+    data = _bulk(client, rows).json()["data"]
+    assert [r["status"] for r in data["results"]] == ["invited", "error", "invited"]
+
+    accepted = client.post(
+        f"/api/v1/users/invite/{data['results'][0]['invite_token']}/accept",
+        json={"password": "NewPassw0rd!x"},
+    )
+    assert accepted.status_code == 200, accepted.text
+    new_id = accepted.json()["data"]["id"]
+    members = client.get(f"/api/v1/projects/{apex['id']}/members").json()["data"]
+    assert new_id in {m["user_id"] for m in members}
+    # The row without a projects column joins nothing.
+    other = client.post(
+        f"/api/v1/users/invite/{data['results'][2]['invite_token']}/accept",
+        json={"password": "NewPassw0rd!x"},
+    ).json()["data"]["id"]
+    assert other not in {m["user_id"] for m in members}
+
+
 def test_bulk_invite_needs_user_manage(client: TestClient, platform_admin: dict) -> None:
     tenant_id = _admin(client, platform_admin)
     _create_user(client, TESTER[0], "Tester One", "tester", TESTER[1])
@@ -145,3 +183,21 @@ def test_admin_checklist_has_its_own_steps(client: TestClient, platform_admin: d
     after = client.get("/api/v1/onboarding/checklist").json()["data"]
     done = {s["key"]: s["done"] for s in after["steps"]}
     assert done == {"create_project": True, "invite_user": True, "write_case": False}
+
+
+def test_checklist_steps_point_at_pages_that_exist() -> None:
+    """Every role's steps link to the current routes (the repository lives at /test-repository)."""
+    from app.services import onboarding_service as svc
+
+    known = {
+        "/test-repository",
+        "/my-work",
+        "/defects/new",
+        "/test-runs",
+        "/projects",
+        "/admin/users",
+    }
+    for steps in (svc._TESTER, svc._MANAGER, svc._ADMIN):
+        for key, _title, _hint, path, _check in steps:
+            assert path in known, f"{key} points at {path}"
+    assert not any(step[3] == "/test-cases" for step in svc._TESTER + svc._MANAGER + svc._ADMIN)

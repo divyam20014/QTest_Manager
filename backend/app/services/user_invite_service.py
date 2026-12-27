@@ -157,12 +157,45 @@ def _normalise_role(raw: str) -> str:
     return _ROLE_ALIASES.get(key, key)
 
 
+def _project_names(db: Session, tenant_id: UUID) -> dict[str, list[UUID]]:
+    """Lower-cased project name -> ids, for resolving a bulk upload's `projects` column."""
+    names: dict[str, list[UUID]] = {}
+    for pid, name in db.execute(
+        select(Project.id, Project.name).where(Project.tenant_id == tenant_id)
+    ):
+        names.setdefault(name.strip().lower(), []).append(pid)
+    return names
+
+
+def _resolve_projects(raw: str, names: dict[str, list[UUID]]) -> list[UUID]:
+    """Turn "Apex; Beta | apex" into project ids (no repeats, order kept). A name that
+    matches no project, or more than one, is an error: guessing would put a person into the
+    wrong project."""
+    ids: list[UUID] = []
+    for part in raw.replace("|", ";").split(";"):
+        name = part.strip()
+        if not name:
+            continue
+        matches = names.get(name.lower(), [])
+        if not matches:
+            raise ValidationAppError(f"Project '{name}' was not found")
+        if len(matches) > 1:
+            raise ValidationAppError(f"More than one project is named '{name}'")
+        if matches[0] not in ids:
+            ids.append(matches[0])
+    return ids
+
+
 def bulk_invite(
     db: Session, tenant_id: UUID, actor_user_id: UUID, req: BulkInviteRequest
 ) -> BulkInviteOut:
     """Invite many people at once. Rows are independent: each is validated and
     invited on its own, and a bad row is reported without stopping the rest."""
     results: list[BulkInviteRowResult] = []
+    set_tenant_context(db, str(tenant_id))
+    project_names = (
+        _project_names(db, tenant_id) if any(r.projects.strip() for r in req.rows) else {}
+    )
     seen: set[str] = set()
     for index, row in enumerate(req.rows, start=1):
         # The tenant GUC is transaction-local: each row's commit/rollback clears it.
@@ -204,6 +237,7 @@ def bulk_invite(
             )
             continue
         try:
+            project_ids = _resolve_projects(row.projects, project_names)
             if req.dry_run:
                 _check_invitable(db, tenant_id, key, role)
                 results.append(BulkInviteRowResult(row=index, email=email, status="ready"))
@@ -212,7 +246,12 @@ def bulk_invite(
                 db,
                 tenant_id,
                 actor_user_id,
-                UserInviteRequest(email=checked, name=name, role=role),  # type: ignore[arg-type]
+                UserInviteRequest(
+                    email=checked,
+                    name=name,
+                    role=role,  # type: ignore[arg-type]
+                    project_ids=project_ids,
+                ),
             )
         except (AppError, PydanticValidationError) as exc:
             db.rollback()

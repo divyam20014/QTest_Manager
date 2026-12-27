@@ -64,7 +64,7 @@ export function TaskDetail() {
         description="It may have been deleted, or you may not have access to it."
         action={
           <Link to={`/projects/${projectId}/tasks`} className="underline-offset-2 hover:underline">
-            Back to Tasks
+            Back to Work items
           </Link>
         }
       />
@@ -83,7 +83,7 @@ export function TaskDetail() {
             to={parent ? `/projects/${projectId}/tasks/${parent.id}` : `/projects/${projectId}/tasks`}
             className="inline-flex text-sm text-[var(--muted-foreground)] underline-offset-2 hover:underline max-md:min-h-11 max-md:items-center"
           >
-            <ArrowLeft aria-hidden="true" className="mr-1 inline size-3.5" />{parent ? taskLabel(parent) : 'Tasks'}
+            <ArrowLeft aria-hidden="true" className="mr-1 inline size-3.5" />{parent ? taskLabel(parent) : 'Work items'}
           </Link>
         }
         title={task.title}

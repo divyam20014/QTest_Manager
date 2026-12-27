@@ -67,7 +67,7 @@ test('creating a run with the skip option leaves the quarantined case out', asyn
   await page.getByLabel('Name').fill('Skip quarantined run')
   await page.getByRole('checkbox', { name: /Verify settlement/ }).check()
   await page.getByRole('checkbox', { name: /Stable login check/ }).check()
-  await page.getByRole('checkbox', { name: /Skip quarantined cases \(1\)/ }).check()
+  await page.getByRole('checkbox', { name: /Skip quarantined cases \(1 selected\)/ }).check()
   await page.getByRole('button', { name: 'Create Test Run' }).click()
   await expect(page).toHaveURL(/\/test-runs\/[0-9a-f-]+$/, { timeout: 15000 })
 

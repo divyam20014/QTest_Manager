@@ -608,6 +608,28 @@ describe('AllocationsTab', () => {
     )
   })
 
+  it('assigns and edits inside the one drawer, never in a dialog stacked on it (3.8b)', async () => {
+    const user = userEvent.setup()
+    renderUi(<AllocationsTab />)
+    await user.click(await screen.findByRole('button', { name: 'Release 4 regression' }))
+    await screen.findByRole('table', { name: 'Allocated test cases' })
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+
+    await user.click(screen.getByRole('button', { name: 'Assign 1 unassigned' }))
+    const panel = await screen.findByRole('dialog', { name: 'Assign test cases' })
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    expect(within(panel).queryByRole('table', { name: 'Allocated test cases' })).toBeNull()
+
+    // Cancel goes back to the allocation, in the same drawer.
+    await user.click(within(panel).getByRole('button', { name: 'Cancel' }))
+    expect(await screen.findByRole('table', { name: 'Allocated test cases' })).toBeInTheDocument()
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+
+    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    expect(await screen.findByRole('dialog', { name: 'Edit allocation' })).toBeInTheDocument()
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+  })
+
   it('reassigns the selected test cases with a reason', async () => {
     const user = userEvent.setup()
     api.reassignAllocation.mockResolvedValue({ changed: 1, skipped: [], allocation: allocationDetail() })
