@@ -15,6 +15,7 @@ Revises: d1e2f3a4b5c6
 Create Date: 2026-11-17 10:00:00.000000
 
 """
+
 from typing import Sequence, Union
 
 from alembic import op

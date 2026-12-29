@@ -5,6 +5,7 @@ Revises: 511f7b966b3f
 Create Date: 2026-11-11 00:00:00.000000
 
 """
+
 from typing import Sequence, Union
 
 import sqlalchemy as sa
@@ -21,9 +22,7 @@ def upgrade() -> None:
     # A custom role has no fixed code (only the 3 system roles do) -- the
     # baseline schema made this NOT NULL when only system roles existed.
     op.alter_column("roles", "code", existing_type=sa.String(), nullable=True)
-    op.add_column(
-        "roles", sa.Column("tenant_id", postgresql.UUID(as_uuid=True), nullable=True)
-    )
+    op.add_column("roles", sa.Column("tenant_id", postgresql.UUID(as_uuid=True), nullable=True))
     op.add_column(
         "roles",
         sa.Column("is_system", sa.Boolean(), server_default="false", nullable=False),
@@ -109,8 +108,10 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.execute("DELETE FROM role_permissions WHERE permission_id = "
-               "(SELECT id FROM permissions WHERE code = 'project.view.all')")
+    op.execute(
+        "DELETE FROM role_permissions WHERE permission_id = "
+        "(SELECT id FROM permissions WHERE code = 'project.view.all')"
+    )
     op.execute("DELETE FROM permissions WHERE code = 'project.view.all'")
     op.execute("DROP POLICY IF EXISTS tenant_isolation ON roles")
     op.execute("ALTER TABLE roles DISABLE ROW LEVEL SECURITY")

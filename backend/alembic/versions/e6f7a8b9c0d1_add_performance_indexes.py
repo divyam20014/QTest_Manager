@@ -27,27 +27,24 @@ Revises: d5e6f7a8b9c0
 Create Date: 2026-11-11 15:00:00.000000
 
 """
+
 from typing import Sequence, Union
 
 from alembic import op
 
 
 # revision identifiers, used by Alembic.
-revision: str = 'e6f7a8b9c0d1'
-down_revision: Union[str, None] = 'd5e6f7a8b9c0'
+revision: str = "e6f7a8b9c0d1"
+down_revision: Union[str, None] = "d5e6f7a8b9c0"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    op.create_index(
-        'ix_test_cases_tenant_project', 'test_cases', ['tenant_id', 'project_id']
-    )
-    op.create_index(
-        'ix_defects_tenant_project', 'defects', ['tenant_id', 'project_id']
-    )
+    op.create_index("ix_test_cases_tenant_project", "test_cases", ["tenant_id", "project_id"])
+    op.create_index("ix_defects_tenant_project", "defects", ["tenant_id", "project_id"])
 
 
 def downgrade() -> None:
-    op.drop_index('ix_defects_tenant_project', table_name='defects')
-    op.drop_index('ix_test_cases_tenant_project', table_name='test_cases')
+    op.drop_index("ix_defects_tenant_project", table_name="defects")
+    op.drop_index("ix_test_cases_tenant_project", table_name="test_cases")

@@ -34,14 +34,10 @@ def upgrade() -> None:
         ["id"],
         ondelete="SET NULL",
     )
-    op.create_index(
-        "ix_project_members_role_id", "project_members", ["role_id"]
-    )
+    op.create_index("ix_project_members_role_id", "project_members", ["role_id"])
 
 
 def downgrade() -> None:
     op.drop_index("ix_project_members_role_id", table_name="project_members")
-    op.drop_constraint(
-        "fk_project_members_role_id_roles", "project_members", type_="foreignkey"
-    )
+    op.drop_constraint("fk_project_members_role_id_roles", "project_members", type_="foreignkey")
     op.drop_column("project_members", "role_id")

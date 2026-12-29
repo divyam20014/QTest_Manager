@@ -125,7 +125,9 @@ def upgrade() -> None:
         sa.Column("snapshot", postgresql.JSONB(), nullable=False),
         _fk_release(),
     )
-    op.create_index("ix_release_approvals_release", "release_approvals", ["release_id", "signed_at"])
+    op.create_index(
+        "ix_release_approvals_release", "release_approvals", ["release_id", "signed_at"]
+    )
     op.create_index("ix_release_approvals_tenant_id", "release_approvals", ["tenant_id"])
     # A sign-off is a record of what was signed: it is never changed or removed.
     op.execute(

@@ -106,7 +106,9 @@ def upgrade() -> None:
         sa.Column(
             "created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
         ),
-        sa.CheckConstraint("hours_per_week > 0 and hours_per_week <= 168", name="ck_allocation_hours"),
+        sa.CheckConstraint(
+            "hours_per_week > 0 and hours_per_week <= 168", name="ck_allocation_hours"
+        ),
         sa.CheckConstraint("start_date <= end_date", name="ck_allocation_dates"),
     )
     op.create_index("ix_allocations_project", "resource_allocations", ["project_id", "start_date"])

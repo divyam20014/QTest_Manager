@@ -18,6 +18,7 @@ Revises: f6b8d0a2c4e5
 Create Date: 2026-11-30 16:00:00.000000
 
 """
+
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
@@ -49,7 +50,9 @@ def _rls(table: str) -> None:
 
 def _pk() -> sa.Column:
     return sa.Column(
-        "id", postgresql.UUID(as_uuid=True), server_default=sa.text("gen_random_uuid()"),
+        "id",
+        postgresql.UUID(as_uuid=True),
+        server_default=sa.text("gen_random_uuid()"),
         nullable=False,
     )
 
@@ -66,7 +69,9 @@ def upgrade() -> None:
         sa.Column("mode", sa.String(), server_default="single", nullable=False),
         sa.Column("updated_by", postgresql.UUID(as_uuid=True), nullable=True),
         sa.Column(
-            "updated_at", sa.DateTime(timezone=True), server_default=sa.text("now()"),
+            "updated_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
             nullable=False,
         ),
         sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"]),
@@ -91,7 +96,9 @@ def upgrade() -> None:
         sa.CheckConstraint("step_order >= 1", name="ck_approval_steps_order"),
         sa.CheckConstraint("char_length(btrim(name)) >= 1", name="ck_approval_steps_name"),
     )
-    op.create_index("ix_approval_workflow_steps_tenant_id", "approval_workflow_steps", ["tenant_id"])
+    op.create_index(
+        "ix_approval_workflow_steps_tenant_id", "approval_workflow_steps", ["tenant_id"]
+    )
 
     op.create_table(
         "test_case_approvals",
@@ -101,13 +108,17 @@ def upgrade() -> None:
         sa.Column("test_case_version_id", postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column("submitted_by", postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column(
-            "submitted_at", sa.DateTime(timezone=True), server_default=sa.text("now()"),
+            "submitted_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
             nullable=False,
         ),
         sa.Column("status", sa.String(), server_default="pending", nullable=False),
         sa.Column("current_step", sa.Integer(), server_default="1", nullable=False),
         sa.Column("total_steps", sa.Integer(), server_default="1", nullable=False),
-        sa.Column("steps", postgresql.JSONB(), server_default=sa.text("'[]'::jsonb"), nullable=False),
+        sa.Column(
+            "steps", postgresql.JSONB(), server_default=sa.text("'[]'::jsonb"), nullable=False
+        ),
         sa.Column("completed_at", sa.DateTime(timezone=True), nullable=True),
         sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"]),
         sa.ForeignKeyConstraint(["test_case_id"], ["test_cases.id"]),
@@ -138,7 +149,9 @@ def upgrade() -> None:
         sa.Column("decided_by", postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column("reason", sa.Text(), nullable=True),
         sa.Column(
-            "decided_at", sa.DateTime(timezone=True), server_default=sa.text("now()"),
+            "decided_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
             nullable=False,
         ),
         sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"]),
@@ -146,7 +159,9 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["decided_by"], ["users.id"]),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("approval_id", "step_order", name="uq_approval_decisions_step"),
-        sa.CheckConstraint("decision in ('approved','rejected')", name="ck_approval_decisions_decision"),
+        sa.CheckConstraint(
+            "decision in ('approved','rejected')", name="ck_approval_decisions_decision"
+        ),
         # A rejection always says why.
         sa.CheckConstraint(
             "decision = 'approved' OR char_length(btrim(coalesce(reason, ''))) >= 3",
@@ -163,7 +178,9 @@ def upgrade() -> None:
     op.execute(f"REVOKE UPDATE, DELETE ON test_case_approval_decisions FROM {APP_ROLE}")
 
     op.add_column("test_cases", sa.Column("archived_at", sa.DateTime(timezone=True), nullable=True))
-    op.add_column("test_cases", sa.Column("archived_by", postgresql.UUID(as_uuid=True), nullable=True))
+    op.add_column(
+        "test_cases", sa.Column("archived_by", postgresql.UUID(as_uuid=True), nullable=True)
+    )
     op.create_foreign_key(
         "fk_test_cases_archived_by", "test_cases", "users", ["archived_by"], ["id"]
     )

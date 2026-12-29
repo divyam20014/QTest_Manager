@@ -86,9 +86,7 @@ PROJECT_OF: dict[str, str] = {
     ),
     "task_test_case_links": _through("join tasks o on o.id = r.task_id", column="o.project_id"),
     "defect_links": _through("join defects o on o.id = r.defect_id", column="o.project_id"),
-    "test_run_cases": _through(
-        "join test_runs o on o.id = r.test_run_id", column="o.project_id"
-    ),
+    "test_run_cases": _through("join test_runs o on o.id = r.test_run_id", column="o.project_id"),
     "execution_steps": _through(
         "join test_run_cases c on c.id = r.test_run_case_id",
         "join test_runs o on o.id = c.test_run_id",
@@ -97,9 +95,7 @@ PROJECT_OF: dict[str, str] = {
     "test_suite_cases": _through(
         "join test_suites o on o.id = r.test_suite_id", column="o.project_id"
     ),
-    "test_plan_runs": _through(
-        "join test_plans o on o.id = r.test_plan_id", column="o.project_id"
-    ),
+    "test_plan_runs": _through("join test_plans o on o.id = r.test_plan_id", column="o.project_id"),
     "comments": _BY_OWNER,
     "attachments": _BY_OWNER,
     "custom_field_values": _BY_OWNER,

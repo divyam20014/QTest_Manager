@@ -10,6 +10,7 @@ Revises: d3e4f5a6b7c8
 Create Date: 2026-11-10 21:00:00.000000
 
 """
+
 from typing import Sequence, Union
 
 from alembic import op
@@ -18,8 +19,8 @@ from sqlalchemy.dialects import postgresql
 
 
 # revision identifiers, used by Alembic.
-revision: str = 'e4f5a6b7c8d9'
-down_revision: Union[str, None] = 'd3e4f5a6b7c8'
+revision: str = "e4f5a6b7c8d9"
+down_revision: Union[str, None] = "d3e4f5a6b7c8"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
@@ -28,30 +29,44 @@ APP_ROLE = "qtesthub_app"
 
 def upgrade() -> None:
     op.create_table(
-        'background_jobs',
-        sa.Column('id', postgresql.UUID(as_uuid=True), server_default=sa.text('gen_random_uuid()'), nullable=False),
-        sa.Column('tenant_id', postgresql.UUID(as_uuid=True), nullable=False),
-        sa.Column('job_type', sa.String(), nullable=False),
-        sa.Column('payload', postgresql.JSONB(), nullable=False),
-        sa.Column('status', sa.String(), server_default='queued', nullable=False),
-        sa.Column('attempts', sa.SmallInteger(), server_default='0', nullable=False),
-        sa.Column('error', sa.String(), nullable=True),
-        sa.Column('result', postgresql.JSONB(), nullable=True),
-        sa.Column('created_by', postgresql.UUID(as_uuid=True), nullable=False),
-        sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
-        sa.Column('started_at', sa.DateTime(timezone=True), nullable=True),
-        sa.Column('finished_at', sa.DateTime(timezone=True), nullable=True),
-        sa.CheckConstraint("status in ('queued','running','succeeded','failed')", name='ck_background_jobs_status'),
-        sa.ForeignKeyConstraint(['tenant_id'], ['tenants.id']),
-        sa.ForeignKeyConstraint(['created_by'], ['users.id']),
-        sa.PrimaryKeyConstraint('id'),
+        "background_jobs",
+        sa.Column(
+            "id",
+            postgresql.UUID(as_uuid=True),
+            server_default=sa.text("gen_random_uuid()"),
+            nullable=False,
+        ),
+        sa.Column("tenant_id", postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column("job_type", sa.String(), nullable=False),
+        sa.Column("payload", postgresql.JSONB(), nullable=False),
+        sa.Column("status", sa.String(), server_default="queued", nullable=False),
+        sa.Column("attempts", sa.SmallInteger(), server_default="0", nullable=False),
+        sa.Column("error", sa.String(), nullable=True),
+        sa.Column("result", postgresql.JSONB(), nullable=True),
+        sa.Column("created_by", postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
+            nullable=False,
+        ),
+        sa.Column("started_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("finished_at", sa.DateTime(timezone=True), nullable=True),
+        sa.CheckConstraint(
+            "status in ('queued','running','succeeded','failed')", name="ck_background_jobs_status"
+        ),
+        sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"]),
+        sa.ForeignKeyConstraint(["created_by"], ["users.id"]),
+        sa.PrimaryKeyConstraint("id"),
     )
-    op.create_index(op.f('ix_background_jobs_tenant_id'), 'background_jobs', ['tenant_id'], unique=False)
+    op.create_index(
+        op.f("ix_background_jobs_tenant_id"), "background_jobs", ["tenant_id"], unique=False
+    )
     # Partial index: the worker's claim query only ever scans queued rows.
     op.create_index(
-        'ix_background_jobs_status_created_at',
-        'background_jobs',
-        ['status', 'created_at'],
+        "ix_background_jobs_status_created_at",
+        "background_jobs",
+        ["status", "created_at"],
         unique=False,
         postgresql_where=sa.text("status = 'queued'"),
     )
@@ -60,4 +75,4 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.drop_table('background_jobs')
+    op.drop_table("background_jobs")

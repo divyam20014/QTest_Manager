@@ -17,6 +17,7 @@ Revises: e6f7a8b9c0d1
 Create Date: 2026-11-11 04:27:30.832225
 
 """
+
 from typing import Sequence, Union
 
 from alembic import op
@@ -25,8 +26,8 @@ from sqlalchemy.dialects import postgresql
 
 
 # revision identifiers, used by Alembic.
-revision: str = '511f7b966b3f'
-down_revision: Union[str, None] = 'e6f7a8b9c0d1'
+revision: str = "511f7b966b3f"
+down_revision: Union[str, None] = "e6f7a8b9c0d1"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
@@ -38,19 +39,31 @@ GRANTED_TO_ROLES = ["admin"]
 
 def upgrade() -> None:
     op.create_table(
-        'service_tokens',
-        sa.Column('id', postgresql.UUID(as_uuid=True), server_default=sa.text('gen_random_uuid()'), nullable=False),
-        sa.Column('tenant_id', postgresql.UUID(as_uuid=True), nullable=False),
-        sa.Column('name', sa.String(), nullable=False),
-        sa.Column('token_hash', sa.String(), nullable=False),
-        sa.Column('scope', sa.String(), server_default='ci_results', nullable=False),
-        sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
-        sa.Column('last_used_at', sa.DateTime(timezone=True), nullable=True),
-        sa.Column('revoked_at', sa.DateTime(timezone=True), nullable=True),
-        sa.ForeignKeyConstraint(['tenant_id'], ['tenants.id']),
-        sa.PrimaryKeyConstraint('id'),
+        "service_tokens",
+        sa.Column(
+            "id",
+            postgresql.UUID(as_uuid=True),
+            server_default=sa.text("gen_random_uuid()"),
+            nullable=False,
+        ),
+        sa.Column("tenant_id", postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column("name", sa.String(), nullable=False),
+        sa.Column("token_hash", sa.String(), nullable=False),
+        sa.Column("scope", sa.String(), server_default="ci_results", nullable=False),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
+            nullable=False,
+        ),
+        sa.Column("last_used_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("revoked_at", sa.DateTime(timezone=True), nullable=True),
+        sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"]),
+        sa.PrimaryKeyConstraint("id"),
     )
-    op.create_index(op.f('ix_service_tokens_tenant_id'), 'service_tokens', ['tenant_id'], unique=False)
+    op.create_index(
+        op.f("ix_service_tokens_tenant_id"), "service_tokens", ["tenant_id"], unique=False
+    )
     op.execute("ALTER TABLE service_tokens ENABLE ROW LEVEL SECURITY")
     op.execute("ALTER TABLE service_tokens FORCE ROW LEVEL SECURITY")
     op.execute(
@@ -63,15 +76,15 @@ def upgrade() -> None:
     op.execute(f"GRANT SELECT, INSERT, UPDATE, DELETE ON service_tokens TO {APP_ROLE}")
 
     op.add_column(
-        'audit_logs',
-        sa.Column('service_token_id', postgresql.UUID(as_uuid=True), nullable=True),
+        "audit_logs",
+        sa.Column("service_token_id", postgresql.UUID(as_uuid=True), nullable=True),
     )
     op.create_foreign_key(
-        'fk_audit_logs_service_token_id',
-        'audit_logs',
-        'service_tokens',
-        ['service_token_id'],
-        ['id'],
+        "fk_audit_logs_service_token_id",
+        "audit_logs",
+        "service_tokens",
+        ["service_token_id"],
+        ["id"],
     )
 
     conn = op.get_bind()
@@ -107,8 +120,8 @@ def downgrade() -> None:
     )
     conn.execute(sa.text("DELETE FROM permissions WHERE code = :code"), {"code": PERMISSION_CODE})
 
-    op.drop_constraint('fk_audit_logs_service_token_id', 'audit_logs', type_='foreignkey')
-    op.drop_column('audit_logs', 'service_token_id')
+    op.drop_constraint("fk_audit_logs_service_token_id", "audit_logs", type_="foreignkey")
+    op.drop_column("audit_logs", "service_token_id")
 
     op.execute("DROP POLICY IF EXISTS tenant_isolation ON service_tokens")
-    op.drop_table('service_tokens')
+    op.drop_table("service_tokens")

@@ -16,6 +16,7 @@ Revises: 053233f28383
 Create Date: 2026-11-11 12:00:00.000000
 
 """
+
 from typing import Sequence, Union
 
 import sqlalchemy as sa
@@ -51,12 +52,8 @@ def upgrade() -> None:
         "defects",
         sa.Column("module_id", postgresql.UUID(as_uuid=True), nullable=True),
     )
-    op.create_foreign_key(
-        "fk_defects_assigned_to", "defects", "users", ["assigned_to"], ["id"]
-    )
-    op.create_foreign_key(
-        "fk_defects_module_id", "defects", "test_modules", ["module_id"], ["id"]
-    )
+    op.create_foreign_key("fk_defects_assigned_to", "defects", "users", ["assigned_to"], ["id"])
+    op.create_foreign_key("fk_defects_module_id", "defects", "test_modules", ["module_id"], ["id"])
 
     op.drop_constraint("ck_field_options_field_key", "field_options", type_="check")
     op.create_check_constraint(

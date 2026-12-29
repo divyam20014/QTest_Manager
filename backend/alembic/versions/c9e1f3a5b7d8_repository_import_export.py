@@ -14,6 +14,7 @@ Revises: a7c9e1b3d5f6
 Create Date: 2026-12-01 09:00:00.000000
 
 """
+
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
@@ -40,7 +41,9 @@ def _rls(table: str) -> None:
 
 def _pk() -> sa.Column:
     return sa.Column(
-        "id", postgresql.UUID(as_uuid=True), server_default=sa.text("gen_random_uuid()"),
+        "id",
+        postgresql.UUID(as_uuid=True),
+        server_default=sa.text("gen_random_uuid()"),
         nullable=False,
     )
 
@@ -75,11 +78,15 @@ def upgrade() -> None:
         sa.Column("updated_count", sa.Integer(), server_default="0", nullable=False),
         sa.Column("skipped_count", sa.Integer(), server_default="0", nullable=False),
         sa.Column("error_count", sa.Integer(), server_default="0", nullable=False),
-        sa.Column("errors", postgresql.JSONB(), server_default=sa.text("'[]'::jsonb"), nullable=False),
+        sa.Column(
+            "errors", postgresql.JSONB(), server_default=sa.text("'[]'::jsonb"), nullable=False
+        ),
         sa.Column("error", sa.Text(), nullable=True),
         sa.Column("background_job_id", postgresql.UUID(as_uuid=True), nullable=True),
         sa.Column(
-            "created_at", sa.DateTime(timezone=True), server_default=sa.text("now()"),
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
             nullable=False,
         ),
         sa.Column("finished_at", sa.DateTime(timezone=True), nullable=True),
@@ -106,7 +113,9 @@ def upgrade() -> None:
         sa.Column("user_id", postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column("format", sa.String(), nullable=False),
         sa.Column("scope", sa.String(), server_default="filtered", nullable=False),
-        sa.Column("filters", postgresql.JSONB(), server_default=sa.text("'{}'::jsonb"), nullable=False),
+        sa.Column(
+            "filters", postgresql.JSONB(), server_default=sa.text("'{}'::jsonb"), nullable=False
+        ),
         sa.Column("row_count", sa.Integer(), server_default="0", nullable=False),
         sa.Column("status", sa.String(), server_default="running", nullable=False),
         sa.Column("error", sa.Text(), nullable=True),
@@ -115,7 +124,9 @@ def upgrade() -> None:
         sa.Column("size_bytes", sa.BigInteger(), nullable=True),
         sa.Column("background_job_id", postgresql.UUID(as_uuid=True), nullable=True),
         sa.Column(
-            "created_at", sa.DateTime(timezone=True), server_default=sa.text("now()"),
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
             nullable=False,
         ),
         sa.Column("finished_at", sa.DateTime(timezone=True), nullable=True),

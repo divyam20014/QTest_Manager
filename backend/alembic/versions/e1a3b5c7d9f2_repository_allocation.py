@@ -18,6 +18,7 @@ Revises: d0f2a4c6e8b1
 Create Date: 2026-12-02 09:00:00.000000
 
 """
+
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
@@ -88,7 +89,9 @@ def _unguard_archived(table: str) -> None:
 
 def _pk() -> sa.Column:
     return sa.Column(
-        "id", postgresql.UUID(as_uuid=True), server_default=sa.text("gen_random_uuid()"),
+        "id",
+        postgresql.UUID(as_uuid=True),
+        server_default=sa.text("gen_random_uuid()"),
         nullable=False,
     )
 
@@ -105,7 +108,11 @@ def upgrade() -> None:
     )
     op.add_column("test_cases", sa.Column("source_repo_version", sa.Integer(), nullable=True))
     op.create_foreign_key(
-        "fk_test_cases_source_repo_case", "test_cases", "test_cases", ["source_repo_case_id"], ["id"]
+        "fk_test_cases_source_repo_case",
+        "test_cases",
+        "test_cases",
+        ["source_repo_case_id"],
+        ["id"],
     )
     op.create_check_constraint(
         "ck_test_cases_source_repo_scope",
@@ -191,7 +198,9 @@ def upgrade() -> None:
         sa.Column("assignee_id", postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column("assigned_by", postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column(
-            "assigned_at", sa.DateTime(timezone=True), server_default=sa.text("now()"),
+            "assigned_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
             nullable=False,
         ),
         sa.Column("ended_at", sa.DateTime(timezone=True), nullable=True),

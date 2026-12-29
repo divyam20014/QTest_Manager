@@ -53,9 +53,7 @@ def main() -> int:
         if args.dry_run or not ids:
             print(f"{len(ids)} open step(s) without a verdict in '{TENANT_NAME}'.")
             return 0
-        db.execute(
-            update(ExecutionStep).where(*open_steps).values(opened_at=datetime.now(UTC))
-        )
+        db.execute(update(ExecutionStep).where(*open_steps).values(opened_at=datetime.now(UTC)))
         db.commit()
         print(f"Reset the timer on {len(ids)} open step(s) in '{TENANT_NAME}'.")
     return 0

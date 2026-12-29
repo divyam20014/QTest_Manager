@@ -19,6 +19,7 @@ Revises: e5a7c9b1d3f4
 Create Date: 2026-11-30 12:00:00.000000
 
 """
+
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
@@ -110,10 +111,16 @@ def upgrade() -> None:
         sa.Column("current_version_id", postgresql.UUID(as_uuid=True), nullable=True),
         sa.Column("created_by", postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column(
-            "created_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
+            nullable=False,
         ),
         sa.Column(
-            "updated_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False
+            "updated_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
+            nullable=False,
         ),
         sa.ForeignKeyConstraint(["created_by"], ["platform_admins.id"]),
         sa.PrimaryKeyConstraint("id"),
@@ -121,9 +128,7 @@ def upgrade() -> None:
         sa.CheckConstraint(
             "status in ('draft','published','retired')", name="ck_global_test_cases_status"
         ),
-        sa.CheckConstraint(
-            "char_length(btrim(domain)) >= 1", name="ck_global_test_cases_domain"
-        ),
+        sa.CheckConstraint("char_length(btrim(domain)) >= 1", name="ck_global_test_cases_domain"),
         sa.CheckConstraint(
             "(status = 'draft') = (current_version_id IS NULL)",
             name="ck_global_test_cases_published_has_version",
@@ -154,7 +159,10 @@ def upgrade() -> None:
         sa.Column("expected_result", sa.Text(), nullable=True),
         sa.Column("created_by", postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column(
-            "created_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
+            nullable=False,
         ),
         sa.Column("published_by", postgresql.UUID(as_uuid=True), nullable=True),
         sa.Column("published_at", sa.DateTime(timezone=True), nullable=True),
@@ -267,7 +275,8 @@ def upgrade() -> None:
 
     # --- copy lineage on the tenant's test cases -----------------------------------------
     op.add_column(
-        "test_cases", sa.Column("source_global_case_id", postgresql.UUID(as_uuid=True), nullable=True)
+        "test_cases",
+        sa.Column("source_global_case_id", postgresql.UUID(as_uuid=True), nullable=True),
     )
     op.add_column("test_cases", sa.Column("source_global_version", sa.Integer(), nullable=True))
     op.create_foreign_key(

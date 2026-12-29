@@ -30,9 +30,7 @@ APP_ROLE = "qtesthub_app"
 
 
 def upgrade() -> None:
-    op.execute(
-        "ALTER TABLE platform_admins ADD COLUMN IF NOT EXISTS mfa_secret_encrypted VARCHAR"
-    )
+    op.execute("ALTER TABLE platform_admins ADD COLUMN IF NOT EXISTS mfa_secret_encrypted VARCHAR")
     op.execute(
         "ALTER TABLE platform_admins "
         "ADD COLUMN IF NOT EXISTS mfa_enabled_at TIMESTAMP WITH TIME ZONE"

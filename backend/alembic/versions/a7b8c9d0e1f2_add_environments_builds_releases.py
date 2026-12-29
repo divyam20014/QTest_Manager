@@ -13,6 +13,7 @@ Revises: f6a7b8c9d0e1
 Create Date: 2026-11-10 17:00:00.000000
 
 """
+
 from typing import Sequence, Union
 
 from alembic import op
@@ -21,8 +22,8 @@ from sqlalchemy.dialects import postgresql
 
 
 # revision identifiers, used by Alembic.
-revision: str = 'a7b8c9d0e1f2'
-down_revision: Union[str, None] = 'f6a7b8c9d0e1'
+revision: str = "a7b8c9d0e1f2"
+down_revision: Union[str, None] = "f6a7b8c9d0e1"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
@@ -47,60 +48,103 @@ def _rls(table: str) -> None:
 
 def upgrade() -> None:
     op.create_table(
-        'environments',
-        sa.Column('id', postgresql.UUID(as_uuid=True), server_default=sa.text('gen_random_uuid()'), nullable=False),
-        sa.Column('tenant_id', postgresql.UUID(as_uuid=True), nullable=False),
-        sa.Column('name', sa.String(), nullable=False),
-        sa.Column('description', sa.String(), nullable=True),
-        sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
-        sa.ForeignKeyConstraint(['tenant_id'], ['tenants.id']),
-        sa.PrimaryKeyConstraint('id'),
+        "environments",
+        sa.Column(
+            "id",
+            postgresql.UUID(as_uuid=True),
+            server_default=sa.text("gen_random_uuid()"),
+            nullable=False,
+        ),
+        sa.Column("tenant_id", postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column("name", sa.String(), nullable=False),
+        sa.Column("description", sa.String(), nullable=True),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
+            nullable=False,
+        ),
+        sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"]),
+        sa.PrimaryKeyConstraint("id"),
     )
-    op.create_index(op.f('ix_environments_tenant_id'), 'environments', ['tenant_id'], unique=False)
+    op.create_index(op.f("ix_environments_tenant_id"), "environments", ["tenant_id"], unique=False)
     op.create_index(
-        'uq_environments_tenant_name_ci', 'environments', ['tenant_id', sa.text('lower(name)')], unique=True
+        "uq_environments_tenant_name_ci",
+        "environments",
+        ["tenant_id", sa.text("lower(name)")],
+        unique=True,
     )
-    _rls('environments')
+    _rls("environments")
 
     op.create_table(
-        'builds',
-        sa.Column('id', postgresql.UUID(as_uuid=True), server_default=sa.text('gen_random_uuid()'), nullable=False),
-        sa.Column('tenant_id', postgresql.UUID(as_uuid=True), nullable=False),
-        sa.Column('project_id', postgresql.UUID(as_uuid=True), nullable=False),
-        sa.Column('name', sa.String(), nullable=False),
-        sa.Column('built_at', sa.Date(), nullable=True),
-        sa.Column('notes', sa.String(), nullable=True),
-        sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
-        sa.ForeignKeyConstraint(['tenant_id'], ['tenants.id']),
-        sa.ForeignKeyConstraint(['project_id'], ['projects.id']),
-        sa.PrimaryKeyConstraint('id'),
+        "builds",
+        sa.Column(
+            "id",
+            postgresql.UUID(as_uuid=True),
+            server_default=sa.text("gen_random_uuid()"),
+            nullable=False,
+        ),
+        sa.Column("tenant_id", postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column("project_id", postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column("name", sa.String(), nullable=False),
+        sa.Column("built_at", sa.Date(), nullable=True),
+        sa.Column("notes", sa.String(), nullable=True),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
+            nullable=False,
+        ),
+        sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"]),
+        sa.ForeignKeyConstraint(["project_id"], ["projects.id"]),
+        sa.PrimaryKeyConstraint("id"),
     )
-    op.create_index(op.f('ix_builds_tenant_id'), 'builds', ['tenant_id'], unique=False)
-    _rls('builds')
+    op.create_index(op.f("ix_builds_tenant_id"), "builds", ["tenant_id"], unique=False)
+    _rls("builds")
 
     op.create_table(
-        'releases',
-        sa.Column('id', postgresql.UUID(as_uuid=True), server_default=sa.text('gen_random_uuid()'), nullable=False),
-        sa.Column('tenant_id', postgresql.UUID(as_uuid=True), nullable=False),
-        sa.Column('project_id', postgresql.UUID(as_uuid=True), nullable=False),
-        sa.Column('name', sa.String(), nullable=False),
-        sa.Column('release_date', sa.Date(), nullable=True),
-        sa.Column('notes', sa.String(), nullable=True),
-        sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
-        sa.ForeignKeyConstraint(['tenant_id'], ['tenants.id']),
-        sa.ForeignKeyConstraint(['project_id'], ['projects.id']),
-        sa.PrimaryKeyConstraint('id'),
+        "releases",
+        sa.Column(
+            "id",
+            postgresql.UUID(as_uuid=True),
+            server_default=sa.text("gen_random_uuid()"),
+            nullable=False,
+        ),
+        sa.Column("tenant_id", postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column("project_id", postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column("name", sa.String(), nullable=False),
+        sa.Column("release_date", sa.Date(), nullable=True),
+        sa.Column("notes", sa.String(), nullable=True),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
+            nullable=False,
+        ),
+        sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"]),
+        sa.ForeignKeyConstraint(["project_id"], ["projects.id"]),
+        sa.PrimaryKeyConstraint("id"),
     )
-    op.create_index(op.f('ix_releases_tenant_id'), 'releases', ['tenant_id'], unique=False)
-    _rls('releases')
+    op.create_index(op.f("ix_releases_tenant_id"), "releases", ["tenant_id"], unique=False)
+    _rls("releases")
 
-    op.add_column('defects', sa.Column('environment_id', postgresql.UUID(as_uuid=True), nullable=True))
-    op.add_column('defects', sa.Column('found_in_build_id', postgresql.UUID(as_uuid=True), nullable=True))
-    op.add_column('defects', sa.Column('fixed_in_release_id', postgresql.UUID(as_uuid=True), nullable=True))
-    op.create_foreign_key('fk_defects_environment_id', 'defects', 'environments', ['environment_id'], ['id'])
-    op.create_foreign_key('fk_defects_found_in_build_id', 'defects', 'builds', ['found_in_build_id'], ['id'])
+    op.add_column(
+        "defects", sa.Column("environment_id", postgresql.UUID(as_uuid=True), nullable=True)
+    )
+    op.add_column(
+        "defects", sa.Column("found_in_build_id", postgresql.UUID(as_uuid=True), nullable=True)
+    )
+    op.add_column(
+        "defects", sa.Column("fixed_in_release_id", postgresql.UUID(as_uuid=True), nullable=True)
+    )
     op.create_foreign_key(
-        'fk_defects_fixed_in_release_id', 'defects', 'releases', ['fixed_in_release_id'], ['id']
+        "fk_defects_environment_id", "defects", "environments", ["environment_id"], ["id"]
+    )
+    op.create_foreign_key(
+        "fk_defects_found_in_build_id", "defects", "builds", ["found_in_build_id"], ["id"]
+    )
+    op.create_foreign_key(
+        "fk_defects_fixed_in_release_id", "defects", "releases", ["fixed_in_release_id"], ["id"]
     )
 
     # Backfill: one Environment row per tenant per distinct non-blank
@@ -164,16 +208,16 @@ def downgrade() -> None:
     )
     conn.execute(sa.text("DELETE FROM permissions WHERE code = :code"), {"code": PERMISSION_CODE})
 
-    op.drop_constraint('fk_defects_fixed_in_release_id', 'defects', type_='foreignkey')
-    op.drop_constraint('fk_defects_found_in_build_id', 'defects', type_='foreignkey')
-    op.drop_constraint('fk_defects_environment_id', 'defects', type_='foreignkey')
-    op.drop_column('defects', 'fixed_in_release_id')
-    op.drop_column('defects', 'found_in_build_id')
-    op.drop_column('defects', 'environment_id')
+    op.drop_constraint("fk_defects_fixed_in_release_id", "defects", type_="foreignkey")
+    op.drop_constraint("fk_defects_found_in_build_id", "defects", type_="foreignkey")
+    op.drop_constraint("fk_defects_environment_id", "defects", type_="foreignkey")
+    op.drop_column("defects", "fixed_in_release_id")
+    op.drop_column("defects", "found_in_build_id")
+    op.drop_column("defects", "environment_id")
 
     op.execute("DROP POLICY IF EXISTS tenant_isolation ON releases")
-    op.drop_table('releases')
+    op.drop_table("releases")
     op.execute("DROP POLICY IF EXISTS tenant_isolation ON builds")
-    op.drop_table('builds')
+    op.drop_table("builds")
     op.execute("DROP POLICY IF EXISTS tenant_isolation ON environments")
-    op.drop_table('environments')
+    op.drop_table("environments")

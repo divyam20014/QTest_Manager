@@ -504,4 +504,3 @@ def workload(
         for person, by_week in sorted(cells.items(), key=lambda kv: names.get(kv[0]) or "")
     ]
     return WorkloadOut(project_id=project_id, week_starts=mondays, rows=rows, own_only=not everyone)
-

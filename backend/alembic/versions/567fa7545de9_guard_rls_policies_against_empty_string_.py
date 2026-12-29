@@ -15,14 +15,15 @@ Revises: 144251f3d347
 Create Date: 2026-11-09 15:30:00.000000
 
 """
+
 from typing import Sequence, Union
 
 from alembic import op
 
 
 # revision identifiers, used by Alembic.
-revision: str = '567fa7545de9'
-down_revision: Union[str, None] = '144251f3d347'
+revision: str = "567fa7545de9"
+down_revision: Union[str, None] = "144251f3d347"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
@@ -47,9 +48,13 @@ NEW_EXPR = "tenant_id = NULLIF(current_setting('app.current_tenant', true), ''):
 
 def upgrade() -> None:
     for table in RLS_TABLES:
-        op.execute(f"ALTER POLICY tenant_isolation ON {table} USING ({NEW_EXPR}) WITH CHECK ({NEW_EXPR})")
+        op.execute(
+            f"ALTER POLICY tenant_isolation ON {table} USING ({NEW_EXPR}) WITH CHECK ({NEW_EXPR})"
+        )
 
 
 def downgrade() -> None:
     for table in RLS_TABLES:
-        op.execute(f"ALTER POLICY tenant_isolation ON {table} USING ({OLD_EXPR}) WITH CHECK ({OLD_EXPR})")
+        op.execute(
+            f"ALTER POLICY tenant_isolation ON {table} USING ({OLD_EXPR}) WITH CHECK ({OLD_EXPR})"
+        )

@@ -12,6 +12,7 @@ Revises: f0a1b2c3d4e5
 Create Date: 2026-11-10 12:00:00.000000
 
 """
+
 from typing import Sequence, Union
 
 from alembic import op
@@ -20,8 +21,8 @@ from sqlalchemy.dialects import postgresql
 
 
 # revision identifiers, used by Alembic.
-revision: str = 'a1b2c3d4e5f6'
-down_revision: Union[str, None] = 'f0a1b2c3d4e5'
+revision: str = "a1b2c3d4e5f6"
+down_revision: Union[str, None] = "f0a1b2c3d4e5"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
@@ -52,64 +53,105 @@ def _apply_rls(table: str) -> None:
 
 def upgrade() -> None:
     op.create_table(
-        'requirements',
-        sa.Column('id', postgresql.UUID(as_uuid=True), server_default=sa.text('gen_random_uuid()'), nullable=False),
-        sa.Column('tenant_id', postgresql.UUID(as_uuid=True), nullable=False),
-        sa.Column('project_id', postgresql.UUID(as_uuid=True), nullable=False),
-        sa.Column('title', sa.String(), nullable=False),
-        sa.Column('current_version_id', postgresql.UUID(as_uuid=True), nullable=True),
-        sa.Column('created_by', postgresql.UUID(as_uuid=True), nullable=False),
-        sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
-        sa.CheckConstraint('char_length(title) >= 5', name='ck_requirements_title_len'),
-        sa.ForeignKeyConstraint(['tenant_id'], ['tenants.id']),
-        sa.ForeignKeyConstraint(['project_id'], ['projects.id']),
-        sa.ForeignKeyConstraint(['created_by'], ['users.id']),
-        sa.PrimaryKeyConstraint('id'),
+        "requirements",
+        sa.Column(
+            "id",
+            postgresql.UUID(as_uuid=True),
+            server_default=sa.text("gen_random_uuid()"),
+            nullable=False,
+        ),
+        sa.Column("tenant_id", postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column("project_id", postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column("title", sa.String(), nullable=False),
+        sa.Column("current_version_id", postgresql.UUID(as_uuid=True), nullable=True),
+        sa.Column("created_by", postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
+            nullable=False,
+        ),
+        sa.CheckConstraint("char_length(title) >= 5", name="ck_requirements_title_len"),
+        sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"]),
+        sa.ForeignKeyConstraint(["project_id"], ["projects.id"]),
+        sa.ForeignKeyConstraint(["created_by"], ["users.id"]),
+        sa.PrimaryKeyConstraint("id"),
     )
-    op.create_index(op.f('ix_requirements_tenant_id'), 'requirements', ['tenant_id'], unique=False)
-    op.create_index('ix_requirements_project_id', 'requirements', ['project_id'], unique=False)
+    op.create_index(op.f("ix_requirements_tenant_id"), "requirements", ["tenant_id"], unique=False)
+    op.create_index("ix_requirements_project_id", "requirements", ["project_id"], unique=False)
 
     op.create_table(
-        'requirement_versions',
-        sa.Column('id', postgresql.UUID(as_uuid=True), server_default=sa.text('gen_random_uuid()'), nullable=False),
-        sa.Column('tenant_id', postgresql.UUID(as_uuid=True), nullable=False),
-        sa.Column('requirement_id', postgresql.UUID(as_uuid=True), nullable=False),
-        sa.Column('version_number', sa.Integer(), nullable=False),
-        sa.Column('title', sa.String(), nullable=False),
-        sa.Column('description', sa.String(), server_default='', nullable=False),
-        sa.Column('created_by', postgresql.UUID(as_uuid=True), nullable=False),
-        sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
-        sa.UniqueConstraint('requirement_id', 'version_number', name='uq_requirement_versions_number'),
-        sa.ForeignKeyConstraint(['tenant_id'], ['tenants.id']),
-        sa.ForeignKeyConstraint(['requirement_id'], ['requirements.id']),
-        sa.ForeignKeyConstraint(['created_by'], ['users.id']),
-        sa.PrimaryKeyConstraint('id'),
-    )
-    op.create_index(op.f('ix_requirement_versions_tenant_id'), 'requirement_versions', ['tenant_id'], unique=False)
-
-    op.create_foreign_key(
-        'fk_requirements_current_version_id',
-        'requirements', 'requirement_versions',
-        ['current_version_id'], ['id'],
-    )
-
-    op.create_table(
-        'requirement_test_case_links',
-        sa.Column('id', postgresql.UUID(as_uuid=True), server_default=sa.text('gen_random_uuid()'), nullable=False),
-        sa.Column('tenant_id', postgresql.UUID(as_uuid=True), nullable=False),
-        sa.Column('requirement_id', postgresql.UUID(as_uuid=True), nullable=False),
-        sa.Column('test_case_id', postgresql.UUID(as_uuid=True), nullable=False),
-        sa.Column('linked_by', postgresql.UUID(as_uuid=True), nullable=False),
-        sa.Column('linked_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
-        sa.UniqueConstraint('requirement_id', 'test_case_id', name='uq_requirement_test_case_links'),
-        sa.ForeignKeyConstraint(['tenant_id'], ['tenants.id']),
-        sa.ForeignKeyConstraint(['requirement_id'], ['requirements.id']),
-        sa.ForeignKeyConstraint(['test_case_id'], ['test_cases.id']),
-        sa.ForeignKeyConstraint(['linked_by'], ['users.id']),
-        sa.PrimaryKeyConstraint('id'),
+        "requirement_versions",
+        sa.Column(
+            "id",
+            postgresql.UUID(as_uuid=True),
+            server_default=sa.text("gen_random_uuid()"),
+            nullable=False,
+        ),
+        sa.Column("tenant_id", postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column("requirement_id", postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column("version_number", sa.Integer(), nullable=False),
+        sa.Column("title", sa.String(), nullable=False),
+        sa.Column("description", sa.String(), server_default="", nullable=False),
+        sa.Column("created_by", postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
+            nullable=False,
+        ),
+        sa.UniqueConstraint(
+            "requirement_id", "version_number", name="uq_requirement_versions_number"
+        ),
+        sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"]),
+        sa.ForeignKeyConstraint(["requirement_id"], ["requirements.id"]),
+        sa.ForeignKeyConstraint(["created_by"], ["users.id"]),
+        sa.PrimaryKeyConstraint("id"),
     )
     op.create_index(
-        op.f('ix_requirement_test_case_links_tenant_id'), 'requirement_test_case_links', ['tenant_id'], unique=False
+        op.f("ix_requirement_versions_tenant_id"),
+        "requirement_versions",
+        ["tenant_id"],
+        unique=False,
+    )
+
+    op.create_foreign_key(
+        "fk_requirements_current_version_id",
+        "requirements",
+        "requirement_versions",
+        ["current_version_id"],
+        ["id"],
+    )
+
+    op.create_table(
+        "requirement_test_case_links",
+        sa.Column(
+            "id",
+            postgresql.UUID(as_uuid=True),
+            server_default=sa.text("gen_random_uuid()"),
+            nullable=False,
+        ),
+        sa.Column("tenant_id", postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column("requirement_id", postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column("test_case_id", postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column("linked_by", postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column(
+            "linked_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False
+        ),
+        sa.UniqueConstraint(
+            "requirement_id", "test_case_id", name="uq_requirement_test_case_links"
+        ),
+        sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"]),
+        sa.ForeignKeyConstraint(["requirement_id"], ["requirements.id"]),
+        sa.ForeignKeyConstraint(["test_case_id"], ["test_cases.id"]),
+        sa.ForeignKeyConstraint(["linked_by"], ["users.id"]),
+        sa.PrimaryKeyConstraint("id"),
+    )
+    op.create_index(
+        op.f("ix_requirement_test_case_links_tenant_id"),
+        "requirement_test_case_links",
+        ["tenant_id"],
+        unique=False,
     )
 
     for table in TENANT_SCOPED_TABLES:
@@ -152,7 +194,7 @@ def downgrade() -> None:
     for table in reversed(TENANT_SCOPED_TABLES):
         op.execute(f"DROP POLICY IF EXISTS tenant_isolation ON {table}")
 
-    op.drop_constraint('fk_requirements_current_version_id', 'requirements', type_='foreignkey')
-    op.drop_table('requirement_test_case_links')
-    op.drop_table('requirement_versions')
-    op.drop_table('requirements')
+    op.drop_constraint("fk_requirements_current_version_id", "requirements", type_="foreignkey")
+    op.drop_table("requirement_test_case_links")
+    op.drop_table("requirement_versions")
+    op.drop_table("requirements")

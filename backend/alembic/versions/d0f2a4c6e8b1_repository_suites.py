@@ -15,6 +15,7 @@ Revises: c9e1f3a5b7d8
 Create Date: 2026-12-01 14:00:00.000000
 
 """
+
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
@@ -60,7 +61,9 @@ def _rls(table: str) -> None:
 
 def _pk() -> sa.Column:
     return sa.Column(
-        "id", postgresql.UUID(as_uuid=True), server_default=sa.text("gen_random_uuid()"),
+        "id",
+        postgresql.UUID(as_uuid=True),
+        server_default=sa.text("gen_random_uuid()"),
         nullable=False,
     )
 
@@ -78,11 +81,15 @@ def upgrade() -> None:
         sa.Column("archived_by", postgresql.UUID(as_uuid=True), nullable=True),
         sa.Column("created_by", postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column(
-            "created_at", sa.DateTime(timezone=True), server_default=sa.text("now()"),
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
             nullable=False,
         ),
         sa.Column(
-            "updated_at", sa.DateTime(timezone=True), server_default=sa.text("now()"),
+            "updated_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
             nullable=False,
         ),
         sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"]),
@@ -108,7 +115,9 @@ def upgrade() -> None:
         sa.Column("case_count", sa.Integer(), server_default="0", nullable=False),
         sa.Column("created_by", postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column(
-            "created_at", sa.DateTime(timezone=True), server_default=sa.text("now()"),
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
             nullable=False,
         ),
         sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"]),
@@ -138,7 +147,9 @@ def upgrade() -> None:
     op.create_index(
         "ix_repo_suite_version_cases_tenant_id", "repo_suite_version_cases", ["tenant_id"]
     )
-    op.create_index("ix_repo_suite_version_cases_case", "repo_suite_version_cases", ["test_case_id"])
+    op.create_index(
+        "ix_repo_suite_version_cases_case", "repo_suite_version_cases", ["test_case_id"]
+    )
 
     for table in TABLES:
         _rls(table)

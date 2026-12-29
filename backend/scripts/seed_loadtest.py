@@ -164,9 +164,7 @@ def seed_project(conn, tid, idx, users, admin_id, manager_id, scale) -> None:
         "'USD','US',%s,%s,1)",
         (pid, tid, f"LoadTest Project {idx:02d}", domains[idx % 5], admin_id, manager_id),
     )
-    ex(
-        f"insert into project_members (project_id, user_id) select {P}, u from unnest({arr}) u"
-    )
+    ex(f"insert into project_members (project_id, user_id) select {P}, u from unnest({arr}) u")
     ex(
         f"insert into test_modules (id, tenant_id, project_id, name) "
         f"select gen_random_uuid(), {T}, {P}, 'Module ' || g from generate_series(1,10) g"
@@ -199,9 +197,7 @@ def seed_project(conn, tid, idx, users, admin_id, manager_id, scale) -> None:
               'Description for ' || tc.title
             from test_cases tc join _vid v on v.case_id = tc.id where tc.project_id = {P}"""
     )
-    ex(
-        "update test_cases tc set current_version_id = v.ver_id from _vid v where v.case_id = tc.id"
-    )
+    ex("update test_cases tc set current_version_id = v.ver_id from _vid v where v.case_id = tc.id")
     ex(
         f"""insert into test_case_version_steps (id, tenant_id, test_case_version_id, step_number,
               action, expected)
@@ -367,7 +363,20 @@ def seed_audit(conn, tid, users, total) -> None:
                 }
                 h = hashlib.sha256(_canonical(payload).encode()).hexdigest()
                 cp.write_row(
-                    (uuid.uuid4(), tid, uid, None, None, action, et, eid, _canonical(meta), prev, h, ts)
+                    (
+                        uuid.uuid4(),
+                        tid,
+                        uid,
+                        None,
+                        None,
+                        action,
+                        et,
+                        eid,
+                        _canonical(meta),
+                        prev,
+                        h,
+                        ts,
+                    )
                 )
                 prev = h
                 if i and i % 100000 == 0:
@@ -405,7 +414,14 @@ def main() -> int:
         print(f"audit done ({time.time() - t0:.0f}s)", flush=True)
     conn.autocommit = True
     conn.execute("analyze")
-    for t in ("test_cases", "test_runs", "test_run_cases", "execution_steps", "defects", "audit_logs"):
+    for t in (
+        "test_cases",
+        "test_runs",
+        "test_run_cases",
+        "execution_steps",
+        "defects",
+        "audit_logs",
+    ):
         n = conn.execute(f"select count(*) from {t} where tenant_id = %s", (tid,)).fetchone()[0]
         print(f"{t}: {n}")
     print(f"DONE in {time.time() - t0:.0f}s  TENANT_ID={tid}")
