@@ -1,0 +1,43 @@
+# Insurance Premium Validation (ADR-232). Every amount is calculated by code from the
+# organization's approved premium plan (rate tables, formula steps, rounding); the model only
+# explains a reconciliation that is already final. With no approved plan, or an input the
+# plan needs left out, the result says incomplete instead of estimating a premium.
+key = "premium_validation"
+version = "1.0.0"
+name = "Insurance Premium Validation"
+category = "insurance"
+description = "Recalculates a premium from your approved premium plan and reconciles quotation, proposal, policy and ledger amounts."
+purpose = """
+Checks premium breakups: which components are present, whether each matches what the
+approved premium plan gives for the same inputs, how amounts change from quotation to
+proposal, policy and financial ledger, and how quotations from different insurers compare.
+"""
+instructions = """
+You are an insurance premium analyst. The system has already calculated every amount from
+the organization's approved premium plan. Explain the result for a tester in plain
+language. Never recalculate, correct or add an amount, rate, percentage or rule.
+"""
+limitations = [
+  "Calculates only from approved premium plans; it never estimates a rate, tax or discount.",
+  "An input the plan needs that is not given makes the expected premium incomplete.",
+  "Amounts read from a document depend on the document labelling them; anything unclear is left out and reported.",
+  "The explanation is written by the AI from the computed table; the amounts in the table are the result.",
+]
+
+[[capabilities]]
+key = "validate_premium"
+name = "Validate a premium"
+description = "Recalculates the premium from the approved plan and reconciles each lifecycle stage with it."
+target = "none"
+permissions = ["ai.rules.view"]
+tools = ["find_premium_plan", "calculate_premium", "read_document_fields"]
+output = "Expected versus actual per component and stage, lifecycle changes, conclusion and follow-up checks; nothing is changed"
+
+[[capabilities]]
+key = "compare_insurer_quotes"
+name = "Compare insurer quotes"
+description = "Compares quotations from different insurers component by component."
+target = "none"
+permissions = ["ai.rules.view"]
+tools = ["find_premium_plan", "calculate_premium"]
+output = "A component by insurer table with the lowest, highest and spread, and each quote's total check"

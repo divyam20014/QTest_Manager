@@ -1,0 +1,85 @@
+{
+  "notes": "Test fixture only: invented rates for a private car package policy. Not real insurer data.",
+  "rounding": {"places": 2, "mode": "half_up"},
+  "inputs": [
+    {"name": "vehicle.idv", "type": "money", "label": "Insured declared value"},
+    {"name": "vehicle.zone", "type": "string", "label": "Rating zone"},
+    {"name": "vehicle.cubic_capacity", "type": "number", "label": "Engine capacity (cc)"},
+    {"name": "vehicle.age_years", "type": "number", "label": "Vehicle age (years)"},
+    {"name": "previous_policy.claims_count", "type": "number", "label": "Claims in the previous policy"},
+    {"name": "ncb.claim_free_years", "type": "number", "label": "Consecutive claim-free years"},
+    {"name": "cover.zero_dep", "type": "boolean", "label": "Zero depreciation add-on"},
+    {"name": "cover.pa_owner_driver", "type": "boolean", "label": "Compulsory PA for the owner-driver"}
+  ],
+  "tables": [
+    {
+      "key": "od_rate",
+      "label": "OD rate (% of IDV)",
+      "columns": [
+        {"input": "vehicle.zone", "match": "eq"},
+        {"input": "vehicle.age_years", "match": "range"},
+        {"input": "vehicle.cubic_capacity", "match": "range"}
+      ],
+      "rows": [
+        {"keys": ["A", ["0", "5"], ["0", "1000"]], "value": "3.127"},
+        {"keys": ["A", ["0", "5"], ["1000", "1500"]], "value": "3.283"},
+        {"keys": ["A", ["0", "5"], ["1500", null]], "value": "3.440"},
+        {"keys": ["A", ["5", "10"], ["0", "1000"]], "value": "3.283"},
+        {"keys": ["A", ["5", "10"], ["1000", "1500"]], "value": "3.447"},
+        {"keys": ["A", ["5", "10"], ["1500", null]], "value": "3.612"},
+        {"keys": ["B", ["0", "5"], ["0", "1000"]], "value": "3.039"},
+        {"keys": ["B", ["0", "5"], ["1000", "1500"]], "value": "3.191"},
+        {"keys": ["B", ["0", "5"], ["1500", null]], "value": "3.343"}
+      ]
+    },
+    {
+      "key": "tp_premium",
+      "label": "TP premium by engine capacity",
+      "columns": [{"input": "vehicle.cubic_capacity", "match": "range"}],
+      "rows": [
+        {"keys": [["0", "1000"]], "value": "2094"},
+        {"keys": [["1000", "1500"]], "value": "3416"},
+        {"keys": [["1500", null]], "value": "7897"}
+      ]
+    },
+    {
+      "key": "ncb_rate",
+      "label": "NCB % by claim-free years",
+      "columns": [{"input": "ncb.claim_free_years", "match": "range"}],
+      "rows": [
+        {"keys": [["0", "1"]], "value": "0"},
+        {"keys": [["1", "2"]], "value": "20"},
+        {"keys": [["2", "3"]], "value": "25"},
+        {"keys": [["3", "4"]], "value": "35"},
+        {"keys": [["4", "5"]], "value": "45"},
+        {"keys": [["5", null]], "value": "50"}
+      ]
+    }
+  ],
+  "steps": [
+    {"key": "od_rate_used", "label": "OD rate", "expr": {"table": "od_rate"}},
+    {"key": "od_basic", "label": "Basic OD premium", "component": "od",
+     "expr": {"mul": [{"input": "vehicle.idv"}, {"pct": {"step": "od_rate_used"}}]}},
+    {"key": "ncb_pct", "label": "NCB percentage",
+     "expr": {"if": {"when": {"fact": "previous_policy.claims_count", "op": "eq", "value": 0},
+                     "then": {"table": "ncb_rate"}, "else": {"num": "0"}}}},
+    {"key": "ncb", "label": "No claim bonus", "component": "ncb",
+     "expr": {"mul": [{"step": "od_basic"}, {"pct": {"step": "ncb_pct"}}]}},
+    {"key": "zero_dep", "label": "Zero depreciation", "component": "addon",
+     "when": {"fact": "cover.zero_dep", "op": "eq", "value": true},
+     "expr": {"mul": [{"input": "vehicle.idv"}, {"pct": {"num": "0.4"}}]}},
+    {"key": "tp", "label": "Third party premium", "component": "tp", "expr": {"table": "tp_premium"}},
+    {"key": "cpa", "label": "Compulsory PA (owner-driver)", "component": "pa_cpa",
+     "when": {"fact": "cover.pa_owner_driver", "op": "eq", "value": true},
+     "expr": {"num": "375"}},
+    {"key": "net", "label": "Net premium",
+     "expr": {"sub": [{"add": [{"step": "od_basic"}, {"step": "zero_dep"}, {"step": "tp"}, {"step": "cpa"}]},
+                      {"step": "ncb"}]},
+     "round": {"places": 2, "mode": "half_up"}},
+    {"key": "gst", "label": "GST at 18%", "component": "gst",
+     "expr": {"mul": [{"step": "net"}, {"pct": {"num": "18"}}]}},
+    {"key": "total", "label": "Total premium", "component": "total",
+     "expr": {"add": [{"step": "net"}, {"step": "gst"}]},
+     "round": {"places": 0, "mode": "half_up"}}
+  ]
+}

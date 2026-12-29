@@ -1,0 +1,7 @@
+TAX INVOICE
+Test fixture only: invented data.
+Policy No: 3001/MC/2026/000124
+Customer Name: Ramesh K Sharma
+Taxable Value: 18,102.25
+IGST: 3,258.41
+Total Amount Payable: 21,361.00

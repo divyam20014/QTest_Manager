@@ -1,0 +1,33 @@
+# Policy Document Validation (ADR-232). Fields are read by label first; the model looks only
+# for fields the labels missed, and its answer is used only when the quote it gives is on the
+# page. A field the model found that differs from the reference is sent for manual review,
+# never reported as a mismatch on the model's word alone.
+key = "policy_document_validation"
+version = "1.0.0"
+name = "Policy Document Validation"
+category = "documents"
+description = "Compares generated quotations, proposals, policy schedules and invoices with the authorized data and with each other."
+purpose = """
+Reads generated insurance documents and checks every field (insured, vehicle, policy,
+premium, nominee, appointee and CPA details) against the authorized values and across the
+documents, with the page each value came from.
+"""
+instructions = """
+You read generated insurance documents. Report only what the document text states, with the
+exact words that state it. Never guess, infer or complete a value, and never report a field
+the text does not contain.
+"""
+limitations = [
+  "Scanned pages without a text layer cannot be read; fields on them are reported as unable to extract.",
+  "Values are found by their labels; a document that does not label a field may need the AI search or a manual check.",
+  "A value found by the AI that differs from the reference is sent for manual review, not reported as a mismatch.",
+]
+
+[[capabilities]]
+key = "validate_policy_document"
+name = "Validate policy documents"
+description = "Field-level comparison of documents with the authorized data and with each other."
+target = "none"
+permissions = ["ai.knowledge.view"]
+tools = ["read_document_fields"]
+output = "Per field and document: value, page, reference value and result type; cross-document inconsistencies; overall result"
