@@ -1,7 +1,7 @@
 # Sequence Diagrams
 
 **Purpose**: show the real request/response/DB-interaction order for the major workflows, including authentication checks, error branches, and background-process interleaving.
-**Scope**: 9 workflows selected to cover every major module (auth, test authoring, execution, defects, CI/CD, AI, bulk data, reporting) and all three distinct auth planes.
+**Scope**: 10 workflows selected to cover every major module (auth, test authoring, execution, defects, CI/CD, AI, AI knowledge base, bulk data, reporting) and all three distinct auth planes.
 
 ## 1. Login + MFA
 
@@ -16,28 +16,40 @@ sequenceDiagram
     participant SVC as auth_service
     participant DB as PostgreSQL
 
-    U->>FE: Enter tenant_id, email, password
-    FE->>API: POST /api/v1/auth/login
-    API->>API: slowapi rate limit check (10/min per resolved client IP)
-    API->>SVC: start_login(tenant_id, email, password, request)
-    SVC->>DB: SELECT tenants.status WHERE id=tenant_id
+    U->>FE: Enter email, password (no organisation id, ADR-216)
+    FE->>API: POST /api/v1/auth/login {email, password, tenant_id?}
+    API->>API: Postgres-backed rate limit (10/min per client IP, shared by all workers)
+    alt tenant_id sent (remembered organisation)
+        API->>SVC: start_login(tenant_id, email, password)
+    else no tenant_id
+        API->>DB: identify role: candidate tenants for email (max 5)
+        API->>SVC: discover_login_tenants (verify password per candidate, dummy hash if none)
+        alt no organisation accepts the credentials
+            SVC->>DB: register failed attempt on every candidate
+            API-->>FE: 401 generic error (no enumeration)
+        else several accept
+            API-->>FE: choose_tenant list, FE re-posts with the chosen tenant_id
+        else exactly one
+            API->>SVC: start_login(tenant_id, email, password)
+        end
+    end
+    SVC->>DB: SELECT tenants.status, users WHERE tenant_id, email
     alt tenant not approved
         SVC-->>API: 403 Forbidden (tenant suspended/pending)
         API-->>FE: error envelope
-    else tenant approved
-        SVC->>DB: SELECT users WHERE tenant_id, email
-        alt account locked (locked_until in the future, ADR-212)
-            SVC-->>API: 401 Unauthorized (same generic error)
-        else invalid credentials
-            SVC->>DB: failed_login_count + 1 (lock 15 min at 5)
-            SVC-->>API: 401 Unauthorized (generic, no enumeration - ADR-017)
-        else valid credentials
-            SVC->>DB: INSERT sessions (mfa_verified=false)
-            SVC->>DB: INSERT mfa_challenges (code_hash, expires_at)
-            Note over SVC: MFA_DELIVERY_MODE=simulated:<br/>code returned in response.<br/>=real: emailed via SMTP (app/core/mfa.py)
-            SVC-->>API: session_row, debug_code (simulated only)
-            API-->>FE: Set-Cookie qth_session, body {mfa_required:true, debug_code?}
-        end
+    else account locked (locked_until in the future, ADR-212)
+        SVC-->>API: 401 Unauthorized (same generic error)
+    else invalid credentials
+        SVC->>DB: failed_login_count + 1 (lock 15 min at 5)
+        SVC-->>API: 401 Unauthorized (generic, no enumeration - ADR-017)
+    else email not confirmed (self-service signup, correct password)
+        SVC-->>API: 403 email_not_verified (FE offers "send the link again")
+    else valid credentials
+        SVC->>DB: INSERT sessions (mfa_verified=false, must_change_password copied from user)
+        SVC->>DB: INSERT mfa_challenges (code_hash, expires_at)
+        Note over SVC: MFA_DELIVERY_MODE=simulated:<br/>code returned in response.<br/>=real: emailed via SMTP (app/core/mfa.py)
+        SVC-->>API: session_row, debug_code (simulated only)
+        API-->>FE: Set-Cookie qth_session, body {mfa_required:true, debug_code?}
     end
     FE->>U: Show MFA code entry screen
     U->>FE: Enter 6-digit code
@@ -55,7 +67,8 @@ sequenceDiagram
     end
     FE->>API: GET /api/v1/auth/me
     API->>API: get_current_context (parse cookie, resolve SessionContext)
-    API-->>FE: user, tenant_id, role, permissions[]
+    API-->>FE: user, tenant_id, role, permissions[], must_change_password
+    Note over FE,API: must_change_password=true (after an admin reset): every route except<br/>change-password, me and logout returns 403 password_change_required
     FE->>U: Redirect to Dashboard
 ```
 
@@ -282,50 +295,66 @@ sequenceDiagram
 ## 7. AI QA Assistant Query / AI Defect Assistant Root-Cause Suggestion
 
 **Diagram source**: [`diagrams/seq-ai-assistant.mmd`](diagrams/seq-ai-assistant.mmd)
-**Source**: `backend/app/api/ai.py`, `backend/app/services/ai_service.py`, `backend/app/core/ai/gemini_provider.py`, `backend/app/core/crypto.py`
+**Source**: `backend/app/api/ai.py`, `backend/app/services/ai_service.py`, `backend/app/services/ai/` (`executions.py`, `runtime.py`, `tools.py`, `agents/`), `backend/app/worker.py`, `backend/app/core/ai/local_provider.py`, `backend/app/core/ai/prompts.py`
 
 ```mermaid
 sequenceDiagram
     actor U as Tenant User
     participant FE as React SPA
     participant API as FastAPI (ai.py)
-    participant SVC as ai_service
-    participant Crypto as app/core/crypto.py (Fernet)
-    participant Provider as gemini_provider.py
     participant DB as PostgreSQL
-    participant Gemini as Gemini API
+    participant W as worker (AI lane thread)
+    participant RC as RunContext (runtime.py)
+    participant Provider as local_provider.py (LocalProvider)
+    participant Ollama as Ollama model server (ollama container, local)
 
     U->>FE: Ask QA Assistant a question
     FE->>API: POST /ai/assistant/query {question}
     API->>API: slowapi rate limit (20/min)
-    API->>SVC: answer_assistant_question(tenant_id, role_code, user_id, question)
-    SVC->>DB: SELECT tenants.ai_enabled, ai_api_key_encrypted WHERE id=tenant_id
-    alt AI not enabled for tenant
-        SVC-->>API: AppError (ai_not_configured)
-        API-->>FE: error envelope
-    else AI enabled
-        SVC->>Crypto: decrypt(ai_api_key_encrypted)
-        Crypto-->>SVC: plaintext API key (never logged/returned)
-        SVC->>DB: gather relevant context (test cases, defects, requirements\nscoped to tenant + role-visible projects)
-        SVC->>Provider: generate(prompt, api_key, model=settings.gemini_model)
-        Provider->>Gemini: POST /v1beta/models/{model}:generateContent
-        alt Gemini error (e.g. 404 deprecated model, timeout)
-            Gemini-->>Provider: error response
-            Provider-->>SVC: AppError (ai_provider_error)
-            SVC->>DB: INSERT ai_usage_logs (success=false)
-            SVC-->>API: error envelope
-        else success
-            Gemini-->>Provider: generated content + token counts
-            Provider-->>SVC: AssistantAnswer
-            SVC->>DB: INSERT ai_usage_logs (success=true, prompt/completion/total_tokens)
-            SVC-->>API: AssistantAnswer
-            API-->>FE: 200 {answer, token_usage}
-        end
+    API->>DB: check AI enabled, agent enabled (ai_tenant_agent_settings),\nai.agent.run + capability permissions, plan AI quota
+    alt cannot succeed (AI off, agent off, no permission, quota used up)
+        API-->>FE: error envelope (nothing queued)
+    else same request already queued or running
+        API-->>FE: 200 {execution, reused: true}
+    else accepted
+        API->>DB: INSERT ai_executions (status=queued, agent_version_id, input_hash)\n+ background_jobs (job_type=ai_execution)
+        API->>DB: INSERT audit_logs (ai.execution.created)
+        API-->>FE: 202 Accepted {execution}
     end
-    FE->>U: Render conversational answer
 
-    Note over SVC,Gemini: AI Defect Assistant root-cause suggestion follows<br/>the identical decrypt -> prompt -> generate -> meter<br/>pattern, scoped to one defect's context instead of<br/>a free-form question (same ai_service.py module).
+    loop poll with back-off (up to 5 s) until finished
+        FE->>API: GET /ai/executions/{id}
+        API->>DB: SELECT ai_executions (own run, or ai.agent.manage)
+        API-->>FE: {status, progress, result?}
+    end
+
+    W->>DB: claim_one(only_types=[ai_execution])
+    W->>DB: re-read role + project permissions, AI on, agent enabled
+    W->>DB: load agent version (ai_agent_versions, pinned or latest)
+    W->>DB: UPDATE ai_executions status=running
+    W->>RC: run capability handler
+    RC->>DB: use_tool (L0 read, e.g. search_tenant_data)\nINSERT ai_execution_steps (kind=tool)
+    RC->>Provider: call_model -> complete_json(task, prompt, schema)
+    Provider->>Ollama: POST /api/chat {model=LOCAL_AI_MODEL, stream=false,\nformat=JSON Schema from prompts.py}
+    alt timeout / unreachable / malformed output
+        Ollama-->>Provider: timeout or unparseable content
+        Provider-->>RC: AIProviderError
+        RC->>DB: INSERT ai_execution_steps (failed) + ai_usage_logs (success=false)
+        RC->>Provider: one retry (never on a missing model)
+    else success
+        Ollama-->>Provider: schema-constrained JSON + token counts
+        Provider-->>RC: validated Pydantic contract
+        RC->>DB: INSERT ai_execution_steps (kind=model, tokens, duration)\n+ ai_usage_logs (execution_id, success=true)
+    end
+    RC-->>W: result (or partial result / error)
+    W->>DB: UPDATE ai_executions (status completed / failed / ..., result)\nINSERT audit_logs (ai.assistant_queried, ai.execution.finished)
+
+    FE->>U: Render conversational answer (same shape as before)
+
+    Note over W,Ollama: Test-case generation, test-case review, requirement change<br/>impact and defect root-cause suggestion follow the identical<br/>202 -> queue -> AI lane -> tools/model -> steps -> poll pattern.<br/>Cancel (POST /ai/executions/{id}/cancel) takes effect at the next step.
 ```
+
+**Notes**: since ADR-229 the model is never called inside the web request. The API only validates and queues; the worker's AI lane runs one execution at a time and re-reads the user's permissions at start, so nothing is trusted from queue time. `RunContext.use_tool` refuses any tool the capability does not declare (L0 reads and L1 drafts only), and `RunContext.call_model` is the only path to the model. `GET /api/v1/ai/status` is the one route where the API still talks to Ollama directly.
 
 ## 8. CSV Bulk Import (Flexible Field-Mapping Flow)
 
@@ -406,6 +435,165 @@ sequenceDiagram
 
     Note over SVC,PDF: reportlab chosen over weasyprint: pure-Python,\nno system pango/cairo/gdk-pixbuf dependency,\nno Dockerfile changes needed (Pass 4 decision).
 ```
+
+## 10. AI Knowledge Document Upload, Extraction, Approval and Search
+
+**Diagram source**: [`diagrams/seq-ai-knowledge.mmd`](diagrams/seq-ai-knowledge.mmd)
+**Source**: `backend/app/api/ai_knowledge.py`, `backend/app/services/ai/knowledge.py`, `backend/app/services/ai/extraction.py`, `backend/app/services/job_service.py`, `backend/app/worker.py`, `backend/app/core/storage.py`, `backend/app/services/ai/tools.py`, `frontend/src/routes/ai/KnowledgeTab.tsx`
+
+```mermaid
+sequenceDiagram
+    actor M as Maker (ai.knowledge.manage)
+    actor C as Checker (ai.knowledge.approve)
+    participant FE as React SPA (/ai, Knowledge tab)
+    participant API as FastAPI (ai_knowledge.py)
+    participant ST as Storage backend (storage.py)
+    participant DB as PostgreSQL
+    participant W as worker (main job loop)
+
+    M->>FE: Upload document (PDF, DOCX, TXT or MD), type, dates, project or tenant-wide
+    FE->>API: POST /ai/knowledge/sources (multipart)
+    API->>API: slowapi rate limit (20/min), extension, size limit,\ncontent signature, plan storage limit, malware scan
+    alt rejected
+        API-->>FE: error envelope (nothing stored)
+    else accepted
+        API->>ST: save tenant/knowledge/uuid_file
+        ST-->>API: storage_path
+        API->>DB: INSERT ai_knowledge_sources (status=draft, extraction_status=pending)\n+ audit_logs (ai.knowledge.uploaded)
+        API->>DB: INSERT background_jobs (job_type=knowledge_extract, payload.source_id)
+        API-->>FE: 201 Created {source}
+    end
+
+    loop every 3 s while extraction is pending or processing
+        FE->>API: GET /ai/knowledge/sources/{id}
+        API-->>FE: {status, extraction_status, chunk_count, unreadable_pages}
+    end
+
+    W->>DB: claim_one(exclude_types=AI_JOB_TYPES), main lane, not the AI lane
+    W->>DB: set_tenant_context, UPDATE source extraction_status=processing
+    W->>ST: read storage_path
+    ST-->>W: file bytes
+    W->>W: extract text (pypdf per page, DOCX via zipfile + defusedxml, TXT/MD)\nchunk to about 1200 chars, never across a page
+    alt no text or unreadable file
+        W->>DB: UPDATE source extraction_status=failed, extraction_error
+    else text found
+        W->>DB: DELETE old chunks, INSERT ai_knowledge_chunks (seq, page, section, text)\ntsv is a generated column (GIN index)
+        W->>DB: UPDATE source extraction_status=extracted (or partial with unreadable_pages)
+    end
+    W->>DB: INSERT audit_logs (ai.knowledge.extracted), job succeeded
+
+    C->>FE: Review extracted text, approve
+    FE->>API: POST /ai/knowledge/sources/{id}/approve
+    API->>DB: check draft, extracted or partial, approver is not the uploader (Admin excepted)
+    alt refused
+        API-->>FE: 409 or 403 error envelope
+    else approved
+        API->>DB: UPDATE source status=approved, approved_by\nprevious version (supersedes_id) becomes superseded
+        API->>DB: INSERT audit_logs (ai.knowledge.approved, ai.knowledge.superseded)
+        API-->>FE: 200 {source}
+    end
+
+    M->>FE: Search the knowledge base
+    FE->>API: GET /ai/knowledge/search?q=...&project_id=...
+    API->>DB: plainto_tsquery words OR-ed, tsv @@ query, ts_rank_cd\nonly approved, in date on as_of, visible projects, tenant (RLS)
+    DB-->>API: chunks + source title, version, page, section
+    API-->>FE: 200 [{citation, text, rank}]
+
+    Note over API,W: Agents use the same search through the L0 tool search_knowledge in the worker AI lane,<br/>run as the initiating user. format_excerpts wraps each passage in document_excerpt<br/>delimiters, so document text stays data. No model call in extraction, approval or search.
+```
+
+**Notes**: ADR-230. No model call takes part. The extraction job runs on the worker's main job loop, so it never waits behind a model run in the AI lane. A failed or partly unreadable document is recorded on the source (`failed`, or `partial` with `unreadable_pages`), not on the job. Only approved, in-date documents are searched, and a Tester's search never returns another project's documents. Insurance rules follow the same maker-checker pattern: a version is drafted, tested against sample facts, submitted, then approved by someone else, and `POST /ai/rules/evaluate` uses the version in force on `as_of`.
+
+## 11. AI BRD to Draft Requirements and Test Cases, and Reviews
+
+**Diagram source**: [`diagrams/seq-ai-brd-workflow.mmd`](diagrams/seq-ai-brd-workflow.mmd)
+**Source**: `backend/app/api/ai.py`, `backend/app/services/ai/workflows.py`, `backend/app/services/ai/domain.py`, `backend/app/services/ai/executions.py`, `backend/app/services/ai/tools.py`, `backend/app/services/ai/drafts.py`, `backend/app/services/ai/reviews.py`, `frontend/src/routes/ai/KnowledgeTab.tsx`, `frontend/src/routes/ai/ReviewsTab.tsx`
+
+```mermaid
+%% Sequence: BRD to draft requirements and test cases, run in turns, reviewed in AI > Reviews (ADR-231)
+%% Source: backend/app/api/ai.py, backend/app/services/ai/workflows.py (brd_to_drafts),
+%%         backend/app/services/ai/executions.py (run_execution, _requeue), runtime.py (CONTINUE, Consulted),
+%%         backend/app/services/ai/domain.py, matching.py, rules.py (find_rules), drafts.py, reviews.py,
+%%         backend/app/services/ai/tools.py, backend/app/services/ai/agents/test_architect.toml,
+%%         agents/motor_domain_expert.toml, backend/app/worker.py,
+%%         frontend/src/routes/ai/KnowledgeTab.tsx, ReviewsTab.tsx
+sequenceDiagram
+    actor U as Tenant User (ai.agent.run)
+    participant FE as React SPA (/ai, Knowledge and Reviews tabs)
+    participant API as FastAPI (ai.py)
+    participant DB as PostgreSQL
+    participant W as worker (AI lane thread)
+    participant TA as Test Architect brd_to_drafts (workflows.py)
+    participant DX as Motor Insurance Domain Expert (consulted, domain.py)
+    participant Ollama as Ollama model server (ollama container, local)
+
+    U->>FE: Knowledge tab, Create drafts on an approved BRD
+    FE->>API: POST /ai/brd-workflows {knowledge_source_id, project_id?,\ngenerate_test_cases, cases_per_requirement}
+    API->>API: slowapi rate limit (10/min)
+    API->>DB: source is a BRD with extracted text, project from source or request,\nproject access, testcase.create, AI on, agent enabled, plan quota
+    alt rejected (not a BRD, no text, no access)
+        API-->>FE: error envelope (409 on project mismatch, nothing queued)
+    else accepted
+        API->>DB: INSERT ai_executions (capability=brd_to_drafts, target_type=project, status=queued)\n+ background_jobs (job_type=ai_execution)
+        API-->>FE: 202 Accepted {execution}
+    end
+
+    loop every turn until done, cancelled or the 8 h cap
+        W->>DB: claim_one(only_types=[ai_execution]), re-read permissions,\nUPDATE ai_executions status=running, status_changed_at
+        W->>TA: run handler with saved state (stage extract, domain, test_cases)
+        opt stage extract
+            TA->>DB: tool read_knowledge_source (L0), chunks grouped into batches of 2400 chars
+            TA->>Ollama: brd_excerpt with page markers, extract requirements
+            Ollama-->>TA: requirements with BRD id and page
+            TA->>DB: tool create_requirement_draft (L1, requirement.manage)\nrequirement status=draft, description ends with Source line
+            TA->>DB: INSERT ai_draft_records (entity_type=requirement, status=pending,\nsource_ref, citation, duplicates by rapidfuzz)
+        end
+        opt stage domain (needs ai.rules.view, Domain Expert on)
+            TA->>DX: consult on each requirement (step records agent and agent_version)
+            DX->>DB: tool find_rules (L0), approved in-force rules sharing terms
+            alt no matching rule
+                DX-->>TA: not_covered (decided by code, no model call)
+            else rules found
+                DX->>DB: tool search_knowledge (L0), up to 3 passages from approved non-BRD documents
+                DX->>Ollama: numbered rules and passages, compare with the requirement
+                Ollama-->>DX: consistent, conflict, not_covered or unclear with rule and passage numbers
+                DX->>DX: drop numbers not in the input, nothing left gives unclear
+                DX-->>TA: findings
+            end
+            TA->>DB: UPDATE ai_draft_records.findings
+        end
+        opt stage test_cases (needs testcase.create)
+            TA->>Ollama: requirement plus domain findings, 1 to 3 test cases
+            Ollama-->>TA: cases with scenario type, preconditions, test data, expected result
+            TA->>DB: tool create_test_case_draft (L1), test case status=draft, scenario_type custom field,\nlink to requirement, INSERT ai_draft_records (entity_type=test_case, parent_id)
+        end
+        alt turn time used up (600 s) and work remains
+            TA-->>W: CONTINUE with state
+            W->>DB: save state as result, status=queued, status_changed_at,\nINSERT new background_jobs (job_type=ai_execution) behind other AI work
+        else stage done
+            TA-->>W: result with counts and warnings
+            W->>DB: UPDATE ai_executions status=completed (or partially_completed or failed)\nINSERT audit_logs (ai.brd_drafts_created, counts only)
+        end
+    end
+
+    U->>FE: AI page, Reviews tab
+    loop every 10 s while the run is working
+        FE->>API: GET /ai/reviews/{execution_id}
+        API->>DB: SELECT ai_draft_records, projects the user can see
+        API-->>FE: requirements over test cases, citation, findings,\nduplicates, scenario type, missing fields
+    end
+    U->>FE: Keep or Discard (bulk)
+    FE->>API: POST /ai/reviews/decisions {record_ids, decision keep or discard}
+    API->>DB: keep needs record.contribute, status=kept, decided_by, decided_at\ndiscard needs requirement.manage or test case delete rule, only while draft,\ndeletes the entity and its pending test cases
+    API->>DB: INSERT audit_logs (ai.draft.kept, ai.draft.discarded)
+    API-->>FE: 200 {decided, skipped with reasons}
+    U->>FE: Submit kept test cases for review (bulk)
+    FE->>API: existing test case submit endpoint, per kept test case
+
+    Note over TA,DX: One execution of the Test Architect. Rule lookup, not_covered, duplicates and page checks are code.<br/>The AI never edits existing records, never submits and never approves.<br/>POST /requirements/{id}/ai-domain-check (check_requirement) and POST /ai/domain/questions<br/>(answer_domain_question) run the Domain Expert alone through the same 202 and poll pattern.
+```
+
+**Notes**: ADR-231. The run is one execution of the Test Architect's `brd_to_drafts`, worked in turns of up to `AI_WORKFLOW_TURN_SECONDS`; between turns it is re-queued behind other AI work. Rule lookup, "not covered" findings, duplicates and citations are plain code; the model extracts requirements, compares them with the rules found, and writes test cases. Everything it creates is a draft registered in `ai_draft_records`; people keep or discard drafts in AI › Reviews.
 
 ## Not Identified in Current Implementation
 

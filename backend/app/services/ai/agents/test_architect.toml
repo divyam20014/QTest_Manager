@@ -1,0 +1,67 @@
+# AI Test Architect (ADR-229). Phase 1 capabilities are the three test-design features that
+# existed before the platform; ADR-231 adds the BRD workflow (brd_to_drafts).
+key = "test_architect"
+version = "1.1.0"
+name = "AI Test Architect"
+category = "test_design"
+description = "Designs and reviews test cases from your requirements."
+purpose = """
+Turns a business requirements document into draft requirements and test cases, traced to
+the page they came from; turns a requirement into draft test cases; reviews existing test
+cases for gaps; and tells you which linked test cases a requirement change may affect.
+"""
+instructions = """
+You are a senior QA test architect. Write tests that verify exactly what a requirement states,
+with concrete steps and expected results a tester can check. Prefer fewer, sharper test cases
+over many vague ones.
+"""
+limitations = [
+  "Everything it creates is a draft. A person reviews it in AI > Reviews and publishes it through the usual approval.",
+  "Reviews and change analysis only suggest; they never edit a test case or requirement.",
+  "Reads BRDs only as extracted text: scanned pages and images are not read.",
+  "A large BRD takes a long time on a local model: it runs in turns, so other AI tasks are not blocked.",
+]
+
+[[capabilities]]
+key = "generate_test_cases"
+name = "Generate test cases"
+description = "Writes up to three draft test cases for a requirement and links them to it."
+target = "requirement"
+permissions = ["record.contribute", "testcase.create"]
+tools = ["read_requirement", "create_test_case_draft", "link_test_case"]
+output = "Draft test cases, linked to the requirement"
+
+[[capabilities]]
+key = "review_test_case"
+name = "Review a test case"
+description = "Checks a test case for unclear wording, missing steps and vague expected results."
+target = "test_case"
+permissions = ["record.contribute"]
+tools = ["read_test_case"]
+output = "Suggestions; the test case is not changed"
+
+[[capabilities]]
+key = "analyze_requirement_change"
+name = "Requirement change impact"
+description = "Compares a requirement with its previous version and flags linked test cases to re-check."
+target = "requirement"
+permissions = ["record.contribute"]
+tools = ["read_requirement", "read_requirement_versions", "read_linked_test_cases"]
+output = "A re-review flag and reason per linked test case; nothing is changed"
+
+[[capabilities]]
+key = "brd_to_drafts"
+name = "Create drafts from a BRD"
+description = "Reads a BRD and creates draft requirements and test cases, checked against your approved insurance rules."
+target = "project"
+permissions = ["requirement.manage", "ai.knowledge.view"]
+tools = [
+  "read_knowledge_source",
+  "create_requirement_draft",
+  "find_rules",
+  "search_knowledge",
+  "create_test_case_draft",
+  "link_test_case",
+]
+consults = ["motor_domain_expert"]
+output = "Draft requirements and linked draft test cases with citations, domain findings and possible duplicates, for review"

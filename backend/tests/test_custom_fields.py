@@ -210,7 +210,8 @@ def test_deleting_a_definition_removes_its_values(client: TestClient, platform_a
     assert deleted.status_code == 200, deleted.text
 
     fetched = client.get(f"/api/v1/test-cases/{case['id']}").json()["data"]
-    assert fetched["custom_fields"] == {}
+    # Only the seeded Scenario type field (ADR-231) is left, with no value.
+    assert fetched["custom_fields"] == {"scenario_type": None}
 
 
 def test_custom_field_definitions_are_tenant_isolated(
@@ -229,7 +230,8 @@ def test_custom_field_definitions_are_tenant_isolated(
     other = TestClient(client.app)
     _setup(other, platform_admin, name="Second Tenant")
     other_defs = other.get("/api/v1/custom-fields/definitions?entity_type=test_case").json()["data"]
-    assert other_defs == []
+    # The second tenant has only its own seeded Scenario type field (ADR-231).
+    assert [d["field_key"] for d in other_defs] == ["scenario_type"]
 
 
 def test_requirement_supports_custom_fields_too(client: TestClient, platform_admin: dict) -> None:

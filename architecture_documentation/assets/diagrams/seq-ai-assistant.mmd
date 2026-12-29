@@ -1,43 +1,58 @@
-%% Sequence: AI QA Assistant query & AI Defect Assistant root-cause suggestion
+%% Sequence: AI QA Assistant query as a background AI execution (ADR-229)
 %% Source: backend/app/api/ai.py, backend/app/services/ai_service.py,
-%%         backend/app/core/ai/gemini_provider.py, backend/app/core/crypto.py
+%%         backend/app/services/ai/ (executions, runtime.py, tools.py, agents/),
+%%         backend/app/worker.py, backend/app/core/ai/local_provider.py, backend/app/core/ai/prompts.py
 sequenceDiagram
     actor U as Tenant User
     participant FE as React SPA
     participant API as FastAPI (ai.py)
-    participant SVC as ai_service
-    participant Crypto as app/core/crypto.py (Fernet)
-    participant Provider as gemini_provider.py
     participant DB as PostgreSQL
-    participant Gemini as Gemini API
+    participant W as worker (AI lane thread)
+    participant RC as RunContext (runtime.py)
+    participant Provider as local_provider.py (LocalProvider)
+    participant Ollama as Ollama model server (ollama container, local)
 
     U->>FE: Ask QA Assistant a question
     FE->>API: POST /ai/assistant/query {question}
     API->>API: slowapi rate limit (20/min)
-    API->>SVC: answer_assistant_question(tenant_id, role_code, user_id, question)
-    SVC->>DB: SELECT tenants.ai_enabled, ai_api_key_encrypted WHERE id=tenant_id
-    alt AI not enabled for tenant
-        SVC-->>API: AppError (ai_not_configured)
-        API-->>FE: error envelope
-    else AI enabled
-        SVC->>Crypto: decrypt(ai_api_key_encrypted)
-        Crypto-->>SVC: plaintext API key (never logged/returned)
-        SVC->>DB: gather relevant context (test cases, defects, requirements\nscoped to tenant + role-visible projects)
-        SVC->>Provider: generate(prompt, api_key, model=settings.gemini_model)
-        Provider->>Gemini: POST /v1beta/models/{model}:generateContent
-        alt Gemini error (e.g. 404 deprecated model, timeout)
-            Gemini-->>Provider: error response
-            Provider-->>SVC: AppError (ai_provider_error)
-            SVC->>DB: INSERT ai_usage_logs (success=false)
-            SVC-->>API: error envelope
-        else success
-            Gemini-->>Provider: generated content + token counts
-            Provider-->>SVC: AssistantAnswer
-            SVC->>DB: INSERT ai_usage_logs (success=true, prompt/completion/total_tokens)
-            SVC-->>API: AssistantAnswer
-            API-->>FE: 200 {answer, token_usage}
-        end
+    API->>DB: check AI enabled, agent enabled (ai_tenant_agent_settings),\nai.agent.run + capability permissions, plan AI quota
+    alt cannot succeed (AI off, agent off, no permission, quota used up)
+        API-->>FE: error envelope (nothing queued)
+    else same request already queued or running
+        API-->>FE: 200 {execution, reused: true}
+    else accepted
+        API->>DB: INSERT ai_executions (status=queued, agent_version_id, input_hash)\n+ background_jobs (job_type=ai_execution)
+        API->>DB: INSERT audit_logs (ai.execution.created)
+        API-->>FE: 202 Accepted {execution}
     end
-    FE->>U: Render conversational answer
 
-    Note over SVC,Gemini: AI Defect Assistant root-cause suggestion follows<br/>the identical decrypt -> prompt -> generate -> meter<br/>pattern, scoped to one defect's context instead of<br/>a free-form question (same ai_service.py module).
+    loop poll with back-off (up to 5 s) until finished
+        FE->>API: GET /ai/executions/{id}
+        API->>DB: SELECT ai_executions (own run, or ai.agent.manage)
+        API-->>FE: {status, progress, result?}
+    end
+
+    W->>DB: claim_one(only_types=[ai_execution])
+    W->>DB: re-read role + project permissions, AI on, agent enabled
+    W->>DB: load agent version (ai_agent_versions, pinned or latest)
+    W->>DB: UPDATE ai_executions status=running
+    W->>RC: run capability handler
+    RC->>DB: use_tool (L0 read, e.g. search_tenant_data)\nINSERT ai_execution_steps (kind=tool)
+    RC->>Provider: call_model -> complete_json(task, prompt, schema)
+    Provider->>Ollama: POST /api/chat {model=LOCAL_AI_MODEL, stream=false,\nformat=JSON Schema from prompts.py}
+    alt timeout / unreachable / malformed output
+        Ollama-->>Provider: timeout or unparseable content
+        Provider-->>RC: AIProviderError
+        RC->>DB: INSERT ai_execution_steps (failed) + ai_usage_logs (success=false)
+        RC->>Provider: one retry (never on a missing model)
+    else success
+        Ollama-->>Provider: schema-constrained JSON + token counts
+        Provider-->>RC: validated Pydantic contract
+        RC->>DB: INSERT ai_execution_steps (kind=model, tokens, duration)\n+ ai_usage_logs (execution_id, success=true)
+    end
+    RC-->>W: result (or partial result / error)
+    W->>DB: UPDATE ai_executions (status completed / failed / ..., result)\nINSERT audit_logs (ai.assistant_queried, ai.execution.finished)
+
+    FE->>U: Render conversational answer (same shape as before)
+
+    Note over W,Ollama: Test-case generation, test-case review, requirement change<br/>impact and defect root-cause suggestion follow the identical<br/>202 -> queue -> AI lane -> tools/model -> steps -> poll pattern.<br/>Cancel (POST /ai/executions/{id}/cancel) takes effect at the next step.<br/>Turn-based workflows (BRD to drafts, ADR-231) return CONTINUE and are re-queued, see seq-ai-brd-workflow.

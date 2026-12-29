@@ -14,7 +14,7 @@ Q-Vera is a multi-tenant, enterprise test-management system purpose-built for in
 |---|---|
 | [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md) | Container/component view: frontend, backend, worker, database, external integrations, deployment topology |
 | [DATA_FLOW_DIAGRAM.md](DATA_FLOW_DIAGRAM.md) | Level 0 context, Level 1 application-wide, Level 2 per-module (execution, defects, RBAC, AI) |
-| [SEQUENCE_DIAGRAMS.md](SEQUENCE_DIAGRAMS.md) | 9 sequence diagrams covering the major end-to-end workflows |
+| [SEQUENCE_DIAGRAMS.md](SEQUENCE_DIAGRAMS.md) | 10 sequence diagrams covering the major end-to-end workflows |
 | [PROCESS_FLOW_DIAGRAMS.md](PROCESS_FLOW_DIAGRAMS.md) | 6 flowcharts: login/MFA, test case approval, role builder, permission-check decision tree, error handling, GDPR deletion |
 | [ENTITY_RELATIONSHIP_DIAGRAM.md](ENTITY_RELATIONSHIP_DIAGRAM.md) | Full ERD (~40 real tables) split into 3 readable sub-diagrams, with every FK and constraint sourced from the actual SQLAlchemy models |
 | [USE_CASE_DIAGRAMS.md](USE_CASE_DIAGRAMS.md) | Actor-to-capability map (platform admin, tenant admin, manager/full-access role, tester/restricted role, external CI system), plus a module-level detail diagram for execution/defects |

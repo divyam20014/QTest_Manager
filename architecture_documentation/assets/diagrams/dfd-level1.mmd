@@ -11,7 +11,7 @@ flowchart TB
     P5["5.0 Test Execution\nEngine\napp/api/execution.py"]
     P6["6.0 Defect\nManagement\napp/api/defects.py"]
     P7["7.0 Reporting &\nAnalytics\napp/api/reporting.py"]
-    P8["8.0 AI Assistant\nServices\napp/api/ai.py"]
+    P8["8.0 AI Assistant\nServices\napp/api/ai.py,\nai_knowledge.py"]
     P9["9.0 CI/CD Result\nIngestion\napp/api/ci.py"]
     P10["10.0 Audit Logging\napp/services/audit_service.py"]
     P11["11.0 Background Job\nProcessing\napp/worker.py"]
@@ -60,6 +60,10 @@ flowchart TB
     TenantUser --> P8
     DS3 --> P8
     P8 -- "token usage" --> DS1
+    P8 -- "queue ai_execution /\nknowledge_extract jobs" --> DS7
+    P8 -- "knowledge document files" --> DS8
+    P8 -- "AI draft test cases\n(BRD to drafts, ADR-231)" --> DS3
+    P11 -- "knowledge_extract:\nread file, write chunks" --> P8
 
     P3 --> P10
     P4 --> P10

@@ -5,6 +5,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 
 import { ApiError } from '@/api/client'
 import { analyzeRequirementChange, generateTestCases } from '@/api/ai'
+import { FINDING_LABEL, FINDING_TONE, checkRequirementAgainstRules } from '@/api/aiDrafts'
+import { AIProgressNote, AIWarnings } from '@/components/ai/AIProgressNote'
 import {
   confirmRequirementLink,
   deleteRequirement,
@@ -65,6 +67,7 @@ export function RequirementDetail() {
   const [historyOpen, setHistoryOpen] = useState(false)
   const [generateOpen, setGenerateOpen] = useState(false)
   const [analyzeOpen, setAnalyzeOpen] = useState(false)
+  const [rulesOpen, setRulesOpen] = useState(false)
   const { show: showToast } = useToast()
 
   const requirementQuery = useQuery({
@@ -152,6 +155,11 @@ export function RequirementDetail() {
           <Button variant="outline" size="sm" onClick={() => setAnalyzeOpen(true)}>
             Analyze Impact with AI
           </Button>
+          {hasPermission(user, 'ai.agent.run') && hasPermission(user, 'ai.rules.view') && (
+            <Button variant="outline" size="sm" onClick={() => setRulesOpen(true)}>
+              Check against insurance rules
+            </Button>
+          )}
           {canManage && (
             <>
               <Button variant="outline" size="sm" onClick={() => setHistoryOpen(true)}>
@@ -356,7 +364,78 @@ export function RequirementDetail() {
         onClose={() => setAnalyzeOpen(false)}
         requirementId={req.id}
       />
+      <RuleCheckDialog open={rulesOpen} onClose={() => setRulesOpen(false)} requirementId={req.id} />
     </div>
+  )
+}
+
+// ADR-231: the Motor Insurance Domain Expert compares the requirement with approved insurance
+// rules. Read-only: it never edits the requirement.
+function RuleCheckDialog({
+  open,
+  onClose,
+  requirementId,
+}: {
+  open: boolean
+  onClose: () => void
+  requirementId: string
+}) {
+  const [progress, setProgress] = useState<string | null>(null)
+  const check = useMutation({
+    mutationFn: () => checkRequirementAgainstRules(requirementId, { onProgress: (e) => setProgress(e.progress) }),
+  })
+  const result = check.data
+  const close = () => {
+    check.reset()
+    onClose()
+  }
+  return (
+    <Dialog open={open} onClose={close} title="Check against insurance rules">
+      <div className="flex flex-col gap-3 text-sm">
+        <p className="text-xs text-[var(--muted-foreground)]">
+          The Motor Insurance Domain Expert compares this requirement with the approved insurance rules and documents,
+          and cites the rule for each finding. It only reports; it never changes the requirement.
+        </p>
+        <FormError>{check.error instanceof ApiError ? check.error.message : null}</FormError>
+        <AIProgressNote pending={check.isPending} progress={progress} />
+        {result && (
+          <div className="flex flex-col gap-2" data-testid="ai-rule-check-result">
+            <AIWarnings warnings={result.warnings} />
+            <ul className="flex flex-col gap-2">
+              {result.findings.map((f, i) => (
+                <li key={i} className="rounded-[var(--radius-control)] border border-[var(--border)] p-2 text-xs">
+                  <Badge tone={FINDING_TONE[f.kind]}>{FINDING_LABEL[f.kind]}</Badge>
+                  <p className="mt-1">{f.message}</p>
+                  {f.rule && (
+                    <p className="mt-1 text-[var(--muted-foreground)]">
+                      Rule {f.rule.name} (v{f.rule.version})
+                      {f.rule.citation?.title
+                        ? ` · ${f.rule.citation.title}${f.rule.citation.page ? `, page ${f.rule.citation.page}` : ''}`
+                        : ''}
+                    </p>
+                  )}
+                  {f.passage && (
+                    <p className="mt-1 text-[var(--muted-foreground)]">
+                      {f.passage.title}
+                      {f.passage.page ? `, page ${f.passage.page}` : ''}
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <p className="text-xs text-[var(--muted-foreground)]">{result.total_tokens} tokens used.</p>
+          </div>
+        )}
+        <DialogFooter>
+          <Button variant="outline" size="sm" onClick={close}>
+            Close
+          </Button>
+          <Button size="sm" disabled={check.isPending} onClick={() => check.mutate()}>
+            {check.isPending ? 'Checking…' : result ? 'Check again' : 'Check'}
+          </Button>
+        </DialogFooter>
+      </div>
+    </Dialog>
   )
 }
 
@@ -369,8 +448,10 @@ function AnalyzeChangeDialog({
   onClose: () => void
   requirementId: string
 }) {
+  const [progress, setProgress] = useState<string | null>(null)
   const analyzeMutation = useMutation({
-    mutationFn: () => analyzeRequirementChange(requirementId),
+    mutationFn: () =>
+      analyzeRequirementChange(requirementId, { onProgress: (e) => setProgress(e.progress) }),
   })
 
   const serverError =
@@ -393,8 +474,10 @@ function AnalyzeChangeDialog({
           suggestions — it never edits the requirement or any test case.
         </p>
         <FormError>{serverError}</FormError>
+        <AIProgressNote pending={analyzeMutation.isPending} progress={progress} />
         {result && (
           <div className="flex flex-col gap-2">
+            <AIWarnings warnings={result.warnings} />
             <p className="text-xs text-[var(--muted-foreground)]">
               Comparing v{result.old_version_number} → v{result.new_version_number}
             </p>
@@ -453,8 +536,10 @@ function GenerateWithAIDialog({
 }) {
   const [maxCases, setMaxCases] = useState(3)
 
+  const [progress, setProgress] = useState<string | null>(null)
   const generateMutation = useMutation({
-    mutationFn: () => generateTestCases(requirementId, maxCases),
+    mutationFn: () =>
+      generateTestCases(requirementId, maxCases, { onProgress: (e) => setProgress(e.progress) }),
     onSuccess: () => {
       onGenerated()
     },
@@ -494,6 +579,8 @@ function GenerateWithAIDialog({
           </Select>
         </div>
         <FormError>{serverError}</FormError>
+        <AIProgressNote pending={generateMutation.isPending} progress={progress} />
+        <AIWarnings warnings={result?.warnings} />
         {result && (
           <p className="text-xs text-[var(--status-good)]">
             Created {result.items.length} draft test case{result.items.length === 1 ? '' : 's'}{' '}

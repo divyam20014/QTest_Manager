@@ -18,6 +18,28 @@ from app.schemas.field_customization import (
 )
 from app.services import owner_access
 
+# ADR-231 (plan decision D): the test case field the AI fills with the scenario type.
+SCENARIO_TYPE_KEY = "scenario_type"
+SCENARIO_TYPES = ("Positive", "Negative", "Edge")
+
+
+def seed_defaults_for_tenant(db: Session, tenant_id: UUID) -> None:
+    """Called once at tenant creation (platform_service.create_tenant_with_admin); the
+    ADR-231 migration seeds the same field for tenants that already existed."""
+    db.add(
+        CustomFieldDefinition(
+            tenant_id=tenant_id,
+            entity_type="test_case",
+            field_key=SCENARIO_TYPE_KEY,
+            label="Scenario type",
+            field_type="select",
+            options=list(SCENARIO_TYPES),
+            required=False,
+            sort_order=0,
+        )
+    )
+    db.flush()
+
 
 def _def_to_out(definition: CustomFieldDefinition) -> CustomFieldDefinitionOut:
     return CustomFieldDefinitionOut(

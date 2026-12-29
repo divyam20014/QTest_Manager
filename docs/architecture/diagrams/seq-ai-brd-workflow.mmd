@@ -1,0 +1,81 @@
+%% Sequence: BRD to draft requirements and test cases, run in turns, reviewed in AI > Reviews (ADR-231)
+%% Source: backend/app/api/ai.py, backend/app/services/ai/workflows.py (brd_to_drafts),
+%%         backend/app/services/ai/executions.py (run_execution, _requeue), runtime.py (CONTINUE, Consulted),
+%%         backend/app/services/ai/domain.py, matching.py, rules.py (find_rules), drafts.py, reviews.py,
+%%         backend/app/services/ai/tools.py, backend/app/services/ai/agents/test_architect.toml,
+%%         agents/motor_domain_expert.toml, backend/app/worker.py,
+%%         frontend/src/routes/ai/KnowledgeTab.tsx, ReviewsTab.tsx
+sequenceDiagram
+    actor U as Tenant User (ai.agent.run)
+    participant FE as React SPA (/ai, Knowledge and Reviews tabs)
+    participant API as FastAPI (ai.py)
+    participant DB as PostgreSQL
+    participant W as worker (AI lane thread)
+    participant TA as Test Architect brd_to_drafts (workflows.py)
+    participant DX as Motor Insurance Domain Expert (consulted, domain.py)
+    participant Ollama as Ollama model server (ollama container, local)
+
+    U->>FE: Knowledge tab, Create drafts on an approved BRD
+    FE->>API: POST /ai/brd-workflows {knowledge_source_id, project_id?,\ngenerate_test_cases, cases_per_requirement}
+    API->>API: slowapi rate limit (10/min)
+    API->>DB: source is a BRD with extracted text, project from source or request,\nproject access, testcase.create, AI on, agent enabled, plan quota
+    alt rejected (not a BRD, no text, no access)
+        API-->>FE: error envelope (409 on project mismatch, nothing queued)
+    else accepted
+        API->>DB: INSERT ai_executions (capability=brd_to_drafts, target_type=project, status=queued)\n+ background_jobs (job_type=ai_execution)
+        API-->>FE: 202 Accepted {execution}
+    end
+
+    loop every turn until done, cancelled or the 8 h cap
+        W->>DB: claim_one(only_types=[ai_execution]), re-read permissions,\nUPDATE ai_executions status=running, status_changed_at
+        W->>TA: run handler with saved state (stage extract, domain, test_cases)
+        opt stage extract
+            TA->>DB: tool read_knowledge_source (L0), chunks grouped into batches of 2400 chars
+            TA->>Ollama: brd_excerpt with page markers, extract requirements
+            Ollama-->>TA: requirements with BRD id and page
+            TA->>DB: tool create_requirement_draft (L1, requirement.manage)\nrequirement status=draft, description ends with Source line
+            TA->>DB: INSERT ai_draft_records (entity_type=requirement, status=pending,\nsource_ref, citation, duplicates by rapidfuzz)
+        end
+        opt stage domain (needs ai.rules.view, Domain Expert on)
+            TA->>DX: consult on each requirement (step records agent and agent_version)
+            DX->>DB: tool find_rules (L0), approved in-force rules sharing terms
+            alt no matching rule
+                DX-->>TA: not_covered (decided by code, no model call)
+            else rules found
+                DX->>DB: tool search_knowledge (L0), up to 3 passages from approved non-BRD documents
+                DX->>Ollama: numbered rules and passages, compare with the requirement
+                Ollama-->>DX: consistent, conflict, not_covered or unclear with rule and passage numbers
+                DX->>DX: drop numbers not in the input, nothing left gives unclear
+                DX-->>TA: findings
+            end
+            TA->>DB: UPDATE ai_draft_records.findings
+        end
+        opt stage test_cases (needs testcase.create)
+            TA->>Ollama: requirement plus domain findings, 1 to 3 test cases
+            Ollama-->>TA: cases with scenario type, preconditions, test data, expected result
+            TA->>DB: tool create_test_case_draft (L1), test case status=draft, scenario_type custom field,\nlink to requirement, INSERT ai_draft_records (entity_type=test_case, parent_id)
+        end
+        alt turn time used up (600 s) and work remains
+            TA-->>W: CONTINUE with state
+            W->>DB: save state as result, status=queued, status_changed_at,\nINSERT new background_jobs (job_type=ai_execution) behind other AI work
+        else stage done
+            TA-->>W: result with counts and warnings
+            W->>DB: UPDATE ai_executions status=completed (or partially_completed or failed)\nINSERT audit_logs (ai.brd_drafts_created, counts only)
+        end
+    end
+
+    U->>FE: AI page, Reviews tab
+    loop every 10 s while the run is working
+        FE->>API: GET /ai/reviews/{execution_id}
+        API->>DB: SELECT ai_draft_records, projects the user can see
+        API-->>FE: requirements over test cases, citation, findings,\nduplicates, scenario type, missing fields
+    end
+    U->>FE: Keep or Discard (bulk)
+    FE->>API: POST /ai/reviews/decisions {record_ids, decision keep or discard}
+    API->>DB: keep needs record.contribute, status=kept, decided_by, decided_at\ndiscard needs requirement.manage or test case delete rule, only while draft,\ndeletes the entity and its pending test cases
+    API->>DB: INSERT audit_logs (ai.draft.kept, ai.draft.discarded)
+    API-->>FE: 200 {decided, skipped with reasons}
+    U->>FE: Submit kept test cases for review (bulk)
+    FE->>API: existing test case submit endpoint, per kept test case
+
+    Note over TA,DX: One execution of the Test Architect. Rule lookup, not_covered, duplicates and page checks are code.<br/>The AI never edits existing records, never submits and never approves.<br/>POST /requirements/{id}/ai-domain-check (check_requirement) and POST /ai/domain/questions<br/>(answer_domain_question) run the Domain Expert alone through the same 202 and poll pattern.

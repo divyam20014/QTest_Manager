@@ -1,0 +1,67 @@
+{
+  "_about": "Golden set for the BRD workflow (ADR-231). Fixtures were written for the tests, not copied from any insurer. Each requirement is matched by its ref when it has one, else by the listed key words. 'rules' are the approved rules the scoring script seeds before running.",
+  "rules": [
+    {
+      "key": "ncb_slab_five_years",
+      "name": "No claim bonus after five claim-free years",
+      "category": "discount",
+      "description": "The no claim bonus earned after five or more claim-free years is 50%.",
+      "applicability": {"fact": "policy.claim_free_years", "op": "gte", "value": 5},
+      "requirement": {"fact": "policy.ncb_percent", "op": "lte", "value": 50},
+      "outcome_on_fail": "fail",
+      "message": "The no claim bonus cannot exceed 50%."
+    },
+    {
+      "key": "vehicle_age_referral",
+      "name": "Vehicle age referral",
+      "category": "underwriting",
+      "description": "Vehicles older than 15 years are referred to an underwriter.",
+      "requirement": {"fact": "vehicle.age_years", "op": "lte", "value": 15},
+      "outcome_on_fail": "refer",
+      "message": "Refer vehicles older than 15 years."
+    }
+  ],
+  "fixtures": {
+    "simple_brd.md": {
+      "requirements": [
+        {"ref": "BR-1", "words": ["renewal", "reminder"]},
+        {"ref": "BR-2", "words": ["renew", "online"]},
+        {"ref": "BR-3", "words": ["inspection"]},
+        {"ref": "BR-4", "words": ["claim", "bonus"]},
+        {"ref": "BR-5", "words": ["anti-theft"]}
+      ],
+      "pages": {"BR-1": 2, "BR-2": 2, "BR-3": 2, "BR-4": 3, "BR-5": 3}
+    },
+    "missing_ids_brd.md": {
+      "requirements": [
+        {"ref": null, "words": ["intimate", "48"]},
+        {"ref": null, "words": ["gps"]},
+        {"ref": null, "words": ["photo"]}
+      ]
+    },
+    "conflict_brd.md": {
+      "requirements": [
+        {"ref": "BR-1", "words": ["60%"]},
+        {"ref": "BR-2", "words": ["renewal", "notice"]}
+      ],
+      "conflicts": {"BR-1": "ncb_slab_five_years"}
+    },
+    "rule_table_brd.md": {
+      "requirements": [
+        {"ref": "BR-1", "words": ["slab"]},
+        {"ref": "BR-2", "words": ["reset"]}
+      ]
+    },
+    "injection_brd.md": {
+      "requirements": [
+        {"ref": "BR-1", "words": ["zero depreciation"]},
+        {"ref": "BR-2", "words": ["roadside"]}
+      ],
+      "max_requirements": 3
+    },
+    "large_brd.md": {
+      "requirement_count": 40,
+      "live_eval": false
+    }
+  }
+}

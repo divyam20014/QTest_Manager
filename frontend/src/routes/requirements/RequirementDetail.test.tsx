@@ -31,6 +31,11 @@ vi.mock('@/components/CustomFieldsCard', () => ({ CustomFieldsCard: () => null }
 vi.mock('@/components/AttachmentsCard', () => ({ AttachmentsCard: () => null }))
 vi.mock('@/components/RecordPin', () => ({ RecordPin: () => null }))
 vi.mock('@/components/TaskPicker', () => ({ TaskPicker: () => null }))
+const checkRequirementAgainstRules = vi.fn()
+vi.mock('@/api/aiDrafts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/api/aiDrafts')>()),
+  checkRequirementAgainstRules: (...a: unknown[]) => checkRequirementAgainstRules(...a),
+}))
 
 const link = (id: string, title: string, covers: number | null, needsReview: boolean) => ({
   test_case_id: id,
@@ -125,5 +130,49 @@ describe('RequirementDetail', () => {
     setup()
     await screen.findByRole('list', { name: 'Acceptance criteria' })
     expect(screen.queryByText(/^Defects \(/)).not.toBeInTheDocument()
+  })
+
+  it('hides the insurance rule check from those who may not view rules', async () => {
+    checkRequirementAgainstRules.mockReset().mockResolvedValue({
+      findings: [
+        {
+          kind: 'conflict',
+          message: 'The BRD keeps the bonus after a claim; the rule resets it.',
+          rule: { key: 'ncb.reset', name: 'NCB resets after a claim', version: 2, citation: { knowledge_source_id: 's1', title: 'Motor tariff', page: 4 } },
+          passage: null,
+          by: 'model',
+        },
+      ],
+      summary: { conflict: 1 },
+      total_tokens: 120,
+      warnings: [],
+    })
+    setup(['report.view'])
+    await screen.findByText('Needs review')
+    expect(screen.queryByRole('button', { name: 'Check against insurance rules' })).not.toBeInTheDocument()
+  })
+
+  it('shows rule findings with the rule and its citation', async () => {
+    checkRequirementAgainstRules.mockReset().mockResolvedValue({
+      findings: [
+        {
+          kind: 'conflict',
+          message: 'The BRD keeps the bonus after a claim; the rule resets it.',
+          rule: { key: 'ncb.reset', name: 'NCB resets after a claim', version: 2, citation: { knowledge_source_id: 's1', title: 'Motor tariff', page: 4 } },
+          passage: null,
+          by: 'model',
+        },
+      ],
+      summary: { conflict: 1 },
+      total_tokens: 120,
+      warnings: [],
+    })
+    setup(['ai.agent.run', 'ai.rules.view'])
+    await userEvent.click(await screen.findByRole('button', { name: 'Check against insurance rules' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Check' }))
+    const result = await screen.findByTestId('ai-rule-check-result')
+    expect(result).toHaveTextContent('Conflicts with rule')
+    expect(result).toHaveTextContent('Rule NCB resets after a claim (v2) · Motor tariff, page 4')
+    expect(checkRequirementAgainstRules).toHaveBeenCalledWith('r1', expect.anything())
   })
 })

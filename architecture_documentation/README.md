@@ -38,7 +38,7 @@ architecture_documentation/
       content.js              <- hand-authored descriptions, actor info, module summaries
       app.js                  <- application logic: navigation, rendering, search,
                                  click-to-info, highlight-connected, export, theming
-    diagrams/*.mmd            <- the 27 editable Mermaid source files (same content as
+    diagrams/*.mmd            <- the 29 editable Mermaid source files (same content as
                                  docs/architecture/diagrams/, copied here so this portal
                                  is fully self-contained)
     icons/                    <- (icons are inline SVG in index.html/app.js; this
