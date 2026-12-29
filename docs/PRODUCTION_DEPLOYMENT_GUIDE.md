@@ -20,6 +20,7 @@ for a real deployment):
 | `api` | FastAPI backend | only other containers |
 | `worker` | background job queue worker (Tier 1 / ADR-053 — same image as `api`, different entrypoint) | nothing (outbound DB connections only) |
 | `web` | nginx serving the built frontend, proxies `/api/` to `api` | only other containers |
+| `ollama` | local AI model server (ADR-228; CPU, one model and one request at a time) | only other containers (no host port) |
 | `proxy` | nginx reverse proxy, TLS termination | the public internet (ports 80/443) |
 
 Attachment storage defaults to the local `qtesthub_attachments` volume; set
@@ -93,6 +94,49 @@ curl -k https://<your-host>/                        # frontend HTML
 **Platform Admin session hardening (ADR-083).** Migration `d6f0b4c8e2a3` adds `ua_hash` and `step_up_at` to `platform_sessions` (run `alembic upgrade head`; sessions that exist during the upgrade skip the User-Agent check until they expire). Settings: `PLATFORM_SESSION_IDLE_MINUTES` (default 30; the application refuses to start in production outside 1..1440), `PLATFORM_STEP_UP_MINUTES` (default 5; same bounds) and `PLATFORM_SESSION_BIND_IP` (default `false`; set `true` only if admins have stable addresses, otherwise a mobile or VPN address change signs them out; behind a proxy set `TRUST_PROXY_HEADERS` correctly or every request looks like the proxy's address). The User-Agent binding is always on and there is no setting that disables step-up. Watch the platform audit trail for `session_binding_failed` (possible cookie theft), `session_idle_expired`, `step_up_failed` and `session_revoked`.
 
 **Platform Admin password change and reset (ADR-081).** Admins change their own password in the console (current password plus a fresh authenticator code); another admin can force a reset, which ends the target's sessions, blocks their old password and issues a one-time reset code valid `PLATFORM_PASSWORD_RESET_CODE_TTL_HOURS` hours (default 24). Migration `b4d8f2a6c1e9` adds `password_reset_code_hash` / `password_reset_code_expires_at` to `platform_admins` (run `alembic upgrade head`). The two endpoints are limited to 5-10 requests per minute per IP and `AUTH_RATE_LIMIT_MULTIPLIER` must stay 1 in production (already enforced). Never log or relay reset codes in the same channel as a password. WebAuthn is not supported.
+
+**Local AI model (ADR-228).** The AI features run on the `ollama` container, not on an outside AI service, so no API key is needed and no document leaves the server. After the first `up -d`, install the model once (it is kept in the `qtesthub_ollama` volume):
+
+```bash
+docker compose -f docker-compose.prod.yml exec ollama ollama pull "$LOCAL_AI_MODEL"
+```
+
+Size the host for it: the container is capped at `OLLAMA_MEM_LIMIT` (default 5g) and `OLLAMA_CPUS` (default 3). On CPU a 3-4B model writes a few tokens per second.
+
+**AI runs in the worker (ADR-229).** An AI request returns at once; the `worker` container runs it on its own AI lane, one run at a time, and the screen follows its progress. No proxy timeout needs raising. Settings:
+- `AI_REQUEST_TIMEOUT_SECONDS` (300): one model call.
+- `AI_EXECUTION_TIMEOUT_SECONDS` (900): a whole run, or one turn of a long workflow. Keep it well below `JOB_STALE_MINUTES`.
+- `AI_EXECUTION_QUEUE_EXPIRY_MINUTES` (30): a run still queued after this is expired.
+- `AI_EXECUTION_RETENTION_DAYS` (90): finished runs and their steps are purged after this.
+- `AI_WORKER_LANE_ENABLED` (true): set false to run AI jobs on the main job loop.
+
+Agent definitions ship in the image (`backend/app/services/ai/agents/*.toml`); the API and the worker refuse to start if one is malformed. Admins switch agents off or pin a version on the AI page.
+
+**Knowledge documents (ADR-230).** Uploaded documents are stored through the same storage backend as attachments (local volume or S3) and count towards the plan's storage allowance; back them up with the attachments. Text extraction runs in the `worker` main loop (no model needed). Settings:
+- `AI_KNOWLEDGE_MAX_BYTES` (15728640, 15 MB): largest document. Keep it below the proxies' `client_max_body_size` (20 MB).
+- `AI_KNOWLEDGE_MAX_PAGES` (500): longest PDF.
+- `AI_KNOWLEDGE_DOCX_MAX_UNZIPPED_BYTES` (104857600, 100 MB): zip-bomb guard for Word files.
+- `AI_KNOWLEDGE_CHUNK_CHARS` (1200): passage size for search.
+If you raise it, raise `client_max_body_size` in both nginx configurations too.
+
+**BRD workflow (ADR-231).** Turning a BRD into drafts takes minutes per page on CPU, so it runs in turns: each turn works up to `AI_WORKFLOW_TURN_SECONDS`, then the run goes to the back of the AI queue so other people's AI requests are not held up. Settings:
+- `AI_WORKFLOW_TURN_SECONDS` (600): one turn. Keep it below `AI_EXECUTION_TIMEOUT_SECONDS`.
+- `AI_WORKFLOW_MAX_HOURS` (8): a whole workflow; past it the run ends with what it made.
+- `AI_BRD_MAX_REQUIREMENTS` (60): requirements drafted from one BRD.
+- `AI_BRD_BATCH_CHARS` (2400): BRD text sent per model call. Keep it within the model's context (4,096 tokens for the default model).
+
+**Insurance validation (ADR-232).** Premium checks and document field comparison are plain code and take under a second; the model only writes an optional explanation (one call) or looks for document fields the labels missed. Setting:
+- `AI_DOCUMENT_MODEL_CALLS` (6): AI field searches allowed in one document validation run. Each takes 1–2 minutes on CPU; set 0 to switch the AI search off.
+
+**Defect analysis and Copilot reports (ADR-233).** A defect analysis and a status report are one model call each (about 45–115 s on CPU); everything else is code. The worker's sweep starts due scheduled reports every 15 minutes, on the AI lane, and their notifications are emailed only in real email mode (`NOTIFICATION_EMAIL_DELIVERY_MODE=real` with SMTP set). Setting:
+- `AI_APPROVAL_TTL_HOURS` (24): how long a suggested change to a defect may wait for approval before it expires.
+
+**AI retention, analytics and baselines (ADR-234).** The worker's daily sweep deletes documents uploaded only to be validated, with their stored files. Setting:
+- `AI_VALIDATION_DOC_RETENTION_DAYS` (30): days a document to validate is kept; 0 keeps them.
+
+To record baselines for AI › Analytics, run the evaluation scripts against the production database on a quiet machine, for example `python -m scripts.ai_eval_copilot --record` (also `ai_eval_brd`, `ai_eval_insurance`). Each takes 5–30 minutes on CPU and writes only to `ai_eval_runs`. Sizing and measured timings: `docs/product-expansion/AI_PERFORMANCE.md`.
+
+Check readiness in the admin console (Settings, AI features, Model status) or with `GET /api/v1/ai/status`. Tenants still switch AI on themselves; with the model missing, AI requests fail with a clear message and nothing else is affected.
 
 Then provision your first tenant via the Platform Administration API (there
 is no seeded tenant) — see `docs/ADMINISTRATOR_GUIDE.md` §1.
@@ -184,9 +228,10 @@ files (not database rows, which reference them by path).
 
 ## 5a. Rotating `AI_CREDENTIAL_ENCRYPTION_KEY` (ADR-084)
 
-The Fernet key encrypts two things at rest: Platform Admin TOTP secrets
-(`platform_admins.mfa_secret_encrypted`), tenant AI provider API keys
-(`tenants.ai_api_key_encrypted`). `AI_CREDENTIAL_ENCRYPTION_KEY` accepts a
+The Fernet key encrypts Platform Admin TOTP secrets at rest
+(`platform_admins.mfa_secret_encrypted`). It also encrypted tenant Gemini API keys
+until ADR-228 replaced Gemini with a local model and dropped that column.
+`AI_CREDENTIAL_ENCRYPTION_KEY` accepts a
 **comma-separated list**: the first key encrypts, every key decrypts. Rotation is
 therefore zero-downtime: add the new key in front, re-encrypt, drop the old key.
 Production startup rejects a malformed or empty entry (the error names the

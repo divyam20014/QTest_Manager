@@ -38,6 +38,23 @@ from app.core.db import set_tenant_context
 from app.core.errors import ForbiddenError, NotFoundError, ValidationAppError
 from app.core.storage import get_storage_backend
 from app.models.access_rule import AccessRule
+from app.models.ai_knowledge import (
+    AIKnowledgeChunk,
+    AIKnowledgeSource,
+    InsuranceRule,
+    InsuranceRuleVersion,
+    PremiumPlan,
+    PremiumPlanVersion,
+)
+from app.models.ai_platform import (
+    AIApproval,
+    AIDraftRecord,
+    AIExecution,
+    AIExecutionStep,
+    AIFeedback,
+    AIReportSchedule,
+    AITenantAgentSetting,
+)
 from app.models.ai_usage import AIUsageLog
 from app.models.allocation import (
     TestAllocation,
@@ -106,7 +123,6 @@ _EXCLUDED_COLUMNS = {
     "token_hash",
     "code_hash",
     "client_secret_encrypted",
-    "ai_api_key_encrypted",
     # ADR-216: account-recovery state, not the tenant's data.
     "must_change_password",
     "password_reset_token_hash",
@@ -138,6 +154,9 @@ EXCLUDED_TABLES: dict[str, str] = {
     "platform_sessions": "the provider's sessions",
     "platform_audit_events": "the provider's own audit log",
     "step_verdict_totals": "counts kept by triggers from execution_steps, which is exported",
+    "ai_agents": "the product's AI agent catalogue (ADR-229); not the tenant's data",
+    "ai_agent_versions": "the product's AI agent definitions (ADR-229); runs name the version",
+    "ai_eval_runs": "the product's evaluation scores on fixture files (ADR-234); no tenant data",
 }
 
 # Exported, but not selected by their own `tenant_id` column alone.
@@ -214,6 +233,24 @@ _EXPORT_MODELS: list[tuple[str, type[DeclarativeBase]]] = [
     ("notifications", Notification),
     ("access_rules", AccessRule),
     ("subscriptions", Subscription),
+    # ADR-229
+    ("ai_tenant_agent_settings", AITenantAgentSetting),
+    ("ai_executions", AIExecution),
+    ("ai_execution_steps", AIExecutionStep),
+    ("ai_draft_records", AIDraftRecord),
+    # ADR-230: document metadata and extracted text (files are not exported, as for
+    # attachments), and the insurance rules with every version.
+    ("ai_knowledge_sources", AIKnowledgeSource),
+    ("ai_knowledge_chunks", AIKnowledgeChunk),
+    ("insurance_rules", InsuranceRule),
+    ("insurance_rule_versions", InsuranceRuleVersion),
+    # ADR-232: premium plans with every version.
+    ("premium_plans", PremiumPlan),
+    ("premium_plan_versions", PremiumPlanVersion),
+    # ADR-233: approvals of AI-suggested changes and Copilot report schedules.
+    ("ai_approvals", AIApproval),
+    ("ai_feedback", AIFeedback),
+    ("ai_report_schedules", AIReportSchedule),
     ("ai_usage_logs", AIUsageLog),
     ("audit_logs", AuditLog),
     # ADR-141

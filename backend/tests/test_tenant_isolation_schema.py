@@ -19,6 +19,9 @@ TENANT_TABLES_WITHOUT_RLS = {
 # Tables with no tenant_id.
 TABLES_WITHOUT_TENANT_ID = {
     "alembic_version": "migration bookkeeping",
+    "ai_agents": "the product's agent catalogue, loaded from code (ADR-229)",
+    "ai_agent_versions": "immutable agent definitions shared by every tenant (ADR-229)",
+    "ai_eval_runs": "the product's evaluation scores on fixture files, shared by every tenant; no tenant data (ADR-234)",
     "tenants": "the tenant list itself",
     "permissions": "the product's permission list",
     "role_permissions": "grants of a role; limited through roles",
@@ -125,6 +128,8 @@ def test_the_application_role_cannot_bypass_row_level_security(owner_engine) -> 
 # project does not lock them (ADR-140).
 PROJECT_TABLES_NOT_LOCKED_BY_ARCHIVE = {
     "access_rules": "organization-managed rules that may name a project",
+    "ai_executions": "AI run records; cancel, expiry and purge must still update them, and tools write only through services that respect the lock (ADR-229)",
+    "ai_feedback": "a person's rating of an AI result, about the product rather than the project's records; erasure must still clear comments (ADR-234)",
     "dashboards": "how people view a project, not its records",
     "notifications": "a person's own inbox; read-state must change on archived projects too",
     "import_sessions": "short-lived uploads; committing one writes locked tables",

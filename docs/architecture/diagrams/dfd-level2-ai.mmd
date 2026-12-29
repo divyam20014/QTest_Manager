@@ -1,7 +1,21 @@
-%% Q-Vera — DFD Level 2: AI Assistant Services module detail
-%% Source: backend/app/api/ai.py, backend/app/services/ai_service.py, backend/app/core/ai/
+%% Q-Vera — DFD Level 2: AI Assistant Services module detail (background executions, ADR-229;
+%%         knowledge base and insurance rules, ADR-230; BRD to drafts, Domain Expert and Reviews, ADR-231;
+%%         premium plans, premium and policy document validation, ADR-232;
+%%         Defect Intelligence, approvals and QA Manager Copilot reports, ADR-233;
+%%         feedback, analytics, baselines and retention, ADR-234)
+%% Source: backend/app/api/ai.py, backend/app/api/ai_knowledge.py, backend/app/services/ai_service.py,
+%%         backend/app/services/ai/, backend/app/services/job_service.py, backend/app/worker.py,
+%%         backend/app/core/ai/, backend/app/core/storage.py,
+%%         backend/app/services/ai/{workflows,domain,matching,drafts,reviews}.py (ADR-231),
+%%         backend/app/api/ai_insurance.py, services/ai/{premium,premium_plans,versioning,premium_validation,insurance_fields,policy_documents}.py (ADR-232),
+%%         backend/app/api/ai_copilot.py, services/ai/{defects,defect_records,approvals,copilot,status_figures,report_schedules,report_delivery,dashboard}.py (ADR-233),
+%%         backend/app/api/ai_quality.py, services/ai/{feedback,analytics}.py, scripts/ai_eval_record.py (ADR-234)
 flowchart TB
     User(["Tenant User"])
+
+    P8_7["8.7 Start AI Execution\n(feature route or POST /ai/agents/{key}/run)\npermission, agent, quota checks -> 202"]
+    P8_8["8.8 Worker AI Lane\n(one run at a time)\nre-check permissions, load agent version,\nRunContext: use_tool / call_model"]
+    P8_9["8.9 Poll Execution\nGET /ai/executions/{id}"]
 
     P8_1["8.1 Generate Test Cases\nfrom Requirement\ngenerate_test_cases_for_requirement()"]
     P8_2["8.2 AI Review\nof Test Case\nreview_test_case()"]
@@ -10,40 +24,192 @@ flowchart TB
     P8_5["8.5 Defect Root-Cause\nSuggestion\n(part of AI Defect Assistant)"]
     P8_6["8.6 Usage Metering &\nLimit Enforcement"]
 
-    DS_Tenant[("tenants.ai_enabled /\nai_api_key_encrypted (Fernet)")]
+    P8_10["8.10 Upload Knowledge Document\nPOST /ai/knowledge/sources (or /versions)\nPDF, DOCX, TXT, MD -> draft"]
+    P8_11["8.11 Extract Text\n(worker main lane, job knowledge_extract)\npypdf per page, DOCX, TXT/MD\nchunks of about 1200 chars, never across pages"]
+    P8_12["8.12 Approve / Retire Document\n(maker-checker, not the uploader)\napproving a new version supersedes the old one"]
+    P8_13["8.13 Search Knowledge\nGET /ai/knowledge/search, tool search_knowledge\nPostgres full-text, approved + in date,\nproject visibility, citations"]
+    P8_14["8.14 Author & Approve Rule Versions\ndraft, test, submit, approve / reject / retire\n(maker-checker, frozen once submitted,\nauto end-dates the open approved version)"]
+    P8_15["8.15 Evaluate Rules\nPOST /ai/rules/evaluate, tool evaluate_rules\nversion in force on as_of,\nthree-valued conditions (Decimal)"]
+
+    P8_16["8.16 BRD to Drafts\nPOST /ai/brd-workflows, Test Architect brd_to_drafts\nruns in turns: extract, domain, test_cases\nhandler returns CONTINUE -> re-queued"]
+    P8_17["8.17 Domain Check\nMotor Insurance Domain Expert\ntool find_rules (code), no rule -> not_covered\nPOST /requirements/{id}/ai-domain-check,\nPOST /ai/domain/questions"]
+    P8_18["8.18 Review Drafts\nGET /ai/reviews, GET /ai/reviews/{execution_id},\nPOST /ai/reviews/decisions\nkeep / discard, then submit kept test cases"]
+
+    DS_Tenant[("tenants.ai_enabled /\nai_provider = local")]
+    DS_AgentSettings[("ai_tenant_agent_settings")]
+    DS_Agents[("ai_agents /\nai_agent_versions\n(global, synced from TOML)")]
+    DS_Exec[("ai_executions")]
+    DS_Steps[("ai_execution_steps")]
+    DS_Jobs[("background_jobs\n(job_type = ai_execution)")]
     DS_Reqs[("requirements /\nrequirement_versions")]
     DS_Cases[("test_cases /\ntest_case_versions")]
     DS_Defects[("defects")]
     DS_Usage[("ai_usage_logs")]
-    Gemini(["Gemini API\n(external)"])
+    DS_Files[("Storage backend\n(local volume or S3)\nuploaded document files")]
+    DS_KSources[("ai_knowledge_sources")]
+    DS_KChunks[("ai_knowledge_chunks\n(tsv, GIN index)")]
+    DS_KJobs[("background_jobs\n(job_type = knowledge_extract)")]
+    DS_Rules[("insurance_rules /\ninsurance_rule_versions")]
+    DS_Plans[("premium_plans /\npremium_plan_versions\n(definition JSON, maker-checker)")]
+    DS_Drafts[("ai_draft_records\n(pending / kept / discarded,\ncitation, findings, duplicates)")]
+    DS_Approvals[("ai_approvals\n(bound to target, changes, row_version,\nhash; 24 h TTL; final, no DELETE)")]
+    DS_Schedules[("ai_report_schedules\n(daily / weekly, recipients)")]
+    DS_Notifs[("notifications\n(type ai_report_ready)")]
+    DS_Feedback[("ai_feedback\n(helpful / not_helpful, reason;\nkept after run purge)")]
+    DS_EvalRuns[("ai_eval_runs\n(global, insert-only;\nfixture scores)")]
+    Ollama["Ollama model server\n(ollama container, local)\nPOST /api/chat"]
 
-    User --> P8_1
+    User --> P8_7
+    DS_Tenant --> P8_7
+    DS_AgentSettings --> P8_7
+    P8_7 --> DS_Exec
+    P8_7 --> DS_Jobs
+
+    User --> P8_9
+    DS_Exec --> P8_9
+    P8_9 -- "status, progress, result" --> User
+
+    DS_Jobs --> P8_8
+    DS_Agents --> P8_8
+    DS_AgentSettings --> P8_8
+    P8_8 --> DS_Exec
+    P8_8 --> DS_Steps
+    P8_8 --> P8_1
+    P8_8 --> P8_2
+    P8_8 --> P8_3
+    P8_8 --> P8_4
+    P8_8 --> P8_5
+
     DS_Reqs --> P8_1
-    DS_Tenant --> P8_1
-    P8_1 --> Gemini
-    Gemini --> P8_1
+    P8_1 --> Ollama
+    Ollama --> P8_1
     P8_1 --> DS_Cases
     P8_1 --> P8_6
 
-    User --> P8_2
     DS_Cases --> P8_2
-    P8_2 --> Gemini
+    P8_2 --> Ollama
     P8_2 --> P8_6
 
-    User --> P8_3
     DS_Reqs --> P8_3
-    P8_3 --> Gemini
+    P8_3 --> Ollama
     P8_3 --> P8_6
 
-    User --> P8_4
     DS_Cases --> P8_4
     DS_Defects --> P8_4
-    P8_4 --> Gemini
+    P8_4 --> Ollama
     P8_4 --> P8_6
 
     DS_Defects --> P8_5
-    P8_5 --> Gemini
+    P8_5 --> Ollama
     P8_5 --> P8_6
 
     P8_6 --> DS_Usage
     DS_Tenant -. "ai_monthly_request_limit\n(Plan)" .-> P8_6
+    DS_Tenant -. "ai_monthly_request_limit\n(checked before queueing)" .-> P8_7
+
+    User --> P8_10
+    P8_10 -- "file bytes" --> DS_Files
+    P8_10 -- "draft row, extraction pending" --> DS_KSources
+    P8_10 --> DS_KJobs
+    DS_KJobs --> P8_11
+    DS_Files --> P8_11
+    P8_11 -- "replace chunks" --> DS_KChunks
+    P8_11 -- "extraction_status, unreadable_pages" --> DS_KSources
+
+    User --> P8_12
+    P8_12 -- "approved / superseded / retired" --> DS_KSources
+
+    User --> P8_13
+    DS_KSources --> P8_13
+    DS_KChunks --> P8_13
+    P8_13 -- "passages with citations" --> User
+
+    User --> P8_14
+    P8_14 --> DS_Rules
+    DS_KSources -. "cited document must be approved" .-> P8_14
+
+    User --> P8_15
+    DS_Rules --> P8_15
+    P8_15 -- "per rule: pass / fail / refer / warn /\nnot_applicable / incomplete /\nno_approved_version" --> User
+
+    P8_8 -. "L0 tool search_knowledge" .-> P8_13
+    P8_8 -. "L0 tool evaluate_rules" .-> P8_15
+
+    User --> P8_16
+    DS_KSources -- "approved BRD" --> P8_16
+    P8_16 --> P8_7
+    P8_8 --> P8_16
+    DS_KChunks -- "tool read_knowledge_source\n(batches of 2400 chars)" --> P8_16
+    P8_16 --> Ollama
+    Ollama --> P8_16
+    P8_16 -- "tool create_requirement_draft\n(status draft)" --> DS_Reqs
+    P8_16 -- "tool create_test_case_draft\n(scenario_type, linked)" --> DS_Cases
+    P8_16 -- "one row per draft" --> DS_Drafts
+    P8_16 -- "CONTINUE: state saved,\nnew ai_execution job" --> DS_Jobs
+    P8_16 -. "consults" .-> P8_17
+    P8_16 --> P8_6
+
+    User --> P8_17
+    DS_Rules -- "tool find_rules\n(approved, in force, shared terms)" --> P8_17
+    DS_KChunks -- "tool search_knowledge\n(approved non-BRD passages)" --> P8_17
+    P8_17 --> Ollama
+    Ollama --> P8_17
+    P8_17 -- "findings" --> DS_Drafts
+    P8_17 --> P8_6
+    P8_19["8.19 Premium Plans\n/ai/premium-plans (versions, approve, try)\ndefinition check, Decimal engine\nno model call"]
+    P8_20["8.20 Premium Validation\nPOST /ai/insurance/premium-validation,\n/quote-comparison\ncalculate, compare, lifecycle (code);\nmodel only explains (number guard)"]
+    P8_21["8.21 Policy Document Validation\nPOST /ai/insurance/document-validation\nfields by label from the file's lines (code);\nmodel searches missed fields,\nquote must be on the page"]
+    User --> P8_19
+    P8_19 -- "draft / approve versions" --> DS_Plans
+    User --> P8_20
+    DS_Plans -- "tools find_premium_plan,\ncalculate_premium" --> P8_20
+    P8_20 -- "explanation (optional)" --> Ollama
+    P8_20 --> P8_6
+    User --> P8_21
+    DS_KSources -- "documents to validate (never approved\nor searched); tool read_document_fields" --> P8_21
+    P8_21 -- "field search (capped)" --> Ollama
+    P8_21 --> P8_6
+
+    P8_22["8.22 Defect Intelligence\nPOST /ai/defects/{id}/analyze\ncompleteness, duplicates, related,\nregression set (code; tool find_defect_records);\nmodel suggests severity / priority / cause\nwithin the lists; instruction guard"]
+    P8_23["8.23 Approvals\n/ai/approvals (propose, approve,\nreject, withdraw)\nhash + row_version check"]
+    P8_24["8.24 QA Manager Copilot\nPOST /ai/status-reports, schedules,\nGET /ai/dashboard\nfigures from report services (code);\nmodel writes prose (number guard)"]
+    User --> P8_22
+    DS_Defects -- "tool read_defect,\nfind_defect_records" --> P8_22
+    DS_Cases -- "linked / related test cases" --> P8_22
+    P8_22 -- "suggestion" --> Ollama
+    P8_22 --> P8_6
+    User --> P8_23
+    DS_Exec -- "analyze_defect\nsuggested_changes" --> P8_23
+    P8_23 -- "pending / applied / rejected /\nwithdrawn / expired / stale" --> DS_Approvals
+    P8_23 -- "apply via defect update service\n(expected row_version)" --> DS_Defects
+    User --> P8_24
+    User -- "schedules" --> DS_Schedules
+    DS_Schedules -- "worker sweep (15 min),\nruns as creator" --> P8_24
+    P8_24 -- "tool read_status_figures" --> DS_Exec
+    P8_24 -- "prose" --> Ollama
+    P8_24 -- "finish hook: notify recipients\nwho can see the project (+ email)" --> DS_Notifs
+    P8_24 --> P8_6
+
+    P8_25["8.25 Feedback\nPUT/DELETE /ai/executions/{id}/feedback\nfinished runs the caller can open;\naudit without the comment"]
+    P8_26["8.26 Analytics\nGET /ai/analytics (ai.agent.manage)\ncounts, rates, durations in SQL;\nlatest baseline per capability"]
+    P8_27["8.27 Retention sweeps\nrun purge (keeps pending drafts\nand approvals); documents to\nvalidate after 30 days"]
+    EvalScripts["Evaluation scripts --record\n(operator, fixture files)"]
+    User --> P8_25
+    DS_Exec -- "agent, version, capability" --> P8_25
+    P8_25 --> DS_Feedback
+    User --> P8_26
+    DS_Exec --> P8_26
+    DS_Feedback --> P8_26
+    DS_Drafts --> P8_26
+    DS_Approvals --> P8_26
+    DS_EvalRuns --> P8_26
+    EvalScripts --> DS_EvalRuns
+    P8_27 -- "purge finished runs" --> DS_Exec
+    P8_27 -- "delete row, text, file" --> DS_KSources
+    P8_27 --> DS_Files
+
+    User --> P8_18
+    DS_Drafts --> P8_18
+    P8_18 -- "kept / discarded, decided_by" --> DS_Drafts
+    P8_18 -- "discard deletes the draft\nrequirement or test case" --> DS_Reqs
+    P8_18 -- "submit kept test cases\n(existing endpoint)" --> DS_Cases

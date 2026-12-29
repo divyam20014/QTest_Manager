@@ -124,12 +124,122 @@ A service token is refused when it is expired, revoked, out of scope, or its ten
 | POST | /requirements/{id}/test-cases | link a test case (must belong to the same project, 409 otherwise) | admin, manager (`requirement.manage`) |
 | DELETE | /requirements/{id}/test-cases/{testCaseId} | unlink | admin, manager (`requirement.manage`) |
 
-## AI Test Case Generator & Reviewer (AI/SaaS vision roadmap Phase 3/4, ADR-045/ADR-046, GAP-72)
+## AI features and agent platform (ADR-045/046/047/059, ADR-228 local model, ADR-229 agent platform, ADR-230 knowledge and rules, ADR-231 BRD drafts and Domain Expert, ADR-232 insurance validation, ADR-233 defects, approvals and Copilot reports, ADR-234 feedback and analytics)
+
+ADR-229: every AI feature runs in the background. The feature routes answer **202 Accepted** with an execution (`ExecutionOut`); the caller follows `GET /ai/executions/{id}` until `status` is no longer `queued`/`running`, then reads `result`, which has the same shape these routes returned before ADR-229. The same user sending the same request while one is still queued or running gets that execution back with **200** and `reused: true`. A request that cannot succeed (AI off, agent switched off, missing permission, no access to the record, plan quota reached, no earlier requirement version) is refused at once (403/404/409) and nothing is queued.
+
 | Method | Path | Purpose | Role |
 |---|---|---|---|
-| POST | /requirements/{id}/generate-test-cases | generate up to `max_cases` (1-5, default 3) draft test cases from a requirement via the tenant's configured AI provider; auto-linked to the requirement; 409 if AI isn't enabled/configured for the tenant | same as manual test-case creation (all, assigned) |
-| POST | /test-cases/{id}/ai-review | review an existing test case's clarity/missing-steps/ambiguous-expected-results; returns suggestions only, never mutates the test case; 409 if AI isn't enabled/configured | same as viewing the test case (all, assigned) |
-| GET | /ai/usage | per-tenant token-usage summary (requests, successful requests, prompt/completion/total tokens) across both generation and review | admin (`tenant.settings.manage`) |
+| POST | /requirements/{id}/generate-test-cases | AI Test Architect: up to `max_cases` (1-5 requested, capped at `AI_MAX_CASES_PER_REQUEST`, default 3) **draft** test cases, linked to the requirement, each with preconditions, test data, expected result and the `scenario_type` custom field (ADR-231); each is registered as an AI draft and appears in Reviews. Result `{items: TestCase[], prompt_tokens, completion_tokens, total_tokens, warnings?}` | `record.contribute` + `testcase.create` (project role applies), view access to the requirement |
+| POST | /test-cases/{id}/ai-review | AI Test Architect: clarity / missing steps / vague expected results. Result `{suggestions: [{category, message}], ...tokens}`; never changes the test case | `record.contribute`, view access to the test case |
+| POST | /requirements/{id}/analyze-change | AI Test Architect: compares the current and previous version and flags linked test cases to re-check. Result `{old_version_number, new_version_number, findings: [{test_case_id, test_case_title, needs_review, reason}], ...tokens}`; 409 when there is no earlier version | `record.contribute`, view access to the requirement |
+| POST | /ai/assistant/query | QA Manager Copilot: `{question}` (1-2000 chars), answered from the records the user can see. Result `{answer, ...tokens}`. 20/min | `ai.agent.run` |
+| POST | /defects/{id}/ai-suggest-root-cause | AI Defect Intelligence: a possible root cause from the fixed taxonomy. Result `{category, reasoning, next_steps, ...tokens}`; never sets the defect's root cause | `record.contribute`, view access to the defect |
+| GET | /ai/agents | the agent catalogue: key, name, category, description, version and label, `enabled`, `pinned`, capabilities (key, name, description, target, output, permissions, tools, `allowed` for the caller) | `ai.agent.run` |
+| GET | /ai/agents/{key} | one agent plus purpose, limitations, instructions, shared instructions, recorded versions, `pinned_version_id` | `ai.agent.run` |
+| PATCH | /ai/agents/{key} | `{enabled?, pinned_version_id?, unpin?}`: switch the agent off/on for the organization or pin one of its own versions (409 for another agent's version). Audited `ai.agent.settings_changed` | `ai.agent.manage` |
+| POST | /ai/agents/{key}/run | `{capability, target_id?, input}`: runs a capability of that agent (404 if it is not the agent's); `input` is validated like the feature route's body. 30/min | `ai.agent.run` + the capability's permissions |
+| GET | /ai/executions | `?scope=mine\|all&status=&agent=&page=&page_size=` (max 100). `status=active` means queued or running. Items omit `result`. `{items, total}` | `ai.agent.run`; `scope=all` needs `ai.agent.manage` |
+| GET | /ai/executions/{id} | one execution with `input`, `result`, `error`, `progress` and `steps` (seq, kind `model_call`/`tool_call`, name, status, model, prompt version, tokens, duration, error) | its initiator, or `ai.agent.manage` (404 otherwise) |
+| POST | /ai/executions/{id}/cancel | a queued run is cancelled at once; a running one stops at its next step; 409 once finished | its initiator, or `ai.agent.manage` |
+| GET | /ai/usage | per-tenant usage summary (requests, successful requests, prompt/completion/total tokens); one request per model call, retries included | admin (`tenant.settings.manage`) |
+| GET | /ai/status | ADR-228: `{provider, model, reachable, model_installed}` for the local model server; never fails (an unreachable server reports `reachable: false`) | admin (`tenant.settings.manage`) |
+
+### Feedback, analytics and baselines (ADR-234)
+
+| Method | Path | Purpose | Permission |
+|---|---|---|---|
+| PUT | /ai/executions/{execution_id}/feedback | `{rating: helpful\|not_helpful, reason?: wrong\|incomplete\|made_up\|too_slow\|other (only with not_helpful), comment? (max 1000)}` sets or changes the caller's rating → `{rating, reason, comment, updated_at}`. 409 while the run has not finished (cancelled and expired runs cannot be rated); 404 when the caller cannot open the run; 422 for a reason with `helpful` | `ai.agent.run` |
+| DELETE | /ai/executions/{execution_id}/feedback | removes the caller's rating → 204 (also when there was none) | `ai.agent.run` |
+| GET | /ai/analytics | `?days=7\|30\|90` (default 30; 422 otherwise). `{days, totals {runs, success_rate, helpful, not_helpful, helpful_rate}, capabilities [{agent, agent_name, capability, capability_name, runs, runs_by_status, success_rate, with_warnings, median_seconds, p90_seconds, model_calls_per_run, tokens_per_run, helpful, not_helpful, helpful_rate, top_reasons, drafts_kept, drafts_discarded, keep_rate, approvals_applied, approvals_rejected, apply_rate, baseline}], versions [{agent, agent_name, version, runs, success_rate, median_seconds, helpful_rate, ratings, first_run_at, last_run_at}], baselines_without_use}`. A baseline is `{suite, agent, capability, agent_version, model, cases, metrics [{key, label, value, unit, target}], run_at, note}`, the latest evaluation run of that capability. Rates are fractions (0–1) or null | `ai.agent.manage` |
+
+`GET /ai/executions/{execution_id}` also returns `my_feedback` (the caller's rating or null). A scheduled status report may be opened by the schedule's current recipients who can see its project, as well as by its creator and holders of `ai.agent.manage`.
+
+### Defect Intelligence, approvals and Copilot reports (ADR-233)
+
+Defect analysis and status reports answer **202** with an execution. An approval carries exactly what an analysis suggested and the defect's version at the time. It is applied through the defect update service, so the defect's own validation, history and audit apply. Approvals are checked against the approval's own project: proposing needs `record.contribute` there, and applying or rejecting needs `defect.edit` (or `defect.create`).
+
+| Method | Path | Purpose | Permission |
+|---|---|---|---|
+| POST | /ai/defects/{defect_id}/analyze | AI Defect Intelligence. Result `{defect_version, current, completeness [{field, level: required\|recommended, message}], complete, duplicates [{id, display_id, title, status, similarity, closed}], related {test_cases, requirements}, regression_set [{id, display_id, title, status, reason}], suggestion {severity, priority, root_cause: {value, reason, quote} \| null, next_steps}, suggested_changes [{field, old, new}], warnings?}`. Never changes the defect. 30/min | `ai.agent.run` + `record.contribute`, view access to the defect |
+| GET | /ai/approvals | `?status=pending\|all&target_id=`. `pending` lists those the caller can decide or proposed. Each `{id, project_id, project_name, execution_id, action, target_type, target_id, target_title, target_display_id, target_version, changes, status, requested_by(_name), created_at, expires_at, decided_by(_name), decided_at, note, can_decide, can_withdraw}`. Past-expiry approvals are marked `expired` when read | `ai.agent.run`, projects the caller can see |
+| POST | /ai/approvals | `{execution_id, fields: [severity\|priority\|root_cause] (1-3), apply_now=false}` → 201. Only an `analyze_defect` run's `suggested_changes` (422 otherwise). 409 when the defect changed since the run or a change to that field is already pending. `apply_now` applies at once and needs edit rights (403) | `ai.agent.run`; `record.contribute` on the project |
+| POST | /ai/approvals/{approval_id}/approve | `{note?}` (max 1000). Applies the changes. 409, and the approval closes, when it has expired (`expired`) or the defect changed (`stale`); 409 when already decided | `ai.agent.run`; `defect.edit` or `defect.create` on the project |
+| POST | /ai/approvals/{approval_id}/reject | `{note?}` | as approve |
+| POST | /ai/approvals/{approval_id}/withdraw | the proposer only (403 otherwise) | `ai.agent.run` |
+| POST | /ai/status-reports | `{project_id, release_id?}`. QA Manager Copilot. Result `{scope {project_id, project_name, release_id, release_name}, figures [{key, label, value, source}], generated_at, report: {summary, risks, actions} \| null, warnings?}`. `report` is null when the prose mentioned a number not in the figures. Also runnable as capability `qa_status_report` on `POST /ai/agents/qa_copilot/run` with `input.release_id`. 30/min | `ai.agent.run`, access to the project |
+| GET / POST | /ai/report-schedules | list; create `{project_id, release_id?, name, cadence: daily\|weekly, recipient_ids (1-50, active users), enabled=true}` → 201. The release must be in the project (422) | `report.schedule_manage` |
+| PATCH / DELETE | /ai/report-schedules/{report_schedule_id} | change name, release, cadence, recipients or `enabled`; delete → 204 | `report.schedule_manage` |
+| GET | /ai/dashboard | last 30 days: `{days, scope: organization\|mine, runs_by_status, runs_by_agent [{agent, name, runs}], median_seconds, drafts_pending, drafts_kept, drafts_discarded, keep_rate, approvals_by_status}`. `organization` for `ai.agent.manage`, otherwise the caller's own work | `ai.agent.run` |
+
+A scheduled report runs as its creator. When it finishes, each recipient who can see the project gets a notification of type `ai_report_ready` (entity type `ai_execution`), also emailed in real email mode.
+
+### Premium plans and insurance checks (ADR-232)
+
+Plan routes make no model call and follow the insurance rule lifecycle and maker-checker (ADR-230). The three checks answer **202** with an execution and also need `ai.agent.run`; the plan and the documents are checked before the run starts. Amounts are strings (decimal, never floats).
+
+| Method | Path | Purpose | Permission |
+|---|---|---|---|
+| GET | /ai/premium-plans | `?search=&awaiting_approval=`. Plans with `current_version`, `open_version`, `open_status` | `ai.rules.view` |
+| POST | /ai/premium-plans | `{key, name, insurer?, product?, description?}` → 201 | `ai.rules.manage` |
+| GET | /ai/premium-plans/{premium_plan_id} | the plan with `versions` (definition, `steps` as formulas, `summary`, citation, `can_decide`) | `ai.rules.view` |
+| PATCH | /ai/premium-plans/{premium_plan_id} | edit name, insurer, product or description (the key is fixed). Plans are not deleted; retire their versions | `ai.rules.manage` |
+| POST | /ai/premium-plans/check-definition | `{definition}` → `{valid, error, path, summary, steps}`; never 422 for a bad definition | `ai.rules.view` |
+| POST | /ai/premium-plans/{premium_plan_id}/versions | `{definition, applicability?, effective_from, effective_to?, knowledge_source_id?, source_page?, change_note?}` → a draft (one open version per plan, 409) | `ai.rules.manage` |
+| PUT / DELETE | /ai/premium-plans/{premium_plan_id}/versions/{plan_version_id} | replace or delete a draft (409 after submission) | `ai.rules.manage` |
+| POST | …/versions/{plan_version_id}/submit, /approve, /reject (`{note}` required), /retire | lifecycle; approve and reject by someone other than the author (Admin excepted) | submit `ai.rules.manage`; others `ai.rules.approve` |
+| POST | …/versions/{plan_version_id}/try | `{inputs}` → the calculation: `status`, `steps [{key, label, component, value, status, formula, used, note}]`, `components`, `total`, `missing_inputs`, `invalid_inputs` | `ai.rules.view` |
+| GET | /ai/insurance/document-fields | the field catalogue `[{key, label, group, type, labels}]` | `ai.knowledge.view` |
+| POST | /ai/insurance/premium-validation | `{facts, plan_key?, as_of?, tolerance="1.00", stages (1-4, unique): [{stage: quotation\|proposal\|policy\|ledger, lines?: [{component, label, amount}], total?, source_id?}], explain=true}`. 409 at once when no plan, or more than one, applies. Result `{as_of, plan, calculation, stages [{…, issues, comparison}], lifecycle, conclusion: reconciled\|discrepancies_found\|incomplete, summary, follow_ups, explanation, warnings}`. 20/min | `ai.rules.view` |
+| POST | /ai/insurance/quote-comparison | `{quotes (2-6, unique insurers): [{insurer, lines, total?, plan_key?}], facts?, as_of?, tolerance?, explain=false}` → `{quotes, matrix [{component, values, lowest, highest, spread, missing_from}], summary, explanation}`. 20/min | `ai.rules.view` |
+| POST | /ai/insurance/document-validation | `{documents (1-6): [{source_id, role?}], reference: {field_key: value}, fields?, not_applicable?, use_model=true}`. Documents must be of a validation type. Result `{overall: passed\|failed\|needs_review, documents, fields [{field, document, page, found, expected, result, evidence, method, confidence, difference, note}], inconsistencies, summary}`. 20/min | `ai.knowledge.view` |
+
+### BRD drafts, Domain Expert and Reviews (ADR-231)
+
+All of these also need `ai.agent.run`, checked when the execution starts. The first three answer **202** with an execution, as above.
+
+| Method | Path | Purpose | Role |
+|---|---|---|---|
+| POST | /ai/brd-workflows | `{knowledge_source_id, project_id?, generate_test_cases=true, cases_per_requirement=2 (1-3)}`. Runs the Test Architect's `brd_to_drafts` in turns (minutes to an hour). The source must be of type `brd` with extracted text (409 otherwise). `project_id` is required when the BRD is organization-wide (422) and must match a project BRD (409). Project access and, when test cases are wanted, `testcase.create` are checked first. Result `{stage, source_title, counts: {requirements, test_cases, repeated_refs_skipped, domain_checked, conflicts, not_covered, possible_duplicates}, warnings}`. 10/min | `ai.agent.run` (+ `requirement.manage`, `ai.knowledge.view`) |
+| POST | /requirements/{requirement_id}/ai-domain-check | Motor Insurance Domain Expert: compares the requirement with approved, in-force rules. Result `{findings: [{kind: consistent\|conflict\|not_covered\|unclear, message, rule: {key, name, version, citation} \| null, passage: citation \| null, by: rules\|model}], summary, ...tokens}`. No matching rule gives `not_covered` with no model call; never changes the requirement | `ai.rules.view` |
+| POST | /ai/domain/questions | `{question (3-1000), project_id?}`. Answered only from approved documents and rules. Result `{answer, covered, citations, rules, ...tokens}`; with nothing relevant, `covered: false` and no model call. 20/min | `ai.knowledge.view` |
+| GET | /ai/reviews | `?status=pending\|all&project_id=`. Runs that created drafts, in projects the user can see: execution, capability, project, source title, who started it, `counts {requirements, test_cases, pending, kept, discarded}` | `ai.agent.run` |
+| GET | /ai/reviews/{execution_id} | one run with `warnings` and `records`: requirement drafts with their test case drafts as `children`. Each: entity, display id, title, `record_status` (the record's own status, or `deleted`), `review_status`, BRD `source_ref`, `citation`, `findings`, `duplicates` (top 3 `{id, display_id, title, score}`), `scenario_type`, `missing_for_review`, `can_discard` | `ai.agent.run` |
+| POST | /ai/reviews/decisions | `{record_ids (1-200), decision: keep\|discard}` → `{decided, skipped: [{id, reason}]}`. Keep needs `record.contribute` on the project and changes nothing else. Discard deletes the record through its own service (`requirement.manage`, or the test case delete rule), only while it is still a draft; a requirement takes its pending test cases with it. Archived projects are skipped | `ai.agent.run` |
+
+### Knowledge base and insurance rules (ADR-230)
+
+No model call is made by any of these routes. Every permission is organization-level. Approvals follow maker-checker: nobody approves their own upload or rule version, an Admin excepted (403 otherwise).
+
+| Method | Path | Purpose | Permission |
+|---|---|---|---|
+| GET | /ai/knowledge/sources | `?status=&doc_type=&project_id=&scope=tenant&search=&page=&page_size=` (max 200). Organization-wide sources plus those of projects the caller can see. `{items, total}`; each item has its metadata, status, extraction result (`extraction_status`, `extraction_error`, `page_count`, `unreadable_pages`, `chunk_count`), `superseded_by_id` and `can_approve` for the caller | `ai.knowledge.view` |
+| POST | /ai/knowledge/sources | multipart: `file` (PDF, DOCX, TXT, MD; content signature, malware scan, storage allowance; up to `AI_KNOWLEDGE_MAX_BYTES`), `doc_type`, optional `title`, `version_label`, `effective_from`, `effective_to`, `project_id`. 201 with a draft whose text extraction is queued (`knowledge_extract` job). 20/min | `ai.knowledge.manage` |
+| GET | /ai/knowledge/sources/{knowledge_source_id} | the source plus up to 50 chunks from `?offset=` (seq, page, section, text) and `chunks_total` | `ai.knowledge.view` |
+| GET | /ai/knowledge/sources/{knowledge_source_id}/file | the original file | `ai.knowledge.view` |
+| PATCH | /ai/knowledge/sources/{knowledge_source_id} | edit a draft's title, type, version label or dates (409 once approved) | `ai.knowledge.manage` |
+| DELETE | /ai/knowledge/sources/{knowledge_source_id} | delete a draft and its file (409 if approved or while extraction runs) | `ai.knowledge.manage` |
+| POST | /ai/knowledge/sources/{knowledge_source_id}/versions | multipart new version of an approved source (same project and type; one live successor at a time, else 409). Approving it marks the old one superseded | `ai.knowledge.manage` |
+| POST | /ai/knowledge/sources/{knowledge_source_id}/reextract | extract a draft's text again | `ai.knowledge.manage` |
+| POST | /ai/knowledge/sources/{knowledge_source_id}/approve | draft → approved, after extraction (409 before) | `ai.knowledge.approve` |
+| POST | /ai/knowledge/sources/{knowledge_source_id}/retire | approved → retired (no longer searched) | `ai.knowledge.manage` |
+| GET | /ai/knowledge/search | `?q=&project_id=&doc_type=&as_of=&limit=` (max 20). Passages from approved, in-date sources, best first: `[{citation: {source_id, title, version_label, doc_type, page, section, chunk_id}, text, rank}]`. With `project_id`, that project's sources plus organization-wide ones (404 without access to the project) | `ai.knowledge.view` |
+| GET | /ai/rules | `?category=&search=&awaiting_approval=true`. Each rule with `current_version` (approved and in force today), `open_version`/`open_status` and `versions_count` | `ai.rules.view` |
+| POST | /ai/rules | `{key, name, category, description?}`; `key` is lower case (`cpa.owner_driver`), unique (409) | `ai.rules.manage` |
+| GET | /ai/rules/{insurance_rule_id} | the rule and every version, newest first: conditions and their readable text, facts used, outcome, message, dates, cited source and page, author, decision and `can_decide` | `ai.rules.view` |
+| PATCH | /ai/rules/{insurance_rule_id} | name, category, description | `ai.rules.manage` |
+| POST | /ai/rules/{insurance_rule_id}/versions | `{applicability?, requirement, outcome_on_fail: fail\|refer\|warn, message, effective_from, effective_to?, knowledge_source_id?, source_page?, change_note?}` → a draft. An invalid condition is 422 with `error.fields` naming the path (`$.all[1].value`); 409 while another version is a draft or submitted | `ai.rules.manage` |
+| PUT, DELETE | /ai/rules/{insurance_rule_id}/versions/{rule_version_id} | replace or delete a draft (409 once submitted) | `ai.rules.manage` |
+| POST | /ai/rules/{insurance_rule_id}/versions/{rule_version_id}/submit | draft → pending_approval; the version is frozen from now on | `ai.rules.manage` |
+| POST | /ai/rules/{insurance_rule_id}/versions/{rule_version_id}/approve | `{note?}`. The cited document must be approved (409). An approved open-ended version that starts earlier is ended the day before; any other overlap is 409 | `ai.rules.approve` |
+| POST | /ai/rules/{insurance_rule_id}/versions/{rule_version_id}/reject | `{note}` (required) | `ai.rules.approve` |
+| POST | /ai/rules/{insurance_rule_id}/versions/{rule_version_id}/retire | approved → retired | `ai.rules.approve` |
+| POST | /ai/rules/{insurance_rule_id}/versions/{rule_version_id}/test | `{facts}`: evaluate this version (any status); nothing is stored | `ai.rules.view` |
+| POST | /ai/rules/evaluate | `{facts, as_of?, rule_keys?, category?}` → `{as_of, results, summary}`. Per rule: `result` (pass, fail, refer, warn, not_applicable, incomplete, no_approved_version), version, message, `missing_facts`, `invalid_facts`, citation, trace. Unknown `rule_keys` 404 | `ai.rules.view` |
+| POST | /ai/rules/check-condition | `{condition}` → `{valid, error, path, text, facts}` (the editor's live check) | `ai.rules.view` |
+| GET | /ai/rules/facts | suggested motor-insurance fact names with type and description (not enforced) | `ai.rules.view` |
+
+Conditions: `{"all": [...]}`, `{"any": [...]}`, `{"not": {...}}`, `{"fact": "vehicle.age_years", "op": "lte", "value": 15}`. Operators `eq ne lt lte gt gte in not_in between exists not_exists contains`. Facts may be sent flat (`{"vehicle.age_years": 7}`) or nested (`{"vehicle": {"age_years": 7}}`).
 
 ## Test Case Management & Versioning (FR-TC)
 | Method | Path | Purpose | Role |
@@ -290,8 +400,8 @@ Status workflow (ADR-118). Allowed next statuses: New: Assigned, In Progress, Re
 | GET | /audit-logs/checkpoints | the tenant's signed audit checkpoints, oldest first; the scope is always the caller's own tenant (ADR-085) | admin (`audit.view`) |
 | POST | /audit-logs/checkpoints | anchors the tenant chain head in a new HMAC-signed checkpoint; returns `{created, reason, checkpoint}` (`created=false`, `reason="no_new_events"` when unchanged); 409 if the chain or an earlier checkpoint already fails verification (ADR-085) | admin (`audit.view`) |
 | GET | /audit-logs/checkpoints/export | the tenant's checkpoints as a downloadable JSON document `{scope, exported_at, checkpoints}` (hashes, counts and ids only) for off-box storage (ADR-085) | admin (`audit.view`) |
-| GET | /settings | tenant self-service settings (`default_currency_code`, `default_timezone`, `ai_enabled`, `ai_provider`, `ai_api_key_configured`, `ip_allowlist`, `primary_domain`) (AI/SaaS roadmap Phase 1/3, ADR-043/ADR-045, GAP-80/GAP-72; `ip_allowlist` is Tier 4, ADR-054, PV-11.3) | admin (`tenant.settings.manage`) |
-| PATCH | /settings | update tenant settings; partial updates supported, audit-logged (`tenant.settings_updated`); `ai_api_key` is write-only (never returned), `""` clears it; enabling AI requires a key already configured; `ip_allowlist` is a full replace (CIDR list, `[]` clears it); `primary_domain` (ADR-073): send a value to set it, `null` to clear it, omit it to leave it unchanged (an unknown value is a 422); the change is recorded in the audit event as `{from, to}` | admin (`tenant.settings.manage`) |
+| GET | /settings | tenant self-service settings (`default_currency_code`, `default_timezone`, `ai_enabled`, `ai_provider` (always `local` since ADR-228), `ip_allowlist`, `primary_domain`) (AI/SaaS roadmap Phase 1/3, ADR-043/ADR-045, GAP-80/GAP-72; `ip_allowlist` is Tier 4, ADR-054, PV-11.3) | admin (`tenant.settings.manage`) |
+| PATCH | /settings | update tenant settings; partial updates supported, audit-logged (`tenant.settings_updated`); enabling AI needs no API key (ADR-228: the model runs on the organization's own server; an `ai_api_key` field from an old client is ignored); `ip_allowlist` is a full replace (CIDR list, `[]` clears it); `primary_domain` (ADR-073): send a value to set it, `null` to clear it, omit it to leave it unchanged (an unknown value is a 422); the change is recorded in the audit event as `{from, to}` | admin (`tenant.settings.manage`) |
 | GET | /settings/subscription | read-only view of the tenant's current plan/status/seat count — assignment is platform-admin-only (Tier 1, ADR-053) | admin (`tenant.settings.manage`) |
 | GET | /settings/branding | tenant branding (`display_name`, `primary_color`, `has_logo`, `primary_domain`) (Tier 4, ADR-054, PV-11.4; `primary_domain` added by ADR-073 because every member's New Project form reads it) | all (authenticated) |
 | PUT | /settings/branding | update primary color; the display name only when the tenant has `brand_rename_allowed` (otherwise 403, ADR-219); the GET also returns `can_rename` | admin (`tenant.settings.manage`) |

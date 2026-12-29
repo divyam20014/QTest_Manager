@@ -665,3 +665,70 @@ None. Phase 7 reports read existing tables and the audit log.
 ## Changes for ADR-186
 
 - `c0e2a4f6b8d1`: `ck_notifications_entity_type` also allows `repository_case`. The downgrade deletes those notifications first. No new table or column.
+
+## Changes for ADR-228 to ADR-234 (AI platform)
+
+- `b6d8f0a2c4e7` (ADR-228): drops `tenants.ai_api_key_encrypted`; `tenants.ai_provider` is `local` for every tenant, default `local`, check `ck_tenants_ai_provider`.
+- `c7e9a1b3d5f8` (ADR-229):
+  - `ai_agents` (`key` unique) and `ai_agent_versions` (`agent_id`, `version`, `content_hash` SHA-256, `definition` JSONB; unique `(agent_id, content_hash)` as `uq_ai_agent_versions_hash`). Both are global (no tenant, no RLS, like `permissions`). The application role holds SELECT and INSERT only (UPDATE, DELETE and TRUNCATE revoked), so a version is immutable.
+  - `ai_tenant_agent_settings` (`agent_id`, `enabled` default true, `pinned_version_id` FK `ai_agent_versions`, `updated_by`, `updated_at`; unique per tenant and agent).
+  - `ai_executions`:
+    - Columns: `agent_version_id`, `agent_key`, `capability`, `project_id`, `target_type`, `target_id`, `initiated_by`, `parent_id` (self FK, for later multi-agent runs), `status` (check `ck_ai_executions_status`: created, queued, running, waiting_for_input, waiting_for_approval, completed, completed_with_warnings, partially_completed, failed, cancelled, expired), `input` JSONB, `input_hash`, `result` JSONB, `error`, `progress`, `cancel_requested`, `model`, `job_id`, `created_at`, `started_at`, `finished_at`.
+    - Unique partial index `uq_ai_executions_active_run` on `(tenant_id, initiated_by, capability, input_hash)` where the status is created, queued or running.
+  - `ai_execution_steps` (`execution_id` ON DELETE CASCADE, `seq` unique per execution, `kind` model_call/tool_call/validation/retrieval/rule, `name`, `status` succeeded/failed/skipped, `model`, `prompt_version`, token counts, `duration_ms`, `detail` JSONB, `error`).
+  - The three tenant tables have forced row-level security with the standard `tenant_isolation` policy.
+  - `ai_usage_logs.execution_id` (FK `ai_executions`, ON DELETE SET NULL).
+  - Permissions `ai.agent.run` (granted to every existing role) and `ai.agent.manage` (granted to roles holding `tenant.settings.manage`).
+  - The downgrade removes the permissions, the column and the five tables.
+- `d9f1b3c5e7a0` (ADR-230, knowledge base and insurance rules):
+  - `ai_knowledge_sources`:
+    - Columns: `project_id` (nullable, FK `projects` ON DELETE CASCADE; a project with documents cannot be deleted through the API), `title`, `doc_type` (check: brd, policy_wording, product_note, rate_card, regulation, process, other), `version_label`, `effective_from`, `effective_to` (check: not before the start), `status` (check: draft, approved, superseded, retired), `supersedes_id` (self FK, ON DELETE SET NULL).
+    - File: `file_name`, `mime_type`, `storage_path`, `size_bytes`, `checksum_sha256`.
+    - Extraction: `extraction_status` (check: pending, processing, extracted, partial, failed), `extraction_error`, `page_count`, `unreadable_pages` JSONB, `chunk_count`, `char_count`.
+    - People and times: `uploaded_by`, `approved_by`, `approved_at`, `retired_at`, `created_at`, `updated_at`.
+    - Index `(tenant_id, status)`. Unique partial index `uq_ai_knowledge_sources_successor` on `supersedes_id` where the status is draft or approved (one live new version).
+    - Archive guard triggers (ADR-140): an archived project's documents are read-only.
+  - `ai_knowledge_chunks` (`source_id` ON DELETE CASCADE, `seq` unique per source, `page`, `section`, `text`, `char_count`). The generated column `tsv tsvector` (`setweight(to_tsvector('english', section), 'A') || setweight(to_tsvector('english', text), 'B')`) has a GIN index. The application role has no UPDATE on this table.
+  - `insurance_rules` (`key` unique per tenant, `name`, `category` check: eligibility, underwriting, premium, discount, documentation, claims, other; `description`, `created_by`, timestamps).
+  - `insurance_rule_versions`:
+    - Columns: `rule_id` (ON DELETE CASCADE), `version` (unique per rule), `status` (check: draft, pending_approval, approved, rejected, retired), `applicability` and `requirement` (JSONB condition trees), `outcome_on_fail` (check: fail, refer, warn), `message`, `effective_from`, `effective_to` (check), `knowledge_source_id` (FK, ON DELETE SET NULL), `source_page`, `change_note`.
+    - Authoring and decision: `created_by`, `created_at`, `submitted_at`, `decided_by`, `decided_at`, `decision_note`, `retired_at`.
+    - Unique partial index `uq_insurance_rule_versions_open` on `rule_id` for draft and pending_approval (one open version). Index `(tenant_id, status, effective_from)`.
+    - Trigger `insurance_rule_versions_frozen`: once a version has left draft, its content cannot change; only the status, decision fields, retirement and `effective_to` can.
+  - The four tables have forced row-level security with the standard `tenant_isolation` policy.
+  - Six organization-level permissions:
+    - `ai.knowledge.view` and `ai.rules.view`: every role.
+    - `ai.knowledge.manage` and `ai.rules.manage`: roles holding `requirement.manage`.
+    - `ai.knowledge.approve` and `ai.rules.approve`: roles holding `testcase.approve`.
+  - The downgrade removes the permissions, the triggers and the four tables.
+- `e1a3c5b7d9f2` (ADR-231, BRD drafts):
+  - `ai_executions.status_changed_at` (nullable timestamp): when the status last changed. A multi-turn workflow goes back to `queued` between turns; the sweeps use this column so that a waiting turn is not expired and a long run is not failed as stale.
+  - `ai_draft_records`:
+    - Columns: `project_id` (FK `projects` ON DELETE CASCADE), `execution_id` (FK `ai_executions` ON DELETE CASCADE), `entity_type` (check: requirement, test_case), `entity_id`, `parent_id` (self FK ON DELETE SET NULL: a test case draft under its requirement draft), `status` (check: pending, kept, discarded), `title`, `source_ref` (the BRD's own id), `citation`, `findings`, `duplicates`, `meta` (JSONB), `decided_by`, `decided_at`, `created_at`.
+    - Unique `(entity_type, entity_id)`; indexes on `tenant_id`, `execution_id` and `(project_id, status)`.
+    - Forced row-level security with the standard `tenant_isolation` policy; archive guard triggers (ADR-140).
+  - Seeds the test case custom field `scenario_type` (select: Positive, Negative, Edge) for every tenant (ON CONFLICT DO NOTHING). New tenants get it at creation.
+  - The downgrade removes the field definitions, the table and the column.
+- `f3a5c7e9b1d4` (ADR-232, premium plans):
+  - `premium_plans` (`key` unique per tenant as `uq_premium_plans_key`, `name`, `insurer`, `product`, `description`, `created_by`, timestamps).
+  - `premium_plan_versions`: `plan_id` (ON DELETE CASCADE), `version` (unique per plan), `status` (check `ck_premium_plan_versions_status`: draft, pending_approval, approved, rejected, retired), `applicability` (JSONB condition tree), `definition` (JSONB: rounding, inputs, tables, steps), `effective_from`, `effective_to` (check `ck_premium_plan_versions_dates`), `knowledge_source_id` (FK, ON DELETE SET NULL), `source_page`, `change_note`, and the same authoring and decision columns as `insurance_rule_versions`. Unique partial index `uq_premium_plan_versions_open` on `plan_id` for draft and pending_approval.
+  - Trigger `premium_plan_versions_frozen`: once a version has left draft, only the status, decision fields, retirement and `effective_to` can change.
+  - Both tables have forced row-level security with the standard `tenant_isolation` policy and are in the tenant export.
+  - `ck_ai_knowledge_sources_doc_type` gains `quotation`, `proposal`, `policy_schedule`, `invoice`, `endorsement`, `cancellation` (documents to validate; never approved or searched).
+  - The downgrade drops the trigger and tables and restores the old document types; it fails while a document still uses a new type.
+- `c7e1f3a5b9d2` (ADR-233, approvals and Copilot report schedules):
+  - `ai_approvals`:
+    - Columns: `project_id` (FK `projects` ON DELETE CASCADE), `execution_id` (FK `ai_executions` ON DELETE SET NULL), `action` (check `ck_ai_approvals_action`: defect.update_fields), `target_type`, `target_id`, `target_version` (the target's `row_version` when the suggestion was made), `changes` (JSONB list of `{field, old, new}`), `fields` (text array of the changed field names), `params_hash` (SHA-256 of action, target, version and changes), `status` (check `ck_ai_approvals_status`: pending, applied, rejected, withdrawn, expired, stale), `requested_by`, `created_at`, `expires_at`, `decided_by`, `decided_at`, `note`.
+    - Indexes on `(target_type, target_id)`, `(tenant_id, status)`, `project_id` and `tenant_id`.
+    - Trigger `ai_approvals_bound`: the bound columns (tenant, project, action, target, version, changes, fields, hash, requester, creation and expiry times) can never change. Once the status has left pending, nothing can change.
+    - The application role has no DELETE on this table (the project cascade still removes approvals with their project).
+  - `ai_report_schedules`: `project_id` (FK `projects` ON DELETE CASCADE), `release_id` (FK `releases` ON DELETE CASCADE, nullable), `name`, `cadence` (check: daily, weekly), `recipient_ids` (UUID array, 1-50, check `ck_ai_report_schedules_recipients`), `enabled`, `created_by`, `created_at`, `updated_at`, `last_run_at`, `last_execution_id` (FK `ai_executions` ON DELETE SET NULL). Indexes on `project_id` and `tenant_id`.
+  - Both tables have forced row-level security with the standard `tenant_isolation` policy, archive guard triggers (ADR-140), and are in the tenant export.
+  - `ck_notifications_type` gains `ai_report_ready`; `ck_notifications_entity_type` gains `ai_execution`.
+  - The downgrade deletes those notifications, restores both constraints and drops the trigger and both tables.
+- `d4e6f8a0b2c5` (ADR-234, feedback and evaluation runs):
+  - `ai_feedback`: `execution_id` (FK `ai_executions` ON DELETE SET NULL), `agent_key`, `agent_version` (label), `capability`, `project_id` (FK `projects` ON DELETE SET NULL), `user_id`, `rating` (check `ck_ai_feedback_rating`: helpful, not_helpful), `reason` (check `ck_ai_feedback_reason`: null, or wrong, incomplete, made_up, too_slow, other with not_helpful), `comment` (check: up to 1000 characters), `created_at`, `updated_at`. Unique `(execution_id, user_id)` as `uq_ai_feedback_execution_user`; indexes `(tenant_id, created_at)` and `(tenant_id, user_id)`. Forced row-level security with the standard `tenant_isolation` policy; in the tenant export; not archive-guarded.
+  - `ai_eval_runs` (global, no tenant, no RLS, like `ai_agents`): `suite` (check: brd, insurance, copilot), `agent_key`, `agent_version`, `capability`, `model`, `prompt_version`, `cases` (check ≥ 0), `metrics` JSONB, `note`, `run_at`. Index `(capability, run_at)`. The application role holds SELECT and INSERT only.
+  - Index `ix_ai_executions_tenant_finished` on `ai_executions (tenant_id, finished_at)`.
+  - `ai_approvals_bound` also lets a decided approval's `note` be set to null with nothing else changed (user erasure).
+  - The downgrade restores the trigger function and drops the index and both tables.

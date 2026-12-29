@@ -442,6 +442,16 @@ test('phone: the project nav fits 375 and 768 without sideways scroll, More menu
     // Settings rows keep 44px reorder buttons and no sideways scroll on a phone.
     await page.getByTestId('project-settings-shortcut').click()
     await expect(page.getByRole('heading', { level: 2, name: 'Project navigation' })).toBeVisible()
+    // The page rises in with a slight scale; measure once its entrance animation has finished
+    // (endless ones, such as loading shimmer, are left out).
+    await page.evaluate(() =>
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+          .map((a) => a.finished.catch(() => undefined)),
+      ),
+    )
     for (const name of ['Move Defects up', 'Move Defects down']) {
       expect((await page.getByRole('button', { name }).boundingBox())!.height).toBeGreaterThanOrEqual(44)
     }

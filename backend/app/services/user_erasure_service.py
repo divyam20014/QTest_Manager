@@ -18,8 +18,10 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from app.core.audit import record_audit_event
+from app.core.db import allow_archived_write
 from app.core.errors import ConflictError, NotFoundError, ValidationAppError
 from app.core.security import hash_password
+from app.models.ai_platform import AIApproval, AIExecution, AIFeedback, AIReportSchedule
 from app.models.audit import AuditLog
 from app.models.comment import Comment
 from app.models.defect import Defect
@@ -32,6 +34,9 @@ from app.models.user_invite import UserInvite
 from app.schemas.user import UserErasePreview, UserEraseRequest
 
 ERASED_NAME = "Erased user"
+# AI capabilities whose input is text the user typed (ADR-229).
+# ADR-234: the domain expert question is typed text too.
+_FREE_TEXT_CAPABILITIES = ("assistant_query", "answer_domain_question")
 
 NOTES = [
     "Irreversible: the name and email cannot be recovered afterwards.",
@@ -99,6 +104,37 @@ def _collect(db: Session, tenant_id: UUID, user: User) -> tuple[dict[str, int], 
         "report_schedule_recipients_removed": len(_matching_schedules(db, tenant_id, user.email)),
         "team_memberships_removed": _count(
             db, select(func.count(TeamMember.id)).where(TeamMember.user_id == user.id)
+        ),
+        "ai_questions_redacted": _count(
+            db,
+            select(func.count(AIExecution.id)).where(
+                AIExecution.tenant_id == tenant_id,
+                AIExecution.initiated_by == user.id,
+                AIExecution.capability.in_(_FREE_TEXT_CAPABILITIES),
+            ),
+        ),
+        "ai_feedback_comments_cleared": _count(
+            db,
+            select(func.count(AIFeedback.id)).where(
+                AIFeedback.tenant_id == tenant_id,
+                AIFeedback.user_id == user.id,
+                AIFeedback.comment.is_not(None),
+            ),
+        ),
+        "ai_approval_notes_cleared": _count(
+            db,
+            select(func.count(AIApproval.id)).where(
+                AIApproval.tenant_id == tenant_id,
+                AIApproval.decided_by == user.id,
+                AIApproval.note.is_not(None),
+            ),
+        ),
+        "ai_report_recipients_removed": _count(
+            db,
+            select(func.count(AIReportSchedule.id)).where(
+                AIReportSchedule.tenant_id == tenant_id,
+                AIReportSchedule.recipient_ids.contains([user.id]),
+            ),
         ),
     }
     retained = {
@@ -220,6 +256,47 @@ def erase_user(
     # 7. Teams: an erased account belongs to no team and leads none (ADR-141).
     db.execute(delete(TeamMember).where(TeamMember.user_id == user.id))
     db.execute(update(Team).where(Team.lead_user_id == user.id).values(lead_user_id=None))
+    # 8. AI assistant questions they typed, and the answers (ADR-229): free text that may
+    #    hold personal data. The run records stay (who ran what, when); the text goes.
+    db.execute(
+        update(AIExecution)
+        .where(
+            AIExecution.tenant_id == tenant_id,
+            AIExecution.initiated_by == user.id,
+            AIExecution.capability.in_(_FREE_TEXT_CAPABILITIES),
+        )
+        .values(input={"redacted": True}, result=None)
+    )
+    # 9. AI free text they wrote elsewhere (ADR-234): feedback comments and the notes on
+    #    approvals they decided. A report schedule drops them as a recipient and pauses
+    #    when nobody is left. These rows may belong to an archived project: erasure is one
+    #    of the writes the archive guard lets through.
+    allow_archived_write(db)
+    db.execute(
+        update(AIFeedback)
+        .where(AIFeedback.tenant_id == tenant_id, AIFeedback.user_id == user.id)
+        .values(comment=None)
+    )
+    db.execute(
+        update(AIApproval)
+        .where(
+            AIApproval.tenant_id == tenant_id,
+            AIApproval.decided_by == user.id,
+            AIApproval.note.is_not(None),
+        )
+        .values(note=None)
+    )
+    for ai_schedule in db.execute(
+        select(AIReportSchedule).where(
+            AIReportSchedule.tenant_id == tenant_id,
+            AIReportSchedule.recipient_ids.contains([user.id]),
+        )
+    ).scalars():
+        ai_schedule.recipient_ids = [r for r in ai_schedule.recipient_ids if r != user.id]
+        if not ai_schedule.recipient_ids:
+            # The table requires at least one recipient: keep the erased id but stop it.
+            ai_schedule.recipient_ids = [user.id]
+            ai_schedule.enabled = False
 
     # Audit: ids and counts only. No name, no email, no confirmation text.
     record_audit_event(

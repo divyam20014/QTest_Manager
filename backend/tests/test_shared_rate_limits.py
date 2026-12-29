@@ -33,10 +33,11 @@ def test_two_workers_share_one_count() -> None:
 def test_window_expires_and_clear_resets_a_key() -> None:
     storage = _fresh_storage()
     storage.reset()
-    assert storage.incr("test/expiry", 1) == 1
-    assert storage.incr("test/expiry", 1) == 2
+    # A 2-second window: wide enough that a slow, busy machine still makes both hits inside it.
+    assert storage.incr("test/expiry", 2) == 1
+    assert storage.incr("test/expiry", 2) == 2
     assert storage.get("test/expiry") == 2
-    time.sleep(1.2)
+    time.sleep(2.2)
     assert storage.get("test/expiry") == 0
     assert storage.incr("test/expiry", 60) == 1  # a new window starts at 1
     storage.clear("test/expiry")

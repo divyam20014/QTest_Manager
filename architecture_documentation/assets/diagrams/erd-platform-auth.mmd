@@ -1,7 +1,7 @@
 %% Q-Vera — ERD: Platform, Auth Planes, SaaS/Billing, AI, Background Jobs
 %% Source: backend/app/models/{identity,tenant,service_token,
-%%          subscription,ai_usage,background_job,report_schedule,user_invite,
-%%          field_customization,idempotency}.py
+%%          subscription,ai_usage,ai_platform,ai_knowledge,background_job,report_schedule,
+%%          user_invite,field_customization,idempotency}.py
 erDiagram
     PLATFORM_ADMINS ||--o{ AUDIT_LOGS : "attributed actions (platform_admin_id)"
     USERS ||--o{ AUDIT_LOGS : "attributed actions (user_id)"
@@ -22,6 +22,50 @@ erDiagram
     TENANTS ||--o{ AI_USAGE_LOGS : "meters AI calls"
     USERS ||--o{ AI_USAGE_LOGS : "triggers"
     REQUIREMENTS ||--o{ AI_USAGE_LOGS : "optionally for"
+    AI_EXECUTIONS ||--o{ AI_USAGE_LOGS : "one row per model call (execution_id)"
+
+    AI_AGENTS ||--o{ AI_AGENT_VERSIONS : "immutable versions (global, synced from TOML)"
+    AI_AGENTS ||--o{ AI_TENANT_AGENT_SETTINGS : "per-tenant enable/disable"
+    AI_AGENT_VERSIONS |o--o{ AI_TENANT_AGENT_SETTINGS : "pinned_version_id (rollback)"
+    TENANTS ||--o{ AI_TENANT_AGENT_SETTINGS : "configures"
+    AI_AGENT_VERSIONS ||--o{ AI_EXECUTIONS : "exact version run"
+    TENANTS ||--o{ AI_EXECUTIONS : "scoped to (RLS)"
+    USERS ||--o{ AI_EXECUTIONS : "initiated_by"
+    AI_EXECUTIONS ||--o{ AI_EXECUTION_STEPS : "tool use / model attempt"
+    BACKGROUND_JOBS |o--o| AI_EXECUTIONS : "job_type ai_execution (job_id)"
+
+    TENANTS ||--o{ AI_KNOWLEDGE_SOURCES : "scoped to (RLS), ADR-230"
+    PROJECTS |o--o{ AI_KNOWLEDGE_SOURCES : "project_id (null = tenant-wide)"
+    USERS ||--o{ AI_KNOWLEDGE_SOURCES : "uploaded_by / approved_by"
+    AI_KNOWLEDGE_SOURCES |o--o{ AI_KNOWLEDGE_SOURCES : "supersedes_id (new version)"
+    AI_KNOWLEDGE_SOURCES ||--o{ AI_KNOWLEDGE_CHUNKS : "extracted text (cascade)"
+    AI_KNOWLEDGE_SOURCES ||--o{ BACKGROUND_JOBS : "job_type knowledge_extract (payload.source_id, no FK)"
+    TENANTS ||--o{ INSURANCE_RULES : "key unique per tenant"
+    INSURANCE_RULES ||--o{ INSURANCE_RULE_VERSIONS : "versions (cascade)"
+    USERS ||--o{ INSURANCE_RULE_VERSIONS : "created_by / decided_by"
+    AI_KNOWLEDGE_SOURCES |o--o{ INSURANCE_RULE_VERSIONS : "knowledge_source_id + source_page (citation)"
+    TENANTS ||--o{ PREMIUM_PLANS : "key unique per tenant, ADR-232"
+    PREMIUM_PLANS ||--o{ PREMIUM_PLAN_VERSIONS : "versions (cascade)"
+    USERS ||--o{ PREMIUM_PLAN_VERSIONS : "created_by / decided_by"
+    AI_KNOWLEDGE_SOURCES |o--o{ PREMIUM_PLAN_VERSIONS : "knowledge_source_id + source_page (citation)"
+
+    TENANTS ||--o{ AI_DRAFT_RECORDS : "scoped to (RLS), ADR-231"
+    PROJECTS ||--o{ AI_DRAFT_RECORDS : "project_id (cascade)"
+    AI_EXECUTIONS ||--o{ AI_DRAFT_RECORDS : "drafts created by the run (cascade)"
+    AI_DRAFT_RECORDS |o--o{ AI_DRAFT_RECORDS : "parent_id (test case under its requirement)"
+    USERS |o--o{ AI_DRAFT_RECORDS : "decided_by"
+    TENANTS ||--o{ AI_APPROVALS : "scoped to (RLS), ADR-233"
+    PROJECTS ||--o{ AI_APPROVALS : "project_id (cascade)"
+    AI_EXECUTIONS |o--o{ AI_APPROVALS : "suggesting run (set null)"
+    USERS ||--o{ AI_APPROVALS : "requested_by / decided_by"
+    TENANTS ||--o{ AI_REPORT_SCHEDULES : "scoped to (RLS), ADR-233"
+    PROJECTS ||--o{ AI_REPORT_SCHEDULES : "project_id (cascade)"
+    USERS ||--o{ AI_REPORT_SCHEDULES : "created_by (runs as)"
+    AI_EXECUTIONS |o--o{ AI_REPORT_SCHEDULES : "last_execution_id (set null)"
+    TENANTS ||--o{ AI_FEEDBACK : "scoped to (RLS), ADR-234"
+    AI_EXECUTIONS |o--o{ AI_FEEDBACK : "rated run (set null on purge)"
+    USERS ||--o{ AI_FEEDBACK : "one rating per person and run"
+    PROJECTS |o--o{ AI_FEEDBACK : "project_id (set null)"
 
     TENANTS ||--o{ BACKGROUND_JOBS : "queues (RLS-exempt, worker scans all tenants)"
     USERS ||--o{ BACKGROUND_JOBS : "created_by"
@@ -44,8 +88,7 @@ erDiagram
         string name
         string status "pending/approved/suspended"
         bool ai_enabled
-        string ai_provider "gemini"
-        string ai_api_key_encrypted "Fernet ciphertext"
+        string ai_provider "local"
         string brand_display_name
         string brand_primary_color
         boolean brand_rename_allowed "platform admin must allow a custom display name"
@@ -141,13 +184,216 @@ erDiagram
         uuid user_id FK
         string provider
         string action
+        uuid execution_id FK "nullable, ADR-229"
         int total_tokens
         bool success
+    }
+    AI_AGENTS {
+        uuid id PK
+        string key UK
+    }
+    AI_AGENT_VERSIONS {
+        uuid id PK
+        uuid agent_id FK
+        string version
+        string content_hash "SHA-256 of agent TOML + shared layer"
+        jsonb definition
+    }
+    AI_TENANT_AGENT_SETTINGS {
+        uuid id PK
+        uuid tenant_id FK
+        uuid agent_id FK
+        bool enabled
+        uuid pinned_version_id FK "nullable"
+        uuid updated_by FK
+    }
+    AI_EXECUTIONS {
+        uuid id PK
+        uuid tenant_id FK
+        uuid agent_version_id FK
+        string agent_key
+        string capability
+        uuid project_id FK "nullable"
+        string target_type "requirement/test_case/defect/project, nullable"
+        uuid target_id "nullable"
+        uuid initiated_by FK
+        string status "queued/running/completed/failed/cancelled/expired/..."
+        jsonb input
+        string input_hash
+        jsonb result
+        bool cancel_requested
+        uuid job_id "nullable"
+        datetime status_changed_at "drives sweeps for turn-based runs, ADR-231"
+    }
+    AI_EXECUTION_STEPS {
+        uuid id PK
+        uuid tenant_id FK
+        uuid execution_id FK
+        int seq
+        string kind "tool/model"
+        string name
+        string status
+        string model
+        int prompt_tokens
+        int completion_tokens
+        int duration_ms
+    }
+    AI_KNOWLEDGE_SOURCES {
+        uuid id PK
+        uuid tenant_id FK
+        uuid project_id FK "nullable = tenant-wide"
+        string title
+        string doc_type "brd/policy_wording/product_note/rate_card/regulation/process/other; to validate: quotation/proposal/policy_schedule/invoice/endorsement/cancellation (ADR-232)"
+        string version_label
+        date effective_from
+        date effective_to
+        string status "draft/approved/superseded/retired"
+        uuid supersedes_id FK "nullable, self"
+        string storage_path "storage backend reference"
+        string checksum_sha256
+        string extraction_status "pending/processing/extracted/partial/failed"
+        jsonb unreadable_pages
+        int chunk_count
+        uuid uploaded_by FK
+        uuid approved_by FK "nullable, not the uploader"
+    }
+    AI_KNOWLEDGE_CHUNKS {
+        uuid id PK
+        uuid tenant_id FK
+        uuid source_id FK
+        int seq "unique per source"
+        int page "nullable"
+        string section "nullable, heading"
+        text text "about 1200 chars, one page"
+        tsvector tsv "generated, GIN index"
+    }
+    AI_DRAFT_RECORDS {
+        uuid id PK
+        uuid tenant_id FK
+        uuid project_id FK
+        uuid execution_id FK
+        string entity_type "requirement/test_case"
+        uuid entity_id "requirement or test case, no FK"
+        uuid parent_id FK "nullable, self"
+        string status "pending/kept/discarded"
+        string title
+        string source_ref "nullable, BRD id"
+        jsonb citation "document, version, page"
+        jsonb findings "domain check results"
+        jsonb duplicates "top three similar records"
+        jsonb meta
+        uuid decided_by FK "nullable"
+        datetime decided_at "nullable"
+        datetime created_at
+    }
+    INSURANCE_RULES {
+        uuid id PK
+        uuid tenant_id FK
+        string key "unique per tenant"
+        string name
+        string category "eligibility/underwriting/premium/discount/documentation/claims/other"
+        uuid created_by FK
+    }
+    INSURANCE_RULE_VERSIONS {
+        uuid id PK
+        uuid tenant_id FK
+        uuid rule_id FK
+        int version "unique per rule"
+        string status "draft/pending_approval/approved/rejected/retired"
+        jsonb applicability "condition tree, nullable"
+        jsonb requirement "condition tree"
+        string outcome_on_fail "fail/refer/warn"
+        string message
+        date effective_from
+        date effective_to "nullable"
+        uuid knowledge_source_id FK "nullable"
+        int source_page "nullable"
+        uuid created_by FK
+        uuid decided_by FK "nullable, not the author"
+    }
+    PREMIUM_PLANS {
+        uuid id PK
+        uuid tenant_id FK
+        string key "unique per tenant"
+        string name
+        string insurer "nullable"
+        string product "nullable"
+        uuid created_by FK
+    }
+    PREMIUM_PLAN_VERSIONS {
+        uuid id PK
+        uuid tenant_id FK
+        uuid plan_id FK
+        int version "unique per plan"
+        string status "draft/pending_approval/approved/rejected/retired"
+        jsonb applicability "condition tree, nullable"
+        jsonb definition "rounding, inputs, tables, steps"
+        date effective_from
+        date effective_to "nullable"
+        uuid knowledge_source_id FK "nullable"
+        int source_page "nullable"
+        uuid created_by FK
+        uuid decided_by FK "nullable, not the author"
+    }
+    AI_APPROVALS {
+        uuid id PK
+        uuid tenant_id FK
+        uuid project_id FK
+        uuid execution_id FK "nullable"
+        string action "defect.update_fields"
+        string target_type
+        uuid target_id
+        int target_version "row_version when suggested"
+        jsonb changes "field, old, new"
+        string_array fields
+        string params_hash "SHA-256, bound by trigger"
+        string status "pending/applied/rejected/withdrawn/expired/stale"
+        uuid requested_by FK
+        timestamp expires_at
+        uuid decided_by FK "nullable"
+    }
+    AI_REPORT_SCHEDULES {
+        uuid id PK
+        uuid tenant_id FK
+        uuid project_id FK
+        uuid release_id FK "nullable"
+        string name
+        string cadence "daily/weekly"
+        uuid_array recipient_ids "1-50"
+        bool enabled
+        uuid created_by FK
+        timestamp last_run_at "nullable"
+        uuid last_execution_id FK "nullable"
+    }
+    AI_FEEDBACK {
+        uuid id PK
+        uuid tenant_id FK
+        uuid execution_id FK "nullable, unique with user_id"
+        string agent_key
+        string agent_version "label, copied from the run"
+        string capability
+        uuid project_id FK "nullable"
+        uuid user_id FK
+        string rating "helpful/not_helpful"
+        string reason "wrong/incomplete/made_up/too_slow/other, nullable"
+        text comment "nullable, max 1000"
+    }
+    AI_EVAL_RUNS {
+        uuid id PK
+        string suite "brd/insurance/copilot"
+        string agent_key
+        string agent_version "nullable"
+        string capability
+        string model
+        string prompt_version "nullable"
+        int cases
+        jsonb metrics "key, label, value, unit, target"
+        timestamp run_at "global, insert-only"
     }
     BACKGROUND_JOBS {
         uuid id PK
         uuid tenant_id FK
-        string job_type
+        string job_type "imports, exports, ai_execution, knowledge_extract"
         jsonb payload
         string status "queued/running/succeeded/failed"
         smallint attempts

@@ -250,10 +250,97 @@ self-service upgrade/downgrade or payment collection in this release.
 ### 2.2 Tenant settings
 
 Under Settings (gated by the `tenant.settings.manage` permission, Admin-only
-by default): organization name, default currency, default timezone, AI
-feature toggle and provider credentials (if your organization uses the AI
-Test Case Generator), and MFA delivery mode. Changes here apply org-wide and
-take effect immediately.
+by default): organization name, default currency, default timezone, the AI
+features switch with the model status (ADR-228: the model runs on your own
+server, so there is no key to enter), and MFA delivery mode. Changes here apply
+org-wide and take effect immediately.
+
+**AI agents (ADR-229).** The **AI** page lists the agents and what each can do.
+With `ai.agent.manage` (Admins by default) you can switch an agent off for the
+whole organization, or pin it to an earlier version if a newer one behaves worse;
+both are audited. The **Tasks** tab shows every AI run in the organization, with
+its steps and errors, and lets you cancel one. `ai.agent.run` (every role by
+default) lets a person use AI at all; each action still needs its own permission,
+so a Viewer can ask the assistant but cannot generate test cases. Remove
+`ai.agent.run` from a custom role to keep that role away from AI entirely.
+
+**Knowledge and insurance rules (ADR-230).** The **Knowledge** and **Insurance
+rules** tabs on the AI page are governed by six permissions:
+- `ai.knowledge.view` and `ai.rules.view`: every role by default.
+- `ai.knowledge.manage` and `ai.rules.manage`: upload documents, draft rules.
+  Default: roles with `requirement.manage`.
+- `ai.knowledge.approve` and `ai.rules.approve`: approve, reject, retire.
+  Default: roles with `testcase.approve`, so Admin, Manager and QA Lead.
+
+Nobody approves their own upload or rule version. An Admin is the exception, so
+a one-person organization is never stuck. A Tester sees only the project
+documents of projects they belong to.
+
+Documents count towards the plan's storage allowance. A project that has
+documents cannot be deleted; archive it instead. Every upload, approval,
+version, rejection and retirement is in the audit log, with no document text.
+
+**BRD drafts and the Domain Expert (ADR-231).** No new permissions. Creating
+drafts from a BRD needs `ai.agent.run` and `requirement.manage`, plus
+`testcase.create` for test cases. Checking a requirement needs `ai.rules.view`;
+asking the domain expert needs `ai.knowledge.view`. The **Reviews** tab
+(`ai.agent.run`) shows drafts in the projects a person can see. Keeping a draft
+needs `record.contribute` on its project; discarding needs the permission to
+delete that record. Switching the **Motor Insurance Domain Expert** off on the
+Agents tab skips the rule check in BRD runs (with a warning) and turns off its
+own actions.
+
+**Premium plans and insurance checks (ADR-232).** No new permissions. Premium
+plans use the insurance rule permissions: viewing needs `ai.rules.view`,
+writing versions `ai.rules.manage`, and approving `ai.rules.approve` (nobody
+approves their own version, an Admin excepted). Premium and insurer quote
+checks need `ai.rules.view`; document checks need `ai.knowledge.view`; all need
+`ai.agent.run`. Documents uploaded with a "to validate" type (quotation,
+proposal, policy schedule, invoice, endorsement, cancellation) hold customer
+data: they can never be approved and never appear in knowledge search or domain
+answers. Delete them when the check is done if you do not need to keep them.
+`AI_DOCUMENT_MODEL_CALLS` limits the AI field search per run (0 turns it off).
+Checks are in the audit log with counts only.
+
+**Defect analysis, suggested changes and status reports (ADR-233).** No new
+permissions:
+- Analysing a defect needs `ai.agent.run` and `record.contribute`.
+- A suggested change is applied by someone with `defect.edit` (or
+  `defect.create`) on the defect's project. Holders of those apply their own
+  suggestions in one step; anyone else's wait under AI › Reviews.
+- Each applied change goes through the normal defect update, so it shows in the
+  defect history. The audit log records each proposal and decision
+  (`ai.approval.*`) with field names, not values.
+- `AI_APPROVAL_TTL_HOURS` (default 24) sets how long a suggestion may wait.
+  Approval records cannot be edited or deleted.
+- Status reports need `ai.agent.run`.
+- Scheduled reports are managed with `report.schedule_manage`, the permission
+  the compliance report schedules use. A schedule runs as the person who
+  created it, with their access when it runs. If that person is deactivated,
+  the schedule is skipped each time it falls due; recreate it under someone
+  else.
+
+**Feedback, analytics and retention (ADR-234).** No new permissions:
+- Anyone who can open a finished AI task (`ai.agent.run`) may rate it. Holders of
+  `ai.agent.manage` see AI › Analytics for the whole organization, as counts and
+  times only.
+- Measured scores in Analytics come from the evaluation scripts, run by your
+  operator with `--record`.
+- AI tasks are kept for `AI_EXECUTION_RETENTION_DAYS` (90). A task whose drafts
+  or suggested changes still wait for a decision is kept until they are decided.
+  Ratings outlive their task.
+- Documents uploaded only to be validated (quotation, proposal, policy schedule,
+  invoice, endorsement, cancellation) are deleted with their file
+  `AI_VALIDATION_DOC_RETENTION_DAYS` (30) after upload; 0 keeps them. The audit
+  log records each purge with a count.
+- Erasing a user also clears their feedback comments, the notes on suggested
+  changes they decided and their domain-expert questions, and takes them off AI
+  report schedules. A schedule left without recipients is paused.
+
+Every organization has a test case custom field **Scenario type** (Positive,
+Negative, Edge), which the AI fills in. You can rename it or add options; if you
+delete it, the AI leaves the scenario type out and says so. BRD runs, review
+decisions and domain checks are in the audit log, with no BRD text.
 
 An **IP Allowlist** field (one CIDR block or IP per line) restricts which
 networks can sign in or use an active session at all — leave it empty for

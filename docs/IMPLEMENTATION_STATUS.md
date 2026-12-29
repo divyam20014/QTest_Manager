@@ -439,6 +439,7 @@ Docs updated: `KNOWN_GAPS.md` (GAP-71 resolved), `REQUIREMENT_TRACEABILITY.md` (
 
 ## Phase 3 — AI Test Case Generator (GAP-72 partially closed)
 
+- *Note (2026-12-27): ADR-228 replaced the Gemini provider described in this phase with a local model server; `gemini_provider.py` and `test_gemini_provider.py` no longer exist.*
 - [x] User approved: "proceed with phase 3" — first of the three sequenced AI capabilities (generation → review → impact analysis), using Gemini per the earlier-confirmed decision.
 - [x] New provider-agnostic AI abstraction (`app/core/ai/base.py`'s `AIProvider` interface + `registry.py` factory) with one concrete implementation, `GeminiProvider`, calling Gemini's plain REST `generateContent` endpoint via `httpx` rather than a vendor SDK — one fewer dependency, and the REST shape (structured JSON output via `responseSchema`) needed nothing an SDK would add.
 - [x] AI config reuses Phase 1's tenant-settings mechanism exactly as the roadmap specified: `GET/PATCH /api/v1/settings` gained `ai_enabled`/`ai_provider`/`ai_api_key_configured`, still gated by the existing `tenant.settings.manage` permission — no new permission, no new table. The API key is Fernet-encrypted at rest (`app/core/crypto.py`, new `AI_CREDENTIAL_ENCRYPTION_KEY` env var) and is write-only: the plaintext is accepted on `PATCH` but never returned by any response, and clearing the key auto-disables AI rather than leaving the tenant in an enabled-but-unusable state.
@@ -576,3 +577,98 @@ Following directly on from Tier 3, the user directed implementation of six items
 ## Tier 5 — Tenant-configurable severities/priorities + custom fields, Insurance QA Pack (ADR-055)
 
 Following directly on from Tier 4, the user directed implementation of two items, explicitly flagged in the original roadmap as "the most structurally invasive item in the entire roadmap": tenant-configurable statuses/severities/priorities + custom fields (PV-9.5/9.6), and the Insurance QA Pack (PV-10.1). Severity (`Defect.severity`) and priority (`TestCase.priority`) were fully converted to tenant-configurable value sets (`field_options` table, service-layer validation replacing the old fixed `CheckConstraint`s) — these are pure labels with no transition logic attached, unlike status. Status itself got only an additive display-label overlay (`status_labels`), deliberately *not* a value-set conversion, to protect Tier 2's reopen-counter detection and Tier 3's review-approval state machine, both of which depend on the fixed status codes. A genuine custom-field system (`custom_field_definitions`/`custom_field_values`, polymorphic like Attachment/Comment) was built for test cases, defects, and requirements — values read inline on each entity's GET response, written through a dedicated endpoint rather than threaded through every creation path. The Insurance QA Pack is a static, in-code template library (`app/data/insurance_templates.py`, ~15 templates across Claims/Underwriting/Policy Admin) importable into a tenant's own test-case repository via Tier 3's Module system. New migration `d5e6f7a8b9c0`. See `docs/ARCHITECTURE_DECISIONS.md`'s ADR-055 for the full decision record. Fixed two real bugs found during this tier's own verification, both the same recurring RLS-GUC-resets-on-commit class already documented elsewhere in this project: `custom_field_service.set_values_for_owner` and `template_service.import_templates` each queried RLS-protected tables immediately after a commit without re-asserting tenant context, silently returning empty/not-found results until fixed.
+
+## AI platform Phase 1: foundation (ADR-229, 2026-12-27)
+
+Spec `docs/product-expansion/AI_PHASE1_SPEC.md`; plan `docs/product-expansion/AI_INTELLIGENCE_AUDIT_AND_PLAN.md`.
+
+- [x] Agent registry from TOML files (`app/services/ai/agents/`), shared instruction layer, content-hashed immutable versions (`ai_agents`, `ai_agent_versions`; app role insert-only), start-up validation against the code.
+- [x] Three agents with the existing capabilities: AI Test Architect, QA Manager Copilot, AI Defect Intelligence.
+- [x] Tenant agent settings: switch off, pin a version (`ai_tenant_agent_settings`, `ai.agent.manage`).
+- [x] Background executions with steps (`ai_executions`, `ai_execution_steps`), worker AI lane, cancel, time limit, partial results, queue expiry, abandoned-run sweep, retention purge, duplicate guard.
+- [x] Model gateway: `complete_json` only, Pydantic output contracts, one retry, a step per attempt, one usage row per call.
+- [x] Tools: L0 reads and L1 drafts only; undeclared tools refused and recorded.
+- [x] The five AI routes answer 202 with an execution; the screens follow it with progress; Phase 0 timeouts removed.
+- [x] AI page (`/ai`) with Agents and Tasks tabs; permission `ai.agent.run` for every role.
+- [x] Export, user erasure, audit events, route-permission and project-parameter guards updated.
+- [x] Tests: `tests/test_ai_platform.py` (38), `tests/test_ai.py` (29, rewritten for executions), `tests/test_local_provider.py`; frontend `src/api/ai.test.ts`, `src/routes/ai/AIHub.test.tsx`.
+
+## AI platform Phase 2: knowledge base and insurance rules (ADR-230, 2026-12-27)
+
+Spec `docs/product-expansion/AI_PHASE2_SPEC.md`; retrieval measurement `docs/product-expansion/AI_RETRIEVAL_EVAL.md`.
+
+- [x] Document upload (PDF, DOCX, TXT, MD) with the attachment safety checks, storage allowance and storage backend; tenant-wide or project documents (`ai_knowledge_sources`).
+- [x] Background text extraction (`knowledge_extract` job): PDF per page (`pypdf`), DOCX with zip-bomb and entity guards (`defusedxml`), unreadable (scanned) pages reported, failures with a reason.
+- [x] Chunks with page and section, generated `tsvector` with GIN index (`ai_knowledge_chunks`; app role cannot update).
+- [x] Lifecycle with maker-checker approval, new versions that supersede, retire, delete drafts; archive guard; a project with documents cannot be deleted.
+- [x] Full-text retrieval with citations, filtered by approval, effective dates, type and project visibility; excerpt delimiters against prompt injection.
+- [x] Retrieval quality fixture set: recall@5 1.00, MRR 0.86 (baseline in the test 0.90 / 0.75); pgvector not needed now.
+- [x] Insurance rules and versions: JSON condition trees, three-valued Decimal evaluation, maker-checker, frozen submitted versions (trigger), effective dates with automatic end-dating, try on sample facts, citations to approved documents.
+- [x] Two L0 agent tools: `search_knowledge`, `evaluate_rules`.
+- [x] AI page tabs **Knowledge** and **Insurance rules**; six permissions.
+- [x] Tests: `tests/test_ai_extraction.py` (9), `tests/test_rule_conditions.py` (53), `tests/test_ai_knowledge.py` (23), `tests/test_insurance_rules.py` (17), `tests/test_knowledge_retrieval_eval.py` (1); frontend `src/routes/ai/AIKnowledge.test.tsx` (5).
+
+## AI platform Phase 6: feedback, analytics, retention and the release sweep (ADR-234, 2026-12-29)
+
+Spec `docs/product-expansion/AI_PHASE6_SPEC.md`; measurements `docs/product-expansion/AI_PERFORMANCE.md`; final report `docs/product-expansion/AI_FINAL_REPORT.md`.
+
+- [x] Feedback (`ai_feedback`, `feedback.py`): helpful / not helpful with reason and comment, one per person and run, kept after run retention; audit without the comment.
+- [x] Analytics (`analytics.py`, `GET /ai/analytics`): per agent and task and per version, with the latest baseline; AI › Analytics tab for `ai.agent.manage`.
+- [x] Baselines (`ai_eval_runs`, global, insert-only): `--record` on the three evaluation scripts (`scripts/ai_eval_record.py`).
+- [x] Retention: the run purge keeps runs with pending drafts or approvals; the validation document purge (`AI_VALIDATION_DOC_RETENTION_DAYS`, 30) with its file.
+- [x] Erasure: feedback comments, approval notes, domain-expert questions and AI report recipients.
+- [x] Fixed: recipients of a scheduled report can open it (they could not since ADR-233).
+- [x] Fixed: the AI › Reports tab lists projects again. It asked `GET /projects` for 200 at once, above the limit of 100, so the list was empty (since ADR-233; found by the browser test).
+- [x] Security and permission sweep (`tests/test_ai_security_sweep.py`).
+- [x] Performance test at volume (`tests/test_ai_perf.py`, opt-in) and index `ix_ai_executions_tenant_finished`.
+- [x] Browser test `e2e/ai-platform.spec.ts` with one real model run; the e2e runner points the worker at the local model.
+- [x] Frontend: **Was this helpful?** in the task dialog, defect analysis and status report; Analytics tab.
+- [x] Tests: `tests/test_ai_quality.py` (8), `tests/test_ai_security_sweep.py` (4); frontend `src/routes/ai/AIQuality.test.tsx` (7).
+- [x] Final regression 2026-12-29: backend 2,762 passed; frontend 1,155 of 1,158 (3 timeouts under extra load, pass alone); browser 309 of 329 in the full run, and every failed or not-run test passed on re-run. Details in `AI_FINAL_REPORT.md`, Release checks.
+
+## AI platform Phase 5: Defect Intelligence, approvals and the QA Manager Copilot (ADR-233, 2026-12-28)
+
+Spec `docs/product-expansion/AI_PHASE5_SPEC.md`; live scores `docs/product-expansion/AI_COPILOT_EVAL.md`.
+
+- [x] Defect Intelligence 1.1.0, `analyze_defect`: completeness, duplicates (closed within 90 days flagged as a possible regression), related test cases and requirements, regression set with reasons, all computed by code (`defect_records.py`); severity, priority and cause suggested by the model, held to the organization's lists, each with a reason and a verified quote.
+- [x] Instruction guard: instruction-like sentences in the defect produce a warning, and a suggestion resting on them is withheld.
+- [x] Approvals (`ai_approvals`, `approvals.py`): bound to target, changes, `row_version` and a SHA-256 hash; 24 h TTL; closed as stale or expired; one pending change per field; an editor applies at once (`apply_now`); applied through `defect_service.update_defect`; record final (trigger, no DELETE).
+- [x] QA Manager Copilot 1.1.0, `qa_status_report`: figures from the report services (`status_figures.py`), prose dropped when it mentions a number not in the figures or the scope.
+- [x] Scheduled reports (`ai_report_schedules`): daily or weekly, run as the creator by the worker sweep (15 min), notification `ai_report_ready` and email to recipients who can see the project; skipped while the creator is deactivated.
+- [x] AI dashboard: runs, median duration, drafts kept and discarded, keep rate, approvals; organization or own scope.
+- [x] Tools: `find_defect_records`, `read_status_figures` (L0).
+- [x] Frontend: AI analysis card on the defect page (replaces the root-cause card on the defect and traceability pages), suggested changes in AI › Reviews, AI › Reports tab with schedules, dashboard strip on AI › Agents.
+- [x] Live scoring script `backend/scripts/ai_eval_copilot.py`.
+- [x] Tests: `tests/test_ai_copilot.py` (20); frontend `src/routes/ai/AICopilot.test.tsx` (7).
+- [x] Full suites 2026-12-29: backend 2748 passed; frontend 170 files, 1151 tests passed (two files whose workers failed to start under load passed when re-run alone).
+
+## AI platform Phase 4: insurance validation (ADR-232, 2026-12-28)
+
+Spec `docs/product-expansion/AI_PHASE4_SPEC.md`; live scores `docs/product-expansion/AI_INSURANCE_EVAL.md`.
+
+- [x] Premium plans (`premium_plans`, `premium_plan_versions`): one JSON definition per version (rounding, inputs, tables, steps), definition check with error paths, maker-checker lifecycle shared with insurance rules (`versioning.py`).
+- [x] Premium engine (`premium.py`): Decimal expression trees, half-open range tables, per-step rounding, `incomplete` on a missing input, rate or division by zero.
+- [x] Insurance Premium Validation agent: `validate_premium` (component check, expected versus actual, lifecycle, conclusion, follow-ups) and `compare_insurer_quotes`; optional explanation dropped when it mentions a number not in the table.
+- [x] Documents to validate: six new document types, never approved or searched.
+- [x] Field extraction (`insurance_fields.py`): 33 motor fields read from the stored file's lines, typed parsing and comparison.
+- [x] Policy Document Validation agent: seven result types, cross-document inconsistencies, overall result; model field search only for fields the labels missed, accepted only with a quote on the page, capped by `AI_DOCUMENT_MODEL_CALLS`.
+- [x] Tools: `find_premium_plan`, `calculate_premium`, `read_document_fields` (L0).
+- [x] Frontend: Premium plans view in AI › Insurance rules; new AI › Insurance checks tab (premium, insurer quotes, documents).
+- [x] Live scoring script `backend/scripts/ai_eval_insurance.py`.
+- [x] Tests: `tests/test_premium_engine.py` (41), `tests/test_insurance_fields.py` (40, including PDF and DOCX reading and the model-answer checks), `tests/test_ai_insurance.py` (21); frontend `src/routes/ai/AIInsurance.test.tsx` (6).
+
+## AI platform Phase 3: BRD to drafts and the Motor Insurance Domain Expert (ADR-231, 2026-12-28)
+
+Spec `docs/product-expansion/AI_PHASE3_SPEC.md`; live scores `docs/product-expansion/AI_BRD_EVAL.md`.
+
+- [x] Multi-turn workflows: a handler returns `CONTINUE`, the run is re-queued behind other AI work; turn and whole-run caps; `ai_executions.status_changed_at` for the sweeps.
+- [x] BRD workflow (`brd_to_drafts`, Test Architect 1.1.0): extract in batches with page citations and BRD ids, repeated ids skipped, requirement cap; domain check; 1–3 linked test cases per requirement; counts and warnings in the result.
+- [x] Motor Insurance Domain Expert agent: `check_requirement` and `answer_domain_question`; rule lookup and "not covered" decided by code; invented rule or passage numbers dropped; consulted-agent version recorded on each step.
+- [x] `ai_draft_records` registered by the L1 create tools; duplicates by rapidfuzz (threshold 70), never merged.
+- [x] Reviews: list, nested detail, keep and discard in bulk (discard only while draft, cascades to test cases), submit kept test cases for review.
+- [x] Scenario type custom field seeded for every tenant; test case contract requires scenario type, preconditions, test data and expected result.
+- [x] Tools: `read_knowledge_source`, `find_rules` (L0), `create_requirement_draft` (L1).
+- [x] Frontend: AI › Reviews tab, Create drafts on a BRD, Ask the domain expert, Check against insurance rules on the requirement page.
+- [x] Golden set `backend/tests/fixtures/brd/` (six BRDs) and live scoring script `backend/scripts/ai_eval_brd.py`.
+- [x] Tests: `tests/test_ai_brd_workflow.py` (24); frontend `src/routes/ai/AIDrafts.test.tsx` (6) and two in `src/routes/requirements/RequirementDetail.test.tsx`.
+

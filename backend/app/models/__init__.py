@@ -1,4 +1,24 @@
 from app.models.access_rule import AccessRule
+from app.models.ai_knowledge import (
+    AIKnowledgeChunk,
+    AIKnowledgeSource,
+    InsuranceRule,
+    InsuranceRuleVersion,
+    PremiumPlan,
+    PremiumPlanVersion,
+)
+from app.models.ai_platform import (
+    AIAgent,
+    AIAgentVersion,
+    AIApproval,
+    AIDraftRecord,
+    AIEvalRun,
+    AIExecution,
+    AIExecutionStep,
+    AIFeedback,
+    AIReportSchedule,
+    AITenantAgentSetting,
+)
 from app.models.ai_usage import AIUsageLog
 from app.models.allocation import (
     TestAllocation,
@@ -124,6 +144,22 @@ __all__ = [
     "RequirementVersion",
     "RequirementTestCaseLink",
     "AIUsageLog",
+    "AIAgent",
+    "AIAgentVersion",
+    "AIApproval",
+    "AIDraftRecord",
+    "AIEvalRun",
+    "AIFeedback",
+    "AIReportSchedule",
+    "AIExecution",
+    "AIExecutionStep",
+    "AIKnowledgeChunk",
+    "AIKnowledgeSource",
+    "InsuranceRule",
+    "InsuranceRuleVersion",
+    "PremiumPlan",
+    "PremiumPlanVersion",
+    "AITenantAgentSetting",
     "Comment",
     "CommentMention",
     "MarketingLead",

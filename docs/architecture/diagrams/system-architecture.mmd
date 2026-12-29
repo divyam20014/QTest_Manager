@@ -1,6 +1,12 @@
 %% Q-Vera — System Architecture (C4-style container view)
 %% Source: docker-compose.yml, docker-compose.prod.yml, backend/app/main.py,
-%%         backend/app/worker.py, deploy/nginx/reverse-proxy.conf
+%%         backend/app/worker.py, deploy/nginx/reverse-proxy.conf,
+%%         backend/app/core/ai/local_provider.py, backend/app/services/ai/ (ADR-229),
+%%         backend/app/api/ai_knowledge.py, backend/app/services/ai/{knowledge,extraction,rules,conditions}.py (ADR-230),
+%%         backend/app/services/ai/{workflows,domain,matching,drafts,reviews}.py (ADR-231),
+%%         backend/app/api/ai_insurance.py, services/ai/{premium,premium_plans,premium_validation,insurance_fields,policy_documents}.py (ADR-232),
+%%         backend/app/api/ai_copilot.py, services/ai/{defects,defect_records,approvals,copilot,status_figures,report_schedules,report_delivery,dashboard}.py (ADR-233),
+%%         backend/app/api/ai_quality.py, services/ai/{feedback,analytics}.py (ADR-234)
 flowchart TB
     subgraph Clients["Clients"]
         Browser["Tenant User Browser\n(React SPA)"]
@@ -20,25 +26,35 @@ flowchart TB
         FastAPI["FastAPI app\nbackend/app/main.py\n33 routers under /api/v1"]
         AuthCore["app/core/auth.py\nSessionContext, require_permission()"]
         RateLimit["slowapi rate limiter\napp/core/rate_limit.py"]
-        AICore["app/core/ai/\nGemini provider abstraction"]
+        AIApi["app/api/ai.py + services/ai/\nqueue AI executions (202),\nGET /ai/executions/{id} for polling,\nagent registry sync from TOML\nPOST /ai/brd-workflows, /ai/domain/questions,\n/ai/reviews (keep / discard drafts, ADR-231)"]
+        KnowledgeApi["app/api/ai_knowledge.py\nservices/ai/knowledge.py, rules.py, conditions.py\n/ai/knowledge/* (upload, approve, full-text search)\n/ai/rules/* (versions, approve, evaluate)\nno model call (ADR-230)"]
+        CopilotApi["app/api/ai_copilot.py\nservices/ai/defects.py, approvals.py,\ncopilot.py, report_schedules.py, dashboard.py\n/ai/defects/{id}/analyze, /ai/status-reports queued (202)\n/ai/approvals, /ai/report-schedules, /ai/dashboard (ADR-233)"]
+        QualityApi["app/api/ai_quality.py\nservices/ai/feedback.py, analytics.py\nPUT/DELETE /ai/executions/{id}/feedback\nGET /ai/analytics (ADR-234)"]
+        InsuranceApi["app/api/ai_insurance.py\nservices/ai/premium*.py, insurance_fields.py,\npolicy_documents.py\n/ai/premium-plans/* (no model call)\n/ai/insurance/* checks queued (202, ADR-232)"]
         PDFCore["app/core/pdf_report.py\nreportlab"]
         Storage["app/core/storage.py\nLocalFilesystemStorage / S3CompatibleStorage"]
     end
 
     subgraph WorkerC["Worker Container (worker)"]
-        Worker["app/worker.py\njob loop + sweep thread\n(retries, reaper, SLA,\nreports, advisory locks)"]
+        Worker["app/worker.py\njob loop + sweep thread\n(retries, reaper, SLA,\nreports, advisory locks,\nAI execution expiry + retention)"]
+        KnowledgeJob["knowledge_extract job (main job loop)\nservices/ai/extraction.py\npypdf per page, DOCX (defusedxml), TXT/MD\n-> chunks of about 1200 chars"]
+        AILane["AI lane thread\n(job_type ai_execution, one at a time)\nRunContext: tools + call_model\nLocalProvider (local_provider.py)\nprompts.py + JSON schemas\nturn-based workflows: CONTINUE -> re-queued\n(BRD to drafts, ADR-231)"]
+    end
+
+    subgraph AIModelC["AI Model Server Container (ollama)"]
+        Ollama["Ollama model server (ollama container, local)\nollama/ollama, CPU only\none model loaded, one request at a time\nmodels in qtesthub_ollama volume"]
     end
 
     subgraph DataPlane["Data Plane"]
         Postgres[("PostgreSQL 16\nRow-Level Security per tenant_id\nHash-chained audit_logs")]
-        AttachVol[("Attachments Volume\n/data/attachments\n(or S3-compatible bucket)")]
+        AttachVol[("Attachments Volume\n/data/attachments\n(or S3-compatible bucket)\nalso knowledge document files")]
     end
 
     subgraph External["External Services (optional)"]
-        Gemini["Google Gemini API\n(generativelanguage.googleapis.com)"]
         SMTP["SMTP Server\n(MFA + notification email, real mode)"]
         S3["S3 / S3-compatible Object Store"]
         Sentry["Sentry\n(error monitoring, optional)"]
+        Prometheus["Prometheus\n(metrics, optional, internal network)"]
     end
 
     Browser -- "HTTPS, cookies (qth_session)" --> Nginx
@@ -51,19 +67,37 @@ flowchart TB
 
     FastAPI --> AuthCore
     FastAPI --> RateLimit
-    FastAPI --> AICore
+    FastAPI --> AIApi
+    FastAPI --> KnowledgeApi
+    FastAPI --> InsuranceApi
+    InsuranceApi <-- "premium_plans / versions (RLS)" --> Postgres
+    FastAPI --> CopilotApi
+    FastAPI --> QualityApi
+    QualityApi <-- "ai_feedback (RLS), ai_eval_runs (global)" --> Postgres
+    Worker -. "sweep ai-validation-documents (daily)\ndelete documents to validate + files" .-> Storage
+    CopilotApi <-- "ai_approvals, ai_report_schedules (RLS)" --> Postgres
+    Worker -. "sweep ai-report-schedules (15 min)\nreport ready: notification + email" .-> SMTP
     FastAPI --> PDFCore
     FastAPI --> Storage
     FastAPI <-- "SQLAlchemy 2.0 + psycopg\nset_tenant_context() GUC" --> Postgres
+    KnowledgeApi -- "save / read / delete\ndocument files" --> Storage
+    KnowledgeApi <-- "ai_knowledge_sources / chunks (tsvector),\ninsurance_rules / versions (RLS)" --> Postgres
     Storage --> AttachVol
     Storage -. "STORAGE_BACKEND=s3" .-> S3
-    AICore -- "HTTPS REST\n(Fernet-decrypted tenant API key)" --> Gemini
+    AILane -- "HTTP POST /api/chat\n(http://ollama:11434, internal network,\nschema-constrained JSON, no API key)" --> Ollama
+    AIApi -. "GET /ai/status only\n(model availability check)" .-> Ollama
     FastAPI -. "MFA_DELIVERY_MODE=real\nNOTIFICATION_EMAIL_DELIVERY_MODE=real" .-> SMTP
     FastAPI -. "SENTRY_DSN set" .-> Sentry
+    Prometheus -. "scrape GET /api/v1/ops/metrics\nBearer METRICS_TOKEN (not via nginx)" .-> FastAPI
 
     Worker <-- "background_jobs table\n(RLS-exempt, cross-tenant scan)" --> Postgres
     Worker --> Storage
+    Worker --> AILane
+    Worker --> KnowledgeJob
+    KnowledgeJob -- "read document file" --> Storage
+    KnowledgeJob -- "ai_knowledge_chunks,\nextraction_status (RLS)" --> Postgres
+    AILane <-- "ai_executions, ai_execution_steps,\nai_usage_logs, ai_draft_records,\ntools search_knowledge / evaluate_rules /\nfind_rules / read_knowledge_source /\ncreate_requirement_draft (RLS, tenant context)" --> Postgres
     Worker -. "report_schedule_service\nreportlab PDF + SMTP" .-> SMTP
 
     classDef external fill:#eee,stroke:#999,stroke-dasharray: 3 3;
-    class Gemini,SMTP,S3,Sentry,CISystem external;
+    class SMTP,S3,Sentry,Prometheus,CISystem external;

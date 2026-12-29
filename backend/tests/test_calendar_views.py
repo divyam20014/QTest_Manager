@@ -17,7 +17,6 @@ from tests.test_project_role_scoping import _create_project
 from tests.test_tester_visibility import _as, _set, _setup
 
 API = "/api/v1"
-TODAY = datetime.now(UTC).date()
 
 
 def _cal(client: TestClient, frm: str, to: str, **params):
@@ -65,7 +64,10 @@ def test_calendar_runs_due_and_releases_for_a_range(client: TestClient, seeded: 
     assert {"Cal run A", "Cal run B"} <= names
     assert "Cal deleted" not in names and "Other cal run" not in names
     run_a = next(r for r in got["runs"] if r["name"] == "Cal run A")
-    assert run_a["start_date"] == TODAY.isoformat() and run_a["status"] == "in_progress"
+    assert (
+        run_a["start_date"] == datetime.now(UTC).date().isoformat()
+        and run_a["status"] == "in_progress"
+    )
     # Grouped to one row per (day, run): A has a past day and a future day.
     a_rows = [d for d in got["due"] if d["run_id"] == seeded["run_a"]]
     assert {(d["due_date"], d["open_cases"], d["overdue"]) for d in a_rows} == {

@@ -140,13 +140,62 @@ class Settings(BaseSettings):
     # The worker writes checkpoints on this cadence (0 disables the worker loop;
     # `python -m scripts.audit_checkpoint` from cron works either way).
     audit_checkpoint_interval_seconds: float = 3600.0
-    gemini_api_base_url: str = "https://generativelanguage.googleapis.com"
-    # Google retired gemini-2.0-flash; its own 404 error names
-    # gemini-3.8-flash as the replacement. Override via GEMINI_MODEL if
-    # Google retires this one too, without a code change.
-    gemini_model: str = "gemini-3.8-flash"
-    ai_request_timeout_seconds: float = 30.0
-    ai_max_cases_per_request: int = 5
+    # ADR-228: local AI model server (Ollama), replacing Gemini. The model runs on the
+    # organization's own server, so no API key and no document leaves it. Docker
+    # Compose runs it as the `ollama` service.
+    local_ai_base_url: str = "http://ollama:11434"
+    # Chosen by the Phase 0 benchmark (docs/product-expansion/AI_MODEL_BENCHMARK.md).
+    local_ai_model: str = "qwen3:4b"
+    # Context window (prompt + answer) in tokens. Larger costs RAM and speed on CPU.
+    local_ai_num_ctx: int = 4096
+    # Upper bound on answer length for test case generation (the longest answer).
+    local_ai_max_output_tokens: int = 1500
+    local_ai_temperature: float = 0.2
+    # qwen3 is a thinking model; `think: false` skips its long hidden reasoning (minutes on
+    # CPU). Models without a thinking mode accept and ignore the flag (checked). None = not sent.
+    local_ai_think: bool | None = False
+    # One model call. CPU inference writes a few tokens a second (ADR-228 has the measured
+    # times); since ADR-229 calls run in the worker, not in a web request, so the limit can
+    # cover a cold model load plus the longest answer.
+    ai_request_timeout_seconds: float = 300.0
+    # Measured: 3 cases take ~100 s on this CPU. Kept at 3 so a run stays a couple of minutes.
+    ai_max_cases_per_request: int = 3
+    # ADR-229: a whole AI run (all its steps). Checked between steps; must stay well below
+    # job_stale_minutes so the stale-job reaper never races a live run.
+    ai_execution_timeout_seconds: float = 900.0
+    # A run still waiting in the queue after this long is marked expired (the user has
+    # likely moved on, and the queue must not keep growing behind a slow model).
+    ai_execution_queue_expiry_minutes: int = 30
+    # Steps, inputs and results of finished runs are purged after this many days (0 = keep).
+    ai_execution_retention_days: int = 90
+    # The worker's AI lane: one run at a time on CPU. Off = AI runs share the main job loop.
+    ai_worker_lane_enabled: bool = True
+    # ADR-230: knowledge base. Upload limit, page limit, and how far a DOCX may expand when
+    # unzipped (zip-bomb guard). Chunks are about this many characters.
+    # Below the proxies' 20 MB request limit (client_max_body_size), with room for the form.
+    ai_knowledge_max_bytes: int = 15 * 1024 * 1024
+    ai_knowledge_max_pages: int = 500
+    ai_knowledge_docx_max_unzipped_bytes: int = 100 * 1024 * 1024
+    ai_knowledge_chunk_chars: int = 1200
+    # ADR-231: long workflows (BRD to drafts) run in turns. A turn starts no new model call
+    # after this many seconds; the run then goes to the back of the AI queue so other
+    # people's tasks run in between. Turn plus one model call (ai_request_timeout_seconds)
+    # stays within ai_execution_timeout_seconds, which still bounds each turn.
+    ai_workflow_turn_seconds: float = 600.0
+    # The whole workflow, queue waits included.
+    ai_workflow_max_hours: float = 8.0
+    # BRD workflow: requirements extracted per run, and BRD text per model call (the
+    # model's context is local_ai_num_ctx tokens, about four characters each).
+    ai_brd_max_requirements: int = 60
+    ai_brd_batch_chars: int = 2400
+    # ADR-232: model calls a document validation run may make to look for fields that the
+    # label search missed (each 40-140 s on CPU), across all its documents.
+    ai_document_model_calls: int = 6
+    # ADR-233: how long an AI-suggested change may wait for an editor before it expires.
+    ai_approval_ttl_hours: int = 24
+    # ADR-234: documents uploaded only to be validated (customer data) are deleted after
+    # this many days; 0 keeps them.
+    ai_validation_doc_retention_days: int = 30
 
     # Phase 9 (ADR-051): mirrors ADR-032's MFA simulated/real delivery
     # pattern. "simulated" (default outside production) records the

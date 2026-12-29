@@ -53,7 +53,7 @@ describe('WorkspaceSettings', () => {
     expect(await screen.findByRole('heading', { name: 'Navigation & layout' })).toBeInTheDocument()
     expect(await screen.findByRole('list', { name: 'Sidebar entry order' })).toBeInTheDocument()
     expect(rows('Sidebar entry order')[0]).toBe('nav-row-home')
-    expect(rows('Sidebar entry order')).toHaveLength(9)
+    expect(rows('Sidebar entry order')).toHaveLength(10)
     expect(rows('Project tab order')).toHaveLength(8)
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Reset to defaults' })).toBeDisabled()
@@ -97,9 +97,9 @@ describe('WorkspaceSettings', () => {
     // Defects is both a sidebar entry and a (core) project tab: pick the sidebar's.
     const sidebar = () => within(screen.getByRole('list', { name: 'Sidebar entry order' }))
     await user.click(sidebar().getByRole('button', { name: 'Move Defects up' }))
-    expect(rows('Sidebar entry order').slice(5, 7)).toEqual(['nav-row-defects', 'nav-row-test-runs'])
+    expect(rows('Sidebar entry order').slice(6, 8)).toEqual(['nav-row-defects', 'nav-row-test-runs'])
     expect(sidebar().getByRole('button', { name: 'Move Defects up' })).toHaveFocus()
-    expect(screen.getByRole('status')).toHaveTextContent('Defects moved to position 6 of 9')
+    expect(screen.getByRole('status')).toHaveTextContent('Defects moved to position 7 of 10')
     await user.click(sidebar().getByRole('checkbox', { name: 'Show Reports' }))
     await user.click(screen.getByRole('checkbox', { name: 'Show Plan' }))
     await user.click(screen.getByRole('checkbox', { name: 'Calendar view for Test runs' }))
@@ -108,9 +108,10 @@ describe('WorkspaceSettings', () => {
     await waitFor(() => expect(putWorkspaceConfig).toHaveBeenCalledTimes(1))
     const body = putWorkspaceConfig.mock.calls[0][0] as WorkspaceConfig
     expect(body.sidebar.hidden).toEqual(['reports'])
-    expect(body.sidebar.order.slice(0, 7)).toEqual([
+    expect(body.sidebar.order.slice(0, 8)).toEqual([
       'home',
       'my-work',
+      'ai',
       'projects',
       'test-cases',
       'repository',
@@ -129,7 +130,7 @@ describe('WorkspaceSettings', () => {
     const sidebar = within(screen.getByRole('list', { name: 'Sidebar entry order' }))
     sidebar.getByRole('button', { name: 'Move Reports up' }).focus()
     await user.keyboard('{Enter}')
-    expect(rows('Sidebar entry order').slice(6, 8)).toEqual(['nav-row-reports', 'nav-row-defects'])
+    expect(rows('Sidebar entry order').slice(7, 9)).toEqual(['nav-row-reports', 'nav-row-defects'])
     expect(sidebar.getByRole('button', { name: 'Move Reports up' })).toHaveFocus()
   })
 
@@ -141,8 +142,8 @@ describe('WorkspaceSettings', () => {
     })
     const user = userEvent.setup()
     setup()
-    await screen.findByRole('list', { name: 'Sidebar entry order' })
-    expect(rows('Sidebar entry order')[0]).toBe('nav-row-defects')
+    // The list can appear before the saved config is applied, so wait for the saved order.
+    await waitFor(() => expect(rows('Sidebar entry order')[0]).toBe('nav-row-defects'))
     expect(within(screen.getByRole('list', { name: 'Sidebar entry order' })).getByRole('checkbox', { name: 'Show Reports' })).not.toBeChecked()
     expect(screen.getByRole('checkbox', { name: 'Show Team' })).not.toBeChecked()
     expect(screen.getByRole('checkbox', { name: 'Calendar view for Test runs' })).not.toBeChecked()

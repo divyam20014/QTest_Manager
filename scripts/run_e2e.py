@@ -188,6 +188,9 @@ def stack_environment(
             "REPORT_CACHE_TTL_SECONDS": "20",
             "DB_STATEMENT_TIMEOUT_MS": "30000",
             "REQUIRE_ACTUAL_RESULT_ON_FAIL": "true",
+            # ADR-234: the AI browser test runs one real report on the model server on this
+            # computer (the compose service publishes it on loopback only).
+            "LOCAL_AI_BASE_URL": "http://127.0.0.1:11434",
         }
     )
     return env

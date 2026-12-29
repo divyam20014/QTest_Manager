@@ -21,6 +21,9 @@ from app.services import (
     job_service,
     report_schedule_service,
 )
+from app.services.ai import executions as ai_executions
+from app.services.ai import knowledge as ai_knowledge
+from app.services.ai import report_schedules as ai_report_schedules
 
 settings = get_settings()
 
@@ -65,6 +68,10 @@ _JOB_PURGE_SWEEP_INTERVAL_SECONDS = 3600.0
 
 # Jobs stuck "running" because their worker died (job_stale_minutes) are found this often.
 _STALE_JOB_SWEEP_INTERVAL_SECONDS = 60.0
+
+# ADR-229: AI runs stuck in the queue or left running by a dead worker; old runs purged.
+_AI_EXECUTION_SWEEP_INTERVAL_SECONDS = 60.0
+_AI_EXECUTION_PURGE_INTERVAL_SECONDS = 3600.0
 
 # ADR-085: signed audit-chain checkpoints. Cadence comes from
 # AUDIT_CHECKPOINT_INTERVAL_SECONDS (0 disables); a scope with no new events
@@ -137,6 +144,30 @@ def run_sweeps_forever() -> None:
             lambda n: f"Job retention sweep purged {n} job(s)" if n else None,
         ),
         (
+            "ai-executions",
+            _AI_EXECUTION_SWEEP_INTERVAL_SECONDS,
+            ai_executions.sweep_executions,
+            lambda n: f"AI execution sweep expired or failed {n} run(s)" if n else None,
+        ),
+        (
+            "ai-execution-retention",
+            _AI_EXECUTION_PURGE_INTERVAL_SECONDS,
+            ai_executions.purge_old_executions,
+            lambda n: f"AI execution retention purged {n} run(s)" if n else None,
+        ),
+        (
+            "ai-validation-documents",
+            _AI_EXECUTION_PURGE_INTERVAL_SECONDS,
+            ai_knowledge.purge_validation_documents,
+            lambda n: f"AI validation document retention purged {n} document(s)" if n else None,
+        ),
+        (
+            "ai-report-schedules",
+            _REPORT_SCHEDULE_SWEEP_INTERVAL_SECONDS,
+            ai_report_schedules.run_due,
+            lambda n: f"AI report-schedule sweep started {n} report(s)" if n else None,
+        ),
+        (
             "report-schedules",
             _REPORT_SCHEDULE_SWEEP_INTERVAL_SECONDS,
             report_schedule_service.run_due_schedules,
@@ -158,18 +189,19 @@ def run_sweeps_forever() -> None:
         _stopping.wait(5.0)
 
 
-def run_forever() -> None:
-    configure_logging(settings.log_level, service_name="qtesthub-worker")
-    logger.info("Q-Vera background worker starting up")
-    if threading.current_thread() is threading.main_thread():
-        install_signal_handlers()
-    threading.Thread(target=run_sweeps_forever, name="sweeps", daemon=True).start()
+def _poll_jobs(
+    lane: str,
+    *,
+    only_types: frozenset[str] | None = None,
+    exclude_types: frozenset[str] | None = None,
+) -> None:
+    """One job loop: claim, run, repeat; wait when the queue is empty."""
     while not _stopping.is_set():
         db = SessionLocal()
         try:
-            claimed = job_service.run_once(db)
+            claimed = job_service.run_once(db, only_types=only_types, exclude_types=exclude_types)
         except Exception:
-            logger.exception("Unhandled error in worker loop")
+            logger.exception(f"Unhandled error in the {lane} job loop")
             db.rollback()
             claimed = False
         finally:
@@ -177,6 +209,25 @@ def run_forever() -> None:
 
         if not claimed:
             _stopping.wait(settings.worker_poll_interval_seconds)
+
+
+def run_ai_lane_forever() -> None:
+    """ADR-229: AI runs, one at a time, on their own thread. A model call can take minutes
+    on CPU; exports and imports keep moving on the main loop meanwhile."""
+    _poll_jobs("AI", only_types=job_service.AI_JOB_TYPES)
+
+
+def run_forever() -> None:
+    configure_logging(settings.log_level, service_name="qtesthub-worker")
+    logger.info("Q-Vera background worker starting up")
+    ai_executions.validate_registry()  # ADR-229: fail fast
+    if threading.current_thread() is threading.main_thread():
+        install_signal_handlers()
+    threading.Thread(target=run_sweeps_forever, name="sweeps", daemon=True).start()
+    lane = settings.ai_worker_lane_enabled
+    if lane:
+        threading.Thread(target=run_ai_lane_forever, name="ai-lane", daemon=True).start()
+    _poll_jobs("main", exclude_types=job_service.AI_JOB_TYPES if lane else None)
     logger.info("Q-Vera background worker stopped")
 
 

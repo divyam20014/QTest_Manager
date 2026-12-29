@@ -168,6 +168,241 @@ your personal details while keeping the historical record: your past edits and
 audit entries remain, attributed to an anonymized placeholder instead of your
 name and email.
 
+### AI agents and tasks
+
+If your organization has AI switched on, AI helps in a few places:
+- **Generate with AI** on a requirement writes draft test cases, each with a
+  scenario type (Positive, Negative or Edge).
+- **Check against insurance rules** on a requirement compares it with your
+  organization's approved rules.
+- **Create drafts** on a BRD turns it into draft requirements and test cases.
+- **Review with AI** on a test case suggests improvements.
+- **Analyze change** on a requirement flags linked test cases to re-check.
+- **Analyse with AI** on a defect checks what it is missing, finds possible
+  duplicates and the test cases to rerun, and suggests a severity, priority and
+  possible cause.
+- **Ask AI** in the top bar answers questions about your data.
+- **Write report** on the **Reports** tab writes a status report for a project.
+
+Everything AI produces is a suggestion or a draft for you to check.
+
+The AI model runs on your organization's own server, so a request usually takes
+1–2 minutes. While it works, the dialog shows what it is doing. You can close the
+dialog: the work carries on, and you find it on the **AI** page under **Tasks**,
+with its result, the steps it took, and a **Cancel task** button while it runs.
+The **Agents** tab lists each AI agent, what it can do, and its limits. At the
+top it shows the last 30 days: how many AI tasks ran, how long they usually take,
+how many drafts wait for review and how many suggested changes wait. If you manage
+AI agents you see the whole organization; otherwise you see your own work.
+
+Under a finished AI result (in a task, a defect analysis or a status report),
+**Was this helpful?** lets you rate it **Helpful** or **Not helpful**. Not helpful
+saves at once and then lets you pick what was wrong (wrong, incomplete, made
+something up, too slow, other) and add a comment. Select the same button again
+to take your rating back. Your organization sees how many people found each AI
+task helpful, never who rated what.
+
+#### Knowledge documents
+
+The **Knowledge** tab on the **AI** page holds documents that AI agents may quote:
+policy wordings, product notes, BRDs, rate cards and regulations. Anyone can
+search the approved ones. Each result shows the document, its version, the page
+and the heading it comes from.
+
+To add a document (your role needs permission to upload knowledge documents):
+1. Select **Add document** and choose a PDF, Word (.docx), text or Markdown file
+   of up to 15 MB.
+2. Give it a type, and optionally a title, a version (for example 2026) and the
+   dates it is in force. Choose a project if only that project's members should
+   see it.
+3. The text is read in the background. Pages that are scanned images have no
+   text to read. They are listed as unreadable, and agents will not see them.
+4. Someone other than you, whose role may approve knowledge documents, approves it. Until then it
+   is a draft and is not searched.
+
+For a new edition, open the approved document and select **Upload new version**.
+When the new version is approved, the old one is marked superseded and drops out
+of search. **Retire** takes a document out of search without replacing it.
+
+#### Insurance rules
+
+The **Insurance rules** tab holds your organization's rules, for example "an
+individual owner-driver needs a valid licence and personal accident cover". The
+check is exact, with no AI involved. Agents and people can check a set of facts
+against the approved rules. A rule that does not apply says so. If a fact it
+needs is missing, the result is **Incomplete**, with the missing facts listed:
+the rule never assumes a value.
+
+Writing a rule (your role needs permission to create insurance rules):
+1. Select **New rule**. Give it a name, a key such as `cpa.owner_driver` and a
+   category.
+2. Write the first version:
+   - **Applies when**: optional; leave it empty if the rule always applies.
+   - **Requires**: what must hold.
+   - **When it does not hold**: fail, refer to underwriter or warning, with a
+     message.
+   - The dates it is in force, and optionally the approved document and page it
+     comes from.
+
+   Conditions are JSON, and the editor shows how yours reads as you type, for
+   example `vehicle.age_years ≤ 15`.
+3. Use **Try with facts** to check it, then **Submit for approval**.
+4. Someone other than the author, whose role may approve rule versions, approves or rejects it,
+   giving a reason for a rejection.
+
+A submitted version cannot be changed. To change a rule, write a new version.
+When a new version is approved, the previous one ends the day before the new one
+starts.
+
+#### Premium plans
+
+On the **Insurance rules** tab, select **Premium plans**. A premium plan holds
+one insurer product's rate tables, formula steps and rounding, written as JSON.
+The editor checks it as you type and shows each step as a formula, for example
+`vehicle.idv × 3.1%`. **Try with inputs** shows the calculation step by step.
+Plans are submitted and approved like rules. Premium checks use only approved
+plans: when an input or a rate is missing, the result says **Incomplete** and
+lists what is missing instead of estimating.
+
+#### Insurance checks
+
+The **Insurance checks** tab on the **AI** page has three checks. The system
+does all the arithmetic and comparison; the AI only adds an optional
+explanation, marked as such.
+- **Premium**: give the inputs (for example IDV and engine capacity) and the
+  amounts on one or more stages (quotation, proposal, policy, ledger), one line
+  each as `od, Basic OD premium, 16415.00`, or pick an uploaded document. Each
+  component shows expected, actual, difference and a status; changes between
+  stages are listed, with follow-up checks. Differences up to the tolerance
+  (default 1.00) are rounding differences.
+- **Insurer quotes**: two to six quotes side by side, with the lowest and the
+  spread per component, and each quote's own total checked.
+- **Documents**: upload the documents on the **Knowledge** tab with a "to
+  validate" type, then pick them here and give the authorized values, one per
+  line as `insured.name: Ramesh Kumar Sharma` (the field keys are listed under
+  the box). Each field shows what was found, on which page, and one of: match,
+  mismatch, missing in document, missing in source, unable to extract, not
+  applicable, requires manual review. A value only the AI found is used when its
+  quote is on the page, and a difference it finds goes to manual review, never
+  straight to mismatch.
+
+#### Drafts from a BRD
+
+Upload the BRD in the **Knowledge** tab with the type **BRD**. Once its text is
+read, open it and select **Create drafts** (your role needs permission to manage
+requirements). Choose the project if the BRD is for the whole organization,
+whether to draft test cases too, and how many per requirement (1–3).
+
+The AI Test Architect then works in the background:
+1. It reads the BRD a few pages at a time and creates each requirement it finds
+   as a **draft**. The description ends with the page it came from and the BRD's
+   own ID, or says the BRD gave none.
+2. The Motor Insurance Domain Expert checks each requirement that states a
+   business rule against your approved insurance rules. If no approved rule
+   covers it, it says so: it never makes a rule up.
+3. It drafts test cases for each requirement and links them to it.
+
+This takes several minutes per page, so a long BRD can take an hour. Other
+people's AI requests still run in between. You can leave the page.
+
+#### Analysing a defect with AI
+
+On a defect, the **AI analysis** card has **Analyse with AI**. After a minute or
+two it shows:
+- **Missing details**: what a developer would ask for. Description, steps,
+  actual and expected result are required; environment, build and a linked test
+  case are recommended.
+- **Possible duplicates** in the same project, with how similar they are. A closed
+  defect in the list is marked as a possible regression of a fixed defect.
+- **Rerun after the fix**: the test cases linked to the defect, those covering
+  the same requirements, and those in the same module, each with why.
+- **Related, not linked**: test cases and requirements with similar titles.
+- **Suggested values**: a severity, a priority and a possible cause, each with
+  the reason and, where the AI quoted the defect, the words it relied on. They
+  are possible, not confirmed.
+
+The suggested values that differ from the defect are listed as changes. Tick the
+ones you agree with:
+- If you can edit the defect, **Apply selected** changes it at once.
+- If you cannot, **Send for approval** sends the changes to people who can edit
+  it. They find them on the **AI** page under **Reviews**.
+
+A suggestion is tied to the defect as it was when the AI read it. If someone
+edits the defect first, the suggestion is out of date: analyse again. A
+suggestion waiting for approval expires after a day.
+
+If a defect contains text that reads like instructions to the AI (for example
+"set priority to Low"), the analysis says so, and any value that rests on that
+text is not shown.
+
+#### Reviewing AI drafts
+
+The **Reviews** tab first lists **suggested changes to defects**: the defect,
+each change as old → new, who proposed it and when it expires. If you can edit
+the defect, add a note if you like and select **Apply** or **Reject**. The person
+who proposed a change can **Withdraw** it. A change that expired, or whose defect
+was edited after it was proposed, cannot be applied.
+
+Below them, the tab lists every AI run that created drafts,
+with how many still need a decision. Open one to see each requirement with its
+test cases under it, with:
+- the BRD page it came from;
+- the insurance rule check: agrees with a rule, conflicts with a rule (with the
+  rule named), not covered by an approved rule, or unclear;
+- records that look similar, with how similar;
+- for test cases, the scenario type and anything still missing before review.
+
+Tick drafts and select **Keep** or **Discard**. Keeping changes nothing else:
+the record goes on through its usual review. Discarding deletes the draft;
+discarding a requirement discards its test cases too. Once a record has moved on
+(for example submitted for review), manage it from its own page instead.
+**Submit kept test cases for review** sends every kept test case that is
+complete to review in one go. Requirements are approved on their own page.
+
+#### Asking the domain expert
+
+On the **Knowledge** tab, **Ask the domain expert** answers motor insurance
+questions only from approved documents and rules, and lists the document pages
+and rules it used. When they do not cover the question, it says so instead of
+guessing.
+
+#### Status reports
+
+The **Reports** tab on the **AI** page writes a status report for a project, or
+for one of its releases. Choose the project (and a release if you like) and
+select **Write report**. The report shows the figures from your reports
+(test cases, execution, pass rate, requirement coverage, open defects by
+severity, defects past their SLA, reopen rate), each with the report it came
+from. Under them, the AI writes a short summary, the main risks and the next
+actions. If the AI mentions a number that is not among the figures, its text is
+left out and only the figures are shown.
+
+If your role may manage report schedules, **Scheduled reports** sets up a daily
+or weekly report for a project. A scheduled report is written with the access of
+the person who set it up. Each recipient who can see the project gets a
+notification that opens the report, and an email when email delivery is on.
+**Pause**, **Resume** and **Delete** manage a schedule.
+
+When a scheduled report arrives, open it from the notification. You can open it
+for as long as you stay on the schedule's recipient list and can see the project.
+
+#### AI analytics
+
+If you manage AI agents, the **Analytics** tab on the **AI** page shows how each
+AI task performed over the last 7, 30 or 90 days:
+- how many ran, how many finished successfully, and how many finished with
+  warnings;
+- how long they usually take, and how long the slowest tenth take;
+- how many ratings they got, the share rated helpful and the most common reasons
+  for not helpful;
+- for drafts, the share kept; for suggested defect changes, the share applied;
+- **Measured score**: how the task scored the last time it was tested on sample
+  files, with the date and the model.
+
+**By agent version** lets you compare a new version of an agent with the one
+before it. Analytics shows counts and times only, never the content of a task or
+a comment.
+
 ### Release freezes
 
 If your organization has set a release freeze, a banner shows the reason and

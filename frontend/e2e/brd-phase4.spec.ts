@@ -152,12 +152,12 @@ test('Docs: Copy Markdown, Download .md and Print / PDF work', async ({ page, co
   expect(await page.evaluate(() => (window as unknown as { __printed: number }).__printed)).toBe(1)
 })
 
-// The 27 fenced diagrams live in six documents (the overview has none).
+// The 29 fenced diagrams live in six documents (the overview has none).
 const DIAGRAM_DOCS: [string, number][] = [
   ['data-flow-diagrams', 6],
   ['entity-relationship', 4],
   ['process-flows', 6],
-  ['sequence-diagrams', 8],
+  ['sequence-diagrams', 10],
   ['system-architecture', 1],
   ['use-cases', 2],
 ]
@@ -210,15 +210,15 @@ test('Docs: raw HTML in a document is never executed and links stay safe', async
   expect(hrefs.filter((h) => /\.(py|mmd|tsx?|sql)(#|$)/.test(h))).toEqual([])
 })
 
-// ---------------------------------------------------------------- the 27 standalone diagram sources
+// ---------------------------------------------------------------- the 29 standalone diagram sources
 
-test('All 27 standalone Mermaid sources in docs/architecture/diagrams render with the bundled Mermaid', async ({
+test('All 29 standalone Mermaid sources in docs/architecture/diagrams render with the bundled Mermaid', async ({
   page,
 }) => {
   test.setTimeout(240_000)
   const dir = join(process.cwd(), '..', 'docs', 'architecture', 'diagrams')
   const files = readdirSync(dir).filter((f) => f.endsWith('.mmd'))
-  expect(files.length).toBe(27)
+  expect(files.length).toBe(29)
 
   await page.setContent('<!doctype html><html><body></body></html>')
   await page.addScriptTag({ path: join(process.cwd(), 'node_modules', 'mermaid', 'dist', 'mermaid.min.js') })

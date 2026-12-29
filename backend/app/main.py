@@ -20,6 +20,10 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from app.api import (
     access_rules,
     ai,
+    ai_copilot,
+    ai_insurance,
+    ai_knowledge,
+    ai_quality,
     attachments,
     audit,
     auth,
@@ -114,6 +118,11 @@ if settings.sentry_enabled:
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     logger.info("Q-Vera API starting up (environment=%s)", settings.environment)
     ops_metrics.prune_dead_workers()
+    # ADR-229: a malformed agent file or one naming a missing tool stops the start here,
+    # not at someone's first AI run.
+    from app.services.ai import executions as ai_executions
+
+    ai_executions.validate_registry()
     yield
 
 
@@ -427,6 +436,10 @@ app.include_router(settings_api.router, prefix="/api/v1")
 app.include_router(requirements.router, prefix="/api/v1")
 app.include_router(tasks.router, prefix="/api/v1")
 app.include_router(ai.router, prefix="/api/v1")
+app.include_router(ai_knowledge.router, prefix="/api/v1")
+app.include_router(ai_insurance.router, prefix="/api/v1")
+app.include_router(ai_copilot.router, prefix="/api/v1")
+app.include_router(ai_quality.router, prefix="/api/v1")
 app.include_router(test_assets.router, prefix="/api/v1")
 app.include_router(test_modules.router, prefix="/api/v1")
 app.include_router(search.router, prefix="/api/v1")

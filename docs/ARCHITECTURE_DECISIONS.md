@@ -448,6 +448,8 @@ Testing: 9 new backend tests (`test_requirements.py`: create-at-version-1, title
 
 ## ADR-045: Phase 3 — AI Test Case Generator, provider-agnostic abstraction with a first Gemini implementation (GAP-72 partially closed)
 
+> **Superseded in part by ADR-228 (2026-12-27):** the Gemini provider and the encrypted tenant API key are gone; the same `AIProvider` interface now has one implementation, a local model server. The features, the draft-only rule and usage metering stand.
+
 **Status:** Decided and implemented — third approved phase of the AI-Powered QA Operations & Quality Intelligence Platform roadmap, and the first of the three sequenced AI capabilities the user's note commits to (generation → review → impact analysis).
 
 **Decisions:**
@@ -669,6 +671,8 @@ Verification performed (lint/typecheck/pytest regression — including new tests
 **Verified**: live, against the real running Docker stack — token create/list/revoke, a real webhook call correctly marking both steps of a run case `pass` via the normal API afterward, the service-token-attributed audit row appearing correctly, a revoked token rejected with 401, and a cross-tenant result submission rejected (RLS; the row simply isn't visible) without sinking the rest of the batch. Full backend regression and a 4-worker Playwright regression both passed with zero new failures (see the combined verification note in ADR-059).
 
 ## ADR-059: AI QA Assistant + AI Defect Assistant (PV-3.4/3.5) — the roadmap's two previously-unscheduled AI capabilities
+
+> **Superseded in part by ADR-228 (2026-12-27):** both assistants now run on the local model server instead of Gemini; behaviour is unchanged.
 
 **Status:** Decided and implemented, per the user's explicit, later approval — `DEVELOPMENT_ROADMAP.md` and `KNOWN_GAPS.md` GAP-72 had both named these as deliberately out of the original three-AI-capability commitment ("generation → review → impact analysis"); this pass's user explicitly approved and scoped both, so they are no longer unscheduled.
 
@@ -1194,7 +1198,7 @@ Definitions are shown permanently on each tile (not hover-only). The metrics are
 
 ## ADR-084: Fernet key rotation (multi-key list and re-encryption script)
 
-**Status:** Decided and implemented. Builds on ADR-045 (AI credential encryption) and ADR-074 (Platform Admin MFA secrets). Note: tenant SSO client secrets, mentioned below, were removed with SSO (ADR-160); the script now covers Platform Admin MFA secrets and AI keys only.
+**Status:** Decided and implemented. Builds on ADR-045 (AI credential encryption) and ADR-074 (Platform Admin MFA secrets). Note: tenant SSO client secrets, mentioned below, were removed with SSO (ADR-160), and tenant AI keys with Gemini (ADR-228); the script now covers Platform Admin MFA secrets only.
 
 **Context.** One Fernet key (`AI_CREDENTIAL_ENCRYPTION_KEY`) encrypts Platform Admin TOTP secrets, tenant AI provider API keys and tenant SSO client secrets. There was no way to change it: swapping the value made every stored secret undecryptable, so a leaked or aged key could not be retired.
 
@@ -3000,3 +3004,378 @@ The importer's project check used the role's name, so only the role code `tester
 **Not done, on purpose.** `csv_import_service` (the TestRail, Zephyr and Jira presets, which insert directly with no preview session, and the CSV export) is not moved onto the pipeline. The web app uses only its `detect-columns` and `mapped` routes (through `MappedImportFlow`); `/test-cases/import`, `/import/async`, `/import/jobs/{id}` and the CSV template have no caller in the UI and are marked deprecated in the API guide, not removed. Its report shape, presets and synchronous insert are what `MappedImportFlow` shows, and changing them is a behaviour change with its own tests. The plan: give the presets a place in the standard mapper, then retire the legacy endpoints one release after the wizard stops calling them. The frontend already shares one wizard shell (`ImportWizard`, `useImportJob`); the repository wizard has its own steps because it adds update and duplicate decisions.
 
 **Consequence.** Splitting changed no behaviour, so no endpoint, permission or table changed in this batch; the only new request field is `projects` on a bulk invite row.
+
+## ADR-228: Gemini replaced by a local model server; the five AI features keep working (AI platform Phase 0)
+
+**Context.** The owner asked for an AI Intelligence platform (agents, knowledge base, insurance rules) that runs locally, and asked to remove Gemini but keep AI ("removing Gemini means removing the Gemini feature, but AI will be there"). Plan: `docs/product-expansion/AI_INTELLIGENCE_AUDIT_AND_PLAN.md`. The dev machine has no usable GPU (Intel Iris Xe), so the model runs on the CPU. Decisions A–F of that plan were approved on 2026-12-27, with Ollama running in Docker.
+
+**Decision.**
+- **Provider.**
+  - `GeminiProvider` is deleted. `LocalProvider` (`app/core/ai/local_provider.py`) implements the same `AIProvider` interface against Ollama's `POST /api/chat`, asking for schema-constrained JSON (`format` = a JSON Schema). It still parses and checks every answer.
+  - An unreachable server, a timeout, a model that is not installed, a non-200 response, and malformed or cut-off output all become `AIProviderError`. `ai_service` turns that into a 409 and records the failed usage, as before.
+  - Prompts and schemas moved to `app/core/ai/prompts.py` (with `PROMPT_VERSION`). Every answer is a JSON object, with lists under `items`, because small models follow that shape more reliably. Each prompt still delimits user content as data.
+- **No API key.** Migration `b6d8f0a2c4e7`:
+  - Drops `tenants.ai_api_key_encrypted`.
+  - Sets every `ai_provider` to `local`, with the check constraint `ck_tenants_ai_provider`. The owner approved deleting the stored keys; the downgrade restores the column empty.
+  - `ai_enabled` alone switches AI on. `PATCH /settings` no longer takes `ai_api_key`; an old client sending it is ignored. `ai_api_key_configured` left the settings response.
+- **Model status.** `GET /ai/status` (`tenant.settings.manage`) returns `{provider, model, reachable, model_installed}`. The admin AI settings card shows it in place of the key field.
+- **Deployment.**
+  - Compose service `ollama` in both compose files: CPU, `OLLAMA_NUM_PARALLEL=1`, `OLLAMA_MAX_LOADED_MODELS=1`, models kept loaded for 24 h, memory cap 5 GB, volume `qtesthub_ollama`. In prod it has no published port and a 3-CPU cap.
+  - Settings: `LOCAL_AI_BASE_URL`, `LOCAL_AI_MODEL` (default `qwen3:4b`), `LOCAL_AI_NUM_CTX` 4096, `LOCAL_AI_MAX_OUTPUT_TOKENS`, `LOCAL_AI_TEMPERATURE`, `LOCAL_AI_THINK` (default false).
+- **Model choice.** `docs/product-expansion/AI_MODEL_BENCHMARK.md` compared qwen2.5:3b, phi4-mini and qwen3:4b on the real prompts. All produced valid JSON in 21 of 21 runs. qwen3:4b was the only one that said an answer was not in the given rules instead of claiming it was, and it gave the best review.
+- **Timeouts, measured.**
+  - With the model loaded, 3 test cases took 88–99 s, review about 50 s, change impact about 64 s and root cause about 45 s.
+  - Server ceiling `ai_request_timeout_seconds` is 180 s, browser timeout 195 s for the five AI calls only, and nginx read timeout 200 s for the five AI routes only on both proxies. Every other route keeps 60 s.
+  - `ai_max_cases_per_request` 5 → 3, because 5 cases would pass the ceiling.
+- **Encryption key.** `AI_CREDENTIAL_ENCRYPTION_KEY` stays, because it also encrypts platform-admin MFA secrets. The rotation script now covers only that column.
+
+**Not done, on purpose.**
+- **The five features are still synchronous.** *(Resolved by ADR-229: they run as background executions and the long timeouts are gone.)* One request holds an API worker and a database connection for up to 3 minutes. Ollama runs one request at a time, so a second user's AI request waits for the first and can time out. This is the stopgap the plan allowed. AI platform Phase 1 moves the features onto background executions with progress, and the long timeouts are removed then.
+- **No cloud fallback.** If the model server is down, AI requests fail with a clear message; the rest of the app is unaffected.
+- **Domain knowledge is shallow.** In the live check the model expanded CPA as "Customer Policy Agreement". Insurance answers must come from the knowledge base and glossary (plan Phases 2–3), never from model memory.
+- The `AI_CREDENTIAL_ENCRYPTION_KEY` name is kept, to avoid deployment churn.
+
+**Supersedes** the Gemini parts of ADR-045, ADR-046, ADR-047 and ADR-059 (pointers added to ADR-045 and ADR-059; ADR-046/047 reuse ADR-045's provider). Some code comments cite these features as ADR-060.
+
+## ADR-229: AI platform foundation: agent registry, background executions, model gateway and tools (AI platform Phase 1)
+
+**Status:** Decided and implemented (2026-12-27). Spec: `docs/product-expansion/AI_PHASE1_SPEC.md`. Plan: `docs/product-expansion/AI_INTELLIGENCE_AUDIT_AND_PLAN.md`, Phase 1.
+
+**Context.** ADR-228 put the five AI features on a CPU-only local model. Each request held a web worker and a database connection for up to 3 minutes, behind long stopgap timeouts. The agent platform needs one auditable way to run AI work: versioned agent definitions, runs with steps, cancel and time limits, one controlled path to the model, and a hard limit on what an agent can touch.
+
+**Decision.**
+- **Agent registry.**
+  - Agents are TOML files in `backend/app/services/ai/agents/`, reviewed like code. `_shared.toml` is the instruction layer every agent's prompt starts with: content in tags is data, never invent rates or rules, results are drafts, never reveal internals.
+  - Each file declares capabilities. For each one: its target (requirement, test case, defect or none), the permissions it needs, the tools it may use, and what it outputs.
+  - A definition's SHA-256 content hash covers the agent file and the shared layer. The first time a process sees a hash it stores a row in the global tables `ai_agents` and `ai_agent_versions` (INSERT ... ON CONFLICT DO NOTHING).
+  - The app role may only SELECT and INSERT there; UPDATE and DELETE are revoked explicitly, because the baseline default privileges would grant them. A version is therefore immutable, and every run points at the exact version it used.
+  - The API and the worker refuse to start if a file is malformed, names an unknown tool, or has no handler.
+- **First agents.** Only what existed, no placeholder agents:
+  - **AI Test Architect:** generate test cases, review a test case, requirement change impact.
+  - **QA Manager Copilot:** answer a question.
+  - **AI Defect Intelligence:** suggest a possible root cause.
+- **Tenant agent settings.** `ai_tenant_agent_settings` (RLS). An admin with `ai.agent.manage` can switch an agent off or pin it to one of its own earlier versions (rollback). A run started while an agent is off is refused; a queued run fails if its agent is switched off before it starts.
+- **Executions.**
+  - `ai_executions` and `ai_execution_steps`, both with RLS.
+  - Statuses: created, queued, running, completed, completed_with_warnings, partially_completed, failed, cancelled, expired. waiting_for_input and waiting_for_approval are reserved for later phases.
+  - Each execution keeps its input, an input hash, its target and project, its result, its error, its progress and the model used.
+  - The partial unique index `uq_ai_executions_active_run` on (tenant, user, capability, input hash) for active runs stops duplicates: the same request while one is queued or running returns that execution (`reused: true`, HTTP 200).
+- **Runner.**
+  - An execution is a `background_jobs` row of type `ai_execution`. The worker runs AI jobs on their own thread (the AI lane), one at a time, so exports and imports never wait behind a model call. `job_service.claim_one` takes `only_types`/`exclude_types`. `AI_WORKER_LANE_ENABLED=false` puts AI jobs back on the main loop.
+  - At start the runner re-reads the user's role and project permissions, checks that AI is on and the agent enabled, and checks `ai.agent.run` plus the capability's permissions. Nothing is trusted from queue time.
+  - Between steps it checks for a cancel request and the time limit (`AI_EXECUTION_TIMEOUT_SECONDS`, 900). Work done before a failure is kept as a partial result.
+  - A sweep marks runs queued longer than `AI_EXECUTION_QUEUE_EXPIRY_MINUTES` (30) as expired and withdraws their job. It fails runs left running by a dead worker. Finished runs are purged after `AI_EXECUTION_RETENTION_DAYS` (90); usage counts survive.
+- **Model gateway.**
+  - `AIProvider` now has one method, `complete_json(task, prompt, schema, max_tokens)`. The five typed provider methods are gone.
+  - Output contracts are Pydantic models in `app/core/ai/prompts.py`. Their JSON Schema, with refs inlined, is what Ollama constrains the model to, and the same model validates the answer.
+  - `RunContext.call_model` (`app/services/ai/runtime.py`) is the only path to the model. It prepends the shared and agent instructions, retries once on a timeout, an unreachable server or malformed output (never on a missing model), records a step per attempt (model, prompt version, tokens, time), and writes one `ai_usage_logs` row per call (new `execution_id` column), so plan quotas still count requests.
+  - The per-call model limit rose to 300 s, since calls no longer sit in a web request.
+- **Tools.**
+  - `app/services/ai/tools.py` wraps existing services as typed tools with a level and permissions. L0 reads: requirement, versions, linked test cases, test case, defect, tenant data search. L1 creates drafts: test case draft, requirement link. There are no L2 or L3 tools, so no agent can change or delete an existing record.
+  - `RunContext.use_tool` refuses any tool the capability does not declare and records the refusal. This is the prompt-injection boundary: a record's text can at worst produce a bad suggestion.
+  - Tools run as the initiating user, through the same services the screens use, so project membership, tester visibility and archived-project rules apply unchanged.
+- **API.**
+  - The five feature routes keep their paths and permissions, but answer `202 Accepted` with the execution. Their result, read from `GET /ai/executions/{id}`, has the same shape they returned before.
+  - New routes:
+    - `GET /ai/agents` and `GET /ai/agents/{key}` (`ai.agent.run`).
+    - `PATCH /ai/agents/{key}` (`ai.agent.manage`).
+    - `POST /ai/agents/{key}/run` (`ai.agent.run`, 30/min).
+    - `GET /ai/executions` (`?scope=mine|all`, `status`, `agent`, paging; `all` needs `ai.agent.manage`).
+    - `GET /ai/executions/{id}` and `POST /ai/executions/{id}/cancel`: your own runs, or any run with `ai.agent.manage`; anyone else gets 404.
+  - A request that cannot succeed (AI off, agent off, missing permission, no access to the record, quota reached, no earlier requirement version) is refused before anything is queued.
+- **Permissions** (migration `c7e9a1b3d5f8`):
+  - `ai.agent.run` goes to every existing role. The assistant needed no permission before, so even a Viewer keeps it; each capability still checks its own permissions.
+  - `ai.agent.manage` goes to every role holding `tenant.settings.manage`. It is organization-only: a project role neither gives nor takes it.
+- **Frontend.**
+  - The five feature calls start the run and follow it (`followExecution`, polling with back-off) on the same dialogs. Each dialog shows live progress, "usually 1–2 minutes, keeps running if you close this", and any warnings.
+  - New page `/ai` (sidebar entry "AI", Overview group):
+    - **Agents:** catalogue with search and category filter, details, limitations and versions. Admins can switch an agent off or pin a version.
+    - **Tasks:** my runs, or everyone's for managers; status filter, live progress, steps, cancel.
+  - The Phase 0 stopgap is removed: the 195 s browser timeout and the 200 s nginx timeouts on both proxies.
+- **Data handling.**
+  - The new tenant tables are in the tenant export (`ai_agents` and `ai_agent_versions` are excluded as product data).
+  - User erasure removes the text of a user's assistant questions and the answers (`ai_questions_redacted`) and keeps the run records.
+  - Audit events: `ai.execution.created`, `ai.execution.finished` (with status), `ai.execution.cancel_requested` and `ai.agent.settings_changed`, alongside each feature's existing event.
+
+**Not done, on purpose.**
+- One AI run at a time per worker (CPU). More replicas or a GPU raise throughput; the queue stays fair meanwhile.
+- A running model call cannot be interrupted; cancel takes effect at the next step.
+- Polling, not push: the screens poll `GET /ai/executions/{id}` with back-off up to 5 s.
+- No knowledge base, rule engine, new agents or approvals yet (plan Phases 2–5).
+
+**Supersedes** the "still synchronous" item of ADR-228.
+
+## ADR-230: AI knowledge base and insurance rule engine (AI platform Phase 2)
+
+**Status:** Decided and implemented (2026-12-27). Spec: `docs/product-expansion/AI_PHASE2_SPEC.md`. Retrieval measurement: `docs/product-expansion/AI_RETRIEVAL_EVAL.md`.
+
+**Context.** Agents need the organization's own documents and its approved insurance rules. A small local model cannot be trusted for either: it does not know the organization's wording, and it invents rates and conditions (ADR-228 live check). Both are therefore deterministic services the agents call through tools. No model call is involved in extraction, retrieval or rule evaluation.
+
+**Decision.**
+- **Documents** (`ai_knowledge_sources`, RLS).
+  - PDF, DOCX, TXT and MD, up to `AI_KNOWLEDGE_MAX_BYTES` (15 MB, below the proxies' 20 MB request limit). The same safety checks as attachments: extension allowlist, content signature, malware scan hook. Knowledge files count towards the plan's storage allowance. Files go through the existing storage backend.
+  - A source is organization-wide or belongs to one project. Project sources get the archive guard (ADR-140), and a Tester sees only the projects they belong to (FR-PROJ-002).
+  - Metadata: title, type (BRD, policy wording, product note, rate card, regulation, process, other), version label, effective dates.
+- **Extraction.**
+  - A background job `knowledge_extract` on the worker's main loop (not the AI lane: it needs no model).
+  - PDF uses `pypdf`, page by page. DOCX uses the standard library zip module plus `defusedxml`, after a check of the unzipped size (zip-bomb guard), so no native XML library is added and entity expansion is refused. Text and Markdown are split on blank lines.
+  - "Report, never guess": a PDF page without a text layer (a scan) is listed in `unreadable_pages` and the source becomes `partial`. Encrypted, damaged or over-long files (`AI_KNOWLEDGE_MAX_PAGES`, 500) fail with a reason a person can act on. There is no OCR.
+- **Chunks** (`ai_knowledge_chunks`, RLS).
+  - About `AI_KNOWLEDGE_CHUNK_CHARS` (1,200) characters, on paragraph boundaries. A chunk never spans two pages, so its citation is exact. It carries the nearest heading as its section.
+  - A generated `tsvector` column (heading weighted above body text) with a GIN index. The app role may insert and delete chunks but not update them.
+- **Lifecycle and maker-checker.**
+  - Statuses: draft, approved, superseded, retired. Only approved, in-date sources are retrieved.
+  - Nobody approves their own upload, an Admin excepted (the ADR-165 rule), and only after extraction.
+  - "New version" uploads a successor (`supersedes_id`, at most one live successor). Approving it marks the old source superseded.
+- **Retrieval.**
+  - Postgres full-text search. The question's words are OR-ed (`plainto_tsquery` with `&` turned into `|`), because a natural question rarely has every word in one passage. Results are ranked with `ts_rank_cd` and filtered by tenant, approval, effective date, document type and project visibility.
+  - Every hit carries a citation: source, title, version label, page, section, chunk.
+  - Measured on a fixture set (4 documents, 33 sections, 20 user-style questions): recall@5 1.00, MRR 0.86. pgvector is not needed now (plan decision C). The test keeps a baseline of 0.90 and 0.75.
+- **Untrusted text.** `knowledge.format_excerpts` wraps passages in `<document_excerpt>` delimiters and neutralizes delimiter-like text inside them. The tool boundary (ADR-229) stays the real protection.
+- **Insurance rules** (`insurance_rules`, `insurance_rule_versions`, RLS).
+  - A rule is a stable key, name and category. What it says lives in versions:
+    - an applicability condition (when it applies), and a requirement condition (what must hold);
+    - the outcome when the requirement fails (fail, refer or warn) and a message;
+    - effective dates, and an optional citation to an approved knowledge source and page.
+  - Conditions are JSON trees (`all`, `any`, `not`, leaves `{fact, op, value}`), with twelve operators. Numbers compare as `Decimal`, strings case-insensitively, and dates as ISO dates. Depth and size are capped. An invalid tree is refused with the path of the error.
+  - Evaluation (`app/services/ai/conditions.py`) is three-valued: a missing fact, or one of the wrong type, makes the result `incomplete` and is listed. It is never assumed.
+  - Per rule the result is pass, fail, refer, warn, not_applicable, incomplete or no_approved_version, with the version, message, citation and a trace of every test. It uses the version approved and in force on `as_of`.
+  - Lifecycle: draft, then pending_approval, then approved or rejected; an approved version can later be retired.
+    - One open version per rule (partial unique index).
+    - A submitted version cannot change: a database trigger refuses edits to its content.
+    - Maker-checker as for documents. A rejection needs a reason, and a cited document must be approved first.
+    - Approving a version whose start falls inside an open-ended approved version ends that version the day before. Any other overlap is refused.
+  - A draft can be tried on sample facts; nothing is stored.
+  - The motor-insurance CPA and driving-licence example from the brief is a test fixture, not seeded data (plan risk G5).
+- **Tools.** Two L0 tools: `search_knowledge` (permission `ai.knowledge.view`) and `evaluate_rules` (`ai.rules.view`). They run as the initiating user. Their steps record citation ids and rule versions. No agent declares them yet; Phase 3 agents will.
+- **API.**
+  - Knowledge, under `/ai/knowledge/`:
+    - `sources`: list, upload (multipart), get with a chunk preview, file download, edit and delete a draft, `versions`, `reextract`, `approve`, `retire`.
+    - `search?q=`.
+  - Rules, under `/ai/rules`:
+    - list and create; get and edit a rule;
+    - `{id}/versions`: create, edit and delete a draft;
+    - version actions `submit`, `approve`, `reject`, `retire` and `test`;
+    - `evaluate`, `check-condition` (the editor's live check) and `facts` (suggested motor-insurance fact names).
+  - New path parameters `knowledge_source_id`, `insurance_rule_id` and `rule_version_id`. `rule_id` was already taken by access rules.
+- **Permissions** (migration `d9f1b3c5e7a0`, all organization-level):
+  - `ai.knowledge.view` and `ai.rules.view` go to every role.
+  - `ai.knowledge.manage` and `ai.rules.manage` go to roles holding `requirement.manage`.
+  - `ai.knowledge.approve` and `ai.rules.approve` go to roles holding `testcase.approve` (Admin, Manager, QA Lead), so maker-checker works between real people.
+- **Frontend.** The `/ai` page gains two tabs, each shown only with the view permission:
+  - **Knowledge:** search with citations, a list with filters, upload and new version, and a detail view with the extraction result, unreadable pages and passages, plus approve, retire, read again and delete.
+  - **Insurance rules:** check facts against the approved rules, a list with filters, and a rule detail with versions. A JSON condition editor shows a live "Reads:" rendering and suggested facts, and has try, submit, approve, reject and retire.
+- **Data handling.**
+  - The four tables are in the tenant export. Files are not, as for attachments.
+  - User erasure keeps sources and rules (organization records), as for attachments.
+  - Audit: `ai.knowledge.uploaded`, `ai.knowledge.extracted`, `ai.knowledge.updated`, `ai.knowledge.approved`, `ai.knowledge.superseded`, `ai.knowledge.retired`, `ai.knowledge.deleted`; and `ai.rule.created`, `ai.rule.updated`, `ai.rule.version_created`, `ai.rule.version_updated`, `ai.rule.version_deleted`, `ai.rule.version_submitted`, `ai.rule.version_approved` (with the versions it ended), `ai.rule.version_rejected`, `ai.rule.version_retired`. No document text is written to audit metadata.
+
+**Not done, on purpose.**
+- No OCR: scanned pages are reported, not read.
+- No semantic (vector) search. Full-text search met the bar on the fixtures; real documents with heavy paraphrase may need it later, which would change the database image and needs approval.
+- No rate tables or premium engine yet (Phase 4). No agent uses the new tools yet (Phase 3).
+- A project that has knowledge documents cannot be deleted (like one with test cases or defects); archive it instead.
+
+## ADR-231: BRD to draft requirements and test cases, and the Motor Insurance Domain Expert (AI platform Phase 3)
+
+**Status:** Decided and implemented (2026-12-28). Spec: `docs/product-expansion/AI_PHASE3_SPEC.md`. Live scores: `docs/product-expansion/AI_BRD_EVAL.md`.
+
+**Context.** The first milestone of the AI platform: a business requirements document (BRD) goes in and reviewable drafts come out. The local model is slow (about 4–6 tokens a second on CPU, 40–100 s per call, ADR-228) and small (a 4,096-token context). A 10-page BRD takes 30–90 minutes, so the run cannot be one job, and the model cannot be trusted with anything that plain code can do.
+
+**Decision.**
+- **Turns.** A workflow handler may return `CONTINUE`. Its state is then saved as the execution's result, the execution goes back to `queued`, and a new `ai_execution` job is queued behind everyone else's AI work.
+  - A turn works for at most `AI_WORKFLOW_TURN_SECONDS` (600) but always does at least one unit of work. The whole run is capped at `AI_WORKFLOW_MAX_HOURS` (8). Past the cap it ends `partially_completed` when drafts exist, else `failed`.
+  - New column `ai_executions.status_changed_at` drives the sweeps. A queued run that has already started is not expired as "never started". A running turn is failed only when its own turn is stale, not when the whole run is long.
+  - Cancelling takes effect at the next step or turn and keeps the drafts made so far.
+- **The BRD workflow** (Test Architect 1.1.0, capability `brd_to_drafts`, target type `project`). Stages: extract, domain, test_cases, done.
+  - **Extract.** The BRD's chunks are grouped into batches of up to `AI_BRD_BATCH_CHARS` (2,400). They go to the model inside `<brd_excerpt>` delimiters with `[page N]` markers, neutralized. Each requirement found becomes a `draft` requirement through the existing service. Its description ends with a "Source:" line (document, version, page, BRD id).
+    - A BRD id is kept only when the excerpt actually contains it (case and spacing ignored). The live evaluation showed the model numbering unnumbered requirements BR-1, BR-2 and so on, so an id it made up is removed, the draft is marked "no ID in the BRD", and the run warns.
+    - A BRD id already seen in the run is skipped. A page the model gives that is not in the batch is corrected to the batch's first page, with a warning.
+    - Extraction stops at `AI_BRD_MAX_REQUIREMENTS` (60), with a warning. Two model failures in a row end the run.
+  - **Domain** (skipped with a warning when the user lacks `ai.rules.view` or the Domain Expert is switched off). See below.
+  - **Test cases** (skipped when the user lacks `testcase.create` or turned them off). 1–3 per requirement, using the domain findings. Each is created as a `draft`, with `requirement_ref` set to the BRD id, and linked to its requirement through the existing link service.
+  - Audit: `ai.brd_drafts_created`, with counts only and no BRD text.
+- **Consulted agents.** A capability may declare `consults = [...]` (it must name another agent). A step that uses the consulted agent's judgement gets that agent's preamble, and its detail records `agent` and `agent_version`. So a BRD run is one execution of the Test Architect, and its domain steps are traceable to the Domain Expert's version.
+- **Motor Insurance Domain Expert** (`agents/motor_domain_expert.toml`, category insurance).
+  - **Rule lookup is code.** `matching.terms` (stop words, crude stemming, and motor abbreviations such as NCB, IDV, OD and TP expanded) and `rules.find_rules`: approved, in-force rules that share at least two terms with the requirement, or one when the text has two or fewer.
+  - **No matching rule gives `not_covered`, decided by code, with no model call.** Otherwise the model compares the requirement with the numbered rules and up to three passages from approved non-BRD documents. It returns consistent, conflict, not_covered or unclear, each naming a rule and passage by number. A number that was not in its input, or an agreement or conflict that names no rule, is dropped with a warning. If nothing is left, the finding is `unclear`.
+  - `check_requirement`: on one existing requirement, from a button on its page. Audit `ai.requirement_domain_checked`.
+  - `answer_domain_question`: answered only from approved documents and rules, with citations. With no passage and no rule, code answers "not covered by approved documents" without calling the model. Audit `ai.domain_question_answered`.
+- **Draft records** (`ai_draft_records`, RLS, archive guard, migration `e1a3c5b7d9f2`). One row per AI-created requirement or test case: execution, project, entity, parent (a test case under its requirement), review status (pending, kept or discarded), BRD id, citation, findings, possible duplicates and metadata.
+  - The L1 create tools (`create_requirement_draft`, new, and `create_test_case_draft`) register the row themselves, so every AI draft appears in Reviews, including those from `generate_test_cases`.
+  - **Duplicates are code.** rapidfuzz `token_sort_ratio`, threshold 70, taking the better of title against title and text against text (the "Source:" line excluded), against the project's other records. The top three are stored. Nothing is merged.
+- **Reviews** (`GET /ai/reviews`, `GET /ai/reviews/{execution_id}`, `POST /ai/reviews/decisions`, all `ai.agent.run`). Only projects the user can see are listed.
+  - **Keep** (`record.contribute` on the project) marks the draft accepted and changes nothing else.
+  - **Discard** deletes the record through its own service, which needs `requirement.manage`, or the test case delete rule. It works only while the record is still a `draft`. Discarding a requirement also discards its pending test cases.
+  - A record moved on elsewhere, or in an archived project, is skipped with a reason. Audit: `ai.draft.kept` and `ai.draft.discarded`.
+  - Kept test cases are submitted for review through the existing endpoint.
+- **Scenario type** (plan decision D). A tenant custom field on test cases: key `scenario_type`, options Positive, Negative and Edge. The migration seeds it for every tenant, and tenant creation seeds it too. The AI sets it on every test case it writes. If an organization deleted the field, the AI leaves it empty, with a warning.
+- **Test case contract.** `generate_test_cases` and the BRD workflow now require scenario type, preconditions, test data and expected result (`PROMPT_VERSION` 2026-12-28.1).
+- **Tools.** L0: `read_knowledge_source` (`ai.knowledge.view`) and `find_rules` (`ai.rules.view`). L1: `create_requirement_draft` (`requirement.manage`).
+- **API.**
+  - `POST /ai/brd-workflows` (`ai.agent.run`, 10 a minute). The source must be a BRD with extracted text. The project comes from the source, or from the request when the source is organization-wide; a mismatch gives 409. Project access and `testcase.create` are checked before the run starts.
+  - `POST /requirements/{id}/ai-domain-check` (`ai.rules.view`).
+  - `POST /ai/domain/questions` (`ai.knowledge.view`, 20 a minute).
+  - All three also need `ai.agent.run`, checked when the execution starts.
+- **Frontend.**
+  - The `/ai` page gains a **Reviews** tab: runs with pending counts; a run's drafts nested requirement over test cases, with citation, rule findings, possible duplicates, scenario type and the fields missing before review; bulk keep, discard and submit for review.
+  - **Knowledge**: "Create drafts" on a BRD, and "Ask the domain expert".
+  - **Requirement page**: "Check against insurance rules".
+- **Settings.** `AI_WORKFLOW_TURN_SECONDS`, `AI_WORKFLOW_MAX_HOURS`, `AI_BRD_MAX_REQUIREMENTS` and `AI_BRD_BATCH_CHARS`.
+- **Data handling.** `ai_draft_records` is in the tenant export. Deleting a project or execution deletes its draft records.
+
+**Not done, on purpose.**
+- The AI does not pick a module or folder for its drafts. They land at the project root, as a hand-made requirement does.
+- The AI never edits an existing requirement or test case, never submits, and never approves. Requirements are approved on their own page.
+- No live progress push. The Reviews detail refreshes every 10 s while a run is working.
+- Speed is the main limit: on this CPU a 10-page BRD takes 30–90 minutes. A GPU, or a hosted model with the owner's approval, is the remedy, not a code change.
+
+## ADR-232: Insurance validation: premium plans, Premium Validation and Policy Document Validation (AI platform Phase 4)
+
+**Status:** Decided and implemented (2026-12-28). Spec: `docs/product-expansion/AI_PHASE4_SPEC.md`. Live scores: `docs/product-expansion/AI_INSURANCE_EVAL.md`.
+
+**Context.** Testers of motor insurance systems check two things by hand: whether a premium on a quotation, proposal, policy or ledger is right, and whether generated documents carry the authorized customer, vehicle and policy data. Both need exact answers. A small local model (ADR-228) cannot do arithmetic reliably and invents plausible values, so it must not produce any amount or any verdict.
+
+**Decision.**
+- **Premium plans** (`premium_plans`, `premium_plan_versions`, migration `f3a5c7e9b1d4`). A plan (key, name, insurer, product) holds versions. A version holds one JSON definition: default rounding, typed inputs, lookup tables (columns matched by equality or by half-open range) and ordered steps. Each step is an expression tree (`num`, `input`, `step`, `table`, `add`, `sub`, `mul`, `div`, `neg`, `pct`, `min`, `max`, `round`, `if`) with an optional component (`od`, `tp`, `pa_cpa`, `addon`, `discount`, `ncb`, `gst`, `other`, `total`), an optional `when` condition and optional rounding. Exactly one step is the total. A version also holds an optional applicability condition (the ADR-230 condition tree), effective dates and an optional citation.
+  - One rate-table structure per plan, not separate `insurance_rate_tables`: a plan's tables and formula change together and are approved together.
+  - **Same lifecycle as insurance rules.** It is shared code now (`app/services/ai/versioning.py`; `rules.py` delegates to it): draft, submitted, approved by someone other than the author (Admin excepted), rejected, retired. Versions are frozen by trigger once submitted, one open version per plan, and an approval ends an open-ended predecessor. It uses the existing `ai.rules.view`, `ai.rules.manage` and `ai.rules.approve` permissions. No new permission codes.
+- **Premium engine** (`app/services/ai/premium.py`). `Decimal` only, with no `eval` and no floats. Each step gives a value, its formula in words and a status (`ok`, `not_applicable`, `incomplete`). A missing input, no matching table row, more than one matching row, or division by zero makes that step `incomplete`, and every step that depends on it. An incomplete total shows no expected premium. A definition is checked on save (sizes, depth, references, exactly one total), and an error names its path.
+- **Premium Validation agent** (`premium_validation` 1.0.0).
+  - `validate_premium`: the plan is named, or it is the only approved in-force plan whose applicability matches. None, or several, is refused at once with the candidates. Up to four stages (quotation, proposal, policy, ledger), each given as lines with an optional total, or read from a document.
+  - Per stage it reports the component check (duplicate lines, a stated total that differs from its lines) and expected against actual per component: `match`, `rounding_difference` (within the tolerance, default 1.00), `mismatch`, `missing`, `unexpected`, `incomplete`, `not_applicable`. With no stated total, the sum of the lines is compared and labelled so. It also reports each stage against the next (unchanged, changed, dropped, added), a conclusion decided by code (`reconciled`, `discrepancies_found`, `incomplete`) and follow-up checks.
+  - `compare_insurer_quotes`: two to six quotes. It gives a component × insurer table with the lowest and the spread, each quote's own total check, and expected against actual for quotes linked to a plan.
+  - **The model only explains.** It runs optionally, once, after everything is computed, from the computed table. The table lists only the rows that differ; matching components are named without amounts. An explanation that mentions any number not in that table is dropped, with a warning. The live evaluation showed that the guard does not catch a correct number attributed to the wrong stage, so the screen labels the explanation as AI-written and the computed table as the authority.
+- **Documents to validate.** Six new knowledge document types: `quotation`, `proposal`, `policy_schedule`, `invoice`, `endorsement`, `cancellation`. They are uploaded and extracted like other documents, but they are evidence, not knowledge. They can never be approved, and search never returns them, so their personal data never reaches a domain answer.
+- **Field extraction is code** (`app/services/ai/insurance_fields.py`). It reads the stored file's own lines page by page, not the search chunks: chunking joins lines and lifts all-caps lines out as headings. A catalogue of 33 motor fields covers insured, vehicle, policy, premium, NCB, add-ons, nominee, appointee and CPA. Each field has label variants and a typed parser (registration, chassis and engine numbers, Indian amounts such as 5,00,000, common Indian date formats, period ranges, yes/no, add-on lists). Section headings are skipped.
+- **Policy Document Validation agent** (`policy_document_validation` 1.0.0, `validate_policy_document`). One to six documents are compared with the authorized values and with each other. Each field gets one of seven results: `match`, `mismatch`, `missing_in_document`, `missing_in_source`, `unable_to_extract` (a document with unreadable pages never gives "missing"), `not_applicable` (for example appointee fields when the nominee is 18 or older), `requires_manual_review`. Each result has the page, the evidence line and the method. Names compare ignoring case, honorifics and punctuation; a near match or initials ("Ramesh K Sharma") is manual review. Identifiers ignore spaces and hyphens. Amounts and dates compare as values. Cross-document differences are listed. The overall result is `failed` on any mismatch, missing field or inconsistency, `needs_review` on manual review or unreadable fields, and `passed` otherwise.
+  - **Model field search is a fallback.** Only fields the labels missed are searched, five fields per call (the live evaluation showed nine at once overrunning the output limit), in at most `AI_DOCUMENT_MODEL_CALLS` (6) calls per run. An answer is used only when its quote is on the page it names and contains the value. A model value that differs from the reference is `requires_manual_review`, never `mismatch`.
+- **Tools.** L0: `find_premium_plan` and `calculate_premium` (`ai.rules.view`), `read_document_fields` (`ai.knowledge.view`).
+- **API.** Plan routes under `/ai/premium-plans` (CRUD, versions, submit, approve, reject, retire, try, check-definition). `POST /ai/insurance/premium-validation`, `/quote-comparison` and `/document-validation` answer 202 with an execution, at 20 a minute, after checking the plan and document visibility up front. `GET /ai/insurance/document-fields` lists the catalogue. All also need `ai.agent.run`.
+- **Frontend.** AI › Insurance rules gains a **Premium plans** view: list, versions, JSON editor with a live check and the steps as formulas, and Try with inputs. A new **Insurance checks** tab has premium, insurer quotes and documents forms and their reports. The AI explanation is marked as such.
+- **Settings.** `AI_DOCUMENT_MODEL_CALLS` (default 6). `PROMPT_VERSION` 2026-12-28.2.
+- **Data handling.** Both plan tables are in the tenant export. Audit events (`ai.premium_validated`, `ai.insurer_quotes_compared`, `ai.policy_documents_validated`) hold counts and keys, no document values.
+
+**Not done, on purpose.**
+- No OCR: a scanned page is `unable_to_extract`.
+- No table-structure reading: a premium table that PDF extraction flattens into one line per cell is read only where a label and its value stay on one line or adjacent lines.
+- No plan import from rate-card spreadsheets. Plans are written as JSON and approved.
+- The engine does not know any insurer's real rates. The fixture plan in the tests is invented.
+
+## ADR-233: Defect Intelligence, approvals for AI-suggested changes and Copilot status reports (AI platform Phase 5)
+
+**Status:** Decided and implemented (2026-12-28). Spec: `docs/product-expansion/AI_PHASE5_SPEC.md`. Live scores: `docs/product-expansion/AI_COPILOT_EVAL.md`.
+
+**Context.** Two older AI features were still single prompts: the root-cause suggestion on a defect and the assistant panel. Phase 5 turns them into agent capabilities and adds two things:
+- the first AI output that proposes a change to an **existing** record, a defect's severity, priority or root cause. That needs an approval step bound to exactly what was proposed (plan level L2);
+- status reports whose numbers are trustworthy.
+
+The owner decided on 2026-12-28 that an editor confirms: anyone who can edit the defect applies a suggestion in one step, recorded as an approval. Scheduled reports are delivered in-app and also by email when email delivery is on.
+
+**Decision.**
+- **AI Defect Intelligence 1.1.0**, capability `analyze_defect`. Code does everything except the suggestion (`app/services/ai/defect_records.py`, through the L0 tool `find_defect_records`):
+  - completeness: description, steps, actual and expected result are required; environment, build, a linked test or run, and a specific title are recommended;
+  - possible duplicates: the existing rapidfuzz scorer (`defect_service.duplicates.score_duplicates`, opened up for this), widened to defects closed in the last 90 days. A closed match is labelled as a possible regression;
+  - related test cases and requirements by title words, not already linked;
+  - a regression set of at most 20 test cases, each with a reason: the cases linked to the defect, those covering the same requirements, and those in the same module.
+
+  Everything runs as the initiating user, so a scoped tester sees only cases they may see.
+- **The suggestion.** One model call suggests a severity, a priority and a cause. Each value is held to the organization's `defect_severity` and `defect_priority` lists and the fixed root-cause list, both by the JSON schema and again in code. Each comes with a reason and a quote; a quote that is not in the defect's own text is left out. The live evaluation found the model following an instruction planted in a defect description, so text that reads like an instruction to the AI is found by code. A suggestion that quotes such a sentence, or whose reason refers to one, is withheld, with a warning. The fields where the suggestion differs from the defect become `suggested_changes`. The old `suggest_root_cause` capability and route stay; the defect page now shows the analysis instead.
+- **Approvals** (`ai_approvals`, migration `c7e1f3a5b9d2`, `app/services/ai/approvals.py`). An approval binds:
+  - the action (`defect.update_fields`), the target defect and its project, and the analysis run;
+  - the changes (field, old value, new value) and the defect's `row_version` when the run read it;
+  - a SHA-256 hash of all of these.
+
+  Only changes the run actually suggested can be proposed, with the run's values, and there is one pending approval per defect and field.
+
+  **Applying** needs `defect.edit` (or the legacy `defect.create`) on the defect's project, and goes through `defect_service.update_defect` with the bound version. The defect's own validation, history and audit therefore apply, and the approval is committed in the same transaction. It is refused, and closed as `expired`, after `AI_APPROVAL_TTL_HOURS` (24); as `stale` if the defect changed since the run; or if the hash no longer matches. An editor proposing applies in the same call (`apply_now`); anyone else's proposal waits for an editor in AI › Reviews.
+
+  **The record is final.** A trigger refuses any change to the bound columns, and any change at all once decided. The app role may not delete approvals. Audit events (`ai.approval.requested`, `.applied`, `.rejected`, `.withdrawn`, `.expired`, `.stale`) carry field names, not values.
+- **QA Manager Copilot 1.1.0**, capability `qa_status_report` for a project, optionally a release.
+  - **Figures.** They come from the existing report services, called as the initiating user (`status_figures.py`, through the L0 tool `read_status_figures`): release readiness, the dashboard summary, defect ageing and the reopen rate. Each figure is listed with the report it came from.
+  - **Prose.** The model writes a summary, up to three risks and up to three actions. Prose that mentions a number not in the figures or the scope label is dropped, and the figures are shown alone, with a warning (the ADR-232 guard).
+  - `assistant_query` is unchanged.
+- **Schedules** (`ai_report_schedules`).
+  - **What a schedule holds:** a project, an optional release, a daily or weekly cadence and up to 50 recipients (users). It is managed with the existing `report.schedule_manage`.
+  - **Running.** The worker sweep (every 15 minutes) starts a due report as the schedule's creator, with that person's current access. It claims the run under a row lock first, and releases the claim if starting fails.
+  - **Delivery.** When the run finishes, a finish hook (`capabilities.FINISH_HOOKS`, kept in `report_delivery.py` to avoid an import cycle) notifies each recipient who can still see the project. The notification type is `ai_report_ready`, its entity type is `ai_execution`, and it links to AI › Reports. In real email mode it is also emailed, with the summary and figures as plain text. A failed delivery never loses the report.
+- **AI dashboard** (`GET /ai/dashboard`). For the last 30 days it shows runs by status and agent, the median run time, drafts waiting and the share kept, and approvals by status. The whole organization is shown to holders of `ai.agent.manage`; everyone else sees their own work.
+- **API.**
+  - Defect analysis and status reports: `POST /ai/defects/{defect_id}/analyze` and `POST /ai/status-reports` answer 202 with an execution, at 30 a minute.
+  - Approvals: `GET/POST /ai/approvals` and `POST /ai/approvals/{approval_id}/approve|reject|withdraw`. These and the two routes above need `ai.agent.run`; the service checks the approval's project.
+  - Schedules: `GET/POST/PATCH/DELETE /ai/report-schedules[/{report_schedule_id}]`, with `report.schedule_manage`.
+  - Dashboard: `GET /ai/dashboard`.
+- **Frontend.**
+  - The defect page's AI card becomes **AI analysis**: findings, duplicates, the regression set, related records, and suggested values with their quotes. The person ticks changes and chooses **Apply selected** (editors) or **Send for approval** (others).
+  - AI › Reviews lists suggested changes above the drafts.
+  - A new **Reports** tab writes reports, opens one from a notification and manages schedules.
+  - The Agents tab shows the dashboard figures.
+- **Settings and data.**
+  - `AI_APPROVAL_TTL_HOURS` (default 24). `PROMPT_VERSION` 2026-12-28.3.
+  - Both new tables are in the tenant export, carry FORCE row-level security and the archived-project guard.
+  - Notifications gain the type `ai_report_ready` and the entity type `ai_execution`.
+
+**Not done, on purpose.**
+- Approvals cover defect fields only, not linking records or changing test cases.
+- Feedback on AI output, AI analytics and evaluation runs are Phase 6.
+- No report spans several projects, and report emails have no attachments.
+- The instruction guard is a keyword match, so it errs on the side of withholding: a defect that is itself about the priority field also shows the warning.
+
+## ADR-234: AI feedback, analytics and baselines, retention, and the release sweep (AI platform Phase 6)
+
+**Status:** Decided and implemented (2026-12-29). Spec: `docs/product-expansion/AI_PHASE6_SPEC.md`. Measurements: `docs/product-expansion/AI_PERFORMANCE.md`. Final report: `docs/product-expansion/AI_FINAL_REPORT.md`.
+
+**Context.** Phases 0 to 5 built seven agents. Before release, three things were missing:
+- a way to tell whether they help in real use;
+- retention that does not lose review work or keep customer documents longer than needed;
+- a sweep over every AI table and route.
+
+The owner decided on 2026-12-29:
+- ratings are helpful / not helpful;
+- documents uploaded only to be validated are deleted after 30 days;
+- evaluation scores are stored and shown as baselines;
+- the full browser suite runs at the end.
+
+**Decision.**
+- **Feedback** (`ai_feedback`, migration `d4e6f8a0b2c5`, `app/services/ai/feedback.py`).
+  - One rating per person and run: `helpful` or `not_helpful`, an optional reason (`wrong`, `incomplete`, `made_up`, `too_slow`, `other`, only with not helpful) and a comment of up to 1000 characters.
+  - Only a finished run can be rated (completed, with warnings, partly completed, failed), by anyone who can open it (`PUT` and `DELETE /ai/executions/{execution_id}/feedback`, `ai.agent.run`). The run detail returns the caller's own rating (`my_feedback`).
+  - The agent, version label, capability and project are copied from the run, and the run link becomes null when the run is purged, so analytics keeps the figures.
+  - The table is not archive-guarded: a rating is about the AI, not a project record.
+  - Audit events `ai.feedback.recorded` and `ai.feedback.removed` carry the rating and reason, never the comment.
+- **Analytics** (`GET /ai/analytics?days=7|30|90`, `ai.agent.manage`, `app/services/ai/analytics.py`). Per agent and capability, computed in SQL:
+  - runs by status, success rate (completed, with warnings or partly completed ÷ finished), runs with warnings;
+  - median and 90th-percentile duration, model calls and tokens per run;
+  - ratings, helpful rate and the most common reasons;
+  - the draft keep rate and the approval apply rate where they apply;
+  - the latest baseline.
+
+  A per-version table compares agent versions. No prompt, answer, document text or comment is read, and ratings are never attributed.
+- **Baselines** (`ai_eval_runs`). A global table like `ai_agents`: evaluation runs score fixture files, not organization data. The app role may read and insert only. `scripts/ai_eval_brd.py`, `ai_eval_insurance.py` and `ai_eval_copilot.py` gain `--record` (helper `scripts/ai_eval_record.py`), which saves one row per capability: suite, agent and version, model, prompt version, cases, and metrics as `{key, label, value, unit, target}`.
+- **Retention.**
+  - The 90-day run purge skips runs that still have a pending draft or a pending approval. Draft records cascade with their run, so without this the Reviews tab would lose drafts that nobody had decided.
+  - A new daily sweep, `ai-validation-documents` (`knowledge.purge_validation_documents`), deletes documents of the "to validate" types older than `AI_VALIDATION_DOC_RETENTION_DAYS` (30; 0 keeps them): the row, its text and the stored file. A document still being read is skipped. One `ai.knowledge.purged` audit event per organization carries the count. Saved check results stay, under run retention.
+- **Erasure covers AI free text.** Erasing a user now:
+  - redacts their domain-expert questions as well as assistant questions;
+  - clears their feedback comments and the notes on approvals they decided. `ai_approvals_bound` now allows exactly one change after a decision: the note set to null;
+  - removes them from AI report recipients. A schedule left with nobody keeps the erased id and is paused, because the table requires a recipient.
+
+  These writes, and the validation document purge, may touch an archived project's rows, so they set `app.allow_archived_write` for their transaction. That makes erasure and this purge the third and fourth writes ADR-140's guard lets through. Both remove personal data, which an archive must not keep.
+- **Fixed: report recipients could not open their report.** The ADR-233 notification links to the run, but only its creator and AI managers could open a run. A scheduled `qa_status_report` run may now be opened, and rated, by the schedule's **current** recipients who can see the project (`executions._report_recipient`). Removing someone from the schedule removes that access.
+- **Security and permission sweep** (`tests/test_ai_security_sweep.py`):
+  - every `ai_*`, `insurance_*` and `premium_*` table forces row-level security, except the three global tables;
+  - every `/ai` route carries a permission, except three login-only routes named with their reasons: opening and cancelling your own run, which stay possible after losing `ai.agent.run`, and the assistant question, checked when the run starts;
+  - another organization gets 404 on each kind of AI record by id, and sees nothing in lists or analytics;
+  - no typed or record text reaches the metadata of any `ai.*` audit event.
+- **Performance** (`tests/test_ai_perf.py`, opt-in with `AI_PERF=1` on its own database). It seeds 5,000 runs, 20,000 steps, 2,000 drafts and 1,000 ratings and times the non-model endpoints. A new index `ix_ai_executions_tenant_finished` serves the purge and analytics. The first measurement found analytics taking 2.9 s for 90 days: counting model calls joined each run to its steps, and the planner looped over every step once per run. Steps are now summed per run first, then joined to the runs (0.13 s, and 0.15 s even without table statistics). Results are in `AI_PERFORMANCE.md`.
+- **Browser test** `e2e/ai-platform.spec.ts`: one real status report on the local model. The e2e runner points the worker at `http://127.0.0.1:11434`, the model server on the same computer.
+- **Frontend.**
+  - **Was this helpful?** appears in the task dialog, on the defect AI analysis and on a status report. Not helpful saves at once, then offers a reason and a comment.
+  - A new **Analytics** tab, for managers of AI, has a period switch, totals, a per-task table with the measured score beside real use, a per-version table, and the baselines that saw no use in the period.
+- **Fixed during the final regression.** The AI › Reports tab (ADR-233) asked `GET /projects` for 200 projects, above its limit of 100, so the project list was empty. It now asks for 100, and the unit test's mock refuses more, as the server does.
+
+**Not done, on purpose.**
+- Feedback does not change prompts or models by itself; people read the figures and decide.
+- No charts beyond figures and tables.
+- No place-in-queue indicator: the AI queue is shared by every organization, so a position would reveal other organizations' activity.
+- No cloud or GPU model option.
