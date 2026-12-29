@@ -330,6 +330,13 @@ def test_a_retest_result_needs_permission_to_execute_tests(w: World) -> None:
 # --- the new roles ---------------------------------------------------------------------------
 
 QA_LEAD = {
+    "ai.agent.run",  # ADR-229: every role
+    "ai.knowledge.view",  # ADR-230: every role
+    "ai.rules.view",
+    "ai.knowledge.manage",  # ADR-230: with requirement.manage
+    "ai.rules.manage",
+    "ai.knowledge.approve",  # ADR-230: with testcase.approve
+    "ai.rules.approve",
     "planning.manage",  # ADR-145: it can manage tasks
     "release.signoff",  # ADR-157
     "repository.view",  # ADR-163: the tenant repository permissions, all but settings
@@ -378,6 +385,9 @@ QA_LEAD = {
     "environment.manage",
 }
 DEVELOPER = {
+    "ai.agent.run",  # ADR-229: every role
+    "ai.knowledge.view",  # ADR-230: every role
+    "ai.rules.view",
     "task.transition",
     "worklog.record",  # ADR-158: it can work tasks
     "defect.create",
@@ -393,7 +403,14 @@ def test_the_new_roles_hold_exactly_the_approved_permissions(w: World) -> None:
     roles = {r["code"]: r for r in _ok(w.admin.get(f"{API}/roles")) if r["code"]}
     assert set(roles["qa_lead"]["permission_codes"]) == QA_LEAD
     assert set(roles["developer"]["permission_codes"]) == DEVELOPER
-    assert set(roles["viewer"]["permission_codes"]) == {"report.view"}
+    # ADR-229: ai.agent.run went to every role (the assistant needed no permission before).
+    # ADR-230: viewing approved knowledge and rules too.
+    assert set(roles["viewer"]["permission_codes"]) == {
+        "report.view",
+        "ai.agent.run",
+        "ai.knowledge.view",
+        "ai.rules.view",
+    }
     for existing in ("admin", "manager", "tester"):
         assert "record.contribute" in roles[existing]["permission_codes"]
     assert [roles[c]["name"] for c in ("qa_lead", "developer", "viewer")] == [

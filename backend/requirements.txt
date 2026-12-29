@@ -22,3 +22,7 @@ rapidfuzz==3.10.1
 reportlab==4.2.5
 XlsxWriter==3.2.0
 openpyxl==3.1.5
+# ADR-230: knowledge-base text extraction. DOCX is read with the standard library zip module
+# and defusedxml (no native XML library); PDF with pypdf (pure Python).
+pypdf==7.4.2
+defusedxml==0.7.1

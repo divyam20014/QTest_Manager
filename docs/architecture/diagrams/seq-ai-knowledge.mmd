@@ -1,0 +1,63 @@
+%% Sequence: AI knowledge document upload, text extraction job, approval and search (ADR-230)
+%% Source: backend/app/api/ai_knowledge.py, backend/app/services/ai/knowledge.py,
+%%         backend/app/services/ai/extraction.py, backend/app/services/job_service.py,
+%%         backend/app/worker.py, backend/app/core/storage.py, backend/app/services/ai/tools.py,
+%%         frontend/src/routes/ai/KnowledgeTab.tsx
+sequenceDiagram
+    actor M as Maker (ai.knowledge.manage)
+    actor C as Checker (ai.knowledge.approve)
+    participant FE as React SPA (/ai, Knowledge tab)
+    participant API as FastAPI (ai_knowledge.py)
+    participant ST as Storage backend (storage.py)
+    participant DB as PostgreSQL
+    participant W as worker (main job loop)
+
+    M->>FE: Upload document (PDF, DOCX, TXT or MD), type, dates, project or tenant-wide
+    FE->>API: POST /ai/knowledge/sources (multipart)
+    API->>API: slowapi rate limit (20/min), extension, size limit,\ncontent signature, plan storage limit, malware scan
+    alt rejected
+        API-->>FE: error envelope (nothing stored)
+    else accepted
+        API->>ST: save tenant/knowledge/uuid_file
+        ST-->>API: storage_path
+        API->>DB: INSERT ai_knowledge_sources (status=draft, extraction_status=pending)\n+ audit_logs (ai.knowledge.uploaded)
+        API->>DB: INSERT background_jobs (job_type=knowledge_extract, payload.source_id)
+        API-->>FE: 201 Created {source}
+    end
+
+    loop every 3 s while extraction is pending or processing
+        FE->>API: GET /ai/knowledge/sources/{id}
+        API-->>FE: {status, extraction_status, chunk_count, unreadable_pages}
+    end
+
+    W->>DB: claim_one(exclude_types=AI_JOB_TYPES), main lane, not the AI lane
+    W->>DB: set_tenant_context, UPDATE source extraction_status=processing
+    W->>ST: read storage_path
+    ST-->>W: file bytes
+    W->>W: extract text (pypdf per page, DOCX via zipfile + defusedxml, TXT/MD)\nchunk to about 1200 chars, never across a page
+    alt no text or unreadable file
+        W->>DB: UPDATE source extraction_status=failed, extraction_error
+    else text found
+        W->>DB: DELETE old chunks, INSERT ai_knowledge_chunks (seq, page, section, text)\ntsv is a generated column (GIN index)
+        W->>DB: UPDATE source extraction_status=extracted (or partial with unreadable_pages)
+    end
+    W->>DB: INSERT audit_logs (ai.knowledge.extracted), job succeeded
+
+    C->>FE: Review extracted text, approve
+    FE->>API: POST /ai/knowledge/sources/{id}/approve
+    API->>DB: check draft, extracted or partial, approver is not the uploader (Admin excepted)
+    alt refused
+        API-->>FE: 409 or 403 error envelope
+    else approved
+        API->>DB: UPDATE source status=approved, approved_by\nprevious version (supersedes_id) becomes superseded
+        API->>DB: INSERT audit_logs (ai.knowledge.approved, ai.knowledge.superseded)
+        API-->>FE: 200 {source}
+    end
+
+    M->>FE: Search the knowledge base
+    FE->>API: GET /ai/knowledge/search?q=...&project_id=...
+    API->>DB: plainto_tsquery words OR-ed, tsv @@ query, ts_rank_cd\nonly approved, in date on as_of, visible projects, tenant (RLS)
+    DB-->>API: chunks + source title, version, page, section
+    API-->>FE: 200 [{citation, text, rank}]
+
+    Note over API,W: Agents use the same search through the L0 tool search_knowledge in the worker AI lane,<br/>run as the initiating user. format_excerpts wraps each passage in document_excerpt<br/>delimiters, so document text stays data. No model call in extraction, approval or search.

@@ -22,10 +22,7 @@ _STOPPED_MESSAGE = "The worker stopped while running this job. Please start it a
 
 
 def _is_retryable(job: BackgroundJob) -> bool:
-    return (
-        job.job_type in _RETRYABLE_JOB_TYPES
-        and job.attempts < get_settings().job_max_attempts
-    )
+    return job.job_type in _RETRYABLE_JOB_TYPES and job.attempts < get_settings().job_max_attempts
 
 
 def _schedule_retry(job: BackgroundJob, now: datetime) -> None:
@@ -53,7 +50,17 @@ def enqueue(
     return job
 
 
-def claim_one(db: Session) -> BackgroundJob | None:
+# ADR-229: AI runs take minutes on a CPU model. The worker runs them on their own lane
+# (thread), so an export or import never waits behind a model call and vice versa.
+AI_JOB_TYPES = frozenset({"ai_execution"})
+
+
+def claim_one(
+    db: Session,
+    *,
+    only_types: frozenset[str] | None = None,
+    exclude_types: frozenset[str] | None = None,
+) -> BackgroundJob | None:
     """Atomically claims the oldest queued job across ALL tenants.
 
     `FOR UPDATE SKIP LOCKED` lets multiple worker processes poll the same
@@ -63,14 +70,21 @@ def claim_one(db: Session) -> BackgroundJob | None:
     to 'running' so the row lock (held only until commit) is released
     right away -- the 'running' status itself, not the lock, is what
     prevents a second claim.
+
+    `only_types` / `exclude_types` pick a lane (ADR-229); neither means any job.
     """
     now = datetime.now(UTC)
+    conditions = [
+        BackgroundJob.status == "queued",
+        or_(BackgroundJob.run_after.is_(None), BackgroundJob.run_after <= now),
+    ]
+    if only_types:
+        conditions.append(BackgroundJob.job_type.in_(only_types))
+    if exclude_types:
+        conditions.append(BackgroundJob.job_type.not_in(exclude_types))
     job = db.execute(
         select(BackgroundJob)
-        .where(
-            BackgroundJob.status == "queued",
-            or_(BackgroundJob.run_after.is_(None), BackgroundJob.run_after <= now),
-        )
+        .where(*conditions)
         .order_by(BackgroundJob.created_at)
         .limit(1)
         .with_for_update(skip_locked=True)
@@ -128,6 +142,8 @@ def run_job(db: Session, job: BackgroundJob) -> None:
         repository_export_service,
         repository_import_service,
     )
+    from app.services.ai import executions as ai_executions
+    from app.services.ai import knowledge as ai_knowledge
 
     set_tenant_context(db, str(job.tenant_id))
     try:
@@ -149,6 +165,16 @@ def run_job(db: Session, job: BackgroundJob) -> None:
             job.status = "succeeded"
         elif job.job_type == repository_export_service.JOB_TYPE:
             job.result = repository_export_service.run_export_job(db, job)
+            job.status = "succeeded"
+        elif job.job_type == ai_executions.JOB_TYPE:
+            # The run records its own outcome on the execution; the job only points at it.
+            job.result = ai_executions.run_execution(db, job)
+            set_tenant_context(db, str(job.tenant_id))
+            job.status = "succeeded"
+        elif job.job_type == ai_knowledge.JOB_TYPE:
+            # ADR-230: the outcome (extracted, partial, failed) is recorded on the source.
+            job.result = ai_knowledge.run_extract_job(db, job)
+            set_tenant_context(db, str(job.tenant_id))
             job.status = "succeeded"
         elif job.job_type == export_service.TENANT_EXPORT_JOB_TYPE:
             job.result = export_service.run_export(db, job.tenant_id)
@@ -191,8 +217,13 @@ def purge_finished_jobs(db: Session, batch: int = 200) -> int:
             .where(
                 BackgroundJob.status.in_(("succeeded", "failed")),
                 BackgroundJob.finished_at < cutoff,
-                or_(BackgroundJob.payload != {}, and_(BackgroundJob.job_type == "tenant_export",
-                    BackgroundJob.result.has_key("storage_ref"))),
+                or_(
+                    BackgroundJob.payload != {},
+                    and_(
+                        BackgroundJob.job_type == "tenant_export",
+                        BackgroundJob.result.has_key("storage_ref"),
+                    ),
+                ),
             )
             .limit(batch)
         )
@@ -212,9 +243,14 @@ def purge_finished_jobs(db: Session, batch: int = 200) -> int:
     return len(jobs)
 
 
-def run_once(db: Session) -> bool:
-    """Claims and runs a single job. Returns False if none was available."""
-    job = claim_one(db)
+def run_once(
+    db: Session,
+    *,
+    only_types: frozenset[str] | None = None,
+    exclude_types: frozenset[str] | None = None,
+) -> bool:
+    """Claims and runs a single job (of the given lane). Returns False if none was available."""
+    job = claim_one(db, only_types=only_types, exclude_types=exclude_types)
     if job is None:
         return False
     run_job(db, job)

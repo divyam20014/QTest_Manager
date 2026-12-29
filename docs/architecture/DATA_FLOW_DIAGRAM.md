@@ -13,11 +13,13 @@ flowchart LR
     PlatformAdmin(["Platform Administrator"])
     CISystemEnt(["CI/CD Pipeline"])
     EmailRecipients(["Report Email Recipients"])
-    GeminiEnt(["Gemini AI Provider"])
 
-    Q-Vera{{"Q-Vera\nTest Management Platform"}}
+    subgraph Deployment["Organization's own server (inside the deployment)"]
+        Q-Vera{{"Q-Vera\nTest Management Platform"}}
+        OllamaSrv["Ollama model server\n(ollama container, local)"]
+    end
 
-    TenantUser -- "Login, test authoring, execution,\ndefect triage, reporting" --> Q-Vera
+    TenantUser -- "Login, test authoring, execution,\ndefect triage, reporting,\nknowledge documents, insurance rules" --> Q-Vera
     Q-Vera -- "Dashboards, test/defect data,\nnotifications, reports" --> TenantUser
 
     PlatformAdmin -- "Tenant provisioning,\napprove/suspend" --> Q-Vera
@@ -29,11 +31,11 @@ flowchart LR
 
     Q-Vera -- "Scheduled compliance report (PDF)" --> EmailRecipients
 
-    Q-Vera -- "Test-case generation / review /\nassistant query prompts" --> GeminiEnt
-    GeminiEnt -- "Generated content" --> Q-Vera
+    Q-Vera -- "Test-case generation / review /\nassistant query prompts\n(worker AI lane, background executions;\ninternal, never leaves the server)" --> OllamaSrv
+    OllamaSrv -- "Schema-constrained JSON" --> Q-Vera
 ```
 
-**External entities**: Tenant User, Platform Administrator, CI/CD Pipeline, Report Email Recipients, Gemini AI Provider. **Observation**: Q-Vera has one fully machine-to-machine entry point (the CI webhook), deliberately separate from the human session-cookie plane.
+**External entities**: Tenant User, Platform Administrator, CI/CD Pipeline, Report Email Recipients. The Ollama model server that answers the AI features is **not** an external entity: it runs as the `ollama` container inside the same deployment (ADR-228), so prompts and tenant data never leave the organization's server. **Observation**: Q-Vera has one fully machine-to-machine entry point (the CI webhook), deliberately separate from the human session-cookie plane.
 
 ## Level 1 — Application Data Flow
 
@@ -52,7 +54,7 @@ flowchart TB
     P5["5.0 Test Execution\nEngine\napp/api/execution.py"]
     P6["6.0 Defect\nManagement\napp/api/defects.py"]
     P7["7.0 Reporting &\nAnalytics\napp/api/reporting.py"]
-    P8["8.0 AI Assistant\nServices\napp/api/ai.py"]
+    P8["8.0 AI Assistant\nServices\napp/api/ai.py,\nai_knowledge.py"]
     P9["9.0 CI/CD Result\nIngestion\napp/api/ci.py"]
     P10["10.0 Audit Logging\napp/services/audit_service.py"]
     P11["11.0 Background Job\nProcessing\napp/worker.py"]
@@ -101,6 +103,9 @@ flowchart TB
     TenantUser --> P8
     DS3 --> P8
     P8 -- "token usage" --> DS1
+    P8 -- "queue ai_execution /\nknowledge_extract jobs" --> DS7
+    P8 -- "knowledge document files" --> DS8
+    P11 -- "knowledge_extract:\nread file, write chunks" --> P8
 
     P3 --> P10
     P4 --> P10
@@ -280,11 +285,15 @@ flowchart TB
 ## Level 2 — AI Assistant Services Module
 
 **Diagram source**: [`diagrams/dfd-level2-ai.mmd`](diagrams/dfd-level2-ai.mmd)
-**Source code**: `backend/app/api/ai.py`, `backend/app/services/ai_service.py`, `backend/app/core/ai/`
+**Source code**: `backend/app/api/ai.py`, `backend/app/api/ai_knowledge.py`, `backend/app/services/ai_service.py`, `backend/app/services/ai/`, `backend/app/services/job_service.py`, `backend/app/worker.py`, `backend/app/core/ai/`, `backend/app/core/storage.py`
 
 ```mermaid
 flowchart TB
     User(["Tenant User"])
+
+    P8_7["8.7 Start AI Execution\n(feature route or POST /ai/agents/{key}/run)\npermission, agent, quota checks -> 202"]
+    P8_8["8.8 Worker AI Lane\n(one run at a time)\nre-check permissions, load agent version,\nRunContext: use_tool / call_model"]
+    P8_9["8.9 Poll Execution\nGET /ai/executions/{id}"]
 
     P8_1["8.1 Generate Test Cases\nfrom Requirement\ngenerate_test_cases_for_requirement()"]
     P8_2["8.2 AI Review\nof Test Case\nreview_test_case()"]
@@ -293,46 +302,112 @@ flowchart TB
     P8_5["8.5 Defect Root-Cause\nSuggestion\n(part of AI Defect Assistant)"]
     P8_6["8.6 Usage Metering &\nLimit Enforcement"]
 
-    DS_Tenant[("tenants.ai_enabled /\nai_api_key_encrypted (Fernet)")]
+    P8_10["8.10 Upload Knowledge Document\nPOST /ai/knowledge/sources (or /versions)\nPDF, DOCX, TXT, MD -> draft"]
+    P8_11["8.11 Extract Text\n(worker main lane, job knowledge_extract)\npypdf per page, DOCX, TXT/MD\nchunks of about 1200 chars, never across pages"]
+    P8_12["8.12 Approve / Retire Document\n(maker-checker, not the uploader)\napproving a new version supersedes the old one"]
+    P8_13["8.13 Search Knowledge\nGET /ai/knowledge/search, tool search_knowledge\nPostgres full-text, approved + in date,\nproject visibility, citations"]
+    P8_14["8.14 Author & Approve Rule Versions\ndraft, test, submit, approve / reject / retire\n(maker-checker, frozen once submitted,\nauto end-dates the open approved version)"]
+    P8_15["8.15 Evaluate Rules\nPOST /ai/rules/evaluate, tool evaluate_rules\nversion in force on as_of,\nthree-valued conditions (Decimal)"]
+
+    DS_Tenant[("tenants.ai_enabled /\nai_provider = local")]
+    DS_AgentSettings[("ai_tenant_agent_settings")]
+    DS_Agents[("ai_agents /\nai_agent_versions\n(global, synced from TOML)")]
+    DS_Exec[("ai_executions")]
+    DS_Steps[("ai_execution_steps")]
+    DS_Jobs[("background_jobs\n(job_type = ai_execution)")]
     DS_Reqs[("requirements /\nrequirement_versions")]
     DS_Cases[("test_cases /\ntest_case_versions")]
     DS_Defects[("defects")]
     DS_Usage[("ai_usage_logs")]
-    Gemini(["Gemini API\n(external)"])
+    DS_Files[("Storage backend\n(local volume or S3)\nuploaded document files")]
+    DS_KSources[("ai_knowledge_sources")]
+    DS_KChunks[("ai_knowledge_chunks\n(tsv, GIN index)")]
+    DS_KJobs[("background_jobs\n(job_type = knowledge_extract)")]
+    DS_Rules[("insurance_rules /\ninsurance_rule_versions")]
+    Ollama["Ollama model server\n(ollama container, local)\nPOST /api/chat"]
 
-    User --> P8_1
+    User --> P8_7
+    DS_Tenant --> P8_7
+    DS_AgentSettings --> P8_7
+    P8_7 --> DS_Exec
+    P8_7 --> DS_Jobs
+
+    User --> P8_9
+    DS_Exec --> P8_9
+    P8_9 -- "status, progress, result" --> User
+
+    DS_Jobs --> P8_8
+    DS_Agents --> P8_8
+    DS_AgentSettings --> P8_8
+    P8_8 --> DS_Exec
+    P8_8 --> DS_Steps
+    P8_8 --> P8_1
+    P8_8 --> P8_2
+    P8_8 --> P8_3
+    P8_8 --> P8_4
+    P8_8 --> P8_5
+
     DS_Reqs --> P8_1
-    DS_Tenant --> P8_1
-    P8_1 --> Gemini
-    Gemini --> P8_1
+    P8_1 --> Ollama
+    Ollama --> P8_1
     P8_1 --> DS_Cases
     P8_1 --> P8_6
 
-    User --> P8_2
     DS_Cases --> P8_2
-    P8_2 --> Gemini
+    P8_2 --> Ollama
     P8_2 --> P8_6
 
-    User --> P8_3
     DS_Reqs --> P8_3
-    P8_3 --> Gemini
+    P8_3 --> Ollama
     P8_3 --> P8_6
 
-    User --> P8_4
     DS_Cases --> P8_4
     DS_Defects --> P8_4
-    P8_4 --> Gemini
+    P8_4 --> Ollama
     P8_4 --> P8_6
 
     DS_Defects --> P8_5
-    P8_5 --> Gemini
+    P8_5 --> Ollama
     P8_5 --> P8_6
 
     P8_6 --> DS_Usage
     DS_Tenant -. "ai_monthly_request_limit\n(Plan)" .-> P8_6
+    DS_Tenant -. "ai_monthly_request_limit\n(checked before queueing)" .-> P8_7
+
+    User --> P8_10
+    P8_10 -- "file bytes" --> DS_Files
+    P8_10 -- "draft row, extraction pending" --> DS_KSources
+    P8_10 --> DS_KJobs
+    DS_KJobs --> P8_11
+    DS_Files --> P8_11
+    P8_11 -- "replace chunks" --> DS_KChunks
+    P8_11 -- "extraction_status, unreadable_pages" --> DS_KSources
+
+    User --> P8_12
+    P8_12 -- "approved / superseded / retired" --> DS_KSources
+
+    User --> P8_13
+    DS_KSources --> P8_13
+    DS_KChunks --> P8_13
+    P8_13 -- "passages with citations" --> User
+
+    User --> P8_14
+    P8_14 --> DS_Rules
+    DS_KSources -. "cited document must be approved" .-> P8_14
+
+    User --> P8_15
+    DS_Rules --> P8_15
+    P8_15 -- "per rule: pass / fail / refer / warn /\nnot_applicable / incomplete /\nno_approved_version" --> User
+
+    P8_8 -. "L0 tool search_knowledge" .-> P8_13
+    P8_8 -. "L0 tool evaluate_rules" .-> P8_15
 ```
 
-**Technical observation**: every AI sub-process converges on 8.6 (usage metering) before returning to the caller — `ai_usage_logs` records both successful and failed calls (`success: bool` column), so usage auditing works even when the provider call itself fails. The tenant's AI API key is Fernet-decrypted in memory per-call and never logged or returned in any API response.
+**Background executions (ADR-229)**: none of 8.1–8.5 runs inside the web request any more. 8.7 checks AI on, agent enabled, permissions and quota, writes an `ai_executions` row (queued) plus a `background_jobs` row (`ai_execution`) and returns 202. 8.8 is the worker's AI lane thread (one run at a time): it re-checks the user's permissions, loads the agent version and runs the capability through `RunContext`, recording every tool use and model attempt in `ai_execution_steps`. The browser follows the run through 8.9 (`GET /ai/executions/{id}`, back-off up to 5 s). Worker sweeps expire runs queued longer than 30 minutes, fail runs abandoned by a dead worker and purge finished runs after 90 days.
+
+**Knowledge base and insurance rules (ADR-230)**: 8.10 to 8.15 never call the model. 8.10 stores the uploaded file in the storage backend, writes a draft `ai_knowledge_sources` row and queues a `knowledge_extract` job. 8.11 runs that job on the worker's main job loop, not the AI lane. It reads the file, extracts text page by page and writes `ai_knowledge_chunks` (about 1,200 characters each, never across a page). 8.12 is maker-checker: the uploader cannot approve (an Admin excepted), and approving a new version marks the old one superseded. 8.13 searches only approved, in-date documents the caller may see, with Postgres full-text search, and returns each passage with its citation. 8.14 keeps rule versions: a version is frozen once submitted, and approving one ends the open approved version the day before. 8.15 evaluates each rule with the version in force on `as_of`; a missing fact gives `incomplete`, never a guess. Agents reach 8.13 and 8.15 through the L0 tools `search_knowledge` and `evaluate_rules`, run as the initiating user.
+
+**Technical observation**: every AI sub-process converges on 8.6 (usage metering) before returning to the caller — `ai_usage_logs` records both successful and failed calls (`success: bool` column), so usage auditing works even when the provider call itself fails. There is no AI API key (ADR-228): the provider, called only from the worker AI lane through `RunContext.call_model`, calls the local Ollama model server (`ollama` container, `POST /api/chat` with a JSON Schema in `format`) on the internal network, and the only tenant-level gate is `tenants.ai_enabled` plus the plan's monthly AI request limit.
 
 ## Not Identified in Current Implementation
 

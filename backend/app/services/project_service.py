@@ -17,6 +17,7 @@ from app.core.errors import (
 )
 from app.core.field_standards import CLOSED_DEFECT_STATUSES
 from app.core.project_access import ORGANIZATION_PERMISSIONS, permissions_of_role
+from app.models.ai_knowledge import AIKnowledgeSource
 from app.models.defect import Defect
 from app.models.execution import TestRun
 from app.models.identity import Role, User
@@ -529,10 +530,21 @@ def delete_project(
         # ADR-148: deleted requirements are kept, and still reference the project (FK).
         .execution_options(include_deleted=True)
     ).first()
-    if has_test_cases or has_test_runs or has_defects or has_tasks or has_requirements:
+    # ADR-230: a project's knowledge documents are records too (and have stored files).
+    has_documents = db.execute(
+        select(AIKnowledgeSource.id).where(AIKnowledgeSource.project_id == project.id).limit(1)
+    ).first()
+    if (
+        has_test_cases
+        or has_test_runs
+        or has_defects
+        or has_tasks
+        or has_requirements
+        or has_documents
+    ):
         raise ConflictError(
             "Cannot delete a project with existing test cases, test runs, defects, "
-            "requirements, or tasks"
+            "requirements, tasks, or knowledge documents"
         )
 
     # An empty project may be deleted while archived; its member list goes with it.

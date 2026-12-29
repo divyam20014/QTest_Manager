@@ -339,6 +339,28 @@ erDiagram
     TENANTS ||--o{ AI_USAGE_LOGS : "meters AI calls"
     USERS ||--o{ AI_USAGE_LOGS : "triggers"
     REQUIREMENTS ||--o{ AI_USAGE_LOGS : "optionally for"
+    AI_EXECUTIONS ||--o{ AI_USAGE_LOGS : "one row per model call (execution_id)"
+
+    AI_AGENTS ||--o{ AI_AGENT_VERSIONS : "immutable versions (global, synced from TOML)"
+    AI_AGENTS ||--o{ AI_TENANT_AGENT_SETTINGS : "per-tenant enable/disable"
+    AI_AGENT_VERSIONS |o--o{ AI_TENANT_AGENT_SETTINGS : "pinned_version_id (rollback)"
+    TENANTS ||--o{ AI_TENANT_AGENT_SETTINGS : "configures"
+    AI_AGENT_VERSIONS ||--o{ AI_EXECUTIONS : "exact version run"
+    TENANTS ||--o{ AI_EXECUTIONS : "scoped to (RLS)"
+    USERS ||--o{ AI_EXECUTIONS : "initiated_by"
+    AI_EXECUTIONS ||--o{ AI_EXECUTION_STEPS : "tool use / model attempt"
+    BACKGROUND_JOBS |o--o| AI_EXECUTIONS : "job_type ai_execution (job_id)"
+
+    TENANTS ||--o{ AI_KNOWLEDGE_SOURCES : "scoped to (RLS), ADR-230"
+    PROJECTS |o--o{ AI_KNOWLEDGE_SOURCES : "project_id (null = tenant-wide)"
+    USERS ||--o{ AI_KNOWLEDGE_SOURCES : "uploaded_by / approved_by"
+    AI_KNOWLEDGE_SOURCES |o--o{ AI_KNOWLEDGE_SOURCES : "supersedes_id (new version)"
+    AI_KNOWLEDGE_SOURCES ||--o{ AI_KNOWLEDGE_CHUNKS : "extracted text (cascade)"
+    AI_KNOWLEDGE_SOURCES ||--o{ BACKGROUND_JOBS : "job_type knowledge_extract (payload.source_id, no FK)"
+    TENANTS ||--o{ INSURANCE_RULES : "key unique per tenant"
+    INSURANCE_RULES ||--o{ INSURANCE_RULE_VERSIONS : "versions (cascade)"
+    USERS ||--o{ INSURANCE_RULE_VERSIONS : "created_by / decided_by"
+    AI_KNOWLEDGE_SOURCES |o--o{ INSURANCE_RULE_VERSIONS : "knowledge_source_id + source_page (citation)"
 
     TENANTS ||--o{ BACKGROUND_JOBS : "queues (RLS-exempt, worker scans all tenants)"
     USERS ||--o{ BACKGROUND_JOBS : "created_by"
@@ -361,8 +383,7 @@ erDiagram
         string name
         string status "pending/approved/suspended"
         bool ai_enabled
-        string ai_provider "gemini"
-        string ai_api_key_encrypted "Fernet ciphertext"
+        string ai_provider "local"
         string brand_display_name
         string brand_primary_color
         boolean brand_rename_allowed "platform admin must allow a custom display name"
@@ -458,13 +479,117 @@ erDiagram
         uuid user_id FK
         string provider
         string action
+        uuid execution_id FK "nullable, ADR-229"
         int total_tokens
         bool success
+    }
+    AI_AGENTS {
+        uuid id PK
+        string key UK
+    }
+    AI_AGENT_VERSIONS {
+        uuid id PK
+        uuid agent_id FK
+        string version
+        string content_hash "SHA-256 of agent TOML + shared layer"
+        jsonb definition
+    }
+    AI_TENANT_AGENT_SETTINGS {
+        uuid id PK
+        uuid tenant_id FK
+        uuid agent_id FK
+        bool enabled
+        uuid pinned_version_id FK "nullable"
+        uuid updated_by FK
+    }
+    AI_EXECUTIONS {
+        uuid id PK
+        uuid tenant_id FK
+        uuid agent_version_id FK
+        string agent_key
+        string capability
+        uuid project_id FK "nullable"
+        string target_type "requirement/test_case/defect, nullable"
+        uuid target_id "nullable"
+        uuid initiated_by FK
+        string status "queued/running/completed/failed/cancelled/expired/..."
+        jsonb input
+        string input_hash
+        jsonb result
+        bool cancel_requested
+        uuid job_id "nullable"
+    }
+    AI_EXECUTION_STEPS {
+        uuid id PK
+        uuid tenant_id FK
+        uuid execution_id FK
+        int seq
+        string kind "tool/model"
+        string name
+        string status
+        string model
+        int prompt_tokens
+        int completion_tokens
+        int duration_ms
+    }
+    AI_KNOWLEDGE_SOURCES {
+        uuid id PK
+        uuid tenant_id FK
+        uuid project_id FK "nullable = tenant-wide"
+        string title
+        string doc_type "brd/policy_wording/product_note/rate_card/regulation/process/other"
+        string version_label
+        date effective_from
+        date effective_to
+        string status "draft/approved/superseded/retired"
+        uuid supersedes_id FK "nullable, self"
+        string storage_path "storage backend reference"
+        string checksum_sha256
+        string extraction_status "pending/processing/extracted/partial/failed"
+        jsonb unreadable_pages
+        int chunk_count
+        uuid uploaded_by FK
+        uuid approved_by FK "nullable, not the uploader"
+    }
+    AI_KNOWLEDGE_CHUNKS {
+        uuid id PK
+        uuid tenant_id FK
+        uuid source_id FK
+        int seq "unique per source"
+        int page "nullable"
+        string section "nullable, heading"
+        text text "about 1200 chars, one page"
+        tsvector tsv "generated, GIN index"
+    }
+    INSURANCE_RULES {
+        uuid id PK
+        uuid tenant_id FK
+        string key "unique per tenant"
+        string name
+        string category "eligibility/underwriting/premium/discount/documentation/claims/other"
+        uuid created_by FK
+    }
+    INSURANCE_RULE_VERSIONS {
+        uuid id PK
+        uuid tenant_id FK
+        uuid rule_id FK
+        int version "unique per rule"
+        string status "draft/pending_approval/approved/rejected/retired"
+        jsonb applicability "condition tree, nullable"
+        jsonb requirement "condition tree"
+        string outcome_on_fail "fail/refer/warn"
+        string message
+        date effective_from
+        date effective_to "nullable"
+        uuid knowledge_source_id FK "nullable"
+        int source_page "nullable"
+        uuid created_by FK
+        uuid decided_by FK "nullable, not the author"
     }
     BACKGROUND_JOBS {
         uuid id PK
         uuid tenant_id FK
-        string job_type
+        string job_type "imports, exports, ai_execution, knowledge_extract"
         jsonb payload
         string status "queued/running/succeeded/failed"
         smallint attempts
@@ -491,6 +616,8 @@ erDiagram
 
 **Design notes**:
 - `AUDIT_LOGS` is the one table with **three** nullable actor FKs (`user_id`, `platform_admin_id`, `service_token_id`) — exactly one is ever populated per row, modeling three deliberately separate, non-overlapping identity planes (ADR-008 for platform admins, this engagement's CI/CD pass for service tokens). It is insert-only and hash-chained (`prev_hash`/`record_hash`); the application database role has UPDATE/DELETE revoked on this table at the grant level, not just by convention.
+- AI platform (ADR-229): `AI_AGENTS` and `AI_AGENT_VERSIONS` are **global** product tables (no `tenant_id`, no RLS), synced from the agent TOML files in `backend/app/services/ai/agents/`; the app role may only SELECT and INSERT there, so a version is immutable and every `AI_EXECUTIONS` row points at the exact version it ran. `AI_TENANT_AGENT_SETTINGS`, `AI_EXECUTIONS` and `AI_EXECUTION_STEPS` are tenant-scoped with RLS. An execution is run by a `BACKGROUND_JOBS` row of type `ai_execution`; each tool use and model attempt is one step, and each model call writes one `AI_USAGE_LOGS` row carrying `execution_id`, so plan quotas still count requests. Finished executions are purged after 90 days; usage rows survive.
+- AI knowledge base and insurance rules (ADR-230): all four tables are tenant-scoped with RLS. `AI_KNOWLEDGE_SOURCES` is one uploaded document, tenant-wide (`project_id` null) or of one project; the file itself lives in the storage backend (`storage_path`), and project documents get the archive guard (ADR-140). A new version points at the one it replaces (`supersedes_id`); a source has at most one live successor. `AI_KNOWLEDGE_CHUNKS` hold the extracted text with page and heading; `tsv` is a generated `tsvector` with a GIN index, and the app role cannot UPDATE a chunk (re-extraction deletes and re-inserts). The `knowledge_extract` job refers to its source through `payload.source_id`, not a foreign key. `INSURANCE_RULE_VERSIONS` hold the condition trees (`applicability`, `requirement`); a trigger freezes a version's content once it leaves draft, and a partial unique index allows one open (draft or pending_approval) version per rule. A version may cite a knowledge source and page.
 - `PLANS`/`SUBSCRIPTIONS` are schema-and-admin-assignment only — confirmed scope decision during this engagement ("Schema + UI only, no real payments"), no payment gateway integration exists.
 
 ## RLS-exempt tables (and why)

@@ -24,6 +24,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, ForbiddenError
+from app.models.ai_knowledge import AIKnowledgeSource
 from app.models.ai_usage import AIUsageLog
 from app.models.identity import User
 from app.models.subscription import Plan, Subscription
@@ -72,6 +73,12 @@ def enforce_storage_limit(db: Session, tenant_id: UUID, incoming_bytes: int) -> 
     used_bytes = db.execute(
         select(func.coalesce(func.sum(Attachment.size_bytes), 0)).where(
             Attachment.tenant_id == tenant_id
+        )
+    ).scalar_one()
+    # ADR-230: knowledge documents use the same storage allowance.
+    used_bytes += db.execute(
+        select(func.coalesce(func.sum(AIKnowledgeSource.size_bytes), 0)).where(
+            AIKnowledgeSource.tenant_id == tenant_id
         )
     ).scalar_one()
     limit_bytes = plan.storage_limit_mb * 1024 * 1024

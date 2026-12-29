@@ -1,0 +1,22 @@
+[
+  {"q": "How much depreciation is deducted on plastic and rubber parts?", "doc": "private_car_wording", "section": "Depreciation on parts"},
+  {"q": "When is a car treated as a constructive total loss?", "doc": "private_car_wording", "section": "Total loss and constructive total loss"},
+  {"q": "What is the deductible for a car above 1500 cc?", "doc": "private_car_wording", "section": "Compulsory deductible"},
+  {"q": "Can a company buy personal accident cover for the owner driver?", "doc": "private_car_wording", "section": "Personal accident cover for the owner-driver"},
+  {"q": "Is drunk driving damage paid?", "doc": "private_car_wording", "section": "Exclusions"},
+  {"q": "What happens to my no claim bonus after I make a claim?", "doc": "private_car_wording", "section": "No claim bonus"},
+  {"q": "I renewed four months after expiry, do I keep the NCB?", "doc": "private_car_wording", "section": "Renewal and break in insurance"},
+  {"q": "Which documents are needed to file a claim?", "doc": "private_car_wording", "section": "Claims procedure"},
+  {"q": "Is flood damage covered under own damage?", "doc": "private_car_wording", "section": "Own damage cover"},
+  {"q": "What is the limit for third party property damage?", "doc": "private_car_wording", "section": "Third party liability"},
+  {"q": "Up to what vehicle age can I buy zero depreciation?", "doc": "addons_product_note", "section": "Zero depreciation add-on"},
+  {"q": "My engine was damaged by water in a flooded street", "doc": "addons_product_note", "section": "Engine protection add-on"},
+  {"q": "Does any cover pay the invoice price after theft?", "doc": "addons_product_note", "section": "Return to invoice add-on"},
+  {"q": "How far will they tow my car?", "doc": "addons_product_note", "section": "Roadside assistance add-on"},
+  {"q": "Are engine oil and coolant paid during repair?", "doc": "addons_product_note", "section": "Consumables cover add-on"},
+  {"q": "Can a sixteen year old car get own damage cover?", "doc": "underwriting_guidelines", "section": "Vehicle age limits"},
+  {"q": "When is a pre-inspection with photographs required?", "doc": "underwriting_guidelines", "section": "Pre-inspection"},
+  {"q": "What discount does an anti-theft device give?", "doc": "underwriting_guidelines", "section": "Premium discounts"},
+  {"q": "How many days before expiry are renewal reminders sent?", "doc": "renewal_brd", "section": "BR-01 Renewal reminders"},
+  {"q": "Is the previous insurer's claim history checked before giving NCB?", "doc": "renewal_brd", "section": "BR-04 Claim history check"}
+]
