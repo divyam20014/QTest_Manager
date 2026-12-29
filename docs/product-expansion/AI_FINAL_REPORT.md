@@ -87,6 +87,8 @@ The final regression ran on 2026-12-29 on the development machine (Windows, CPU 
 | New AI browser test | Passed against the local model (2.1 min): agents, Analytics for the admin only, knowledge approval by a second person, schedules, and a real report rated helpful. |
 | Static checks | ruff, mypy (391 files), `tsc -b --noEmit` and oxlint clean. |
 | Speed (opt-in, 5,000 runs) | Every AI endpoint 51–154 ms (`AI_PERFORMANCE.md`). |
+| Merged | Committed one commit per phase and fast-forwarded into `main` at `181e49b` (2026-12-29). |
+| Dev environment | Rebuilt from `main` at `181e49b` on 2026-12-29: api, worker and web images rebuilt; all five containers healthy; database at migration `d4e6f8a0b2c5`; `qwen3:4b` available in Ollama. |
 
 **Fixed because of these runs:**
 - **A Phase 5 bug.** The AI › Reports tab asked for 200 projects at once, but `GET /projects` allows at most 100. The request was refused, so the project list was always empty and no report could be written from the page. It now asks for 100. The unit test's mock refuses a page above 100, as the server does.
