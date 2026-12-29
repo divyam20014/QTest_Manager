@@ -5,7 +5,7 @@ every key decrypts. To rotate, deploy ``NEW,OLD``, run this script, then deploy
 ``NEW`` only. Encrypted columns covered:
 
   * platform_admins.mfa_secret_encrypted   (Platform Admin TOTP secrets)
-  * tenants.ai_api_key_encrypted           (tenant AI provider API keys)
+  (tenants.ai_api_key_encrypted was dropped with the Gemini provider, ADR-228)
 
 Modes (mutually exclusive):
   (default)  dry run: counts per column - total, already on the primary key,
@@ -41,10 +41,7 @@ from app.core.config import get_settings
 from app.core.crypto import CredentialEncryptionError, parse_keys
 
 # (table, column, tenant_scoped)
-TARGETS: tuple[tuple[str, str, bool], ...] = (
-    ("platform_admins", "mfa_secret_encrypted", False),
-    ("tenants", "ai_api_key_encrypted", False),
-)
+TARGETS: tuple[tuple[str, str, bool], ...] = (("platform_admins", "mfa_secret_encrypted", False),)
 
 
 @dataclass

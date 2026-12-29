@@ -40,7 +40,8 @@ later sections of this pass (and future readers) don't re-derive it.
   rather than silently not sending), Sentry (optional, error monitoring,
   no-op if `SENTRY_DSN` unset), Google's Gemini API (optional, per tenant, for AI test
   case generation/review — tenant-supplied API key, encrypted at rest with a
-  Fernet key).
+  Fernet key). *Superseded by ADR-228: AI now runs on a local model server (the
+  `ollama` container); there is no external AI dependency or tenant API key.*
 - **Logging/error handling**: structured JSON logs to stdout (one object per
   line: timestamp, level, service, logger, message, request_id when
   available) since ADR-052. A generic exception handler returns a sanitized

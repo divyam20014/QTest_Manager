@@ -4,11 +4,13 @@ flowchart LR
     PlatformAdmin(["Platform Administrator"])
     CISystemEnt(["CI/CD Pipeline"])
     EmailRecipients(["Report Email Recipients"])
-    GeminiEnt(["Gemini AI Provider"])
 
-    Q-Vera{{"Q-Vera\nTest Management Platform"}}
+    subgraph Deployment["Organization's own server (inside the deployment)"]
+        Q-Vera{{"Q-Vera\nTest Management Platform"}}
+        OllamaSrv["Ollama model server\n(ollama container, local)"]
+    end
 
-    TenantUser -- "Login, test authoring, execution,\ndefect triage, reporting" --> Q-Vera
+    TenantUser -- "Login, test authoring, execution,\ndefect triage, reporting,\nknowledge documents, insurance rules,\nAI draft reviews" --> Q-Vera
     Q-Vera -- "Dashboards, test/defect data,\nnotifications, reports" --> TenantUser
 
     PlatformAdmin -- "Tenant provisioning,\napprove/suspend" --> Q-Vera
@@ -20,5 +22,5 @@ flowchart LR
 
     Q-Vera -- "Scheduled compliance report (PDF)" --> EmailRecipients
 
-    Q-Vera -- "Test-case generation / review /\nassistant query prompts" --> GeminiEnt
-    GeminiEnt -- "Generated content" --> Q-Vera
+    Q-Vera -- "Test-case generation / review /\nassistant query prompts\n(worker AI lane, background executions;\ninternal, never leaves the server)" --> OllamaSrv
+    OllamaSrv -- "Schema-constrained JSON" --> Q-Vera

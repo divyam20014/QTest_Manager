@@ -88,11 +88,12 @@ services:
       # browser test runs are not throttled. Production must leave this at 1;
       # validate_for_production() refuses to boot otherwise.
       AUTH_RATE_LIMIT_MULTIPLIER: ${AUTH_RATE_LIMIT_MULTIPLIER:-10}
-      # AI Test Case Generator (ADR-045): Fernet key encrypting tenant AI
-      # provider API keys at rest. Required to save/enable AI settings;
-      # must stay stable across restarts or previously-saved keys become
-      # undecryptable.
+      # Fernet key for secrets at rest (platform-admin MFA secrets since ADR-228 retired the
+      # Gemini API keys it was named for). Must stay stable across restarts.
       AI_CREDENTIAL_ENCRYPTION_KEY: ${AI_CREDENTIAL_ENCRYPTION_KEY:?Set AI_CREDENTIAL_ENCRYPTION_KEY in .env}
+      # ADR-228: local AI model server (the `ollama` service).
+      LOCAL_AI_BASE_URL: ${LOCAL_AI_BASE_URL:-http://ollama:11434}
+      LOCAL_AI_MODEL: ${LOCAL_AI_MODEL:-qwen3:4b}
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:
@@ -146,6 +147,8 @@ services:
       # ADR-113: a generous (30 min) ceiling for the job worker (tenant export / verify
       # run long single statements); the API's 30 s limit would abort them. 0 = none.
       DB_STATEMENT_TIMEOUT_MS: ${WORKER_DB_STATEMENT_TIMEOUT_MS:-1800000}
+      LOCAL_AI_BASE_URL: ${LOCAL_AI_BASE_URL:-http://ollama:11434}
+      LOCAL_AI_MODEL: ${LOCAL_AI_MODEL:-qwen3:4b}
     depends_on:
       db:
         condition: service_healthy
@@ -187,6 +190,34 @@ services:
       retries: 5
       start_period: 10s
 
+  # ADR-228: local AI model server (Ollama, CPU). Replaces the Gemini cloud provider. One
+  # model loaded at a time and one request at a time: this box has no usable GPU and
+  # 4 cores, so parallel generations would only slow each other down. The memory cap
+  # keeps a model load from starving Postgres and the API inside Docker's ~7.6 GB.
+  # Models live in a named volume; pull one with
+  #   docker compose exec ollama ollama pull <model>
+  ollama:
+    image: ollama/ollama:${OLLAMA_IMAGE_TAG:-0.40.26}
+    restart: unless-stopped
+    environment:
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      # Keep the model loaded: a cold load adds ~40 s and pushed a measured request past
+      # the 180 s ceiling (ADR-228). The memory cap is sized for it staying resident.
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-24h}
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - qtesthub_ollama:/root/.ollama
+    mem_limit: ${OLLAMA_MEM_LIMIT:-5g}
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 10s
+
 volumes:
   qtesthub_pgdata:
   qtesthub_attachments:
+  qtesthub_ollama:

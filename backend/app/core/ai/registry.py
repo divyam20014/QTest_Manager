@@ -1,9 +1,12 @@
 from app.core.ai.base import AIProvider
-from app.core.ai.gemini_provider import GeminiProvider
+from app.core.ai.local_provider import LocalProvider
 
+# ADR-228: Gemini retired; the local model server is the only provider.
 _PROVIDERS: dict[str, type[AIProvider]] = {
-    "gemini": GeminiProvider,
+    "local": LocalProvider,
 }
+
+KNOWN_PROVIDERS = tuple(_PROVIDERS)
 
 
 def get_provider(name: str) -> AIProvider:

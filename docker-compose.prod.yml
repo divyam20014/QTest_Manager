@@ -53,8 +53,37 @@ x-delivery-env: &delivery-env
   S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
   S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
   USER_INVITE_TTL_HOURS: ${USER_INVITE_TTL_HOURS:-72}
+  # ADR-228: the local AI model server (the `ollama` service below). Shared by api and worker.
+  LOCAL_AI_BASE_URL: ${LOCAL_AI_BASE_URL:-http://ollama:11434}
+  LOCAL_AI_MODEL: ${LOCAL_AI_MODEL:-qwen3:4b}
 
 services:
+  # ADR-228: local AI model server (Ollama), replacing the Gemini cloud API. One model and one
+  # request at a time; no published port (only api and worker reach it). After the first
+  # start, install the model once: docker compose -f docker-compose.prod.yml exec ollama ollama pull "$LOCAL_AI_MODEL"
+  ollama:
+    logging: *default-logging
+    image: ollama/ollama:${OLLAMA_IMAGE_TAG:-0.40.26}
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      # Keep the model loaded: a cold load adds ~40 s and pushed a measured request past
+      # the 180 s ceiling (ADR-228). The memory cap is sized for it staying resident.
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-24h}
+    mem_limit: ${OLLAMA_MEM_LIMIT:-5g}
+    cpus: ${OLLAMA_CPUS:-3.0}
+    volumes:
+      - qtesthub_ollama:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
   db:
     logging: *default-logging
     image: postgres:16-alpine
@@ -345,4 +374,5 @@ services:
 volumes:
   qtesthub_pgdata:
   qtesthub_clamav:
+  qtesthub_ollama:
   qtesthub_attachments:

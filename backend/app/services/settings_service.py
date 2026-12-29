@@ -6,7 +6,6 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.audit import record_audit_event
-from app.core.crypto import encrypt_secret
 from app.core.errors import ForbiddenError, NotFoundError, ValidationAppError
 from app.core.malware_scan import scan_upload
 from app.core.storage import get_storage_backend
@@ -33,7 +32,6 @@ def to_out(tenant: Tenant) -> TenantSettingsOut:
         default_timezone=tenant.default_timezone,
         ai_enabled=tenant.ai_enabled,
         ai_provider=tenant.ai_provider,
-        ai_api_key_configured=tenant.ai_api_key_encrypted is not None,
         ip_allowlist=tenant.ip_allowlist or [],
         primary_domain=tenant.primary_domain,
         project_domains=domains_of(tenant),
@@ -68,28 +66,8 @@ def update_settings(
         changes["default_timezone"] = {"from": tenant.default_timezone, "to": new_timezone}
         tenant.default_timezone = new_timezone
 
-    if req.ai_api_key is not None:
-        was_configured = tenant.ai_api_key_encrypted is not None
-        if req.ai_api_key == "":
-            tenant.ai_api_key_encrypted = None
-        else:
-            tenant.ai_api_key_encrypted = encrypt_secret(req.ai_api_key)
-        is_configured = tenant.ai_api_key_encrypted is not None
-        if is_configured != was_configured:
-            # Never log the raw key -- only whether one is now configured.
-            changes["ai_api_key_configured"] = {"from": was_configured, "to": is_configured}
-        if not is_configured and tenant.ai_enabled and req.ai_enabled is None:
-            # Clearing the only key AI generation can use: auto-disable
-            # rather than leave the tenant in an "enabled but unusable"
-            # state (unless this same request explicitly sets ai_enabled).
-            changes["ai_enabled"] = {"from": True, "to": False}
-            tenant.ai_enabled = False
-
+    # ADR-228: AI runs on the local model server, so enabling it needs no API key.
     if req.ai_enabled is not None and req.ai_enabled != tenant.ai_enabled:
-        if req.ai_enabled and tenant.ai_api_key_encrypted is None:
-            raise ValidationAppError(
-                "An AI provider API key must be configured before enabling AI."
-            )
         changes["ai_enabled"] = {"from": tenant.ai_enabled, "to": req.ai_enabled}
         tenant.ai_enabled = req.ai_enabled
 

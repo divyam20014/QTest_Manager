@@ -238,7 +238,7 @@ export const DIFFERENTIATORS: Array<IconItem & { status: Availability; note?: st
     title: 'AI-Assisted Testing',
     body: 'Draft test cases from a requirement, get review suggestions on a test case, and analyze how a requirement change affects linked tests. Drafts always need human approval.',
     status: 'available',
-    note: 'Enabled per organization',
+    note: 'Enabled per organization · runs on your own server',
   },
   {
     icon: Rocket,
@@ -370,7 +370,7 @@ export const FAQ = [
   },
   {
     q: 'Does Q-Vera offer AI capabilities?',
-    a: 'Some, today. AI-assisted test case generation, AI test case review and requirement change impact analysis are available and switched on per organization. Risk-based testing and intelligent regression recommendations are planned and not available yet.',
+    a: 'Some, today. AI-assisted test case generation, AI test case review and requirement change impact analysis are available and switched on per organization. The AI model runs on your own server, so your data is not sent to an outside AI service. Risk-based testing and intelligent regression recommendations are planned and not available yet.',
   },
   {
     q: 'Does Q-Vera offer enterprise licensing?',

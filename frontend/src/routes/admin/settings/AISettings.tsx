@@ -1,19 +1,15 @@
-import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { getAIStatus, type AIModelStatus } from '@/api/ai'
 import { ApiError } from '@/api/client'
 import { getSettings, updateSettings, type TenantSettings } from '@/api/settings'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { useToast } from '@/lib/toast'
 import { FormError } from '@/components/ui/form-field'
+import { useToast } from '@/lib/toast'
 
-// Phase 3 (AI/SaaS vision roadmap): tenant-level AI enable/disable + the
-// Gemini API key, reusing this same settings mechanism rather than a
-// second one. The key is write-only -- the server never returns it, only
-// whether one is configured.
+// ADR-228: AI runs on the organization's own model server (local model), so there is
+// no API key to manage -- only the on/off switch and the model server's status.
 export function AISettingsCard() {
   const settingsQuery = useQuery({ queryKey: ['settings'], queryFn: getSettings })
   const forbidden = settingsQuery.error instanceof ApiError && settingsQuery.error.code === 'forbidden'
@@ -25,68 +21,49 @@ export function AISettingsCard() {
   return <AISettingsForm initial={settingsQuery.data} />
 }
 
+function statusText(status: AIModelStatus | undefined, failed: boolean): string {
+  if (failed) return 'Could not check the model server.'
+  if (!status) return 'Checking the model server…'
+  if (!status.reachable) return 'Model server not reachable. AI features will fail until it is running.'
+  if (!status.model_installed) return `Model server running, but the model ${status.model} is not installed.`
+  return `Ready: model ${status.model} on your own server.`
+}
+
 export function AISettingsForm({ initial }: { initial: TenantSettings }) {
   const queryClient = useQueryClient()
-  const [apiKeyInput, setApiKeyInput] = useState('')
   const { show: showToast } = useToast()
+  const statusQuery = useQuery({ queryKey: ['ai-status'], queryFn: getAIStatus, retry: false })
 
   const saveMutation = useMutation({
-    mutationFn: (req: { ai_enabled?: boolean; ai_api_key?: string }) => updateSettings(req),
+    mutationFn: (req: { ai_enabled: boolean }) => updateSettings(req),
     onSuccess: (data) => {
       queryClient.setQueryData(['settings'], data)
-      setApiKeyInput('')
       showToast('success', 'AI settings saved')
     },
     // No onError toast -- `serverError` below already renders this inline.
   })
 
   const serverError = saveMutation.error instanceof ApiError ? saveMutation.error.message : null
+  const ready = statusQuery.data?.reachable && statusQuery.data?.model_installed
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>AI Test Case Generator</CardTitle>
+        <CardTitle>AI features</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="flex max-w-sm flex-col gap-3 text-sm">
+        <div className="flex max-w-md flex-col gap-3 text-sm">
           <p className="text-xs text-[var(--muted-foreground)]">
-            Provider: <span className="font-medium">{initial.ai_provider}</span>. Lets a project
-            member generate draft test cases from a requirement — every generated case is created
-            as a normal draft that still needs human review and approval before it counts for
-            anything.
+            AI runs on a model hosted on your own server, so your data never leaves it. It drafts
+            test cases from requirements, reviews test cases, flags tests affected by a requirement
+            change, answers questions about your data and suggests possible defect causes. Every
+            generated test case is a draft that still needs human review and approval.
           </p>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="ai-api-key">Gemini API Key</Label>
-            <Input
-              id="ai-api-key"
-              type="password"
-              placeholder={initial.ai_api_key_configured ? 'Configured — enter a new key to replace' : 'Not configured'}
-              value={apiKeyInput}
-              onChange={(e) => setApiKeyInput(e.target.value)}
-            />
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={!apiKeyInput || saveMutation.isPending}
-                onClick={() => saveMutation.mutate({ ai_api_key: apiKeyInput })}
-              >
-                Save Key
-              </Button>
-              {initial.ai_api_key_configured && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={saveMutation.isPending}
-                  onClick={() => saveMutation.mutate({ ai_api_key: '' })}
-                >
-                  Clear Key
-                </Button>
-              )}
-            </div>
-          </div>
+          <p className="text-xs" role="status" data-testid="ai-model-status">
+            <span className="font-medium">Model status: </span>
+            {ready ? '✓ ' : ''}
+            {statusText(statusQuery.data, statusQuery.isError)}
+          </p>
           <div className="flex items-center gap-3">
             <Button
               type="button"
@@ -94,7 +71,7 @@ export function AISettingsForm({ initial }: { initial: TenantSettings }) {
               disabled={saveMutation.isPending}
               onClick={() => saveMutation.mutate({ ai_enabled: !initial.ai_enabled })}
             >
-              {initial.ai_enabled ? 'Disable AI Generation' : 'Enable AI Generation'}
+              {initial.ai_enabled ? 'Disable AI features' : 'Enable AI features'}
             </Button>
             <span className="text-xs text-[var(--muted-foreground)]">
               Currently {initial.ai_enabled ? 'enabled' : 'disabled'}.

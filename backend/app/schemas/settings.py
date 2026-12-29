@@ -11,8 +11,8 @@ class TenantSettingsOut(BaseModel):
     default_currency_code: str
     default_timezone: str
     ai_enabled: bool
+    # ADR-228: always "local" (the organization's own model server); no API key.
     ai_provider: str
-    ai_api_key_configured: bool
     ip_allowlist: list[str]
     primary_domain: str | None = None
     # ADR-139: the domains projects may use, and whether this is the organization's own list.
@@ -32,9 +32,6 @@ class TenantSettingsUpdateRequest(BaseModel):
     default_currency_code: str | None = None
     default_timezone: str | None = None
     ai_enabled: bool | None = None
-    # Write-only: the plaintext key, never echoed back. An empty string
-    # clears a previously configured key.
-    ai_api_key: str | None = None
     # Tier 4 / ADR-054 (PV-11.3): a full replace of the allowlist, never a
     # diff -- an empty list clears it (no restriction).
     ip_allowlist: list[str] | None = None

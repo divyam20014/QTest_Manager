@@ -44,8 +44,7 @@ def test_admin_can_read_and_update_settings(client: TestClient, platform_admin: 
         "default_currency_code": "USD",
         "default_timezone": "UTC",
         "ai_enabled": False,
-        "ai_provider": "gemini",
-        "ai_api_key_configured": False,
+        "ai_provider": "local",
         "ip_allowlist": [],
         "primary_domain": None,
         # ADR-139: the built-in list until the organization sets its own.
@@ -141,47 +140,28 @@ def test_settings_update_is_tenant_isolated_and_audit_logged(
     assert logs[0]["metadata"]["default_currency_code"] == {"from": "USD", "to": "EUR"}
 
 
-def test_enabling_ai_without_an_api_key_is_rejected(
-    client: TestClient, platform_admin: dict
-) -> None:
+def test_enabling_ai_needs_no_api_key(client: TestClient, platform_admin: dict) -> None:
+    """ADR-228: AI runs on the local model server, so the switch alone enables it."""
     bootstrap = _bootstrap_tenant(client, platform_admin)
     tenant_id = bootstrap["tenant"]["id"]
     _login_and_verify(client, tenant_id, "admin@horizon.com", "AdminPassw0rd!")
-
-    response = client.patch("/api/v1/settings", json={"ai_enabled": True})
-    assert response.status_code == 422, response.text
-
-
-def test_setting_api_key_then_enabling_ai_succeeds_and_key_is_never_returned(
-    client: TestClient, platform_admin: dict
-) -> None:
-    bootstrap = _bootstrap_tenant(client, platform_admin)
-    tenant_id = bootstrap["tenant"]["id"]
-    _login_and_verify(client, tenant_id, "admin@horizon.com", "AdminPassw0rd!")
-
-    with_key = client.patch("/api/v1/settings", json={"ai_api_key": "AIza-super-secret-key"})
-    assert with_key.status_code == 200, with_key.text
-    assert with_key.json()["data"]["ai_api_key_configured"] is True
-    assert "AIza-super-secret-key" not in with_key.text
 
     enabled = client.patch("/api/v1/settings", json={"ai_enabled": True})
     assert enabled.status_code == 200, enabled.text
     assert enabled.json()["data"]["ai_enabled"] is True
-    assert "AIza-super-secret-key" not in enabled.text
+    assert enabled.json()["data"]["ai_provider"] == "local"
+    assert "ai_api_key_configured" not in enabled.json()["data"]
 
-    refetched = client.get("/api/v1/settings")
-    assert "AIza-super-secret-key" not in refetched.text
-    assert refetched.json()["data"]["ai_api_key_configured"] is True
+    disabled = client.patch("/api/v1/settings", json={"ai_enabled": False})
+    assert disabled.json()["data"]["ai_enabled"] is False
 
 
-def test_clearing_api_key_disables_ai_capability(client: TestClient, platform_admin: dict) -> None:
+def test_a_stale_api_key_field_is_ignored(client: TestClient, platform_admin: dict) -> None:
+    """An old client still sending the retired Gemini key field: nothing is stored or echoed."""
     bootstrap = _bootstrap_tenant(client, platform_admin)
     tenant_id = bootstrap["tenant"]["id"]
     _login_and_verify(client, tenant_id, "admin@horizon.com", "AdminPassw0rd!")
 
-    client.patch("/api/v1/settings", json={"ai_api_key": "AIza-super-secret-key"})
-    client.patch("/api/v1/settings", json={"ai_enabled": True})
-
-    cleared = client.patch("/api/v1/settings", json={"ai_api_key": ""})
-    assert cleared.status_code == 200, cleared.text
-    assert cleared.json()["data"]["ai_api_key_configured"] is False
+    response = client.patch("/api/v1/settings", json={"ai_api_key": "AIza-super-secret-key"})
+    assert response.status_code == 200, response.text
+    assert "AIza-super-secret-key" not in response.text

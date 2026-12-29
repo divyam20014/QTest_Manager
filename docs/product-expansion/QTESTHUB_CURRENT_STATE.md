@@ -194,7 +194,7 @@ Present **only** as listed. There are no tables for workspaces, departments, tea
 |---|---|
 | OIDC SSO, SCIM | Removed (ADR-160) |
 | CI results webhook (`POST /webhooks/test-results`) with service tokens | Built |
-| AI | One provider (Google Gemini) behind an `AIProvider` interface. Per tenant: off until enabled, with its own encrypted API key and usage log |
+| AI | One provider, a local model server (Ollama container, ADR-228; Gemini retired) behind the `AIProvider` interface. Per tenant: off until enabled, no API key, usage log. Admins see model status in Settings. Agent platform planned: `AI_INTELLIGENCE_AUDIT_AND_PLAN.md` |
 | Email (SMTP) | Built; delivery mode is `simulated` or `real` |
 | Object storage | Local disk by default; S3-compatible backend available |
 | Error monitoring | Sentry SDK, enabled by DSN |

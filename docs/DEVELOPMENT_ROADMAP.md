@@ -237,6 +237,7 @@ tenant's own test-case repository via the existing Module system.**
   rest of the app calls, not direct Gemini SDK calls scattered through service
   code) so a future provider change doesn't require touching every call site —
   but the concrete first implementation targets the Gemini API.
+  *Superseded by ADR-228 (2026-12-27): Gemini replaced by a local model server.*
 - **Phase 9 (notifications): both email and in-app channels**, not email-only.
 - **Phase 20 (SCIM) confirmed needed** — not dropped despite its dependency on
   Phase 19 (SSO) existing first. *(Later reversed: SSO and SCIM were removed, ADR-160.)*

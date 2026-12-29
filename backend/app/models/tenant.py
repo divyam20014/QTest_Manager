@@ -20,6 +20,7 @@ class Tenant(Base, UUIDPKMixin):
             "('Motor','Health','Travel','Life','Property','Other')",
             name="ck_tenants_primary_domain",
         ),
+        CheckConstraint("ai_provider in ('local')", name="ck_tenants_ai_provider"),
     )
 
     name: Mapped[str] = mapped_column(String, nullable=False)
@@ -32,17 +33,14 @@ class Tenant(Base, UUIDPKMixin):
     default_timezone: Mapped[str] = mapped_column(
         String, nullable=False, default="UTC", server_default="UTC"
     )
-    # AI/SaaS vision roadmap Phase 3 (ADR-045): reuses Phase 1's
-    # tenant-settings mechanism rather than inventing a second one.
-    # ai_api_key_encrypted holds a Fernet-encrypted ciphertext, never the
-    # plaintext key -- it is never returned by any API response.
+    # ADR-045 tenant AI switch. ADR-228: the provider is the local model server
+    # ("local"); the Gemini API-key column was dropped.
     ai_enabled: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )
     ai_provider: Mapped[str] = mapped_column(
-        String, nullable=False, default="gemini", server_default="gemini"
+        String, nullable=False, default="local", server_default="local"
     )
-    ai_api_key_encrypted: Mapped[str | None] = mapped_column(String, nullable=True)
     # ADR-093: Tester visibility switches, both OFF by default.
     testers_see_assigned_cases_only: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"

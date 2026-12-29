@@ -17,7 +17,7 @@ import { SettingsGroup } from '@/routes/admin/settings/settingsShared'
 
 // Phase 1 (AI/SaaS vision roadmap): the tenant self-service settings
 // mechanism (GAP-80 / SAAS-GAP-7), extended in Phase 3 (ADR-045) with the
-// AI Test Case Generator's enable/disable toggle and API key. Future
+// AI features' enable/disable switch and model status (ADR-228). Future
 // phases (notification preferences, branding) add their own fields here
 // once each is separately approved.
 // Split into tabs (was ~15 stacked sections on one long-scrolling page --

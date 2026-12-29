@@ -2,8 +2,6 @@
 
 Everything runs against the throwaway test database; no dev data is touched."""
 
-import uuid
-
 import pytest
 from cryptography.fernet import Fernet, InvalidToken
 from sqlalchemy import text
@@ -17,7 +15,9 @@ from tests.test_production_config_validation import _base_production_settings
 OLD = Fernet.generate_key().decode()
 NEW = Fernet.generate_key().decode()
 TOTP = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"
-AI_KEY = "sk-test-ai-key"
+# ADR-228: the only encrypted column left is the platform-admin MFA secret, so the
+# rotation tests seed two admins to keep two values in play.
+TOTP2 = "KRSXG5CTMVRXEZLUKRSXG5CTMVRXEZLU"
 
 
 @pytest.fixture
@@ -105,26 +105,19 @@ def test_production_rejects_empty_entry(raw: str) -> None:
 # ---- rotation script --------------------------------------------------------
 
 
-def _seed(owner_engine, set_keys) -> uuid.UUID:
-    """One row per encrypted column, all encrypted under OLD."""
+def _seed(owner_engine, set_keys) -> None:
+    """Two encrypted values (two admins' MFA secrets), both encrypted under OLD."""
     set_keys(OLD)
     seed_admin(owner_engine, email="rot-admin@example.com", totp_secret=TOTP)
-    tenant_id = uuid.uuid4()
-    with owner_engine.begin() as conn:
-        conn.execute(
-            text("INSERT INTO tenants (id, name, ai_api_key_encrypted) VALUES (:id, 'Rot Co', :k)"),
-            {"id": tenant_id, "k": encrypt_secret(AI_KEY)},
-        )
-    return tenant_id
+    seed_admin(owner_engine, email="rot-admin2@example.com", totp_secret=TOTP2)
 
 
 def _stored(owner_engine) -> dict[str, str]:
     with owner_engine.connect() as conn:
+        query = text("SELECT mfa_secret_encrypted FROM platform_admins WHERE email = :e")
         return {
-            "mfa": conn.execute(
-                text("SELECT mfa_secret_encrypted FROM platform_admins")
-            ).scalar_one(),
-            "ai": conn.execute(text("SELECT ai_api_key_encrypted FROM tenants")).scalar_one(),
+            "mfa": conn.execute(query, {"e": "rot-admin@example.com"}).scalar_one(),
+            "mfa2": conn.execute(query, {"e": "rot-admin2@example.com"}).scalar_one(),
         }
 
 
@@ -136,7 +129,7 @@ def test_dry_run_changes_nothing_and_reports_counts(owner_engine, set_keys, caps
     out = capsys.readouterr().out
     assert "Dry run" in out and "2 value(s) would be re-encrypted" in out
     assert _stored(owner_engine) == before
-    for secret in (OLD, NEW, TOTP, AI_KEY, *before.values()):
+    for secret in (OLD, NEW, TOTP, TOTP2, *before.values()):
         assert secret not in out
 
 
@@ -154,7 +147,7 @@ def test_apply_reencrypts_under_primary_and_old_key_alone_fails(
     # Same plaintexts, readable with the new key alone (the post-rotation deploy).
     set_keys(NEW)
     assert decrypt_secret(after["mfa"]) == TOTP
-    assert decrypt_secret(after["ai"]) == AI_KEY
+    assert decrypt_secret(after["mfa2"]) == TOTP2
     assert rotate.main(["--verify"]) == 0
     out = capsys.readouterr().out
     assert "VERIFY OK" in out
@@ -176,9 +169,13 @@ def test_undecryptable_value_aborts_with_no_partial_writes(owner_engine, set_key
     _seed(owner_engine, set_keys)
     stranger = Fernet.generate_key().decode()
     with owner_engine.begin() as conn:
-        # The tenant AI key becomes unreadable by any configured key.
+        # The second admin's secret becomes unreadable by any configured key.
         conn.execute(
-            text("UPDATE tenants SET ai_api_key_encrypted = :v"), {"v": _token(stranger, "x")}
+            text(
+                "UPDATE platform_admins SET mfa_secret_encrypted = :v "
+                "WHERE email = 'rot-admin2@example.com'"
+            ),
+            {"v": _token(stranger, "x")},
         )
     before = _stored(owner_engine)
     set_keys(f"{NEW},{OLD}")

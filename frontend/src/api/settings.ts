@@ -7,8 +7,8 @@ export interface TenantSettings {
   default_currency_code: string
   default_timezone: string
   ai_enabled: boolean
+  /** ADR-228: always 'local' (the organization's own model server). */
   ai_provider: string
-  ai_api_key_configured: boolean
   ip_allowlist: string[]
   primary_domain: TenantDomain | null
   /** ADR-139: the domains projects may use, and whether this is the organization's own list. */
@@ -28,7 +28,6 @@ export interface TenantSettingsUpdateRequest {
   default_currency_code?: string
   default_timezone?: string
   ai_enabled?: boolean
-  ai_api_key?: string
   ip_allowlist?: string[]
   // Omit to leave unchanged; null clears it.
   primary_domain?: TenantDomain | null

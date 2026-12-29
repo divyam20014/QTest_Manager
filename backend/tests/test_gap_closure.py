@@ -180,7 +180,7 @@ def test_ai_quota_blocks_further_ai_calls_once_reached(
         AIUsageLog(
             tenant_id=tid,
             user_id=user_id,
-            provider="gemini",
+            provider="local",
             action="generate",
             prompt_tokens=10,
             completion_tokens=10,
