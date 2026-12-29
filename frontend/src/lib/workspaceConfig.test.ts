@@ -25,6 +25,7 @@ describe('sidebar defaults (applyNavConfig)', () => {
     expect(NAV_ENTRY_META.map((m) => m.id)).toEqual([
       'home',
       'my-work',
+      'ai',
       'projects',
       'test-cases',
       'repository',
@@ -67,6 +68,7 @@ describe('sidebar defaults (applyNavConfig)', () => {
       'defects',
       'home',
       'my-work',
+      'ai',
       'projects',
       'test-cases',
       'repository',

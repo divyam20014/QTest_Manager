@@ -15,6 +15,7 @@ from app.schemas.project import NavConfig
 NAV_ENTRY_KEYS = (
     "home",
     "my-work",
+    "ai",  # ADR-229
     "projects",
     "test-cases",
     "repository",

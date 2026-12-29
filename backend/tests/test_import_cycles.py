@@ -125,6 +125,9 @@ KNOWN_LOCAL_CYCLES = [
         "app.services.defect_service.serialise",
     ],
     [
+        # job_service.run_job imports each job type's service inside the function; the
+        # services enqueue through job_service. ADR-229 added the AI executions job.
+        "app.services.ai.executions",
         "app.services.export_service",
         "app.services.import_export_service",
         "app.services.job_service",

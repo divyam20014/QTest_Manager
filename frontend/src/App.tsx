@@ -55,6 +55,7 @@ const RequirementDetail = lazyRoute(() => import('@/routes/requirements/Requirem
 const TraceabilityMatrix = lazyRoute(() => import('@/routes/requirements/TraceabilityMatrix'), 'TraceabilityMatrix')
 const CompliancePrintView = lazyRoute(() => import('@/routes/reporting/CompliancePrintView'), 'CompliancePrintView')
 const Metrics = lazyRoute(() => import('@/routes/metrics/Metrics'), 'Metrics')
+const AIHub = lazyRoute(() => import('@/routes/ai/AIHub'), 'AIHub')
 const Dashboards = lazyRoute(() => import('@/routes/dashboards/Dashboards'), 'Dashboards')
 const DashboardView = lazyRoute(() => import('@/routes/dashboards/DashboardView'), 'DashboardView')
 const Reporting = lazyRoute(() => import('@/routes/reporting/Reporting'), 'Reporting')
@@ -163,6 +164,7 @@ export function App() {
           <Route path="/" element={<HomeLanding home={<Dashboard />} />} />
           <Route path="/dashboards" element={<Dashboards />} />
           <Route path="/metrics" element={<Metrics />} />
+          <Route path="/ai" element={<AIHub />} />
           <Route path="/dashboards/:dashboardId" element={<DashboardView />} />
           <Route path="/my-work" element={<MyWork />} />
           <Route path="/projects" element={<ProjectsList />} />

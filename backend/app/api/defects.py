@@ -35,13 +35,13 @@ from app.schemas.defect import (
     DefectUpdateRequest,
 )
 from app.services import (
-    ai_service,
     defect_export_service,
     defect_retest_service,
     defect_service,
     export_common,
     traceability_service,
 )
+from app.services.ai import executions as ai_executions
 
 router = APIRouter(prefix="/defects", tags=["defects"])
 
@@ -444,23 +444,23 @@ def update_root_cause(
 
 @router.post(
     "/{defect_id}/ai-suggest-root-cause",
+    status_code=202,
     dependencies=[
         Depends(require_permission("record.contribute")),
     ],
 )
 def ai_suggest_root_cause(
     defect_id: UUID,
+    response: Response,
     ctx: SessionContext = Depends(get_current_context),
     db: Session = Depends(get_db),
 ) -> dict:
-    """ADR-060: suggestion-only, same as Phase 4's AI Test Case Reviewer --
-    never auto-sets Defect.root_cause. View-level access (same bar as
-    GET /defects/{id}), since this doesn't change anything."""
-    defect = defect_service.get_defect(db, ctx.tenant_id, ctx.role_code, ctx.user_id, defect_id)
-    result = ai_service.suggest_defect_root_cause(
-        db, ctx.tenant_id, ctx.role_code, ctx.user_id, defect
-    )
-    return envelope(result.model_dump(mode="json"))
+    """ADR-060: suggestion-only -- never auto-sets Defect.root_cause. View-level access
+    (same bar as GET /defects/{id}), since this doesn't change anything. ADR-229: runs in
+    the background; answers 202 with the execution to follow."""
+    execution = ai_executions.start_execution(db, ctx, "suggest_root_cause", defect_id, {})
+    response.status_code = 200 if execution.reused else 202
+    return envelope(execution.model_dump(mode="json"))
 
 
 @router.post("/{defect_id}/links")

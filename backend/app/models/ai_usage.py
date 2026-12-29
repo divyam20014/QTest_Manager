@@ -24,6 +24,10 @@ class AIUsageLog(Base, TenantScopedMixin):
     requirement_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("requirements.id"), nullable=True
     )
+    # ADR-229: the AI run this call belonged to (NULL for calls made before the platform).
+    execution_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("ai_executions.id", ondelete="SET NULL"), nullable=True
+    )
     prompt_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     completion_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     total_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

@@ -37,6 +37,8 @@ export const ROUTE_ACCESS: ReadonlyArray<{ path: string } & AccessRule> = [
   // ADR-164: the repository page; the API gates every call by its own `repository.*` permission.
   { path: '/repository', permission: 'repository.view' },
   { path: '/settings', level: 'admin' },
+  // ADR-229: the AI page; the API gates it by `ai.agent.run` (every role holds it by default).
+  { path: '/ai', permission: 'ai.agent.run' },
   // ADR-125: workspace defaults; the API gates them by `tenant.settings.manage` (reading stays open).
   { path: '/admin/workspace', permission: 'tenant.settings.manage' },
   // `/admin` redirects to `/admin/users`.

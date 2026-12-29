@@ -3,6 +3,7 @@
 // capitalised, so a new permission is never hidden by a missing label.
 const AREAS: Record<string, string> = {
   access_rule: 'Access rules',
+  ai: 'AI (agents, knowledge, insurance rules)',
   allocation: 'Allocation',
   audit: 'Audit log',
   comment: 'Comments',

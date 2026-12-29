@@ -1,6 +1,7 @@
 import {
   BarChart3,
   BookOpen,
+  Bot,
   Bug,
   Building2,
   CalendarRange,
@@ -105,6 +106,9 @@ export interface NavLeaf {
 export const NAV_REGISTRY: NavLeaf[] = [
   { id: 'home', group: 'overview', to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { id: 'my-work', group: 'overview', to: '/my-work', label: 'My Work', icon: ListChecks, badge: 'myWork' },
+  // ADR-229: one entry for the AI agents and their tasks. In Overview, which both sidebar
+  // layouts show.
+  { id: 'ai', group: 'overview', to: '/ai', label: 'AI', icon: Bot },
   { id: 'projects', group: 'projects', to: '/projects', label: 'Projects', icon: Building2 },
   { id: 'test-cases', group: 'tests', to: '/test-repository', label: 'Test Cases', icon: FileStack, paths: ['/test-repository', '/test-cases'] },
   { id: 'repository', group: 'tests', to: '/repository', label: 'Test Library', icon: Library },

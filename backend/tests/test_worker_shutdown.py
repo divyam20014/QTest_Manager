@@ -22,7 +22,8 @@ def _fresh_flag():
 
 
 def test_the_loop_exits_soon_after_a_stop_is_requested(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(worker.job_service, "run_once", lambda db: False)
+    monkeypatch.setattr(worker.job_service, "run_once", lambda db, **_: False)
+    monkeypatch.setattr(worker, "run_ai_lane_forever", lambda: None)
     monkeypatch.setattr(worker.settings, "worker_poll_interval_seconds", 30.0)  # would hang a sleep
     monkeypatch.setattr(worker, "run_sweeps_forever", lambda: None)
     thread = threading.Thread(target=worker.run_forever)
@@ -37,7 +38,7 @@ def test_a_job_in_progress_finishes_before_the_loop_exits(monkeypatch: pytest.Mo
     started, release, finished = threading.Event(), threading.Event(), threading.Event()
     calls: list[int] = []
 
-    def run_once(db) -> bool:
+    def run_once(db, **_) -> bool:
         calls.append(1)
         started.set()
         release.wait(5)
@@ -46,6 +47,7 @@ def test_a_job_in_progress_finishes_before_the_loop_exits(monkeypatch: pytest.Mo
 
     monkeypatch.setattr(worker.job_service, "run_once", run_once)
     monkeypatch.setattr(worker, "run_sweeps_forever", lambda: None)
+    monkeypatch.setattr(worker, "run_ai_lane_forever", lambda: None)
     thread = threading.Thread(target=worker.run_forever)
     thread.start()
     assert started.wait(5)

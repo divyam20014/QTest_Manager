@@ -1,7 +1,9 @@
 import { useMutation } from '@tanstack/react-query'
+import { useState } from 'react'
 
 import { reviewTestCase } from '@/api/ai'
 import { ApiError } from '@/api/client'
+import { AIProgressNote, AIWarnings } from '@/components/ai/AIProgressNote'
 import {} from '@/routes/defects/DefectActionDialogs'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -10,7 +12,10 @@ import { FormError } from '@/components/ui/form-field'
 import { CATEGORY_LABEL } from '@/routes/testcases/detail/detailShared'
 
 export function ReviewWithAIDialog({ open, onClose, testCaseId }: { open: boolean; onClose: () => void; testCaseId: string }) {
-  const reviewMutation = useMutation({ mutationFn: () => reviewTestCase(testCaseId) })
+  const [progress, setProgress] = useState<string | null>(null)
+  const reviewMutation = useMutation({
+    mutationFn: () => reviewTestCase(testCaseId, { onProgress: (e) => setProgress(e.progress) }),
+  })
 
   const serverError = reviewMutation.error instanceof ApiError ? reviewMutation.error.message : null
   const result = reviewMutation.data
@@ -31,8 +36,10 @@ export function ReviewWithAIDialog({ open, onClose, testCaseId }: { open: boolea
           what to change.
         </p>
         <FormError>{serverError}</FormError>
+        <AIProgressNote pending={reviewMutation.isPending} progress={progress} />
         {result && (
           <div className="flex flex-col gap-2">
+            <AIWarnings warnings={result.warnings} />
             {result.suggestions.length === 0 ? (
               <p className="text-xs text-[var(--status-good)]">No issues found.</p>
             ) : (

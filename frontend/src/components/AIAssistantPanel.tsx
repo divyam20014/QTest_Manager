@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { queryAssistant } from '@/api/ai'
+import { AIProgressNote } from '@/components/ai/AIProgressNote'
 import { ApiError } from '@/api/client'
 import { getSettings } from '@/api/settings'
 import { useAuth } from '@/lib/auth'
@@ -57,8 +58,9 @@ export function AIAssistantPanel({
   const settingsQuery = useQuery({ queryKey: ['settings'], queryFn: getSettings, enabled: open })
   const aiDisabled = settingsQuery.data?.ai_enabled === false
 
+  const [progress, setProgress] = useState<string | null>(null)
   const queryMutation = useMutation({
-    mutationFn: queryAssistant,
+    mutationFn: (text: string) => queryAssistant(text, { onProgress: (e) => setProgress(e.progress) }),
     onSuccess: (data) => {
       setMessages((prev) => [...prev, { role: 'assistant', text: data.answer }])
     },
@@ -139,11 +141,7 @@ export function AIAssistantPanel({
                 {m.text}
               </div>
             ))}
-            {queryMutation.isPending && (
-              <div className="self-start rounded-[var(--radius-control)] bg-[var(--muted)] px-3 py-2 text-xs text-[var(--muted-foreground)]">
-                Thinking…
-              </div>
-            )}
+            <AIProgressNote pending={queryMutation.isPending} progress={progress} />
           </div>
           <form
             className="flex gap-2"
