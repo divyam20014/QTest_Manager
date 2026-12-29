@@ -25,6 +25,13 @@ SYSTEM_TIERS = ("admin", "manager", "tester")
 ORGANIZATION_PERMISSIONS = frozenset(
     {
         "access_rule.manage",
+        "ai.agent.manage",
+        "ai.knowledge.approve",
+        "ai.knowledge.manage",
+        "ai.knowledge.view",
+        "ai.rules.approve",
+        "ai.rules.manage",
+        "ai.rules.view",
         "audit.view",
         "field_customization.manage",
         "integration.manage",
@@ -154,6 +161,22 @@ NOT_PROJECT_PARAMETERS: dict[str, str] = {
     "repo_domain_id": "repository hierarchy node (ADR-164); tenant-level",
     "repo_product_id": "repository hierarchy node (ADR-164); tenant-level",
     "repo_module_id": "repository hierarchy node (ADR-164); tenant-level",
+    "agent_key": "an AI agent of the product catalogue (ADR-229); organization-wide",
+    "knowledge_source_id": (
+        "a knowledge document (ADR-230); the service checks project access for project documents"
+    ),
+    "insurance_rule_id": "an insurance rule (ADR-230); organization-wide",
+    "rule_version_id": "a version of an insurance rule (ADR-230); organization-wide",
+    "premium_plan_id": "a premium plan (ADR-232); organization-wide",
+    "plan_version_id": "a version of a premium plan (ADR-232); organization-wide",
+    "approval_id": (
+        "an AI approval (ADR-233); the service checks access to the approval's project"
+    ),
+    "report_schedule_id": "a Copilot report schedule (ADR-233); report.schedule_manage",
+    "execution_id": (
+        "an AI run (ADR-229): readable by its initiator or ai.agent.manage; its project "
+        "access is checked when it is requested and again when it starts"
+    ),
     "dashboard_id": "personal and team dashboards",
     "definition_id": "organization-wide custom field",
     "environment_id": "organization-wide",

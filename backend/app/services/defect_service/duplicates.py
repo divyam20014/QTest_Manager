@@ -1,10 +1,11 @@
 """Possible-duplicate detection."""
 
+from datetime import datetime
 from typing import cast
 from uuid import UUID
 
 from rapidfuzz import fuzz
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, and_, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.field_standards import (
@@ -40,29 +41,51 @@ def find_possible_duplicates(
     return _score_duplicates(db, defect.project_id, _similarity_text(defect), exclude_id=defect.id)
 
 
-def _score_duplicates(
-    db: Session, project_id: UUID, text: str, *, exclude_id: UUID | None
-) -> list[PossibleDuplicateOut]:
-    candidates = db.execute(
-        select(Defect).where(
-            Defect.project_id == project_id, Defect.status.notin_(CLOSED_DEFECT_STATUSES)
+def score_duplicates(
+    db: Session,
+    project_id: UUID,
+    text: str,
+    *,
+    exclude_id: UUID | None,
+    include_closed_since: datetime | None = None,
+) -> list[tuple[Defect, float]]:
+    """The defects of the project most like `text`, best first: open ones and, with
+    `include_closed_since`, those closed since then too (ADR-233: a match there may be a
+    regression of a fixed defect)."""
+    is_open: ColumnElement[bool] = Defect.status.notin_(CLOSED_DEFECT_STATUSES)
+    if include_closed_since is not None:
+        is_open = or_(
+            is_open,
+            and_(
+                Defect.status.in_(CLOSED_DEFECT_STATUSES),
+                Defect.closed_at >= include_closed_since,
+            ),
         )
+    candidates = db.execute(
+        select(Defect).where(Defect.project_id == project_id, is_open)
     ).scalars()
 
-    scored: list[PossibleDuplicateOut] = []
+    scored: list[tuple[Defect, float]] = []
     for candidate in candidates:
         if exclude_id is not None and candidate.id == exclude_id:
             continue
         score = fuzz.token_sort_ratio(text, _similarity_text(candidate))
         if score >= DUPLICATE_SIMILARITY_THRESHOLD:
-            scored.append(
-                PossibleDuplicateOut(
-                    defect_id=candidate.id,
-                    title=candidate.title,
-                    status=cast(DefectStatus, candidate.status),
-                    similarity=round(score, 1),
-                )
-            )
+            scored.append((candidate, round(score, 1)))
 
-    scored.sort(key=lambda d: d.similarity, reverse=True)
+    scored.sort(key=lambda pair: pair[1], reverse=True)
     return scored[:DUPLICATE_MAX_RESULTS]
+
+
+def _score_duplicates(
+    db: Session, project_id: UUID, text: str, *, exclude_id: UUID | None
+) -> list[PossibleDuplicateOut]:
+    return [
+        PossibleDuplicateOut(
+            defect_id=candidate.id,
+            title=candidate.title,
+            status=cast(DefectStatus, candidate.status),
+            similarity=score,
+        )
+        for candidate, score in score_duplicates(db, project_id, text, exclude_id=exclude_id)
+    ]

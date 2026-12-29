@@ -25,6 +25,8 @@ export function notificationHref(
 ): string | null {
   // A repository case has no project: its reviews are in the Approvals tab of the repository.
   if (n.entity_type === 'repository_case') return '/repository?tab=approvals'
+  // ADR-233: a scheduled Copilot status report opens in the AI Reports tab.
+  if (n.entity_type === 'ai_execution') return `/ai?tab=reports&report=${n.entity_id}`
   // Tasks and releases have pages only inside their project.
   if (n.entity_type === 'task' || n.entity_type === 'release') {
     if (!n.project_id) return null

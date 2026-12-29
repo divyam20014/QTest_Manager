@@ -3,9 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, ChevronDown } from 'lucide-react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
-import { suggestDefectRootCause, type RootCauseSuggestion } from '@/api/ai'
 import { ApiError } from '@/api/client'
-import { deleteDefect, getDefect, updateDefectStatus, getDefectColumns, getDefectHistory, getPossibleDuplicates, linkTestCase, listDefectRetests, listDefectTestCases, recordRetestResult, unlinkTestCase, updateDefectRootCause, type DefectStatus, type Resolution, type RootCause } from '@/api/defects'
+import { deleteDefect, getDefect, updateDefectStatus, getDefectColumns, getDefectHistory, getPossibleDuplicates, linkTestCase, listDefectRetests, listDefectTestCases, recordRetestResult, unlinkTestCase, type DefectStatus, type Resolution } from '@/api/defects'
 import { AttachmentsCard } from '@/components/AttachmentsCard'
 import { CommentsCard } from '@/components/CommentsCard'
 import { CustomFieldsCard } from '@/components/CustomFieldsCard'
@@ -37,7 +36,8 @@ import { defectEditPath, defectPath } from '@/lib/entityRoutes'
 import { DetailsCard, StepsCard } from '@/routes/defects/detail/DetailsCard'
 import { LinkedCasesTab } from '@/routes/defects/detail/LinkedCasesTab'
 import { RetestResultBanner, RetestsTab } from '@/routes/defects/detail/RetestsTab'
-import { EvidenceCard, RootCauseCard, TraceabilityCard } from '@/routes/defects/detail/Traceability'
+import { DefectAnalysisCard } from '@/routes/defects/detail/DefectAnalysisCard'
+import { EvidenceCard, TraceabilityCard } from '@/routes/defects/detail/Traceability'
 import { HISTORY_ACTION_LABEL } from '@/routes/defects/detail/detailShared'
 
 export function DefectDetail() {
@@ -80,21 +80,6 @@ export function DefectDetail() {
       navigate('/defects', { replace: true })
     },
     onError: (err) => onMutationError(err, 'Could not delete this defect'),
-  })
-
-  const rootCauseMutation = useMutation({
-    mutationFn: (rootCause: RootCause | null) => updateDefectRootCause(defectId!, rootCause),
-    onSuccess: () => {
-      refresh()
-      showToast('success', 'Root cause updated')
-    },
-    onError: (err) => onMutationError(err, 'Could not update root cause'),
-  })
-
-  const [aiSuggestion, setAiSuggestion] = useState<RootCauseSuggestion | null>(null)
-  const aiSuggestMutation = useMutation({
-    mutationFn: () => suggestDefectRootCause(defectId!),
-    onSuccess: (data) => setAiSuggestion(data),
   })
 
   const linkMutation = useMutation({
@@ -172,16 +157,7 @@ export function DefectDetail() {
           <DefectFixCard defect={defect} canEdit={perms.canEdit && !locked} />
           <TraceabilityCard defect={defect} executionConsoleUrl={executionConsoleUrl} />
           {defect.execution_evidence && <EvidenceCard defect={defect} />}
-          <RootCauseCard
-            defect={defect}
-            suggestion={aiSuggestion}
-            pending={aiSuggestMutation.isPending}
-            error={aiSuggestMutation.isError ? (aiSuggestMutation.error instanceof ApiError ? aiSuggestMutation.error.message : 'The assistant is unavailable.') : null}
-            onSuggest={() => aiSuggestMutation.mutate()}
-            applying={rootCauseMutation.isPending}
-            onApply={(category) => rootCauseMutation.mutate(category as RootCause)}
-            canEdit={perms.canEdit}
-          />
+          <DefectAnalysisCard defect={defect} canEdit={perms.canEdit && !locked} />
           <CustomFieldsCard ownerType="defect" ownerId={defect.id} />
         </div>
       ),

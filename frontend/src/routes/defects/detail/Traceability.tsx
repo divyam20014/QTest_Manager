@@ -2,12 +2,9 @@ import { Bug, Building2, ChevronRight, FileStack, ListChecks, PlayCircle } from 
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 
-import { type RootCauseSuggestion } from '@/api/ai'
 import { type Defect, listDefectRequirements } from '@/api/defects'
-import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
-import { ROOT_CAUSE_LABEL } from '../statusDisplay'
 import { requirementPath, testCasePath, testRunPath } from '@/lib/entityRoutes'
 
 export function TraceabilityCard({ defect, executionConsoleUrl }: { defect: Defect; executionConsoleUrl: string | null }) {
@@ -92,63 +89,6 @@ export function EvidenceCard({ defect }: { defect: Defect }) {
           <dt className="text-[var(--muted-foreground)]">Executed By</dt>
           <dd>{e.executed_by_name ?? '—'}</dd>
         </dl>
-      </CardContent>
-    </Card>
-  )
-}
-
-export function RootCauseCard({
-  defect,
-  suggestion,
-  pending,
-  error,
-  onSuggest,
-  applying,
-  onApply,
-  canEdit,
-}: {
-  defect: Defect
-  suggestion: RootCauseSuggestion | null
-  pending: boolean
-  error: string | null
-  onSuggest: () => void
-  applying: boolean
-  onApply: (category: string) => void
-  canEdit: boolean
-}) {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>AI Suggestion</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="flex flex-col gap-3 text-sm">
-          <p className="text-xs text-[var(--muted-foreground)]">
-            Suggestion only — never applied automatically. AI-generated, verify independently. Current root cause:{' '}
-            {defect.root_cause ? ROOT_CAUSE_LABEL[defect.root_cause] : 'Uncategorized'}.
-          </p>
-          <Button type="button" variant="outline" size="sm" className="self-start" disabled={pending} onClick={onSuggest}>
-            {pending ? 'Thinking…' : 'Suggest Root Cause'}
-          </Button>
-          {error && <p className="text-xs text-[var(--destructive)]">{error}</p>}
-          {suggestion && (
-            <div className="flex flex-col gap-2 rounded-[var(--radius-card)] border border-[var(--border)] p-3">
-              <p className="text-xs">
-                <span className="font-medium">Suggested category:</span>{' '}
-                {ROOT_CAUSE_LABEL[suggestion.category as keyof typeof ROOT_CAUSE_LABEL] ?? suggestion.category}
-              </p>
-              <p className="text-xs text-[var(--muted-foreground)]">{suggestion.reasoning}</p>
-              <p className="text-xs">
-                <span className="font-medium">Next steps:</span> {suggestion.next_steps}
-              </p>
-              {canEdit && (
-                <Button type="button" size="sm" className="self-start" disabled={applying} onClick={() => onApply(suggestion.category)}>
-                  Apply this category
-                </Button>
-              )}
-            </div>
-          )}
-        </div>
       </CardContent>
     </Card>
   )

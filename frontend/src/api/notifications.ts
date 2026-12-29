@@ -7,6 +7,7 @@ export type NotificationType =
   | 'defect_fixed'
   | 'task_assigned'
   | 'release_signed_off'
+  | 'ai_report_ready'
 export type NotificationEntityType =
   | 'test_case'
   | 'defect'
@@ -15,6 +16,7 @@ export type NotificationEntityType =
   | 'repository_case'
   | 'task'
   | 'release'
+  | 'ai_execution'
 
 export interface Notification {
   id: string

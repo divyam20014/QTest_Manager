@@ -29,12 +29,12 @@ vi.mock('@/components/CustomFieldsCard', () => ({ CustomFieldsCard: () => null }
 vi.mock('@/components/HistoryTimeline', () => ({ HistoryTimeline: () => null }))
 vi.mock('@/components/RecordPin', () => ({ RecordPin: () => null }))
 vi.mock('./DefectFixCard', () => ({ DefectFixCard: () => null }))
+vi.mock('@/routes/defects/detail/DefectAnalysisCard', () => ({ DefectAnalysisCard: () => null }))
 vi.mock('@/routes/defects/detail/DetailsCard', () => ({ DetailsCard: () => null, StepsCard: () => null }))
 vi.mock('@/routes/defects/detail/LinkedCasesTab', () => ({ LinkedCasesTab: () => null }))
 vi.mock('@/routes/defects/detail/RetestsTab', () => ({ RetestResultBanner: () => null, RetestsTab: () => null }))
 vi.mock('@/routes/defects/detail/Traceability', () => ({
   EvidenceCard: () => null,
-  RootCauseCard: () => null,
   TraceabilityCard: () => null,
 }))
 

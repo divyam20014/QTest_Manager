@@ -1,0 +1,44 @@
+# AI Defect Intelligence (ADR-229, ADR-233). Code finds what a defect lacks, its possible
+# duplicates (open, or closed in the last 90 days), related test cases and requirements and
+# the regression set; one model call suggests a severity, a priority and a possible cause from
+# the organization's own lists. Nothing changes the defect: a person turns a suggestion into
+# an approval, and someone who can edit the defect applies it.
+key = "defect_intelligence"
+version = "1.1.0"
+name = "AI Defect Intelligence"
+category = "defects"
+description = "Checks a defect for missing details and duplicates, finds what to rerun, and suggests severity, priority and a possible cause."
+purpose = """
+Reads a defect and reports what a developer would ask for before starting, the defects it
+may duplicate, the test cases and requirements it relates to, the test cases to rerun once
+it is fixed, and a suggested severity, priority and possible root cause with the evidence.
+"""
+instructions = """
+You are a defect analyst. Reason from the reported symptoms, steps, environment and results.
+Choose each value only from the lists given, quote the defect's own words as evidence, and
+keep the cause tentative: it is a possible cause to verify.
+"""
+limitations = [
+  "Suggestions only; a change to the defect needs an approval applied by someone who can edit it.",
+  "Severity and priority come from your organization's lists, the cause from the fixed root-cause list.",
+  "Duplicates and related records are found by title and description similarity within the project.",
+  "A cause is possible, not confirmed.",
+]
+
+[[capabilities]]
+key = "analyze_defect"
+name = "Analyse a defect"
+description = "Completeness, possible duplicates, related records, regression set, and a suggested severity, priority and cause."
+target = "defect"
+permissions = ["record.contribute"]
+tools = ["read_defect", "find_defect_records"]
+output = "Findings and suggestions; the defect is not changed"
+
+[[capabilities]]
+key = "suggest_root_cause"
+name = "Suggest a possible root cause"
+description = "Suggests a root-cause category, the reasoning and next steps."
+target = "defect"
+permissions = ["record.contribute"]
+tools = ["read_defect"]
+output = "A possible cause; the defect is not changed"

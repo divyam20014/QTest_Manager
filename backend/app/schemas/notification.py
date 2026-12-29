@@ -21,9 +21,17 @@ NotificationType = Literal[
     "defect_fixed",
     "task_assigned",
     "release_signed_off",
+    "ai_report_ready",
 ]
 NotificationEntityType = Literal[
-    "test_case", "defect", "execution_step", "test_run", "repository_case", "task", "release"
+    "test_case",
+    "defect",
+    "execution_step",
+    "test_run",
+    "repository_case",
+    "task",
+    "release",
+    "ai_execution",
 ]
 
 
