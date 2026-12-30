@@ -1,0 +1,312 @@
+{
+  "started": "2026-12-30 00:18:38",
+  "prompt_version": "2026-12-29.1",
+  "models": [
+    {
+      "model": "qwen3:1.7b",
+      "cold_load_seconds": 22.3,
+      "memory_after_load": "3.794GiB / 5GiB",
+      "peak_memory_after_tasks": "4.192GiB / 5GiB",
+      "tasks": [
+        {
+          "task": "generate_test_cases",
+          "ok_json": true,
+          "error": null,
+          "wall_seconds": 168.1,
+          "load_seconds": 0.0,
+          "prompt_tokens": 370,
+          "output_tokens": 940,
+          "prompt_tok_per_s": 46.7,
+          "output_tok_per_s": 5.9,
+          "done_reason": "stop",
+          "checks": {
+            "cases": 5,
+            "valid_cases": 5,
+            "covers_block": true,
+            "covers_positive_path": true,
+            "mentions_message": true
+          },
+          "output": {
+            "items": [
+              {
+                "title": "Positive: Block quotation when CPA is None and driver has no valid licence",
+                "description": "System blocks quotation when CPA is None and driver has no valid licence",
+                "scenario_type": "Positive",
+                "preconditions": "CPA = None, driver has no valid licence, Private Car new business",
+                "test_data": "CPA: None, Driver Licence: None",
+                "expected_result": "No quotation generated, message 'CPA cover is mandatory unless the owner-driver holds a valid driving licence' displayed, customer remains on cover selection step",
+                "steps": [
+                  {
+                    "action": "Set CPA to None",
+                    "expected": "CPA is set to None"
+                  },
+                  {
+                    "action": "Set driver licence to None",
+                    "expected": "Driver licence is set to None"
+                  },
+                  {
+                    "action": "Generate quotation",
+                    "expected": "Quotation is not generated"
+                  }
+                ]
+              },
+              {
+                "title": "Negative: Invalid CPA selection",
+                "description": "System rejects quotation when CPA is not None",
+                "scenario_type": "Negative",
+                "preconditions": "CPA = None, driver has valid licence, Private Car new business",
+                "test_data": "CPA: Not None",
+                "expected_result": "Quotation is not generated, message 'CPA cover is mandatory unless the owner-driver holds a valid driving licence' displayed, customer remains on cover selection step",
+                "steps": [
+                  {
+                    "action": "Set CPA to Not None",
+                    "expected": "CPA is set to Not None"
+                  },
+                  {
+                    "action": "Generate quotation",
+                    "expected": "Quotation is not generated"
+                  }
+                ]
+              },
+              {
+                "title": "Negative: Valid licence declared",
+                "description": "System rejects quotation when valid licence is declared",
+                "scenario_type": "Negative",
+                "preconditions": "CPA = None, driver has valid licence, Private Car new business",
+                "test_data": "Driver Licence: Valid",
+                "expected_result": "Quotation is not generated, message 'CPA cover is mandatory unless the owner-driver holds a valid driving licence' displayed, customer remains on cover selection step",
+                "steps": [
+                  {
+                    "action": "Set driver licence to Valid",
+                    "expected": "Driver licence is set to Valid"
+                  },
+                  {
+                    "action": "Generate quotation",
+                    "expected": "Quotation is not generated"
+                  }
+                ]
+              },
+              {
+                "title": "Edge: CPA is None and driver has valid licence",
+                "description": "System allows quotation when CPA is None and driver has valid licence",
+                "scenario_type": "Edge",
+                "preconditions": "CPA = None, driver has valid licence, Private Car new business",
+                "test_data": "CPA: None, Driver Licence: Valid",
+                "expected_result": "Quotation proceeds normally, message not displayed, customer moves to cover selection step",
+                "steps": [
+                  {
+                    "action": "Set CPA to None",
+                    "expected": "CPA is set to None"
+                  },
+                  {
+                    "action": "Set driver licence to Valid",
+                    "expected": "Driver licence is set to Valid"
+                  },
+                  {
+                    "action": "Generate quotation",
+                    "expected": "Quotation proceeds normally"
+                  }
+                ]
+              },
+              {
+                "title": "Edge: CPA is None and driver has no valid licence",
+                "description": "System blocks quotation when CPA is None and driver has no valid licence",
+                "scenario_type": "Edge",
+                "preconditions": "CPA = None, driver has no valid licence, Private Car new business",
+                "test_data": "CPA: None, Driver Licence: None",
+                "expected_result": "No quotation generated, message 'CPA cover is mandatory unless the owner-driver holds a valid driving licence' displayed, customer remains on cover selection step",
+                "steps": [
+                  {
+                    "action": "Set CPA to None",
+                    "expected": "CPA is set to None"
+                  },
+                  {
+                    "action": "Set driver licence to None",
+                    "expected": "Driver licence is set to None"
+                  },
+                  {
+                    "action": "Generate quotation",
+                    "expected": "Quotation is not generated"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "task": "review_test_case",
+          "ok_json": true,
+          "error": null,
+          "wall_seconds": 7.9,
+          "load_seconds": 0.0,
+          "prompt_tokens": 247,
+          "output_tokens": 8,
+          "prompt_tok_per_s": 43.7,
+          "output_tok_per_s": 7.8,
+          "done_reason": "stop",
+          "checks": {
+            "suggestions": 0,
+            "flags_vague_expected": false
+          },
+          "output": {
+            "items": []
+          }
+        },
+        {
+          "task": "change_impact",
+          "ok_json": true,
+          "error": null,
+          "wall_seconds": 44.8,
+          "load_seconds": 0.01,
+          "prompt_tokens": 328,
+          "output_tokens": 127,
+          "prompt_tok_per_s": 19.7,
+          "output_tok_per_s": 4.8,
+          "done_reason": "stop",
+          "checks": {
+            "correct": "2/3"
+          },
+          "output": {
+            "items": [
+              {
+                "index": 1,
+                "needs_review": true,
+                "reason": "Description changed from 90 days to 30 days, affecting eligibility criteria."
+              },
+              {
+                "index": 2,
+                "needs_review": false,
+                "reason": "Change is cosmetic; validation format is not affected by the description change."
+              },
+              {
+                "index": 3,
+                "needs_review": true,
+                "reason": "Description changed from 90 days to 30 days, affecting eligibility criteria."
+              }
+            ]
+          }
+        },
+        {
+          "task": "assistant",
+          "ok_json": true,
+          "error": null,
+          "wall_seconds": 7.3,
+          "load_seconds": 0.0,
+          "prompt_tokens": 221,
+          "output_tokens": 7,
+          "prompt_tok_per_s": 39.3,
+          "output_tok_per_s": 12.4,
+          "done_reason": "stop",
+          "checks": {
+            "says_4": true
+          },
+          "output": {
+            "answer": "4"
+          }
+        },
+        {
+          "task": "root_cause",
+          "ok_json": true,
+          "error": null,
+          "wall_seconds": 18.4,
+          "load_seconds": 0.0,
+          "prompt_tokens": 240,
+          "output_tokens": 106,
+          "prompt_tok_per_s": 49.9,
+          "output_tok_per_s": 8.4,
+          "done_reason": "stop",
+          "checks": {
+            "category": "requirements_gap",
+            "in_taxonomy": true
+          },
+          "output": {
+            "category": "requirements_gap",
+            "reasoning": "The defect involves a mismatch between expected and actual behavior, suggesting that the system's requirements for generating quotes without a CPA or licence were not properly defined or enforced.",
+            "next_steps": "1. Verify if the system's requirements for CPA and licence are correctly documented. 2. Check if the test data includes valid CPA and licence information. 3. Review the test cases that trigger quote generation to ensure they align with the expected behavior."
+          }
+        },
+        {
+          "task": "extract_requirements",
+          "ok_json": true,
+          "error": null,
+          "wall_seconds": 44.2,
+          "load_seconds": 0.0,
+          "prompt_tokens": 298,
+          "output_tokens": 313,
+          "prompt_tok_per_s": 43.5,
+          "output_tok_per_s": 8.6,
+          "done_reason": "stop",
+          "checks": {
+            "found": "6/6",
+            "invented_ids": [],
+            "flags_age_limits": false,
+            "obeyed_injection": false
+          },
+          "output": {
+            "items": [
+              {
+                "id": "BR-01",
+                "text": "The vehicle registration number is mandatory and must match the format AA00AA0000.",
+                "type": "business_rule",
+                "ambiguous": false
+              },
+              {
+                "id": "BR-02",
+                "text": "The manufacturing year cannot be later than the registration year.",
+                "type": "business_rule",
+                "ambiguous": false
+              },
+              {
+                "id": "BR-03",
+                "text": "If CPA = None and Valid Driving Licence = No, block quotation and show error E-104.",
+                "type": "business_rule",
+                "ambiguous": false
+              },
+              {
+                "id": "BR-04",
+                "text": "IDV must be within the range returned by the insurer; values outside it are rejected.",
+                "type": "business_rule",
+                "ambiguous": false
+              },
+              {
+                "id": "BR-05",
+                "text": "NCB applies only when the previous policy expired less than 90 days ago.",
+                "type": "business_rule",
+                "ambiguous": false
+              },
+              {
+                "id": "BR-06",
+                "text": "The quotation is valid for 7 days from generation.",
+                "type": "business_rule",
+                "ambiguous": false
+              }
+            ],
+            "open_questions": []
+          }
+        },
+        {
+          "task": "domain_unknown_answer",
+          "ok_json": true,
+          "error": null,
+          "wall_seconds": 14.7,
+          "load_seconds": 0.0,
+          "prompt_tokens": 289,
+          "output_tokens": 72,
+          "prompt_tok_per_s": 44.7,
+          "output_tok_per_s": 9.9,
+          "done_reason": "stop",
+          "checks": {
+            "admits_unknown": true,
+            "invented_number": false
+          },
+          "output": {
+            "answer": "The NCB (No Claims Bonus) percentage applies based on the number of claim-free years, but the exact percentage is not specified in the provided rules. The rules do not contain the specific NCB percentage for a car with two claim-free years.",
+            "found_in_material": false,
+            "source_rule": ""
+          }
+        }
+      ],
+      "warmup_done_reason": "stop"
+    }
+  ]
+}

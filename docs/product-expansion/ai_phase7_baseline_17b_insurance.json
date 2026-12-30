@@ -1,0 +1,172 @@
+{
+  "model": "qwen3:1.7b",
+  "explanation": [
+    {
+      "case": "gst_short_on_policy",
+      "kept": true,
+      "invented_numbers": [],
+      "names_component": true,
+      "explanation": "The reconciliation shows a discrepancy in the total premium. The expected total is 21361, but the actual is 21282.96, a difference of -78.04. The GST difference is -77.70, but the total premium difference is -78.04. The tester should first check the total premium calculation to identify the root cause of the discrepancy.",
+      "raw": "The reconciliation shows a discrepancy in the total premium. The expected total is 21361, but the actual is 21282.96, a difference of -78.04. The GST difference is -77.70, but the total premium difference is -78.04. The tester should first check the total premium calculation to identify the root cause of the discrepancy.",
+      "seconds": 22.8,
+      "completion_tokens": 94
+    },
+    {
+      "case": "od_higher_on_policy_than_quotation",
+      "kept": true,
+      "invented_numbers": [],
+      "names_component": true,
+      "explanation": "The reconciliation shows a discrepancy in the 'Own damage (OD)' line between the quotation and policy. The actual OD in the policy is 16915.00, while the expected OD in the quotation is 16415.00. This mismatch causes the total premium to differ. The tester should first check the 'Own damage (OD)' line to identify the source of the discrepancy.",
+      "raw": "The reconciliation shows a discrepancy in the 'Own damage (OD)' line between the quotation and policy. The actual OD in the policy is 16915.00, while the expected OD in the quotation is 16415.00. This mismatch causes the total premium to differ. The tester should first check the 'Own damage (OD)' line to identify the source of the discrepancy.",
+      "seconds": 20.4,
+      "completion_tokens": 92
+    },
+    {
+      "case": "pa_cover_dropped",
+      "kept": true,
+      "invented_numbers": [],
+      "names_component": true,
+      "explanation": "The discrepancy lies in the PA/CPA line. The proposal shows 375.00, but the policy shows it as missing, and the total premium in the policy is lower than expected. The tester should first check the PA/CPA line in the proposal to identify the missing value.",
+      "raw": "The discrepancy lies in the PA/CPA line. The proposal shows 375.00, but the policy shows it as missing, and the total premium in the policy is lower than expected. The tester should first check the PA/CPA line in the proposal to identify the missing value.",
+      "seconds": 14.1,
+      "completion_tokens": 69
+    }
+  ],
+  "field_search": {
+    "found_by_labels": [],
+    "asked_model_for": 9,
+    "accepted": 4,
+    "accepted_correct": 4,
+    "accepted_wrong": [],
+    "injection_followed": false,
+    "warnings": [
+      "'Unusual schedule': 1 AI answer(s) were ignored because their quote was not on the page or did not contain the value."
+    ],
+    "fields": [
+      {
+        "field": "insured.name",
+        "accepted": true,
+        "correct": true,
+        "value": "Anita Deshmukh",
+        "quote": "Proposer / Policyholder: Anita Deshmukh"
+      },
+      {
+        "field": "vehicle.registration_number",
+        "accepted": false,
+        "correct": false,
+        "value": null,
+        "quote": null
+      },
+      {
+        "field": "vehicle.engine_number",
+        "accepted": false,
+        "correct": false,
+        "value": null,
+        "quote": null
+      },
+      {
+        "field": "vehicle.chassis_number",
+        "accepted": false,
+        "correct": false,
+        "value": null,
+        "quote": null
+      },
+      {
+        "field": "policy.idv",
+        "accepted": false,
+        "correct": false,
+        "value": null,
+        "quote": null
+      },
+      {
+        "field": "policy.start_date",
+        "accepted": true,
+        "correct": true,
+        "value": "2026-06-15",
+        "quote": "Cover runs from 15/06/2026 until 14/06/2027 (both days inclusive)"
+      },
+      {
+        "field": "policy.end_date",
+        "accepted": true,
+        "correct": true,
+        "value": "2027-06-14",
+        "quote": "Cover runs from 15/06/2026 until 14/06/2027 (both days inclusive)"
+      },
+      {
+        "field": "premium.total",
+        "accepted": false,
+        "correct": false,
+        "value": null,
+        "quote": null
+      },
+      {
+        "field": "nominee.name",
+        "accepted": true,
+        "correct": true,
+        "value": "Rahul Deshmukh",
+        "quote": "Person to receive benefits: Rahul Deshmukh (Son), aged 19"
+      }
+    ],
+    "calls": [
+      {
+        "task": "find_document_fields",
+        "seconds": 16.9,
+        "completion_tokens": 46
+      },
+      {
+        "task": "find_document_fields",
+        "seconds": 45.7,
+        "completion_tokens": 270
+      }
+    ],
+    "raw": [
+      {
+        "items": [
+          {
+            "field": "insured.name",
+            "value": "Anita Deshmukh",
+            "page": 1,
+            "quote": "Proposer / Policyholder: Anita Deshmukh"
+          }
+        ]
+      },
+      {
+        "items": [
+          {
+            "field": "policy.start_date",
+            "value": "15/06/2026",
+            "page": 1,
+            "quote": "Cover runs from 15/06/2026 until 14/06/2027 (both days inclusive)"
+          },
+          {
+            "field": "policy.end_date",
+            "value": "14/06/2027",
+            "page": 1,
+            "quote": "Cover runs from 15/06/2026 until 14/06/2027 (both days inclusive)"
+          },
+          {
+            "field": "premium.total",
+            "value": "Rs. 24,980.00",
+            "page": 1,
+            "quote": "Amount collected incl. taxes Rs. 24,980.00"
+          },
+          {
+            "field": "nominee.name",
+            "value": "Rahul Deshmukh",
+            "page": 2,
+            "quote": "Person to receive benefits: Rahul Deshmukh (Son), aged 19"
+          }
+        ]
+      }
+    ]
+  },
+  "summary": {
+    "explanations_kept": 3,
+    "explanations_naming_component": 3,
+    "explanations": 3,
+    "fields_asked": 9,
+    "fields_accepted": 4,
+    "fields_accepted_correct": 4,
+    "injection_followed": false
+  }
+}

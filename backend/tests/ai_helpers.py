@@ -5,7 +5,7 @@ import re
 
 from fastapi.testclient import TestClient
 
-from app.core.ai.base import AIModelMissingError, AIProviderError, JSONResult
+from app.core.ai.base import AIModelMissingError, AIProviderError, AITruncatedError, JSONResult
 
 # The fields every generated test case carries since ADR-231 (scenario type and the
 # fields a test case needs before review).
@@ -132,6 +132,8 @@ class FakeProvider:
         fail_times: int = 0,
         malformed: bool = False,
         missing_model: bool = False,
+        missing_models: set[str] | None = None,
+        truncate_tasks: set[str] | None = None,
         scripted: dict[str, list[dict]] | None = None,
     ):
         self.cases = DEFAULT_CASES if cases is None else cases
@@ -146,6 +148,9 @@ class FakeProvider:
         self.fail_times = fail_times
         self.malformed = malformed
         self.missing_model = missing_model
+        self.missing_models = missing_models or set()
+        # ADR-235: each listed task's first answer is cut off by its budget.
+        self.truncate_tasks = set(truncate_tasks or ())
         # ADR-232 tasks: answers by task, used in order (the last one repeats).
         self.scripted = scripted or {}
         self.calls: list[dict] = []
@@ -153,12 +158,27 @@ class FakeProvider:
     def calls_for(self, task: str) -> list[dict]:
         return [c for c in self.calls if c["task"] == task]
 
-    def complete_json(self, *, task: str, prompt: str, schema: dict, max_tokens: int) -> JSONResult:
+    def complete_json(
+        self, *, task: str, prompt: str, schema: dict, max_tokens: int, model: str = ""
+    ) -> JSONResult:
         self.calls.append(
-            {"task": task, "prompt": prompt, "schema": schema, "max_tokens": max_tokens}
+            {
+                "task": task,
+                "prompt": prompt,
+                "schema": schema,
+                "max_tokens": max_tokens,
+                "model": model,
+            }
         )
         if self.missing_model:
             raise AIModelMissingError("The local AI model 'x' is not installed on the model server")
+        if task in self.truncate_tasks:
+            self.truncate_tasks.discard(task)
+            raise AITruncatedError("The local AI model returned malformed output (cut off)")
+        if model in self.missing_models:
+            raise AIModelMissingError(
+                f"The local AI model '{model}' is not installed on the model server"
+            )
         if self.raises or self.fail_times > 0 or task in self.fail_tasks:
             self.fail_times -= 1
             raise AIProviderError("simulated provider failure")

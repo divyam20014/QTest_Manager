@@ -59,7 +59,13 @@ def _call(
     provider: Any, task: str, prompt: str, schema: dict, max_tokens: int
 ) -> tuple[Any, float, int]:
     started = time.monotonic()
-    result = provider.complete_json(task=task, prompt=prompt, schema=schema, max_tokens=max_tokens)
+    result = provider.complete_json(
+        task=task,
+        prompt=prompt,
+        schema=schema,
+        max_tokens=max_tokens,
+        model=get_settings().local_ai_model,
+    )
     return result.data, time.monotonic() - started, result.completion_tokens
 
 

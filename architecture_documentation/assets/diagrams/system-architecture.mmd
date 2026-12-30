@@ -42,7 +42,7 @@ flowchart TB
     end
 
     subgraph AIModelC["AI Model Server Container (ollama)"]
-        Ollama["Ollama model server (ollama container, local)\nollama/ollama, CPU only\none model loaded, one request at a time\nmodels in qtesthub_ollama volume"]
+        Ollama["Ollama model server (ollama container, local)\nollama/ollama, CPU only\none model loaded (two with LOCAL_AI_FAST_MODEL, ADR-235),\none request at a time\nmodels in qtesthub_ollama volume"]
     end
 
     subgraph DataPlane["Data Plane"]

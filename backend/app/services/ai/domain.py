@@ -11,6 +11,7 @@ from typing import Any
 from app.core.ai import prompts
 from app.core.audit import record_audit_event
 from app.services.ai import knowledge
+from app.services.ai.model_choice import max_tokens_for
 from app.services.ai.rules import RuleMatch
 from app.services.ai.runtime import Consulted, RunContext
 
@@ -77,7 +78,7 @@ def check(
         ),
         contract=prompts.DomainCheckOut,
         schema=prompts.DOMAIN_CHECK_SCHEMA,
-        max_tokens=600,
+        max_tokens=max_tokens_for("domain_check"),
         consult=consult,
     )
     findings: list[dict[str, Any]] = []
@@ -198,7 +199,7 @@ def answer_domain_question(ctx: RunContext) -> tuple[str, dict]:
         ),
         contract=prompts.DomainAnswerOut,
         schema=prompts.DOMAIN_ANSWER_SCHEMA,
-        max_tokens=500,
+        max_tokens=max_tokens_for("answer_domain_question"),
     )
     cited = []
     for ref in dict.fromkeys(answer.refs):

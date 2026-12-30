@@ -3,7 +3,7 @@
 # explains a reconciliation that is already final. With no approved plan, or an input the
 # plan needs left out, the result says incomplete instead of estimating a premium.
 key = "premium_validation"
-version = "1.0.0"
+version = "1.1.0"
 name = "Insurance Premium Validation"
 category = "insurance"
 description = "Recalculates a premium from your approved premium plan and reconciles quotation, proposal, policy and ledger amounts."
@@ -26,6 +26,7 @@ limitations = [
 
 [[capabilities]]
 key = "validate_premium"
+model_tier = "fast"  # ADR-235: passed the fast-model gate (AI_PERFORMANCE.md)
 name = "Validate a premium"
 description = "Recalculates the premium from the approved plan and reconciles each lifecycle stage with it."
 target = "none"
@@ -35,6 +36,7 @@ output = "Expected versus actual per component and stage, lifecycle changes, con
 
 [[capabilities]]
 key = "compare_insurer_quotes"
+model_tier = "fast"  # ADR-235: passed the fast-model gate (AI_PERFORMANCE.md)
 name = "Compare insurer quotes"
 description = "Compares quotations from different insurers component by component."
 target = "none"

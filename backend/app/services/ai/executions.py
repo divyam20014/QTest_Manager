@@ -60,6 +60,7 @@ from app.services import (
     test_case_service,
 )
 from app.services.ai import capabilities, registry, tools
+from app.services.ai.model_choice import model_for
 from app.services.ai.runtime import CONTINUE, Actor, RunContext, RunStopped
 
 JOB_TYPE = "ai_execution"
@@ -191,7 +192,7 @@ def start_execution(
         status="queued",
         input=data,
         input_hash=digest,
-        model=get_settings().local_ai_model,
+        model=model_for(cap),
         status_changed_at=datetime.now(UTC),
     )
     db.add(execution)

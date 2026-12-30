@@ -29,6 +29,7 @@ from app.models.ai_platform import AIAgent, AIAgentVersion, AITenantAgentSetting
 
 AGENTS_DIR = Path(__file__).parent / "agents"
 SHARED_FILE = "_shared.toml"
+MODEL_TIERS = ("standard", "fast")
 TARGET_TYPES = ("requirement", "test_case", "defect", "project", "none")
 CATEGORIES = ("test_design", "defects", "management", "insurance", "documents")
 
@@ -50,6 +51,8 @@ class CapabilityDef:
     # ADR-231: other agents this capability asks for part of its work (a workflow). Their
     # instructions are used for those model calls and their version is recorded per step.
     consults: tuple[str, ...] = ()
+    # ADR-235: "fast" runs on local_ai_fast_model when one is configured.
+    model_tier: str = "standard"
 
 
 @dataclass(frozen=True)
@@ -98,6 +101,7 @@ class AgentDef:
                     "tools": list(c.tools),
                     "output": c.output,
                     **({"consults": list(c.consults)} if c.consults else {}),
+                    **({"model_tier": c.model_tier} if c.model_tier != "standard" else {}),
                 }
                 for c in self.capabilities
             ],
@@ -140,6 +144,9 @@ def parse_agent(raw: dict, shared: dict, source: str) -> AgentDef:
         consults = cap.get("consults", [])
         if not all(isinstance(v, list) for v in (permissions, tools, consults)):
             raise AgentDefinitionError(f"{where}: permissions, tools and consults must be lists")
+        model_tier = cap.get("model_tier", "standard")
+        if model_tier not in MODEL_TIERS:
+            raise AgentDefinitionError(f"{where}: model_tier must be one of {MODEL_TIERS}")
         capabilities.append(
             CapabilityDef(
                 key=key,
@@ -150,6 +157,7 @@ def parse_agent(raw: dict, shared: dict, source: str) -> AgentDef:
                 tools=tuple(str(t) for t in tools),
                 output=str(_require(cap, "output", str, where)),
                 consults=tuple(str(c) for c in consults),
+                model_tier=model_tier,
             )
         )
     category = str(_require(raw, "category", str, source))
@@ -331,6 +339,8 @@ def definition_from_version(version: AIAgentVersion) -> AgentDef:
                 tools=tuple(c["tools"]),
                 output=c["output"],
                 consults=tuple(c.get("consults", [])),
+                # Versions stored before ADR-235 have no tier: they ran on the standard model.
+                model_tier=c.get("model_tier", "standard"),
             )
             for c in data["capabilities"]
         ),

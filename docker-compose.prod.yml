@@ -56,6 +56,7 @@ x-delivery-env: &delivery-env
   # ADR-228: the local AI model server (the `ollama` service below). Shared by api and worker.
   LOCAL_AI_BASE_URL: ${LOCAL_AI_BASE_URL:-http://ollama:11434}
   LOCAL_AI_MODEL: ${LOCAL_AI_MODEL:-qwen3:4b}
+  LOCAL_AI_FAST_MODEL: ${LOCAL_AI_FAST_MODEL:-}
 
 services:
   # ADR-228: local AI model server (Ollama), replacing the Gemini cloud API. One model and one
@@ -69,7 +70,8 @@ services:
       - no-new-privileges:true
     environment:
       OLLAMA_NUM_PARALLEL: "1"
-      OLLAMA_MAX_LOADED_MODELS: "1"
+      # 2 when LOCAL_AI_FAST_MODEL is set (ADR-235); raise OLLAMA_MEM_LIMIT to about 6g with it.
+      OLLAMA_MAX_LOADED_MODELS: ${OLLAMA_MAX_LOADED_MODELS:-1}
       # Keep the model loaded: a cold load adds ~40 s and pushed a measured request past
       # the 180 s ceiling (ADR-228). The memory cap is sized for it staying resident.
       OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-24h}

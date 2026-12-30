@@ -39,7 +39,7 @@ sequenceDiagram
     W->>RC: run capability handler
     RC->>DB: use_tool (L0 read, e.g. search_tenant_data)\nINSERT ai_execution_steps (kind=tool)
     RC->>Provider: call_model -> complete_json(task, prompt, schema)
-    Provider->>Ollama: POST /api/chat {model=LOCAL_AI_MODEL, stream=false,\nformat=JSON Schema from prompts.py}
+    Provider->>Ollama: POST /api/chat {model=model_for(capability): LOCAL_AI_FAST_MODEL\nfor fast-tier capabilities when set, else LOCAL_AI_MODEL (ADR-235),\nstream=false, num_predict=max_tokens_for(task),\nformat=JSON Schema from prompts.py, lists capped by maxItems}
     alt timeout / unreachable / malformed output
         Ollama-->>Provider: timeout or unparseable content
         Provider-->>RC: AIProviderError

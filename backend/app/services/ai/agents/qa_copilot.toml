@@ -2,7 +2,7 @@
 # and writes status reports in which every figure comes from the existing report services;
 # the model writes only the prose, and prose with a number not in the figures is dropped.
 key = "qa_copilot"
-version = "1.1.0"
+version = "1.2.0"
 name = "QA Manager Copilot"
 category = "management"
 description = "Answers questions about your QA work and writes project status reports from your reports' figures."
@@ -23,6 +23,7 @@ limitations = [
 
 [[capabilities]]
 key = "assistant_query"
+model_tier = "fast"  # ADR-235: passed the fast-model gate (AI_PERFORMANCE.md)
 name = "Ask a question"
 description = "Answers a question about your QA data."
 target = "none"
@@ -32,6 +33,7 @@ output = "An answer"
 
 [[capabilities]]
 key = "qa_status_report"
+model_tier = "fast"  # ADR-235: passed the fast-model gate (AI_PERFORMANCE.md)
 name = "Write a status report"
 description = "Summarises where testing stands for a project or release, with risks and next actions."
 target = "project"

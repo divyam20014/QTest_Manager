@@ -208,7 +208,7 @@ def test_the_catalogue_lists_agents_with_their_capabilities(
 
     detail = client.get(f"{API}/ai/agents/test_architect").json()["data"]
     assert detail["limitations"]
-    assert detail["versions"][0]["label"].startswith("1.1.0+")
+    assert detail["versions"][0]["label"].startswith("1.2.0+")
     assert client.get(f"{API}/ai/agents/nope").status_code == 404
 
 
@@ -307,7 +307,7 @@ def test_a_run_records_its_steps_model_and_versions(
     assert accepted.status_code == 202
     queued = accepted.json()["data"]
     assert queued["status"] == "queued"
-    assert queued["agent_version"].startswith("1.1.0+")
+    assert queued["agent_version"].startswith("1.2.0+")
 
     drain_ai_jobs()
     execution = client.get(f"{API}/ai/executions/{queued['id']}").json()["data"]

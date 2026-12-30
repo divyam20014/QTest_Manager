@@ -10,6 +10,13 @@ class AIProviderError(RuntimeError):
     retryable = True
 
 
+class AITruncatedError(AIProviderError):
+    """The answer hit its token budget and was cut off mid-JSON (ADR-235). The gateway
+    retries it once with double the budget."""
+
+    retryable = True
+
+
 class AIModelMissingError(AIProviderError):
     """The configured model is not installed on the model server. Retrying cannot
     help, so the gateway fails the step at once."""
@@ -44,6 +51,9 @@ class AIProvider(ABC):
     name: str
 
     @abstractmethod
-    def complete_json(self, *, task: str, prompt: str, schema: dict, max_tokens: int) -> JSONResult:
+    def complete_json(
+        self, *, task: str, prompt: str, schema: dict, max_tokens: int, model: str
+    ) -> JSONResult:
         """`task` names the capability step (for logs and test fakes); it does
-        not change the request."""
+        not change the request. `model` is the model to ask (ADR-235: the capability's
+        tier decides it, see app/services/ai/model_choice.py)."""

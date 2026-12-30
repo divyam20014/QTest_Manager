@@ -103,6 +103,13 @@ docker compose -f docker-compose.prod.yml exec ollama ollama pull "$LOCAL_AI_MOD
 
 Size the host for it: the container is capped at `OLLAMA_MEM_LIMIT` (default 5g) and `OLLAMA_CPUS` (default 3). On CPU a 3-4B model writes a few tokens per second.
 
+**Optional fast model (ADR-235).** Set `LOCAL_AI_FAST_MODEL` (for example `qwen3:1.7b`) and the capabilities marked `model_tier = "fast"` in their agent file use it: the Copilot's questions and status reports, requirement change impact, root-cause suggestions and premium explanations. Each was measured as good as `qwen3:4b` on its evaluation and about twice as fast. Leave it empty to run everything on `LOCAL_AI_MODEL` (the default). When you set it:
+- pull the model too: `docker compose -f docker-compose.prod.yml exec ollama ollama pull "$LOCAL_AI_FAST_MODEL"`;
+- set `OLLAMA_MAX_LOADED_MODELS=2` and raise `OLLAMA_MEM_LIMIT` to about `6g`, because both models must stay loaded (measured 5.5 GB for `qwen3:4b` plus `qwen3:1.7b`). With one model allowed, every switch reloads a model, 40–120 s on CPU, which is slower than not using the fast model at all;
+- check **Settings › AI features**, which shows whether the fast model is installed. If it is missing, those capabilities fall back to `LOCAL_AI_MODEL` and each run records why.
+
+Keep the host's own memory free: when the operating system runs short and pages the model out, a call slows from about a minute to several (measured in `docs/product-expansion/AI_PERFORMANCE.md`).
+
 **AI runs in the worker (ADR-229).** An AI request returns at once; the `worker` container runs it on its own AI lane, one run at a time, and the screen follows its progress. No proxy timeout needs raising. Settings:
 - `AI_REQUEST_TIMEOUT_SECONDS` (300): one model call.
 - `AI_EXECUTION_TIMEOUT_SECONDS` (900): a whole run, or one turn of a long workflow. Keep it well below `JOB_STALE_MINUTES`.

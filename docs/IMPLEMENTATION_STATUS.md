@@ -608,6 +608,20 @@ Spec `docs/product-expansion/AI_PHASE2_SPEC.md`; retrieval measurement `docs/pro
 - [x] AI page tabs **Knowledge** and **Insurance rules**; six permissions.
 - [x] Tests: `tests/test_ai_extraction.py` (9), `tests/test_rule_conditions.py` (53), `tests/test_ai_knowledge.py` (23), `tests/test_insurance_rules.py` (17), `tests/test_knowledge_retrieval_eval.py` (1); frontend `src/routes/ai/AIKnowledge.test.tsx` (5).
 
+## AI platform Phase 7: faster answers (ADR-235, 2026-12-30)
+
+Plan `docs/product-expansion/AI_PHASE7_SPEED_PLAN.md`; measurements `docs/product-expansion/AI_PERFORMANCE.md` (Phase 7 sections).
+
+- [x] Machine check: the slowness came mostly from Windows running out of memory and paging the Docker VM. Freeing memory brought a realistic call from 260 s to 114 s.
+- [x] Model tier per capability (`model_tier` in agent files, `model_choice.model_for`), `LOCAL_AI_FAST_MODEL` (off by default), fallback to the standard model when the fast one is missing, and the fast model's status on Settings › AI features.
+- [x] Fast capabilities after the gate: Copilot questions and status reports, change impact, root cause, premium validation and insurer quote comparison. Agents bumped (Copilot 1.2.0, Test Architect 1.2.0, Defect Intelligence 1.2.0, Premium Validation 1.1.0).
+- [x] One answer-budget table (`TASK_MAX_TOKENS`) from measured answers, and one retry with double the budget when an answer is cut off.
+- [x] Lean prompts (`2026-12-30.1`): tighter length limits, lists capped in the schema (Ollama enforces `maxItems`) and trimmed after validation.
+- [x] Copilot question eval (3 cases) in `scripts/ai_eval_copilot.py`; baselines recorded for both models.
+- [x] Tests: `tests/test_ai_model_choice.py` (19); frontend `AISettings.test.tsx` (+2).
+- [x] Final regression 2026-12-30: backend 2,782 passed (1 skipped); frontend 1,160 of 1,160; browser 317 passed in the full run (3 timeouts, 5 skipped, 4 not run), and the 3 timed-out tests passed on re-run.
+- [ ] Fast model enabled in an environment with enough RAM (needs about 6 GB for Ollama, both models loaded).
+
 ## AI platform Phase 6: feedback, analytics, retention and the release sweep (ADR-234, 2026-12-29)
 
 Spec `docs/product-expansion/AI_PHASE6_SPEC.md`; measurements `docs/product-expansion/AI_PERFORMANCE.md`; final report `docs/product-expansion/AI_FINAL_REPORT.md`.

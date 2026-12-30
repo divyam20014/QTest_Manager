@@ -66,6 +66,26 @@ describe('AISettingsForm (ADR-228: local model, no API key)', () => {
     expect(await screen.findByText(/is not installed/)).toBeInTheDocument()
   })
 
+  it('shows the fast model line (ADR-235)', async () => {
+    getAIStatus.mockResolvedValue({ ...ready, fast_model: 'qwen3:1.7b', fast_model_installed: false })
+    const { unmount } = setup(base)
+    expect(
+      await screen.findByText('Fast model qwen3:1.7b: not installed (simple tasks use the standard model)'),
+    ).toBeInTheDocument()
+    unmount()
+
+    getAIStatus.mockResolvedValue({ ...ready, fast_model: 'qwen3:1.7b', fast_model_installed: true })
+    setup(base)
+    expect(await screen.findByText('Fast model qwen3:1.7b: installed')).toBeInTheDocument()
+  })
+
+  it('hides the fast model line without a fast model', async () => {
+    getAIStatus.mockResolvedValue({ ...ready, fast_model: null, fast_model_installed: null })
+    setup(base)
+    await screen.findByText(/Ready: model qwen3:4b/)
+    expect(screen.queryByText(/Fast model/)).not.toBeInTheDocument()
+  })
+
   it('offers to disable when AI is on', () => {
     getAIStatus.mockResolvedValue(ready)
     setup({ ...base, ai_enabled: true })

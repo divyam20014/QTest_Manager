@@ -253,7 +253,9 @@ Under Settings (gated by the `tenant.settings.manage` permission, Admin-only
 by default): organization name, default currency, default timezone, the AI
 features switch with the model status (ADR-228: the model runs on your own
 server, so there is no key to enter), and MFA delivery mode. Changes here apply
-org-wide and take effect immediately.
+org-wide and take effect immediately. When your server runs a second, faster
+model for simple AI tasks (ADR-235), the model status also shows whether it is
+installed; if it is not, those tasks run on the main model instead.
 
 **AI agents (ADR-229).** The **AI** page lists the agents and what each can do.
 With `ai.agent.manage` (Admins by default) you can switch an agent off for the

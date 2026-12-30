@@ -58,6 +58,12 @@ Six agents with 13 capabilities, 73 AI routes, and 16 new tables (3 of them glob
 
 On this laptop CPU, a model call takes 30 seconds to 2 minutes, and a BRD takes minutes, in turns. The rest of the product is unaffected: AI work runs only in the worker's AI lane, and the AI screens answer in under 0.2 s with 5,000 runs (`AI_PERFORMANCE.md`).
 
+**Phase 7 (ADR-235).**
+- **Free memory comes first.** With Windows short of memory, a call took four times longer (260 s against 114 s).
+- **Lean prompts.** They made the wordy tasks 15–40% faster on `qwen3:4b` with no quality loss.
+- **Optional fast model.** `qwen3:1.7b` runs six capabilities that measured as good and about twice as fast (9–27 s). It needs both models loaded, so it is off by default.
+- **Regression, 2026-12-30.** Backend 2,782 passed, frontend 1,160 of 1,160, browser 317 passed. The 3 browser tests that timed out in the full run passed on re-run.
+
 ## Known limits
 
 The open AI gaps are GAP-107 to GAP-112 in `docs/KNOWN_GAPS.md`. The ones that matter most:
@@ -73,7 +79,7 @@ The open AI gaps are GAP-107 to GAP-112 in `docs/KNOWN_GAPS.md`. The ones that m
 2. **Re-record baselines on every prompt or model change** (`--record` on the three evaluation scripts), and compare in AI › Analytics, by agent version.
 3. **Watch the ratings for a month.** A capability rated not helpful most of the time (Analytics, "Mostly: …") is the next one to improve or switch off.
 4. **Consider switching off premium explanations by default** if testers read them before the computed table (ADR-232).
-5. **Commit in reviewable pieces.** Phases 0–6 are one large uncommitted change. Committing phase by phase, with the ADR in each message, keeps history readable.
+5. **Enable the fast model where memory allows** (`LOCAL_AI_FAST_MODEL=qwen3:1.7b`, `OLLAMA_MAX_LOADED_MODELS=2`, `OLLAMA_MEM_LIMIT=6g`; ADR-235). Phases 0–6 were committed phase by phase and merged into `main` at `181e49b`.
 
 ## Release checks
 

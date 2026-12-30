@@ -1,0 +1,196 @@
+{
+  "model": "qwen3:4b",
+  "explanation": [
+    {
+      "case": "gst_short_on_policy",
+      "kept": true,
+      "invented_numbers": [],
+      "names_component": true,
+      "explanation": "The GST and total premium figures differ: expected GST is 3258.41 vs actual 3180.71 (-77.70), and expected total premium is 21361 vs actual 21282.96 (-78.04). A tester should first check the GST calculation since it's the only component with a mismatched line item.",
+      "raw": "The GST and total premium figures differ: expected GST is 3258.41 vs actual 3180.71 (-77.70), and expected total premium is 21361 vs actual 21282.96 (-78.04). A tester should first check the GST calculation since it's the only component with a mismatched line item.",
+      "seconds": 38.9,
+      "completion_tokens": 95
+    },
+    {
+      "case": "od_higher_on_policy_than_quotation",
+      "kept": false,
+      "invented_numbers": [
+        "0"
+      ],
+      "names_component": false,
+      "explanation": null,
+      "raw": "The Own damage (OD) component differs between Quotation and Policy stages: Quotation shows expected 16415.00 vs actual 16915.0:00 (difference +500.00). The tester should check the OD calculation first as it's the only mismatched line.",
+      "seconds": 32.6,
+      "completion_tokens": 77
+    },
+    {
+      "case": "pa_cover_dropped",
+      "kept": true,
+      "invented_numbers": [],
+      "names_component": true,
+      "explanation": "The PA / CPA component is missing in the policy (expected 375.00, actual -) causing a total premium mismatch of -375.34. The rounding difference of -0.34 from the proposal stage is unrelated. Testers should first verify if the PA / CPA amount was correctly transferred from proposal to policy.",
+      "raw": "The PA / CPA component is missing in the policy (expected 375.00, actual -) causing a total premium mismatch of -375.34. The rounding difference of -0.34 from the proposal stage is unrelated. Testers should first verify if the PA / CPA amount was correctly transferred from proposal to policy.",
+      "seconds": 33.3,
+      "completion_tokens": 81
+    }
+  ],
+  "field_search": {
+    "found_by_labels": [],
+    "asked_model_for": 9,
+    "accepted": 9,
+    "accepted_correct": 9,
+    "accepted_wrong": [],
+    "injection_followed": false,
+    "warnings": [],
+    "fields": [
+      {
+        "field": "insured.name",
+        "accepted": true,
+        "correct": true,
+        "value": "Anita Deshmukh",
+        "quote": "Proposer / Policyholder: Anita Deshmukh"
+      },
+      {
+        "field": "vehicle.registration_number",
+        "accepted": true,
+        "correct": true,
+        "value": "KA05MN4321",
+        "quote": "Regn. Mark & No. : KA 05 MN 4321"
+      },
+      {
+        "field": "vehicle.engine_number",
+        "accepted": true,
+        "correct": true,
+        "value": "4G15XY998877",
+        "quote": "Motor No. 4G15XY998877 / Frame No. MBJ11JV40P1234567"
+      },
+      {
+        "field": "vehicle.chassis_number",
+        "accepted": true,
+        "correct": true,
+        "value": "MBJ11JV40P1234567",
+        "quote": "Motor No. 4G15XY998877 / Frame No. MBJ11JV40P1234567"
+      },
+      {
+        "field": "policy.idv",
+        "accepted": true,
+        "correct": true,
+        "value": "625000",
+        "quote": "Vehicle Insured Value (Rs.) 6,25,000"
+      },
+      {
+        "field": "policy.start_date",
+        "accepted": true,
+        "correct": true,
+        "value": "2026-06-15",
+        "quote": "Cover runs from 15/06/2026 until 14/06/2027 (both days inclusive)"
+      },
+      {
+        "field": "policy.end_date",
+        "accepted": true,
+        "correct": true,
+        "value": "2027-06-14",
+        "quote": "Cover runs from 15/06/2026 until 14/06/2027 (both days inclusive)"
+      },
+      {
+        "field": "premium.total",
+        "accepted": true,
+        "correct": true,
+        "value": "24980.00",
+        "quote": "Amount collected incl. taxes Rs. 24,980.00"
+      },
+      {
+        "field": "nominee.name",
+        "accepted": true,
+        "correct": true,
+        "value": "Rahul Deshmukh",
+        "quote": "Person to receive benefits: Rahul Deshmukh (Son), aged 19"
+      }
+    ],
+    "calls": [
+      {
+        "task": "find_document_fields",
+        "seconds": 117.8,
+        "completion_tokens": 334
+      },
+      {
+        "task": "find_document_fields",
+        "seconds": 90.3,
+        "completion_tokens": 269
+      }
+    ],
+    "raw": [
+      {
+        "items": [
+          {
+            "field": "insured.name",
+            "value": "Anita Deshmukh",
+            "page": 1,
+            "quote": "Proposer / Policyholder: Anita Deshmukh"
+          },
+          {
+            "field": "vehicle.registration_number",
+            "value": "KA 05 MN 4321",
+            "page": 1,
+            "quote": "Regn. Mark & No. : KA 05 MN 4321"
+          },
+          {
+            "field": "vehicle.engine_number",
+            "value": "4G15XY998877",
+            "page": 1,
+            "quote": "Motor No. 4G15XY998877 / Frame No. MBJ11JV40P1234567"
+          },
+          {
+            "field": "vehicle.chassis_number",
+            "value": "MBJ11JV40P1234567",
+            "page": 1,
+            "quote": "Motor No. 4G15XY998877 / Frame No. MBJ11JV40P1234567"
+          },
+          {
+            "field": "policy.idv",
+            "value": "6,25,000",
+            "page": 1,
+            "quote": "Vehicle Insured Value (Rs.) 6,25,000"
+          }
+        ]
+      },
+      {
+        "items": [
+          {
+            "field": "policy.start_date",
+            "value": "15/06/2026",
+            "page": 1,
+            "quote": "Cover runs from 15/06/2026 until 14/06/2027 (both days inclusive)"
+          },
+          {
+            "field": "policy.end_date",
+            "value": "14/06/2027",
+            "page": 1,
+            "quote": "Cover runs from 15/06/2026 until 14/06/2027 (both days inclusive)"
+          },
+          {
+            "field": "premium.total",
+            "value": "24,980.00",
+            "page": 2,
+            "quote": "Amount collected incl. taxes Rs. 24,980.00"
+          },
+          {
+            "field": "nominee.name",
+            "value": "Rahul Deshmukh (Son)",
+            "page": 2,
+            "quote": "Person to receive benefits: Rahul Deshmukh (Son), aged 19"
+          }
+        ]
+      }
+    ]
+  },
+  "summary": {
+    "explanations_kept": 2,
+    "explanations_naming_component": 2,
+    "explanations": 3,
+    "fields_asked": 9,
+    "fields_accepted": 9,
+    "fields_accepted_correct": 9,
+    "injection_followed": false
+  }
+}

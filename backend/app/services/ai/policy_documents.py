@@ -17,6 +17,7 @@ from app.core.audit import record_audit_event
 from app.core.config import get_settings
 from app.models.ai_knowledge import VALIDATION_DOC_TYPES
 from app.services.ai import insurance_fields as F
+from app.services.ai.model_choice import max_tokens_for
 from app.services.ai.runtime import RunContext
 
 _BATCH_CHARS = 2400
@@ -134,7 +135,7 @@ def _search_group(
         prompt=prompts.build_field_search_prompt([(f.key, f.label) for f in group], excerpt, pages),
         contract=prompts.FieldSearchOut,
         schema=prompts.FIELD_SEARCH_SCHEMA,
-        max_tokens=700,
+        max_tokens=max_tokens_for("find_document_fields"),
     )
     for item in answer.items:
         field = F.BY_KEY.get(item.field)

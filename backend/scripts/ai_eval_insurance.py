@@ -29,6 +29,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
+from app.core.config import get_settings
 from app.services.ai import insurance_fields as F
 from app.services.ai import policy_documents, premium, premium_validation
 
@@ -59,7 +60,11 @@ class Ctx:
     def call_model(self, *, task: str, prompt: str, contract: Any, schema: dict, max_tokens: int):
         started = time.monotonic()
         answer = self.provider.complete_json(
-            task=task, prompt=prompt, schema=schema, max_tokens=max_tokens
+            task=task,
+            prompt=prompt,
+            schema=schema,
+            max_tokens=max_tokens,
+            model=get_settings().local_ai_model,
         )
         self.calls.append(
             {

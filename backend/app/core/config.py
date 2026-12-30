@@ -146,6 +146,10 @@ class Settings(BaseSettings):
     local_ai_base_url: str = "http://ollama:11434"
     # Chosen by the Phase 0 benchmark (docs/product-expansion/AI_MODEL_BENCHMARK.md).
     local_ai_model: str = "qwen3:4b"
+    # ADR-235: a smaller, faster model for capabilities marked model_tier = "fast" in their
+    # agent file (e.g. "qwen3:1.7b"). Empty: every capability uses local_ai_model. Both models
+    # must fit in memory at once (OLLAMA_MAX_LOADED_MODELS=2), or each switch reloads one.
+    local_ai_fast_model: str = ""
     # Context window (prompt + answer) in tokens. Larger costs RAM and speed on CPU.
     local_ai_num_ctx: int = 4096
     # Upper bound on answer length for test case generation (the longest answer).

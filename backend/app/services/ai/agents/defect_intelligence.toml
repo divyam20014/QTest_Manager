@@ -4,7 +4,7 @@
 # the organization's own lists. Nothing changes the defect: a person turns a suggestion into
 # an approval, and someone who can edit the defect applies it.
 key = "defect_intelligence"
-version = "1.1.0"
+version = "1.2.0"
 name = "AI Defect Intelligence"
 category = "defects"
 description = "Checks a defect for missing details and duplicates, finds what to rerun, and suggests severity, priority and a possible cause."
@@ -36,6 +36,7 @@ output = "Findings and suggestions; the defect is not changed"
 
 [[capabilities]]
 key = "suggest_root_cause"
+model_tier = "fast"  # ADR-235: passed the fast-model gate (AI_PERFORMANCE.md)
 name = "Suggest a possible root cause"
 description = "Suggests a root-cause category, the reasoning and next steps."
 target = "defect"

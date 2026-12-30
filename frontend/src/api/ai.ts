@@ -307,6 +307,9 @@ export interface AIModelStatus {
   model: string
   reachable: boolean
   model_installed: boolean
+  /** ADR-235: the optional fast model for simple capabilities; null when none is configured. */
+  fast_model?: string | null
+  fast_model_installed?: boolean | null
 }
 
 export function getAIStatus(): Promise<AIModelStatus> {

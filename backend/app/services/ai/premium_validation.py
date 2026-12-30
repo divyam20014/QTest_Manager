@@ -16,6 +16,7 @@ from app.core.ai import prompts
 from app.core.audit import record_audit_event
 from app.core.errors import ConflictError
 from app.services.ai import insurance_fields
+from app.services.ai.model_choice import max_tokens_for
 from app.services.ai.premium import COMPONENT_LABELS, money, to_decimal
 from app.services.ai.runtime import RunContext
 
@@ -378,7 +379,7 @@ def explain(ctx: RunContext, subject: str, table: str) -> str | None:
         prompt=prompts.build_explanation_prompt(subject, table),
         contract=prompts.ExplanationOut,
         schema=prompts.EXPLANATION_SCHEMA,
-        max_tokens=300,
+        max_tokens=max_tokens_for("explain_premium"),
     )
     text = " ".join(answer.explanation.split())[:1200]
     invented = _numbers(text) - _numbers(table)

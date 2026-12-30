@@ -19,6 +19,7 @@ from app.core.audit import record_audit_event
 from app.models.defect import Defect
 from app.services import field_option_service
 from app.services.ai.defect_records import steps_text
+from app.services.ai.model_choice import max_tokens_for
 from app.services.ai.runtime import RunContext
 
 ROOT_CAUSES = [
@@ -119,7 +120,7 @@ def suggest(ctx: RunContext, defect: Defect, steps: str) -> dict[str, Any]:
         ),
         contract=prompts.DefectAnalysisOut,
         schema=prompts.defect_analysis_schema(severities, priorities, ROOT_CAUSES),
-        max_tokens=600,
+        max_tokens=max_tokens_for("analyze_defect"),
     )
     defect_text = _squash(
         " ".join(

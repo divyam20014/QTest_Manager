@@ -13,6 +13,7 @@ from uuid import UUID
 
 from app.core.ai import prompts
 from app.core.audit import record_audit_event
+from app.services.ai.model_choice import max_tokens_for
 from app.services.ai.premium_validation import _numbers
 from app.services.ai.runtime import RunContext
 
@@ -35,7 +36,7 @@ def write_prose(ctx: RunContext, scope_label: str, rows: list[dict[str, str]]) -
         prompt=prompts.build_status_report_prompt(scope_label, table),
         contract=prompts.StatusReportOut,
         schema=prompts.STATUS_REPORT_SCHEMA,
-        max_tokens=500,
+        max_tokens=max_tokens_for("qa_status_report"),
     )
     summary = _clean(answer.summary, _PROSE_LIMITS["summary"])
     risks = [_clean(r, _PROSE_LIMITS["item"]) for r in answer.risks if r.strip()][:3]

@@ -1,7 +1,7 @@
 # AI Test Architect (ADR-229). Phase 1 capabilities are the three test-design features that
 # existed before the platform; ADR-231 adds the BRD workflow (brd_to_drafts).
 key = "test_architect"
-version = "1.1.0"
+version = "1.2.0"
 name = "AI Test Architect"
 category = "test_design"
 description = "Designs and reviews test cases from your requirements."
@@ -42,6 +42,7 @@ output = "Suggestions; the test case is not changed"
 
 [[capabilities]]
 key = "analyze_requirement_change"
+model_tier = "fast"  # ADR-235: passed the fast-model gate (AI_PERFORMANCE.md)
 name = "Requirement change impact"
 description = "Compares a requirement with its previous version and flags linked test cases to re-check."
 target = "requirement"

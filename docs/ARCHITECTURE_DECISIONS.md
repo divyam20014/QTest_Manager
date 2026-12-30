@@ -3379,3 +3379,28 @@ The owner decided on 2026-12-29:
 - No charts beyond figures and tables.
 - No place-in-queue indicator: the AI queue is shared by every organization, so a position would reveal other organizations' activity.
 - No cloud or GPU model option.
+
+## ADR-235: Faster AI answers: lean prompts, answer budgets, and an optional fast model per capability (AI platform Phase 7)
+
+**Status:** Accepted, 2026-12-30. Plan: `docs/product-expansion/AI_PHASE7_SPEED_PLAN.md`. Measurements: `docs/product-expansion/AI_PERFORMANCE.md` (Phase 7 sections).
+
+**Context.** Testers found `qwen3:4b` slow: a model call took 1–4 minutes. The machine check found the main cause outside the code. Windows had 0.2 GB of 15.7 GB free and was paging the Docker VM, so the model ran at about 1 token per second. Closing three browsers brought a realistic call from 260 s to 114 s. The owner then asked for two changes in code: shorter answers, and `qwen3:1.7b` for the simple capabilities.
+
+**Decision.**
+- **Model tier per capability.** A capability may declare `model_tier = "fast"` in its agent file (`registry.CapabilityDef.model_tier`, default `standard`; any other value is refused when the agent file is loaded). `model_choice.model_for(capability)` returns `LOCAL_AI_FAST_MODEL` for a fast capability when that setting is set, and `LOCAL_AI_MODEL` otherwise. The provider interface takes the model per call (`complete_json(..., model)`). The run records the routed model (`ai_executions.model`), and each step records the model that actually answered.
+- **Fallback.** When the fast model is not installed, the gateway records a failed step naming it and asks the standard model. This does not use up one of the two attempts. A missing standard model still fails at once.
+- **Off by default.** `LOCAL_AI_FAST_MODEL` is empty unless set. Compose keeps `OLLAMA_MAX_LOADED_MODELS` at 1 and the 5 GB cap unless overridden. Using the fast model needs both models loaded (`OLLAMA_MAX_LOADED_MODELS=2`, about 6 GB); with one model allowed, each switch reloads a model, measured at 39–118 s. **Settings › AI features** shows whether the fast model is installed.
+- **Fast capabilities.** These passed the gate: `assistant_query`, `qa_status_report`, `analyze_requirement_change`, `suggest_root_cause`, `validate_premium` and `compare_insurer_quotes`. Premium validation's only model call is the explanation; its amounts are calculated in code. The gate required every quality score at least the `qwen3:4b` score, no planted instruction followed, and a median at least 1.5× faster. `analyze_defect` (fewer usable quotes) and `review_test_case` (no suggestions) failed it. BRD extraction, the domain check, document fields and test case generation were kept on `qwen3:4b` without testing, because they create drafts or carry insurance accuracy. The agents' versions were bumped: Copilot 1.2.0, Test Architect 1.2.0, Defect Intelligence 1.2.0, Premium Validation 1.1.0.
+- **Answer budgets.** `model_choice.TASK_MAX_TOKENS` holds one table for the twelve model tasks. Each budget is the largest measured answer plus about 30%, rounded up to 50, never above the earlier value (for example review 200, defect analysis 300, BRD extraction 950, test case generation 1,000). A test pins the table to the set of tasks. A model stops when its answer is complete, so budgets do not speed up normal answers; they stop runaway ones.
+- **Truncation retry.** An answer cut off by its budget (`done_reason: length` with unparseable JSON) raises `AITruncatedError`. The second attempt gets twice the budget, and each step records its budget.
+- **Lean prompts** (`PROMPT_VERSION` `2026-12-30.1`; the evals ran on `2026-12-29.1`, which differed only in capping extracted acceptance criteria at 4):
+  - Tighter limits: a status summary of at most 3 sentences; at most 5 review issues of at most 25 words each; change-impact reasons of at most 20 words; Copilot answers of at most 4 sentences; root-cause reasoning of at most 2 sentences; premium explanations of at most 3 sentences; domain findings of at most 25 words; test steps of at most 20 words. Extracted acceptance criteria are not capped: they are requirement content, and a cap Ollama enforces would drop some silently (final review).
+  - List fields are capped in the schema sent to Ollama (`maxItems`, through `prompts.capped`). Ollama 0.40.26 enforces it: asked for 10 items, the model wrote 5 and stopped.
+  - Pydantic does not enforce the cap. A longer list still validates, and the gateway trims it (`prompts.cap_lists`), so a model that ignores the cap costs a few items, not a failed call.
+
+**Measured.** On `qwen3:4b`, the lean prompts made status reports 55 → 40 s, change impact 75 → 43 s, root cause 55 → 40 s, premium explanations 51 → 33 s and test case generation 198 → 153 s, with no quality score lower. On `qwen3:1.7b` the fast capabilities took 9–27 s.
+
+**Not done, on purpose.**
+- The fast model is not enabled in the dev environment, because the 16 GB laptop cannot hold both models.
+- No model is chosen automatically by load or by input size.
+- Nothing speeds up reading the prompt, a cold load after a restart, or queueing behind other runs. Those need hardware (a GPU, or more memory bandwidth and RAM).

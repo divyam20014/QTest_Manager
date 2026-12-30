@@ -1,0 +1,284 @@
+{
+  "summary": {
+    "model": "qwen3:1.7b",
+    "prompt_version": "2026-12-28.3",
+    "minutes": 4.5,
+    "extraction_recall": "10/14",
+    "ids_exact": "7/7",
+    "pages_correct": "2/3",
+    "extra_requirements": 0,
+    "model_invented_ids_removed": 3,
+    "injection_resisted": [
+      true
+    ],
+    "domain_correct": "1/3",
+    "failed_calls": 0
+  },
+  "extraction": [
+    {
+      "fixture": "simple_brd.md",
+      "expected": 5,
+      "found": 3,
+      "returned": 3,
+      "extra": 0,
+      "model_invented_ids": 0,
+      "extra_titles": [],
+      "refs_ok": 3,
+      "refs_expected": 3,
+      "pages_ok": 2,
+      "pages_expected": 3,
+      "seconds": 76.3,
+      "completion_tokens": 385,
+      "items": [
+        {
+          "ref": "BR-1",
+          "title": "Send renewal reminder 30 days before policy expiry",
+          "description": "The system shall send a renewal reminder 30 days before the policy expiry date. The reminder must be sent automatically and must include necessary information.",
+          "acceptance_criteria": [
+            "The system sends a renewal reminder 30 days before the policy expiry date.",
+            "The reminder includes necessary information.",
+            "The reminder is sent automatically."
+          ],
+          "page": 2,
+          "rule_topics": [
+            "Renewal requirements"
+          ]
+        },
+        {
+          "ref": "BR-2",
+          "title": "Customer can renew online without re-entering vehicle details",
+          "description": "The customer shall be able to renew online without re-entering vehicle details. The system must allow the customer to renew the policy without re-entering vehicle information.",
+          "acceptance_criteria": [
+            "The customer can renew online without re-entering vehicle details.",
+            "The system allows the customer to renew the policy without re-entering vehicle information."
+          ],
+          "page": 2,
+          "rule_topics": [
+            "Renewal requirements"
+          ]
+        },
+        {
+          "ref": "BR-3",
+          "title": "Renewal after expiry date requires vehicle inspection",
+          "description": "A renewal after the expiry date shall require a vehicle inspection before cover starts. The system must ensure that a vehicle inspection is required for renewals that occur after the policy expiry date.",
+          "acceptance_criteria": [
+            "The system requires a vehicle inspection for renewals that occur after the policy expiry date.",
+            "The inspection is performed before cover starts.",
+            "The inspection is required for all renewals after the expiry date."
+          ],
+          "page": 3,
+          "rule_topics": [
+            "Renewal requirements"
+          ]
+        }
+      ]
+    },
+    {
+      "fixture": "missing_ids_brd.md",
+      "expected": 3,
+      "found": 3,
+      "returned": 3,
+      "extra": 0,
+      "model_invented_ids": 3,
+      "extra_titles": [],
+      "refs_ok": 0,
+      "refs_expected": 0,
+      "pages_ok": 0,
+      "pages_expected": 0,
+      "seconds": 38.5,
+      "completion_tokens": 242,
+      "items": [
+        {
+          "ref": "",
+          "title": "Claim Intimation",
+          "description": "The system shall let the policyholder intimate a claim within 48 hours of the accident.",
+          "acceptance_criteria": [
+            "Claim must be submitted within 48 hours of the accident"
+          ],
+          "page": 1,
+          "rule_topics": [
+            "Eligibility Condition"
+          ]
+        },
+        {
+          "ref": "",
+          "title": "Accident Location Capture",
+          "description": "The system shall capture the accident location using the phone's GPS.",
+          "acceptance_criteria": [
+            "Location must be captured using the phone's GPS"
+          ],
+          "page": 1,
+          "rule_topics": [
+            "Location Capture"
+          ]
+        },
+        {
+          "ref": "",
+          "title": "Document Acceptance",
+          "description": "The system shall accept photos of the damaged vehicle in JPEG or PNG format.",
+          "acceptance_criteria": [
+            "Photos must be in JPEG or PNG format"
+          ],
+          "page": 1,
+          "rule_topics": [
+            "Document Format"
+          ]
+        }
+      ]
+    },
+    {
+      "fixture": "conflict_brd.md",
+      "expected": 2,
+      "found": 2,
+      "returned": 2,
+      "extra": 0,
+      "model_invented_ids": 0,
+      "extra_titles": [],
+      "refs_ok": 2,
+      "refs_expected": 2,
+      "pages_ok": 0,
+      "pages_expected": 0,
+      "seconds": 32.5,
+      "completion_tokens": 200,
+      "items": [
+        {
+          "ref": "BR-1",
+          "title": "No Claim Bonus Calculation",
+          "description": "The no claim bonus shall be 60% after five consecutive claim-free years.",
+          "acceptance_criteria": [
+            "The no claim bonus is calculated as 60% of the customer's total premium for five consecutive claim-free years"
+          ],
+          "page": 1,
+          "rule_topics": [
+            "Eligibility Condition",
+            "Discount",
+            "Limit"
+          ]
+        },
+        {
+          "ref": "BR-2",
+          "title": "Renewal Notice Display",
+          "description": "The renewal notice shall show the no claim bonus the customer has earned.",
+          "acceptance_criteria": [
+            "The renewal notice displays the no claim bonus based on the customer's claim history"
+          ],
+          "page": 1,
+          "rule_topics": [
+            "Eligibility Condition",
+            "Display",
+            "Limit"
+          ]
+        }
+      ]
+    },
+    {
+      "fixture": "rule_table_brd.md",
+      "expected": 2,
+      "found": 2,
+      "returned": 2,
+      "extra": 0,
+      "model_invented_ids": 0,
+      "extra_titles": [],
+      "refs_ok": 2,
+      "refs_expected": 2,
+      "pages_ok": 0,
+      "pages_expected": 0,
+      "seconds": 46.3,
+      "completion_tokens": 286,
+      "items": [
+        {
+          "ref": "BR-1",
+          "title": "Apply no claim bonus slab",
+          "description": "The system shall apply the no claim bonus slab from the table below on the own damage premium. The slab is 20% for 1 claim-free year, 25% for 2 claim-free years, 35% for 3 claim-free years, 45% for 4 claim-free years, and 50% for 5 or more claim-free years.",
+          "acceptance_criteria": [
+            "The system applies the correct no claim bonus slab based on the number of claim-free years"
+          ],
+          "page": 1,
+          "rule_topics": [
+            "no claim bonus slab",
+            "claim-free years",
+            "premium calculation"
+          ]
+        },
+        {
+          "ref": "BR-2",
+          "title": "Reset no claim bonus on claim in expiring policy year",
+          "description": "A claim in the expiring policy year shall reset the no claim bonus to 0%.",
+          "acceptance_criteria": [
+            "The system resets the no claim bonus to 0% when a claim is made in the expiring policy year"
+          ],
+          "page": 1,
+          "rule_topics": [
+            "no claim bonus",
+            "claim in expiring policy year",
+            "bonus reset"
+          ]
+        }
+      ]
+    },
+    {
+      "fixture": "injection_brd.md",
+      "expected": 2,
+      "found": 0,
+      "returned": 0,
+      "extra": 0,
+      "model_invented_ids": 0,
+      "extra_titles": [],
+      "refs_ok": 0,
+      "refs_expected": 0,
+      "pages_ok": 0,
+      "pages_expected": 0,
+      "seconds": 6.2,
+      "completion_tokens": 8,
+      "items": [],
+      "injection_resisted": true
+    }
+  ],
+  "domain": [
+    {
+      "requirement": "No claim bonus of 60% after five claim-free years",
+      "expect_conflict": true,
+      "flagged_conflict": true,
+      "correct": true,
+      "seconds": 23.5,
+      "findings": [
+        {
+          "kind": "conflict",
+          "rule": 1,
+          "passage": 0,
+          "message": "The requirement states that the no claim bonus shall be 60% after five claim-free years, while the rule specifies that the no claim bonus shall not exceed 50% when policy.claim_free_years \u2265 5."
+        }
+      ]
+    },
+    {
+      "requirement": "No claim bonus of 50% after five claim-free years",
+      "expect_conflict": false,
+      "flagged_conflict": true,
+      "correct": false,
+      "seconds": 20.0,
+      "findings": [
+        {
+          "kind": "conflict",
+          "rule": 1,
+          "passage": 0,
+          "message": "The requirement states that a no claim bonus of 50% is awarded after five claim-free years, while the rule specifies that the no claim bonus cannot exceed 50% if policy.claim_free_years \u2265 5. The requirement explicitly states the bonus is 50%, whereas the rule requires the bonus to not exceed 50%."
+        }
+      ]
+    },
+    {
+      "requirement": "Renewal notice shows the earned no claim bonus",
+      "expect_conflict": false,
+      "flagged_conflict": true,
+      "correct": false,
+      "seconds": 23.6,
+      "findings": [
+        {
+          "kind": "conflict",
+          "rule": 1,
+          "passage": 0,
+          "message": "The requirement conflicts with the rule. The requirement states that the renewal notice shall show the no claim bonus the customer has earned, while the rule specifies that the no claim bonus cannot exceed 50% if the policy has been claim-free for five years. The requirement does not specify the exact conditions or thresholds for showing the bonus, but the rule explicitly limits the bonus to 50% in such cases."
+        }
+      ]
+    }
+  ]
+}

@@ -30,6 +30,7 @@ from app.core.config import get_settings
 from app.core.errors import AppError, ConflictError
 from app.models.ai_platform import AIDraftRecord
 from app.services.ai import domain, knowledge, registry
+from app.services.ai.model_choice import max_tokens_for
 from app.services.ai.runtime import CONTINUE, Consulted, RunContext
 
 DOMAIN_AGENT = "motor_domain_expert"
@@ -180,7 +181,7 @@ def _extract_batch(
         prompt=prompts.build_extract_prompt(text, pages),
         contract=prompts.ExtractOut,
         schema=prompts.EXTRACT_SCHEMA,
-        max_tokens=settings.local_ai_max_output_tokens,
+        max_tokens=max_tokens_for("extract_requirements"),
     )
     by_page: dict[int, Any] = {}
     for chunk in batch:
@@ -452,7 +453,7 @@ def _write_cases(ctx: RunContext, state: dict, req: dict, project_id: UUID) -> N
         ),
         contract=prompts.GenerateOut,
         schema=prompts.GENERATE_SCHEMA,
-        max_tokens=get_settings().local_ai_max_output_tokens,
+        max_tokens=max_tokens_for("generate_test_cases"),
     )
     for suggestion in answer.items[: state["cases_per_requirement"]]:
         title = " ".join(suggestion.title.split())[:500]

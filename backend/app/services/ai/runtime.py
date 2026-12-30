@@ -29,14 +29,21 @@ from pydantic import BaseModel, ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core.ai.base import AIProvider, AIProviderError, JSONResult
-from app.core.ai.prompts import PROMPT_VERSION
+from app.core.ai.base import (
+    AIModelMissingError,
+    AIProvider,
+    AIProviderError,
+    AITruncatedError,
+    JSONResult,
+)
+from app.core.ai.prompts import PROMPT_VERSION, cap_lists
 from app.core.config import get_settings
 from app.core.db import set_tenant_context
 from app.core.errors import ForbiddenError
 from app.core.logging import logger
 from app.models.ai_platform import AIExecution, AIExecutionStep
 from app.models.ai_usage import AIUsageLog
+from app.services.ai.model_choice import model_for
 from app.services.ai.registry import AgentDef, CapabilityDef
 from app.services.ai.tools import TOOLS
 
@@ -237,22 +244,57 @@ class RunContext:
         on_behalf = (
             {"agent": consult.agent.key, "agent_version": consult.version_label} if consult else {}
         )
-        model = get_settings().local_ai_model
+        model = model_for(self.capability)
+        standard = get_settings().local_ai_model
         attempts = 2
         tokens_in = tokens_out = 0
         last_error = ""
-        for attempt in range(1, attempts + 1):
+        attempt = 0
+        while attempt < attempts:
+            attempt += 1
+            truncated = False
             self.check_continue()
             started = time.monotonic()
             answer: JSONResult | None = None
             try:
                 answer = self.provider.complete_json(
-                    task=task, prompt=full_prompt, schema=schema, max_tokens=max_tokens
+                    task=task,
+                    prompt=full_prompt,
+                    schema=schema,
+                    max_tokens=max_tokens,
+                    model=model,
                 )
-                parsed = contract.model_validate(answer.data)
+                # ADR-235: lists beyond the schema's caps are trimmed, never rejected.
+                parsed = cap_lists(contract.model_validate(answer.data))
+            except AIModelMissingError as exc:
+                if model == standard:
+                    last_error = str(exc)
+                    retry = False
+                else:
+                    # ADR-235: the fast model is configured but not installed. Record it and
+                    # ask the standard model; this does not use up one of the two attempts.
+                    self.record_step(
+                        kind="model_call",
+                        name=task,
+                        status="failed",
+                        duration_ms=_ms(started),
+                        model=model,
+                        prompt_version=PROMPT_VERSION,
+                        detail={"attempt": attempt, "falling_back_to": standard, **on_behalf},
+                        error=str(exc),
+                    )
+                    logger.warning(
+                        "ai fast model missing, using the standard model execution_id=%s task=%s",
+                        self.execution.id,
+                        task,
+                    )
+                    model = standard
+                    attempt -= 1
+                    continue
             except AIProviderError as exc:
                 last_error = str(exc)
                 retry = exc.retryable and attempt < attempts
+                truncated = isinstance(exc, AITruncatedError)
             except ValidationError as exc:
                 last_error = f"The model's answer did not match the expected shape: {_first(exc)}"
                 retry = attempt < attempts
@@ -268,7 +310,7 @@ class RunContext:
                     prompt_version=PROMPT_VERSION,
                     prompt_tokens=answer.prompt_tokens,
                     completion_tokens=answer.completion_tokens,
-                    detail={"attempt": attempt, **on_behalf},
+                    detail={"attempt": attempt, "max_tokens": max_tokens, **on_behalf},
                 )
                 self._meter(tokens_in, tokens_out, success=True)
                 return parsed
@@ -284,9 +326,18 @@ class RunContext:
                 prompt_version=PROMPT_VERSION,
                 prompt_tokens=answer.prompt_tokens if answer else 0,
                 completion_tokens=answer.completion_tokens if answer else 0,
-                detail={"attempt": attempt, "retrying": retry, **on_behalf},
+                detail={
+                    "attempt": attempt,
+                    "retrying": retry,
+                    "max_tokens": max_tokens,
+                    **on_behalf,
+                },
                 error=last_error,
             )
+            if truncated:
+                # ADR-235: budgets sit close to the measured answer lengths; an answer cut
+                # off by its budget gets one more try with twice the room.
+                max_tokens *= 2
             logger.warning(
                 "ai model call failed execution_id=%s task=%s attempt=%s retry=%s",
                 self.execution.id,

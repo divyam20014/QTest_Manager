@@ -29,6 +29,14 @@ function statusText(status: AIModelStatus | undefined, failed: boolean): string 
   return `Ready: model ${status.model} on your own server.`
 }
 
+// ADR-235: simple capabilities may run on a smaller, faster model; without it they use the main one.
+function fastModelText(status: AIModelStatus | undefined): string | null {
+  if (!status?.fast_model) return null
+  return status.fast_model_installed
+    ? `Fast model ${status.fast_model}: installed`
+    : `Fast model ${status.fast_model}: not installed (simple tasks use the standard model)`
+}
+
 export function AISettingsForm({ initial }: { initial: TenantSettings }) {
   const queryClient = useQueryClient()
   const { show: showToast } = useToast()
@@ -45,6 +53,7 @@ export function AISettingsForm({ initial }: { initial: TenantSettings }) {
 
   const serverError = saveMutation.error instanceof ApiError ? saveMutation.error.message : null
   const ready = statusQuery.data?.reachable && statusQuery.data?.model_installed
+  const fastText = fastModelText(statusQuery.data)
 
   return (
     <Card>
@@ -64,6 +73,11 @@ export function AISettingsForm({ initial }: { initial: TenantSettings }) {
             {ready ? '✓ ' : ''}
             {statusText(statusQuery.data, statusQuery.isError)}
           </p>
+          {fastText && (
+            <p className="text-xs text-[var(--muted-foreground)]" data-testid="ai-fast-model-status">
+              {fastText}
+            </p>
+          )}
           <div className="flex items-center gap-3">
             <Button
               type="button"

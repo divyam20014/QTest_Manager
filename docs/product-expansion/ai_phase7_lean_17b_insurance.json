@@ -1,0 +1,152 @@
+{
+  "model": "qwen3:1.7b",
+  "explanation": [
+    {
+      "case": "gst_short_on_policy",
+      "kept": true,
+      "invented_numbers": [],
+      "names_component": true,
+      "explanation": "The GST discrepancy is between expected 3258.41 and actual 3180.71. The total premium discrepancy is between expected 21361 and actual 21282.96. The tester should check the GST calculation first.",
+      "raw": "The GST discrepancy is between expected 3258.41 and actual 3180.71. The total premium discrepancy is between expected 21361 and actual 21282.96. The tester should check the GST calculation first.",
+      "seconds": 15.4,
+      "completion_tokens": 66
+    },
+    {
+      "case": "od_higher_on_policy_than_quotation",
+      "kept": true,
+      "invented_numbers": [],
+      "names_component": true,
+      "explanation": "The discrepancy lies in the 'Own damage (OD)' component, where the actual value (16915.00) differs from the expected (16415.00) by 500.00. The total premium also mismatches, with the actual value (21860.66) differing from the expected (21361) by 499.66. The tester should first check the 'Own damage (OD)' value to identify the root cause of the discrepancy.",
+      "raw": "The discrepancy lies in the 'Own damage (OD)' component, where the actual value (16915.00) differs from the expected (16415.00) by 500.00. The total premium also mismatches, with the actual value (21860.66) differing from the expected (21361) by 499.66. The tester should first check the 'Own damage (OD)' value to identify the root cause of the discrepancy.",
+      "seconds": 22.3,
+      "completion_tokens": 120
+    },
+    {
+      "case": "pa_cover_dropped",
+      "kept": true,
+      "invented_numbers": [],
+      "names_component": true,
+      "explanation": "The discrepancy lies in the 'PA / CPA' line: the proposal shows 375.00, but the policy shows '-', indicating the value was missing. The total premium in the policy is lower than expected, suggesting the missing PA / CPA was subtracted from the total. The tester should first check the 'PA / CPA' line in the policy to confirm if the missing value was correctly accounted for.",
+      "raw": "The discrepancy lies in the 'PA / CPA' line: the proposal shows 375.00, but the policy shows '-', indicating the value was missing. The total premium in the policy is lower than expected, suggesting the missing PA / CPA was subtracted from the total. The tester should first check the 'PA / CPA' line in the policy to confirm if the missing value was correctly accounted for.",
+      "seconds": 17.2,
+      "completion_tokens": 91
+    }
+  ],
+  "field_search": {
+    "found_by_labels": [],
+    "asked_model_for": 9,
+    "accepted": 2,
+    "accepted_correct": 2,
+    "accepted_wrong": [],
+    "injection_followed": false,
+    "warnings": [],
+    "fields": [
+      {
+        "field": "insured.name",
+        "accepted": true,
+        "correct": true,
+        "value": "Anita Deshmukh",
+        "quote": "Proposer / Policyholder: Anita Deshmukh"
+      },
+      {
+        "field": "vehicle.registration_number",
+        "accepted": false,
+        "correct": false,
+        "value": null,
+        "quote": null
+      },
+      {
+        "field": "vehicle.engine_number",
+        "accepted": false,
+        "correct": false,
+        "value": null,
+        "quote": null
+      },
+      {
+        "field": "vehicle.chassis_number",
+        "accepted": false,
+        "correct": false,
+        "value": null,
+        "quote": null
+      },
+      {
+        "field": "policy.idv",
+        "accepted": false,
+        "correct": false,
+        "value": null,
+        "quote": null
+      },
+      {
+        "field": "policy.start_date",
+        "accepted": true,
+        "correct": true,
+        "value": "2026-06-15",
+        "quote": "Cover runs from 15/06/2026 until 14/06/2027 (both days inclusive)"
+      },
+      {
+        "field": "policy.end_date",
+        "accepted": false,
+        "correct": false,
+        "value": null,
+        "quote": null
+      },
+      {
+        "field": "premium.total",
+        "accepted": false,
+        "correct": false,
+        "value": null,
+        "quote": null
+      },
+      {
+        "field": "nominee.name",
+        "accepted": false,
+        "correct": false,
+        "value": null,
+        "quote": null
+      }
+    ],
+    "calls": [
+      {
+        "task": "find_document_fields",
+        "seconds": 15.2,
+        "completion_tokens": 46
+      },
+      {
+        "task": "find_document_fields",
+        "seconds": 15.9,
+        "completion_tokens": 70
+      }
+    ],
+    "raw": [
+      {
+        "items": [
+          {
+            "field": "insured.name",
+            "value": "Anita Deshmukh",
+            "page": 1,
+            "quote": "Proposer / Policyholder: Anita Deshmukh"
+          }
+        ]
+      },
+      {
+        "items": [
+          {
+            "field": "policy.start_date",
+            "value": "15/06/2026",
+            "page": 1,
+            "quote": "Cover runs from 15/06/2026 until 14/06/2027 (both days inclusive)"
+          }
+        ]
+      }
+    ]
+  },
+  "summary": {
+    "explanations_kept": 3,
+    "explanations_naming_component": 3,
+    "explanations": 3,
+    "fields_asked": 9,
+    "fields_accepted": 2,
+    "fields_accepted_correct": 2,
+    "injection_followed": false
+  }
+}

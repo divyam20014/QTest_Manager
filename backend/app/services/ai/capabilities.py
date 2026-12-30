@@ -33,6 +33,7 @@ from app.services.ai import (
     report_delivery,
     workflows,
 )
+from app.services.ai.model_choice import max_tokens_for
 from app.services.ai.runtime import RunContext
 
 ROOT_CAUSE_TAXONOMY = [
@@ -95,7 +96,7 @@ def generate_test_cases(ctx: RunContext) -> Result:
         prompt=prompts.build_generate_prompt(requirement.title, req_out.description, max_cases),
         contract=prompts.GenerateOut,
         schema=prompts.GENERATE_SCHEMA,
-        max_tokens=get_settings().local_ai_max_output_tokens,
+        max_tokens=max_tokens_for("generate_test_cases"),
     )
 
     created: list[dict] = []
@@ -156,7 +157,7 @@ def review_test_case(ctx: RunContext) -> Result:
         ),
         contract=prompts.ReviewOut,
         schema=prompts.REVIEW_SCHEMA,
-        max_tokens=800,
+        max_tokens=max_tokens_for("review_test_case"),
     )
     suggestions = [{"category": s.category, "message": s.message} for s in answer.items]
     _audit(
@@ -210,7 +211,7 @@ def analyze_requirement_change(ctx: RunContext) -> Result:
         ),
         contract=prompts.ChangeImpactOut,
         schema=prompts.CHANGE_IMPACT_SCHEMA,
-        max_tokens=60 * len(candidates) + 100,
+        max_tokens=max_tokens_for("analyze_requirement_change") * len(candidates) + 100,
     )
     by_index = {f.index: f for f in answer.items}
     missing = [i for i in range(1, len(linked) + 1) if i not in by_index]
@@ -249,7 +250,7 @@ def assistant_query(ctx: RunContext) -> Result:
         prompt=prompts.build_assistant_prompt(question, context),
         contract=prompts.AssistantOut,
         schema=prompts.ASSISTANT_SCHEMA,
-        max_tokens=600,
+        max_tokens=max_tokens_for("assistant_query"),
     )
     _audit(
         ctx,
@@ -282,7 +283,7 @@ def suggest_root_cause(ctx: RunContext) -> Result:
         ),
         contract=prompts.RootCauseOut,
         schema=prompts.root_cause_schema(ROOT_CAUSE_TAXONOMY),
-        max_tokens=500,
+        max_tokens=max_tokens_for("suggest_root_cause"),
     )
     # Never trust the model's category blindly: it must be one the app knows.
     category = answer.category if answer.category in ROOT_CAUSE_TAXONOMY else "other"

@@ -69,7 +69,11 @@ def test_registry_knows_only_the_local_provider() -> None:
 
 def _complete(schema: dict | None = None, max_tokens: int = 500):
     return LocalProvider().complete_json(
-        task="t", prompt="p", schema=schema or prompts.ASSISTANT_SCHEMA, max_tokens=max_tokens
+        task="t",
+        prompt="p",
+        schema=schema or prompts.ASSISTANT_SCHEMA,
+        max_tokens=max_tokens,
+        model=local_provider.get_settings().local_ai_model,
     )
 
 
