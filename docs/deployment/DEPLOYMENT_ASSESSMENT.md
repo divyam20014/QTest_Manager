@@ -16,7 +16,7 @@ later sections of this pass (and future readers) don't re-derive it.
 - **Frontend**: React + TypeScript + Vite. Dev: Vite dev server
   (`frontend/Dockerfile`). Production: a real multi-stage build
   (`frontend/Dockerfile.prod`) producing a static bundle served by
-  `nginx:1.27-alpine`.
+  `nginx:1.31-alpine`.
 - **Database/ORM/migrations**: SQLAlchemy ORM, Alembic for schema migrations
   (sequential revision chain, currently well past 50 migrations across six
   tiers of feature work). Two Postgres roles per ADR-006: an owner role for
