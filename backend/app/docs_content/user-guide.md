@@ -548,7 +548,8 @@ Writing a test case:
    **Save & Submit for Review** also sends it for review; for that, the module,
    preconditions, test data, steps and expected result (the fields marked *)
    must be filled in. A draft you saved without them can be completed later, and
-   Submit for Review names anything still missing. **Cancel** asks first if you
+   **Submit for Review** names anything still missing; if that is only the module,
+   you choose it in the same dialog. **Cancel** asks first if you
    have unsaved changes. The Test Case ID appears once the case is saved. The
    Requirement / User Story ID links the case to the requirement with that ID.
 3. **Quick add** (in the more-actions menu) saves a draft from a title, a

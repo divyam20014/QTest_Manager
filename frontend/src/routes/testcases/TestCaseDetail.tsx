@@ -5,7 +5,7 @@ import { ArrowLeft } from 'lucide-react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ApiError } from '@/api/client'
 import {} from '@/routes/defects/DefectActionDialogs'
-import { approveTestCase, deleteTestCase, deprecateTestCase, duplicateTestCase, unquarantineTestCase, getTestCase, getTestCaseHistory, listTestCaseExecutions, listTestCaseVersions, requestChanges, submitForReview } from '@/api/testCases'
+import { approveTestCase, deleteTestCase, deprecateTestCase, duplicateTestCase, unquarantineTestCase, getTestCase, getTestCaseHistory, listTestCaseExecutions, listTestCaseVersions, requestChanges } from '@/api/testCases'
 import { listUsers } from '@/api/users'
 import { Tabs } from '@/components/ui/tabs'
 import { StatusBadge } from '@/components/ui/StatusBadge'
@@ -17,7 +17,6 @@ import { Button } from '@/components/ui/button'
 import { useConfirm } from '@/components/ui/useConfirm'
 import { Dialog, DialogFooter } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
-import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/lib/auth'
 import { hasPermission, isAdmin } from '@/api/auth'
@@ -30,6 +29,7 @@ import { useCanListUsers } from '@/lib/useCanListUsers'
 import { FormError } from '@/components/ui/form-field'
 import { ExecutionStatusBadge } from './ExecutionStatusBadge'
 import { STATUS_DISPLAY } from './statusDisplay'
+import { SubmitForReviewDialog } from './SubmitForReviewDialog'
 import { testCaseEditPath, testCasePath } from '@/lib/entityRoutes'
 import { ReviewWithAIDialog } from '@/routes/testcases/detail/ReviewWithAIDialog'
 import { buildTabs } from '@/routes/testcases/detail/buildTabs'
@@ -45,7 +45,6 @@ export function TestCaseDetail() {
   const [reviewOpen, setReviewOpen] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const [submitReviewOpen, setSubmitReviewOpen] = useState(false)
-  const [reviewerId, setReviewerId] = useState('')
   const [requestChangesOpen, setRequestChangesOpen] = useState(false)
   const [changesComment, setChangesComment] = useState('')
 
@@ -88,16 +87,14 @@ export function TestCaseDetail() {
     onError: (err) => showToast('error', err instanceof ApiError ? err.message : 'Could not duplicate the test case'),
   })
 
-  const ACTION_SUCCESS_MESSAGE: Record<'submit' | 'approve' | 'deprecate' | 'delete', string> = {
-    submit: 'Submitted for review.',
+  const ACTION_SUCCESS_MESSAGE: Record<'approve' | 'deprecate' | 'delete', string> = {
     approve: 'Test case approved.',
     deprecate: 'Test case deprecated.',
     delete: 'Test case deleted.',
   }
 
   const runAction = useMutation({
-    mutationFn: async (action: 'submit' | 'approve' | 'deprecate' | 'delete'): Promise<unknown> => {
-      if (action === 'submit') return submitForReview(testCaseId!, reviewerId || null)
+    mutationFn: async (action: 'approve' | 'deprecate' | 'delete'): Promise<unknown> => {
       if (action === 'approve') return approveTestCase(testCaseId!, caseQuery.data?.row_version)
       if (action === 'deprecate') return deprecateTestCase(testCaseId!)
       return deleteTestCase(testCaseId!)
@@ -105,10 +102,6 @@ export function TestCaseDetail() {
     onSuccess: (_, action) => {
       setActionError(null)
       showToast('success', ACTION_SUCCESS_MESSAGE[action])
-      if (action === 'submit') {
-        setSubmitReviewOpen(false)
-        setReviewerId('')
-      }
       if (action === 'delete') {
         navigate(`/projects/${testCase!.project_id}/test-cases`)
         return
@@ -344,31 +337,13 @@ export function TestCaseDetail() {
         open={quarantineOpen}
         onClose={() => setQuarantineOpen(false)}
       />
-      <Dialog open={submitReviewOpen} onClose={() => setSubmitReviewOpen(false)} title="Submit for Review">
-        <div className="flex flex-col gap-3 text-sm">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="reviewer">Reviewer (optional)</Label>
-            <Select id="reviewer" value={reviewerId} onChange={(e) => setReviewerId(e.target.value)}>
-              <option value="">Anyone who can approve</option>
-              {(usersQuery.data ?? [])
-                .filter((u) => u.role === 'admin' || u.role === 'manager')
-                .map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.name}
-                  </option>
-                ))}
-            </Select>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" size="sm" onClick={() => setSubmitReviewOpen(false)}>
-              Cancel
-            </Button>
-            <Button size="sm" disabled={runAction.isPending} onClick={() => runAction.mutate('submit')}>
-              {runAction.isPending ? 'Submitting…' : 'Submit'}
-            </Button>
-          </DialogFooter>
-        </div>
-      </Dialog>
+      <SubmitForReviewDialog
+        testCase={testCase}
+        users={usersQuery.data ?? []}
+        canEdit={canEdit}
+        open={submitReviewOpen}
+        onClose={() => setSubmitReviewOpen(false)}
+      />
       <Dialog open={requestChangesOpen} onClose={() => setRequestChangesOpen(false)} title="Request Changes">
         <div className="flex flex-col gap-3 text-sm">
           <div className="flex flex-col gap-1.5">

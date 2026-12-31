@@ -708,7 +708,7 @@ def test_bulk_review_by_scope_covers_products_and_modules_under_it(
     )
     # The one outside Banking has no module, so it cannot be submitted: reported, left as it was.
     assert (everything["succeeded"], everything["failed"]) == (0, 1), everything
-    assert "repo_module_id" in everything["items"][0]["error"]
+    assert "Module" in everything["items"][0]["error"]
     assert _ok(author.get(f"{R}/test-cases/{outside}"))["status"] == "draft"
     assert qa.post(bulk, json={"action": "approve", "scope": {"level": "domain"}}).status_code == 422
     assert qa.post(bulk, json={"action": "approve", "test_case_ids": inside, "scope": scope}).status_code == 422

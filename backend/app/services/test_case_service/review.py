@@ -12,7 +12,7 @@ from app.core.errors import (
     ConflictError,
     ForbiddenError,
     NotFoundError,
-    ValidationAppError,
+    required_fields_error,
 )
 from app.models.identity import User
 from app.models.test_case import TestCase
@@ -84,7 +84,7 @@ def submit_for_review(
     version = _get_current_version(db, case)
     missing = missing_for_review(case, version, len(_steps_for_version(db, version.id)))
     if missing:
-        raise ValidationAppError("Required fields missing: " + ", ".join(missing), fields=missing)
+        raise required_fields_error(missing)
 
     if reviewer_id is not None:
         reviewer = db.execute(

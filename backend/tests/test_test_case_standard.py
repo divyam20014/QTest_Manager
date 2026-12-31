@@ -171,6 +171,10 @@ def test_submit_for_review_names_every_missing_field(client, platform_admin) -> 
         "steps",
     }
     assert error["fields"]["module_id"] == "Module is required"
+    # The message is shown to people, so it uses names, not API keys.
+    assert error["message"] == (
+        "Required fields missing: Module, Preconditions, Test data, Expected result, Steps"
+    )
     # Still a draft: nothing moved.
     assert get_case(client, case["id"])["status"] == "draft"
     # Whitespace counts as missing, each field alone is reported alone.
