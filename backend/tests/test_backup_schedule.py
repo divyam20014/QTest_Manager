@@ -18,6 +18,7 @@ pytestmark = pytest.mark.skipif(BASH is None, reason="needs bash")
 
 def _stub(path: Path, *, exit_code: int, marker: Path) -> Path:
     path.write_text(f'#!/usr/bin/env bash\necho ran > "{marker.as_posix()}"\nexit {exit_code}\n')
+    path.chmod(0o755)  # run directly, like the real scripts
     return path
 
 

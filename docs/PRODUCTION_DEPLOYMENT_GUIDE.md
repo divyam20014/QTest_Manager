@@ -219,7 +219,10 @@ Put the settings in `/etc/qtesthub/backup.env` (template: `backup.env.example`),
 file that holds only backup settings and not the application's `.env`. With
 `STORAGE_BACKEND=s3` set `BACKUP_SKIP_ATTACHMENTS=true`. The cron and systemd files
 were not run on a real host; try one run by hand (`sudo -u qtesthub` ...) before
-relying on the timer. Do a restore drill into a scratch database at least quarterly.
+relying on the timer. The scripts must be executable: Git keeps that, but a copy made on
+Windows may lose it, and the run then stops with "Permission denied"; fix it with
+`chmod +x scripts/*.sh deployment/scripts/*.sh`. Do a restore drill into a scratch
+database at least quarterly.
 
 **Restore** (`scripts/db_restore.sh [--yes] <dump-file>[.enc]`) is destructive —
 it drops and recreates the target database. Stop `api` and `worker` first.
