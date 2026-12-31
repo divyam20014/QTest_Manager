@@ -156,7 +156,9 @@ jobs:
       - name: Compose files are valid
         run: |
           docker compose -f docker-compose.prod.yml --env-file .env.example config -q
-          docker compose -f docker-compose.yml config -q
+          # The development file has no defaults for these two; the values are only placeholders.
+          POSTGRES_PASSWORD=placeholder AI_CREDENTIAL_ENCRYPTION_KEY=placeholder \
+            docker compose -f docker-compose.yml config -q
       - name: Build the production frontend image
         run: docker build -f frontend/Dockerfile.prod -t qtest-web:ci frontend
       - name: Scan the production frontend image (Trivy)
