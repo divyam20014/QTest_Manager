@@ -25,6 +25,7 @@ import { CREATE_SECTION_OF, SECTION_OF, SECTION_TITLES, emptyFormValues, isDirty
 import { allowedNextStatuses, planTransition, resolutionRule } from '@/lib/defectWorkflow'
 
 import { STEP_FIELD_SETS, validateSteps } from '@/lib/stepBuilder'
+import { storeDefect } from '@/lib/storeDefect'
 import { useToast } from '@/lib/toast'
 import { useCanListUsers } from '@/lib/useCanListUsers'
 import { type DefectFormPrefill } from '../DefectFormPage'
@@ -236,6 +237,7 @@ export function useDefectForm({ mode, defect }: { mode: 'create' | 'edit'; defec
     },
     onSuccess: (savedDefect) => {
       setSaved(true)
+      storeDefect(queryClient, savedDefect)
       queryClient.invalidateQueries({ queryKey: ['defects'] })
       queryClient.invalidateQueries({ queryKey: ['test-cases'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })

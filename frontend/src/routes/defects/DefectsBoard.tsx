@@ -8,6 +8,7 @@ import { listDefectsPage, updateDefectStatus, type Defect, type DefectFieldCatal
 import { BoardView, type BoardCardData, type MoveOutcome } from '@/components/list/BoardView'
 import { useBoardColumns, type BoardColumnState } from '@/lib/board'
 import { DEFECT_STATUSES, planTransition, statusMoveNeedsInput, transitionMenu } from '@/lib/defectWorkflow'
+import { storeDefect } from '@/lib/storeDefect'
 import { useDefectPermissions } from '@/lib/useDefectPermissions'
 import type { ActionDefect } from './DefectActionDialogs'
 import { defectPath } from '@/lib/entityRoutes'
@@ -99,7 +100,8 @@ export function DefectsBoard({
       return 'deferred'
     }
     try {
-      await updateDefectStatus(defect.id, { status: to as Defect['status'], expected_version: defect.row_version })
+      const saved = await updateDefectStatus(defect.id, { status: to as Defect['status'], expected_version: defect.row_version })
+      storeDefect(queryClient, saved)
     } catch (err) {
       // Someone else changed it: reload the board so the card shows where it is now.
       if (isStaleWrite(err)) void queryClient.invalidateQueries({ queryKey: ['defects'] })

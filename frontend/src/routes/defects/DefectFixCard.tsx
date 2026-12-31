@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Combobox } from '@/components/ui/combobox'
 import { FormError, FormField } from '@/components/ui/form-field'
+import { storeDefect } from '@/lib/storeDefect'
 import { useToast } from '@/lib/toast'
 
 const NONE = { value: '', label: 'None' }
@@ -34,7 +35,8 @@ export function DefectFixCard({ defect, canEdit }: { defect: Defect; canEdit: bo
         fixed_in_release_id: released || null,
         expected_version: defect.row_version,
       }),
-    onSuccess: () => {
+    onSuccess: (updated) => {
+      storeDefect(queryClient, updated)
       void queryClient.invalidateQueries({ queryKey: ['defects'] })
       setEditing(false)
       showToast('success', 'Release and build saved')

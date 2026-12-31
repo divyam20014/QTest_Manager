@@ -21,6 +21,7 @@ import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { useDefectPermissions } from '@/lib/useDefectPermissions'
 import { allowedNextStatuses, planTransition, resolutionExplanation, transitionMenu } from '@/lib/defectWorkflow'
+import { storeDefect } from '@/lib/storeDefect'
 import { useToast } from '@/lib/toast'
 import { useCanListUsers } from '@/lib/useCanListUsers'
 import { defectPath } from '@/lib/entityRoutes'
@@ -30,7 +31,9 @@ export type ActionDefect = Pick<Defect, 'id' | 'status' | 'title' | 'display_id'
 
 function useRefreshDefects() {
   const queryClient = useQueryClient()
-  return () => {
+  return (saved?: Defect) => {
+    // First, so a change made before the refetch lands carries the new version.
+    if (saved) storeDefect(queryClient, saved)
     void queryClient.invalidateQueries({ queryKey: ['defects'] })
     void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
     void queryClient.invalidateQueries({ queryKey: ['test-cases'] })
@@ -86,7 +89,7 @@ function StatusChangeForm({ defect, initialTarget, onClose }: { defect: ActionDe
         expected_version: seenVersion,
       }),
     onSuccess: (updated) => {
-      refresh()
+      refresh(updated)
       show('success', `${defect.display_id ?? 'Defect'} is now ${updated.status_label ?? updated.status}`)
       onClose()
     },
@@ -217,8 +220,8 @@ function AssignForm({ defect, onClose }: { defect: ActionDefect; onClose: () => 
       }
       return updated
     },
-    onSuccess: () => {
-      refresh()
+    onSuccess: (updated) => {
+      refresh(updated)
       show('success', assignee ? 'Defect assigned' : 'Defect unassigned')
       onClose()
     },

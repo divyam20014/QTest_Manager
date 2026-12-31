@@ -98,6 +98,21 @@ describe('Defect detail: status from the menu', () => {
     expect(await screen.findByText(/BUG_000001 is now/)).toBeInTheDocument()
   })
 
+  it('sends the new version with a second change made before the page has read the defect again', async () => {
+    renderPage()
+    await screen.findByRole('button', { name: 'Change status' })
+    // The refetch after the first change never lands.
+    getDefect.mockReturnValue(new Promise(() => undefined))
+    updateDefectStatus.mockResolvedValueOnce({ ...defect('In Progress'), row_version: 4 }).mockResolvedValueOnce({ ...defect('Fixed'), row_version: 5 })
+    await userEvent.click(screen.getByRole('button', { name: 'Change status' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'In Progress' }))
+    await screen.findByText(/BUG_000001 is now In Progress/)
+    await userEvent.click(screen.getByRole('button', { name: 'Change status' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Fixed' }))
+    await waitFor(() => expect(updateDefectStatus).toHaveBeenCalledTimes(2))
+    expect(updateDefectStatus).toHaveBeenLastCalledWith('d1', expect.objectContaining({ status: 'Fixed', expected_version: 4 }))
+  })
+
   it('still opens the dialog when a resolution has to be chosen', async () => {
     renderPage()
     await userEvent.click(await screen.findByRole('button', { name: 'Change status' }))
