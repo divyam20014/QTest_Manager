@@ -40,6 +40,16 @@ class ValidationAppError(AppError):
         self.fields = fields
 
 
+def required_fields_error(missing: dict[str, str]) -> ValidationAppError:
+    """Names the missing fields as people see them ("Module, Test data"), not by their API
+    keys. `error.fields` keeps the keys for the form."""
+    names = [
+        key.removeprefix("repo_").removesuffix("_id").replace("_", " ").capitalize()
+        for key in missing
+    ]
+    return ValidationAppError("Required fields missing: " + ", ".join(names), fields=missing)
+
+
 class RateLimitedError(AppError):
     def __init__(self, message: str = "Too many requests") -> None:
         super().__init__("rate_limited", message, status_code=429)

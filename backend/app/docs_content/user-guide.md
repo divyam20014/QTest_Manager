@@ -186,6 +186,10 @@ If your organization has AI switched on, AI helps in a few places:
 
 Everything AI produces is a suggestion or a draft for you to check.
 
+If your admin has switched on **Allow external AI**, writing and reviewing test
+cases and analysing defects may use an outside AI model, which is faster. The task's
+steps show which model answered. All other AI tasks stay on your own server.
+
 The AI model runs on your organization's own server, so a request usually takes
 1–2 minutes. While it works, the dialog shows what it is doing. You can close the
 dialog: the work carries on, and you find it on the **AI** page under **Tasks**,
@@ -544,7 +548,8 @@ Writing a test case:
    **Save & Submit for Review** also sends it for review; for that, the module,
    preconditions, test data, steps and expected result (the fields marked *)
    must be filled in. A draft you saved without them can be completed later, and
-   Submit for Review names anything still missing. **Cancel** asks first if you
+   **Submit for Review** names anything still missing; if that is only the module,
+   you choose it in the same dialog. **Cancel** asks first if you
    have unsaved changes. The Test Case ID appears once the case is saved. The
    Requirement / User Story ID links the case to the requirement with that ID.
 3. **Quick add** (in the more-actions menu) saves a draft from a title, a

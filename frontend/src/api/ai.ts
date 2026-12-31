@@ -310,6 +310,25 @@ export interface AIModelStatus {
   /** ADR-235: the optional fast model for simple capabilities; null when none is configured. */
   fast_model?: string | null
   fast_model_installed?: boolean | null
+  /** ADR-236: external providers, in the order they are tried. */
+  external?: ExternalAIStatus[]
+}
+
+export interface ExternalAIStatus {
+  provider: string
+  label: string
+  model: string | null
+  state: 'not_configured' | 'not_approved' | 'paused' | 'limit_reached' | 'ready'
+  approved_tasks: string[]
+  requests_left: number | null
+  requests_limit: number | null
+  units_left: number | null
+  units_limit: number | null
+  unit: string
+  paused_until: string | null
+  last_error: string | null
+  last_error_at: string | null
+  last_success_at: string | null
 }
 
 export function getAIStatus(): Promise<AIModelStatus> {

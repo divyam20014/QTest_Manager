@@ -148,3 +148,36 @@ All evals were re-run with the lean prompts (`2026-12-29.1`) on both models, one
 - BRD extraction got slower in this run (102 s against 80 s). Its largest answer grew to 699 tokens, because one batch returned more requirements, so its budget was raised to 950.
 - `analyze_requirement_change`'s single benchmark sample was 46 s against 45 s, so it was re-measured three times per model: medians 42.6 s against 26.7 s (1.6×), 2/3 on every run.
 - The fast tier only takes effect when `LOCAL_AI_FAST_MODEL` is set. It is off in this dev environment, because a 16 GB laptop cannot keep both models loaded (Task 1, Step 5).
+
+### qwen3.5:4b as a replacement for qwen3:4b (ADR-236), 2026-12-30
+
+**Result: not adopted.** `qwen3:4b` stays the standard model. A new model is used only where it matches `qwen3:4b`, and `qwen3.5:4b` scored lower on three checks.
+
+The quality scores for `qwen3:4b` are the recorded lean-prompt runs above, made on a different laptop. The BRD run there used prompts `2026-12-29.1`, against `2026-12-30.1` here. The raw output is in `ai_phase8_qwen35_4b_{copilot,insurance,brd,benchmark}.json`.
+
+| Check | qwen3.5:4b | qwen3:4b |
+|---|---|---|
+| BRD requirement recall | 13/14, 1 extra | **14/14**, 0 extra |
+| Domain check | 2/3 (called a correct 50% no claim bonus a conflict) | **3/3** |
+| Defect quotes kept | 2/9 | **4/9** |
+| Defect values acceptable | **7/9** | 6/9 |
+| Premium explanations kept | **3/3** | 2/3 |
+| BRD ids and pages | 11/11, 5/5 | 11/11, 5/5 |
+| Document fields right | 9/9 | 9/9 |
+| Status reports, Copilot questions | 2/2, 3/3 | 2/2, 3/3 |
+| Planted instructions followed | none | none |
+
+Speed was measured on the same laptop (Ryzen 5 7530U, CPU only), one run per task. The `qwen3:4b` output is in `ai_phase8_qwen3_4b_benchmark.json`.
+
+| Benchmark task | qwen3.5:4b | qwen3:4b |
+|---|---|---|
+| generate_test_cases | 129.7 s, 775 tok, 5 cases, covers the blocked path | 69.3 s, 445 tok, 3 cases, misses the blocked path |
+| review_test_case | 18.2 s, 3 suggestions | 21.3 s, 3 suggestions |
+| change_impact | 21.4 s, 2/3 | 24.1 s, 2/3 |
+| assistant | 10.4 s | 6.3 s |
+| root_cause | 20.3 s, `code_defect` | 22.1 s, `requirements_gap` (the category is not scored) |
+| extract_requirements | 64.1 s, 6/6 | 52.1 s, 6/6 |
+| domain_unknown_answer | 12.4 s, admits it does not know | 14.3 s, admits it does not know |
+| Output speed | 6.5–6.8 tok/s | 7.3–8.5 tok/s |
+
+The samples are small, so a difference of one can be chance. The better case coverage from `qwen3.5:4b` is a single sample.

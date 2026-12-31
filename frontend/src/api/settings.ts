@@ -9,6 +9,8 @@ export interface TenantSettings {
   ai_enabled: boolean
   /** ADR-228: always 'local' (the organization's own model server). */
   ai_provider: string
+  /** ADR-236: test case and defect text may go to external AI providers. */
+  ai_external_allowed?: boolean
   ip_allowlist: string[]
   primary_domain: TenantDomain | null
   /** ADR-139: the domains projects may use, and whether this is the organization's own list. */
@@ -28,6 +30,7 @@ export interface TenantSettingsUpdateRequest {
   default_currency_code?: string
   default_timezone?: string
   ai_enabled?: boolean
+  ai_external_allowed?: boolean
   ip_allowlist?: string[]
   // Omit to leave unchanged; null clears it.
   primary_domain?: TenantDomain | null

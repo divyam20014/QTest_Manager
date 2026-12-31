@@ -139,6 +139,7 @@ EXCLUDED_TABLES: dict[str, str] = {
     "service_tokens": "integration tokens (credentials)",
     "background_jobs": "internal job queue, with internal file references",
     "rate_limit_counters": "short-lived request-rate counters (ADR-216)",
+    "ai_provider_state": "the server's shared external-AI allowance (ADR-236); no tenant data",
     "idempotency_keys": "short-lived request de-duplication",
     "import_sessions": "uploads waiting to be committed",
     "entity_counters": "counters behind display IDs; the IDs are on the records",

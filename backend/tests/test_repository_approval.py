@@ -661,14 +661,25 @@ def test_bulk_submit_and_approve_report_each_case(client: TestClient, platform_a
     qa = org.user("bqa", "qa_lead")
     cases = [org.case(author, f"Bulk case {n}")["id"] for n in range(3)]
 
-    submitted = _ok(author.post(f"{R}/test-cases/bulk-review", json={"action": "submit", "test_case_ids": cases}))
+    submitted = _ok(
+        author.post(
+            f"{R}/test-cases/bulk-review", json={"action": "submit", "test_case_ids": cases}
+        )
+    )
     assert (submitted["succeeded"], submitted["failed"]) == (3, 0), submitted
     # Without the approve permission the whole call is refused.
-    assert author.post(f"{R}/test-cases/bulk-review", json={"action": "approve", "test_case_ids": cases}).status_code == 403
+    assert (
+        author.post(
+            f"{R}/test-cases/bulk-review", json={"action": "approve", "test_case_ids": cases}
+        ).status_code
+        == 403
+    )
 
     # One is already approved elsewhere: it is reported, the rest still go through.
     _decide(qa, cases[0], "approve")
-    approved = _ok(qa.post(f"{R}/test-cases/bulk-review", json={"action": "approve", "test_case_ids": cases}))
+    approved = _ok(
+        qa.post(f"{R}/test-cases/bulk-review", json={"action": "approve", "test_case_ids": cases})
+    )
     assert (approved["succeeded"], approved["failed"]) == (2, 1)
     failed = next(i for i in approved["items"] if not i["ok"])
     assert failed["test_case_id"] == cases[0] and failed["error"]
@@ -683,7 +694,9 @@ def test_bulk_review_by_scope_covers_products_and_modules_under_it(
     author = org.user("sauthor", "manager")
     qa = org.user("sqa", "qa_lead")
     other_domain = _ok(org.admin.post(f"{R}/domains", json={"name": "Insurance"}))["id"]
-    inside = [org.case(author, f"In scope {n}")["id"] for n in range(2)]  # in Banking > Cards > Payments
+    inside = [
+        org.case(author, f"In scope {n}")["id"] for n in range(2)
+    ]  # in Banking > Cards > Payments
     outside = org.case(author, "Elsewhere", repo_module_id=None, repo_domain_id=other_domain)["id"]
     bulk = f"{R}/test-cases/bulk-review"
 
@@ -696,7 +709,9 @@ def test_bulk_review_by_scope_covers_products_and_modules_under_it(
     # (An Admin may decide what they submit themselves; others need someone else to approve.)
     refused = _ok(qa.post(bulk, json={"action": "approve", "scope": scope, "include_drafts": True}))
     assert refused["failed"] == 2 and "someone else" in refused["items"][0]["error"]
-    done = _ok(org.admin.post(bulk, json={"action": "approve", "scope": scope}))  # waiting for review
+    done = _ok(
+        org.admin.post(bulk, json={"action": "approve", "scope": scope})
+    )  # waiting for review
     assert (done["succeeded"], done["failed"]) == (2, 0), done
     for case_id in inside:
         assert _ok(author.get(f"{R}/test-cases/{case_id}"))["status"] == "approved"
@@ -704,14 +719,23 @@ def test_bulk_review_by_scope_covers_products_and_modules_under_it(
 
     # Everything at once, and the request shape is validated.
     everything = _ok(
-        org.admin.post(bulk, json={"action": "approve", "scope": {"level": "all"}, "include_drafts": True})
+        org.admin.post(
+            bulk, json={"action": "approve", "scope": {"level": "all"}, "include_drafts": True}
+        )
     )
     # The one outside Banking has no module, so it cannot be submitted: reported, left as it was.
     assert (everything["succeeded"], everything["failed"]) == (0, 1), everything
-    assert "repo_module_id" in everything["items"][0]["error"]
+    assert "Module" in everything["items"][0]["error"]
     assert _ok(author.get(f"{R}/test-cases/{outside}"))["status"] == "draft"
-    assert qa.post(bulk, json={"action": "approve", "scope": {"level": "domain"}}).status_code == 422
-    assert qa.post(bulk, json={"action": "approve", "test_case_ids": inside, "scope": scope}).status_code == 422
+    assert (
+        qa.post(bulk, json={"action": "approve", "scope": {"level": "domain"}}).status_code == 422
+    )
+    assert (
+        qa.post(
+            bulk, json={"action": "approve", "test_case_ids": inside, "scope": scope}
+        ).status_code
+        == 422
+    )
 
 
 def test_a_large_scope_is_worked_through_in_batches(

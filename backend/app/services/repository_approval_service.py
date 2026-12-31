@@ -30,6 +30,7 @@ from app.core.errors import (
     ForbiddenError,
     NotFoundError,
     ValidationAppError,
+    required_fields_error,
 )
 from app.models.audit import AuditLog
 from app.models.identity import Permission, Role, RolePermission, User
@@ -483,7 +484,7 @@ def submit(
     steps = tcs._steps_for_version(db, version.id)
     missing = missing_for_review(case, version, len(steps))
     if missing:
-        raise ValidationAppError("Required fields missing: " + ", ".join(missing), fields=missing)
+        raise required_fields_error(missing)
     mode, steps_in_force = _effective_steps(db, tenant_id)
 
     if mode == "none":

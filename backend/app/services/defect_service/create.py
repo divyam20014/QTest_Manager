@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.core.audit import record_audit_event
 from app.core.audit_diff import audit_diff
-from app.core.errors import NotFoundError, ValidationAppError
+from app.core.errors import NotFoundError, required_fields_error
 from app.core.field_standards import (
     CREATE_DEFECT_STATUSES,
 )
@@ -243,7 +243,7 @@ def enforce_create_requirements(req: DefectCreateRequest, merged: dict[str, Any]
     if _blank(req.priority):
         missing["priority"] = "Priority is required"
     if missing:
-        raise ValidationAppError("Required fields missing: " + ", ".join(missing), fields=missing)
+        raise required_fields_error(missing)
 
 
 def _new_case_links(

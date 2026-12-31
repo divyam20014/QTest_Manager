@@ -370,7 +370,7 @@ export const FAQ = [
   },
   {
     q: 'Does Q-Vera offer AI capabilities?',
-    a: 'Some, today. AI-assisted test case generation, AI test case review and requirement change impact analysis are available and switched on per organization. The AI model runs on your own server, so your data is not sent to an outside AI service. Risk-based testing and intelligent regression recommendations are planned and not available yet.',
+    a: 'Some, today. AI-assisted test case generation, AI test case review and requirement change impact analysis are available and switched on per organization. The AI model runs on your own server, and nothing is sent to an outside AI service unless your administrator allows it for test case and defect text. Risk-based testing and intelligent regression recommendations are planned and not available yet.',
   },
   {
     q: 'Does Q-Vera offer enterprise licensing?',

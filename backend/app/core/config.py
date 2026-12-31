@@ -150,6 +150,25 @@ class Settings(BaseSettings):
     # agent file (e.g. "qwen3:1.7b"). Empty: every capability uses local_ai_model. Both models
     # must fit in memory at once (OLLAMA_MAX_LOADED_MODELS=2), or each switch reloads one.
     local_ai_fast_model: str = ""
+    # ADR-236: optional external models (free tiers), used only for test case and defect tasks
+    # of organizations that switched on "Allow external AI". Empty key: provider not used.
+    groq_api_key: str = ""
+    groq_model: str = "openai/gpt-oss-120b"
+    cloudflare_account_id: str = ""
+    cloudflare_api_token: str = ""
+    cloudflare_model: str = "@cf/openai/gpt-oss-120b"
+    openrouter_api_key: str = ""
+    # Must end in ":free"; any other id is ignored, so it can never be billed.
+    openrouter_model: str = "z-ai/glm-5.3:free"
+    # Provider:task pairs that passed the quality check (scripts/ai_eval_external.py), e.g.
+    # "groq:generate_test_cases,groq:review_test_case". Empty: no external model is used.
+    ai_external_approved: str = ""
+    ai_external_timeout_seconds: float = 60.0
+    # Free allowances per UTC day (2026-12-30). Check them against your own account.
+    groq_daily_requests: int = 100
+    groq_daily_tokens: int = 200_000
+    cloudflare_daily_neurons: int = 10_000
+    openrouter_daily_requests: int = 50
     # Context window (prompt + answer) in tokens. Larger costs RAM and speed on CPU.
     local_ai_num_ctx: int = 4096
     # Upper bound on answer length for test case generation (the longest answer).

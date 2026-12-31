@@ -70,7 +70,8 @@ def _audit(
         action=action,
         entity_type=entity_type,
         entity_id=entity_id,
-        metadata={**metadata, "provider": ctx.provider.name, "execution_id": str(ctx.execution.id)},
+        # ADR-236: the provider that answered, which may be an external one.
+        metadata={**metadata, "provider": ctx.answered_by, "execution_id": str(ctx.execution.id)},
     )
     ctx.commit()
 

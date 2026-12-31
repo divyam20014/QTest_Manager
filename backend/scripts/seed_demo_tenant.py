@@ -355,6 +355,10 @@ def main() -> None:
                     module_id=module.id if module else None,
                     description=f"Verifies: {title.lower()}.",
                     priority=priority,
+                    # Mandatory before a case can be submitted for review (ADR-116).
+                    preconditions=f"A demo user with access to {module_name} is signed in",
+                    test_data=f"Demo {module_name} records for scenario {scenario_id}",
+                    expected_result=steps[-1][1],
                     steps=[StepIn(action=a, expected=e) for a, e in steps],
                     scenario_id=scenario_id,
                     scenario_description=scenario_description,
@@ -767,6 +771,9 @@ def _enrich(db, tenant, admin):
                         ],
                         scenario_id=f"SCN-{p_index + 1:02d}{m_index + 1}-{c_index + 1:03d}",
                         prerequisite=f"An active {persona} account with access to {module_name}",
+                        # Mandatory before a case can be submitted for review (ADR-116).
+                        test_data=f"Demo {module_name} records for a {persona}",
+                        expected_result=expected,
                     ),
                 )
                 # Last case per module stays a draft, second-to-last in review, rest approved.

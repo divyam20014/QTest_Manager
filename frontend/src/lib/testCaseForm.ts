@@ -318,3 +318,15 @@ export function childModules(modules: ModuleNode[], parentId: string | null): Mo
 
 /** Level names for the cascading selects. */
 export const MODULE_LEVELS = ['Module', 'Sub-module', 'Feature'] as const
+
+/** What a saved case still needs before it can go for review; the API's `missing_for_review` rule. */
+export function missingForReview(tc: TestCase): string[] {
+  const blank = (text: string | null | undefined) => !text?.trim()
+  const out: string[] = []
+  if (!tc.module_id) out.push('Module')
+  if (blank(tc.preconditions ?? tc.prerequisite)) out.push('Preconditions')
+  if (blank(tc.test_data)) out.push('Test data')
+  if (blank(tc.expected_result)) out.push('Expected result')
+  if (!tc.steps?.length) out.push('Steps')
+  return out
+}

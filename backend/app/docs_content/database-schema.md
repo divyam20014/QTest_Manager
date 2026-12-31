@@ -732,3 +732,8 @@ None. Phase 7 reports read existing tables and the audit log.
   - Index `ix_ai_executions_tenant_finished` on `ai_executions (tenant_id, finished_at)`.
   - `ai_approvals_bound` also lets a decided approval's `note` be set to null with nothing else changed (user erasure).
   - The downgrade restores the trigger function and drops the index and both tables.
+
+### ADR-236: external AI models (migration `f5a7c9e1b3d6`)
+
+- `tenants.ai_external_allowed` boolean, default false: test case and defect text may go to external AI providers.
+- `ai_provider_state` (global, no tenant data, no RLS; the application role may select, insert and update): primary key `(provider, model)`; `day` (UTC), `requests` and `units` (tokens or neurons) used that day, `paused_until`, `last_error`, `last_error_at`, `last_success_at`.

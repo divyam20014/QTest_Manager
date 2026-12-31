@@ -1,0 +1,10 @@
+# Made-up keys in old test commits, not used by any deployment. Each line ignores one value in
+# one commit (commit:file:rule:line), so a new key, even in the same file, is still reported.
+7c4aa5ba81de7319e451395b32137d190061b43d:backend/tests/test_audit_checkpoints.py:generic-api-key:502
+7c4aa5ba81de7319e451395b32137d190061b43d:backend/tests/test_audit_checkpoints.py:generic-api-key:503
+7c4aa5ba81de7319e451395b32137d190061b43d:backend/tests/test_audit_checkpoints.py:generic-api-key:535
+e52dbc459cc342712ca7b956b2747f505dcb77ea:backend/tests/test_production_config_validation.py:generic-api-key:14
+e52dbc459cc342712ca7b956b2747f505dcb77ea:backend/tests/test_platform_session_hardening.py:generic-api-key:36
+e52dbc459cc342712ca7b956b2747f505dcb77ea:backend/tests/test_platform_session_hardening.py:generic-api-key:492
+e52dbc459cc342712ca7b956b2747f505dcb77ea:backend/tests/test_platform_session_hardening.py:generic-api-key:493
+8bfeabe7d5c21c2bbbd36e91f389d6690bbac427:backend/tests/test_production_config_validation.py:generic-api-key:12

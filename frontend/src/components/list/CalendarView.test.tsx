@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 let mobile = false
 vi.mock('@/lib/useMediaQuery', () => ({ useIsMobile: () => mobile }))
 
+import { dayLabel, monthLabel } from '@/lib/calendarGrid'
+
 import { CalendarView, type CalendarEvent } from './CalendarView'
 
 const events: CalendarEvent[] = [
@@ -30,7 +32,7 @@ beforeEach(() => {
 describe('CalendarView', () => {
   it('shows a month grid, today selected, and the agenda of the selected day with links to the records', () => {
     renderCalendar()
-    expect(screen.getByTestId('calendar-month')).toHaveTextContent('November 2026')
+    expect(screen.getByTestId('calendar-month')).toHaveTextContent(monthLabel('2026-11'))
     expect(screen.getByRole('grid')).toBeInTheDocument()
     const agenda = screen.getByRole('region', { name: /Agenda for/ })
     expect(within(agenda).getByRole('link', { name: /Cases due: 2 due: Smoke/ })).toHaveAttribute('href', '/test-runs/r1')
@@ -40,13 +42,13 @@ describe('CalendarView', () => {
 
   it('moves by day and week with the arrow keys and across the month edge', () => {
     const onMonthChange = renderCalendar()
-    const today = screen.getByRole('button', { name: /Tuesday, 10 November 2026, today/ })
+    const today = screen.getByRole('button', { name: new RegExp(`${dayLabel('2026-11-10')}, today`) })
     today.focus()
     fireEvent.keyDown(today, { key: 'ArrowRight' })
-    expect(screen.getByRole('button', { name: /Wednesday, 11 November 2026/ })).toHaveFocus()
-    fireEvent.keyDown(screen.getByRole('button', { name: /Wednesday, 11 November 2026/ }), { key: 'ArrowDown' })
-    expect(screen.getByRole('button', { name: /Wednesday, 18 November 2026/ })).toHaveFocus()
-    fireEvent.keyDown(screen.getByRole('button', { name: /Wednesday, 18 November 2026/ }), { key: 'PageDown' })
+    expect(screen.getByRole('button', { name: new RegExp(dayLabel('2026-11-11')) })).toHaveFocus()
+    fireEvent.keyDown(screen.getByRole('button', { name: new RegExp(dayLabel('2026-11-11')) }), { key: 'ArrowDown' })
+    expect(screen.getByRole('button', { name: new RegExp(dayLabel('2026-11-18')) })).toHaveFocus()
+    fireEvent.keyDown(screen.getByRole('button', { name: new RegExp(dayLabel('2026-11-18')) }), { key: 'PageDown' })
     expect(onMonthChange).toHaveBeenCalledWith('2026-12')
   })
 
@@ -62,14 +64,14 @@ describe('CalendarView', () => {
     mobile = true
     renderCalendar()
     expect(screen.queryByRole('grid')).toBeNull()
-    expect(screen.getByRole('region', { name: /10 November 2026/ })).toBeInTheDocument()
-    expect(screen.getByRole('region', { name: /20 November 2026/ })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: new RegExp(dayLabel('2026-11-10')) })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: new RegExp(dayLabel('2026-11-20')) })).toBeInTheDocument()
   })
 
   it('says so when the month is empty, and offers retry on an error', () => {
     mobile = true
     renderCalendar(vi.fn(), { events: [] })
-    expect(screen.getByText('Nothing is scheduled in November 2026.')).toBeInTheDocument()
+    expect(screen.getByText(`Nothing is scheduled in ${monthLabel('2026-11')}.`)).toBeInTheDocument()
     const retry = vi.fn()
     renderCalendar(vi.fn(), { error: true, onRetry: retry })
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))

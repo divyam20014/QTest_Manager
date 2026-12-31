@@ -3404,3 +3404,28 @@ The owner decided on 2026-12-29:
 - The fast model is not enabled in the dev environment, because the 16 GB laptop cannot hold both models.
 - No model is chosen automatically by load or by input size.
 - Nothing speeds up reading the prompt, a cold load after a restart, or queueing behind other runs. Those need hardware (a GPU, or more memory bandwidth and RAM).
+
+## ADR-236: Several AI models with automatic switching: optional external models for test case and defect tasks (AI platform Phase 8)
+
+**Status:** Accepted, 2026-12-30.
+
+**Context.** The owner asked for more free AI models, local and external, chosen automatically by task. The machine has no usable GPU and too little memory for a larger local model, so better quality has to come from outside. ADR-228 removed Gemini so that documents would not leave the server. The owner approved external models for test case and defect text only, and only for organizations that switch them on.
+
+**Decision.**
+- **What may leave the server.** `external_routing.EXTERNAL_CAPABILITIES` lists three capabilities: `generate_test_cases`, `review_test_case` and `analyze_defect`. It is a constant, so no setting or agent file can widen it. BRDs, policy documents, premiums, quotes, insurance rules, Copilot questions, status reports, change impact and root cause always run locally. The BRD workflow also writes test cases, but it runs as `brd_to_drafts`, so it stays local too.
+- **Organization switch.** `tenants.ai_external_allowed`, off by default, set under Settings, AI features, and audited. It is read again right before every external call, so switching it off also stops a run that is queued or under way.
+- **Providers.** Groq, Cloudflare Workers AI and OpenRouter, in that order, through one connector (`app/core/ai/external_provider.py`). Keys come from the environment. The addresses are fixed in code. OpenRouter accepts only `:free` models and is told to use only hosts that do not collect data. Gemini's free tier is left out because Google may use and review what is sent to it.
+- **Quality gate.** A provider is used for a task only when `AI_EXTERNAL_APPROVED` names the pair. `scripts/ai_eval_external.py` runs the provider on invented fixtures and prints the pairs that scored at least as well as `qwen3:4b`. The list is empty by default.
+- **Switching.** The gateway tries each allowed provider once, plus once more with double the budget when the answer was cut off. A timeout, error, limit or invalid answer moves on to the next provider and then to the local model, whose behaviour is as before. The fast local model now also hands its second attempt to the standard model when it times out or answers badly (ADR-235 did this only when it was not installed). The run records the model that answered, for example `groq:openai/gpt-oss-120b`, and each attempt is a step.
+- **Allowance.** `ai_provider_state` holds one row per provider and model. A call's likely usage is reserved in one atomic update before it is sent, then corrected to the real figure. A 429 pauses the provider for its `Retry-After`; a refused key or missing model for an hour; an outage or timeout for five minutes.
+- **What is stored.** Provider error messages never include the response body, which could repeat the prompt.
+
+**Consequences.**
+- The free allowance belongs to the server's key, so all organizations share it, and an admin can infer from the remaining figure that others used it. No names or content are shown.
+- Free tiers change without notice. The limits are settings, and a 429 is always obeyed.
+- Test case and defect text can still contain customer data. The settings screen warns about this; the application does not detect or remove it.
+
+**Not done, on purpose.**
+- No external model is approved: that needs the owner's API keys and a passed quality check.
+- `qwen3.5:4b` does not replace `qwen3:4b`. It scored lower on BRD recall, the domain check and defect quotes, and was no faster overall (`docs/product-expansion/AI_PERFORMANCE.md`).
+- No model is chosen by input size or current load.

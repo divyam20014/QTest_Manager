@@ -26,7 +26,8 @@ from tests.ai_helpers import (
 )
 
 API = "/api/v1"
-GLOBAL_AI_TABLES = {"ai_agents", "ai_agent_versions", "ai_eval_runs"}
+# ai_provider_state: the server's shared external-AI allowance; no tenant data (ADR-236).
+GLOBAL_AI_TABLES = {"ai_agents", "ai_agent_versions", "ai_eval_runs", "ai_provider_state"}
 AI_PREFIXES = ("ai_", "insurance_", "premium_")
 # Routes that only need a login, each for a stated reason. Anything new must carry a permission.
 LOGIN_ONLY = {
