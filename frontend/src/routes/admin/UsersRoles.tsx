@@ -38,6 +38,7 @@ import { useIsMobile } from '@/lib/useMediaQuery'
 import { useUrlFilters } from '@/lib/useUrlFilters'
 import { FormError } from '@/components/ui/form-field'
 import { BulkInviteDialog } from '@/routes/admin/BulkInviteDialog'
+import { formatDay } from '@/lib/formatWhen'
 
 const INVITE_ROLES: RoleCode[] = ['admin', 'manager', 'tester']
 
@@ -241,11 +242,11 @@ export function UsersRoles() {
     },
     {
       key: 'last_login',
-      header: 'Last Login',
+      header: 'Last login',
       sort: sortState('last_login_at'),
-      headerCell: <SortHeader label="Last Login" state={sortState('last_login_at')} onSort={() => toggleSort('last_login_at')} />,
+      headerCell: <SortHeader label="Last login" state={sortState('last_login_at')} onSort={() => toggleSort('last_login_at')} />,
       tdClassName: 'text-[var(--muted-foreground)]',
-      cell: (u) => (u.last_login_at ? new Date(u.last_login_at).toLocaleDateString() : 'Never'),
+      cell: (u) => (u.last_login_at ? formatDay(u.last_login_at) : 'Never'),
     },
   ]
 
@@ -452,6 +453,7 @@ export function UsersRoles() {
             ),
           label: (u) => `Select ${u.name}`,
         }}
+        cardActions="corner"
         rowActions={(u) => {
           const items: DropdownMenuItem[] = []
           if (!u.erased_at) items.push({ label: 'Reset password', onSelect: () => setResetTarget(u) })

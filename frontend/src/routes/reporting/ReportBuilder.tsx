@@ -37,6 +37,7 @@ import { ChartReport } from './ChartReport'
 import { REPORT_PRESETS, type ReportPreset } from './reportPresets'
 import { useConfirm } from '@/components/ui/useConfirm'
 import { useToast } from '@/lib/toast'
+import { formatWhen } from '@/lib/formatWhen'
 
 const PAGE_SIZE = 25
 const OP_LABEL: Record<Operator, string> = {
@@ -251,7 +252,7 @@ export function ReportBuilder() {
       const v = row[c.key]
       if (v === null || v === undefined || v === '') return <span className="text-[var(--muted-foreground)]">-</span>
       if (typeof v === 'boolean') return v ? 'Yes' : 'No'
-      if (c.type === 'date' && typeof v === 'string') return new Date(v).toLocaleString()
+      if (c.type === 'date' && typeof v === 'string') return formatWhen(v)
       return String(v)
     },
   }))

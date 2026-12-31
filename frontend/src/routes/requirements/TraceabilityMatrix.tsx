@@ -17,10 +17,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { EmptyState, ErrorState } from '@/components/ui/empty-state'
 import { TaskPicker } from '@/components/TaskPicker'
 import { useUrlFilters } from '@/lib/useUrlFilters'
+import { useSingleSidebar } from '@/lib/workspaceConfig'
 import { REQUIREMENT_STATUS_LABEL, REQUIREMENT_STATUS_TONE } from '@/lib/requirements'
 import { ColumnVisibilityMenu } from '@/components/table/ColumnVisibilityMenu'
 import { CARD_LINK_CLASS, ResponsiveTable, type ResponsiveColumn } from '@/components/table/ResponsiveTable'
 import { useColumnPrefs, type TableColumnDef } from '@/components/table/tablePrefs'
+import { ReportTabs } from '@/routes/reporting/ReportTabs'
 
 // Phase 3 (redesign plan): a dedicated per-requirement pass/fail/blocked/
 // not-executed breakdown, extending the single coverage badge already on
@@ -156,18 +158,20 @@ export function TraceabilityMatrix() {
   })
 
   const report = matrixQuery.data
+  const { single } = useSingleSidebar()
 
   return (
     <div className="flex flex-col gap-4">
+      {single && <ReportTabs projectId={projectId} />}
       <PageHeader
-        back={
+        back={single ? undefined : (
           <Link
             to={`/projects/${projectId}/tasks`}
             className="inline-flex text-xs text-[var(--muted-foreground)] underline-offset-2 hover:underline max-md:min-h-11 max-md:items-center max-md:text-sm"
           >
             <ArrowLeft aria-hidden="true" className="mr-1 inline size-3.5" />Back to Work items
           </Link>
-        }
+        )}
         title={`Requirements Traceability Matrix ${projectQuery.data ? `— ${projectQuery.data.name}` : ''}`.trim()}
         actions={
           report && (

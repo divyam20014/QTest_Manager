@@ -33,12 +33,13 @@ import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/lib/auth'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
 import { useToast } from '@/lib/toast'
+import { formatDay } from '@/lib/formatWhen'
 
 import { AllocationWizard } from './AllocationWizard'
 import { SelectedCaseList, SuiteCasePicker, type Member } from './SuiteCasePicker'
 import { SuiteWizard } from './SuiteWizard'
 
-const when = (iso: string) => new Date(iso).toLocaleDateString()
+const when = (iso: string) => formatDay(iso)
 
 /** Reusable collections of repository test cases, with a history of what each held. */
 export function SuitesTab() {

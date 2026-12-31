@@ -622,7 +622,7 @@ function CreateDraftsDialog({ source, onClose }: { source: KnowledgeSource; onCl
         cases_per_requirement: perRequirement,
       }),
     onSuccess: () => {
-      showToast('success', 'Started. The drafts appear in the Reviews tab as the run goes.')
+      showToast('success', 'Started. The drafts appear under Activity > Reviews as the run goes.')
       onClose()
       navigate('/ai?tab=reviews')
     },
@@ -640,7 +640,7 @@ function CreateDraftsDialog({ source, onClose }: { source: KnowledgeSource; onCl
         <p className="text-xs text-[var(--muted-foreground)]">
           The Test Architect reads the BRD and creates each requirement it finds as a draft, with the page it came
           from. The Motor Insurance Domain Expert checks each one against the approved insurance rules, and test cases
-          are drafted for it. Nothing is approved: you keep or discard every draft in the Reviews tab. On this
+          are drafted for it. Nothing is approved: you keep or discard every draft under Activity &gt; Reviews. On this
           server it takes several minutes per page.
         </p>
         {source.project_id ? (

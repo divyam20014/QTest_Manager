@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { humanizeActionCode } from '@/lib/labels'
 import { useToast } from '@/lib/toast'
+import { formatWhen } from '@/lib/formatWhen'
 
 // Tier 1 / ADR-053: read-only -- assignment is platform-admin-only
 // (schema/admin-assignment only, no payment gateway).
@@ -165,7 +166,7 @@ export function SubscriptionCard() {
                 <ul className="flex flex-col gap-1 text-xs text-[var(--muted-foreground)]">
                   {historyQuery.data.map((entry) => (
                     <li key={entry.id}>
-                      {new Date(entry.created_at).toLocaleString()} —{' '}
+                      {formatWhen(entry.created_at)} —{' '}
                       {humanizeActionCode(entry.action)}
                       {entry.metadata?.to_plan_code
                         ? ` → ${String(entry.metadata.to_plan_code)}`

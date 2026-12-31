@@ -26,6 +26,7 @@ import { type DefectFormValues } from '@/lib/defectForm'
 
 import { defectPath } from '@/lib/entityRoutes'
 
+import { CreateFields } from './form/CreateFields'
 import { Section1 } from './form/Section1'
 import { Section2 } from './form/Section2'
 import { Section3 } from './form/Section3'
@@ -99,12 +100,18 @@ function DefectFormPage({ mode, defect }: { mode: 'create' | 'edit'; defect?: De
           save()
         }}
       >
-        <Section1 ctx={ctx} />
-        <Section2 ctx={ctx} />
-        <Section3 ctx={ctx} />
-        <Section4 ctx={ctx} />
-        <Section5 ctx={ctx} />
-        <Section6 ctx={ctx} />
+        {isCreate ? (
+          <CreateFields ctx={ctx} />
+        ) : (
+          <>
+            <Section1 ctx={ctx} />
+            <Section2 ctx={ctx} />
+            <Section3 ctx={ctx} />
+            <Section4 ctx={ctx} />
+            <Section5 ctx={ctx} />
+            <Section6 ctx={ctx} />
+          </>
+        )}
 
         {staleFields && defect && (
           <StaleWriteNotice bothChanged={staleFields} savedUrl={defectPath(defect.project_id, defect.id)} />
@@ -132,7 +139,6 @@ function DefectFormPage({ mode, defect }: { mode: 'create' | 'edit'; defect?: De
     <FormModal
       title="New Defect"
       description="Fields marked * are required. A new defect starts as New (or Assigned when you choose an assignee)."
-      actions={expandActions}
       onClose={() => guard.leave(() => navigate(backTo))}
     >
       {body}

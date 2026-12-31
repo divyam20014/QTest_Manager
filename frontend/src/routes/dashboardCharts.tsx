@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import {
+  Bar,
+  BarChart,
   CartesianGrid,
   Cell,
-  Line,
-  LineChart,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -70,7 +70,11 @@ export function StatusDonutChart({ data, reduceMotion }: { data: StatusSlice[]; 
   )
 }
 
-export function TrendLineChart({
+/**
+ * Test steps per day, as bars: each day is its own count, so a day without runs is a gap. (A line
+ * through those days fell to zero and climbed back, which read as testing collapsing.)
+ */
+export function TrendBarChart({
   points,
   passColor,
   failColor,
@@ -84,7 +88,7 @@ export function TrendLineChart({
   const trendPoints = fillDays(points, { pass_count: 0, fail_count: 0 })
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <LineChart title="Execution trend" desc="Passed and failed test steps per day. The same numbers are in the data table view." data={trendPoints} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
+      <BarChart title="Execution trend" desc="Passed and failed test steps per day. The same numbers are in the data table view." data={trendPoints} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
         <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
         <XAxis
           dataKey="date"
@@ -103,31 +107,27 @@ export function TrendLineChart({
         <Tooltip
           contentStyle={chartTooltipStyle}
           labelFormatter={(label) => longDay(String(label))}
-          cursor={{ stroke: 'var(--chart-axis-line)', strokeWidth: 1 }}
+          cursor={{ fill: 'var(--chart-grid)', opacity: 0.5 }}
         />
-        <Line
-          type="monotone"
+        <Bar
+          stackId="steps"
           dataKey="pass_count"
           name="Pass"
-          stroke={passColor}
-          strokeWidth={2}
-          dot={false}
-          activeDot={{ r: 5, strokeWidth: 2 }}
+          fill={passColor}
+          maxBarSize={28}
           isAnimationActive={!reduceMotion}
           animationDuration={500}
         />
-        <Line
-          type="monotone"
+        <Bar
+          stackId="steps"
           dataKey="fail_count"
           name="Fail"
-          stroke={failColor}
-          strokeWidth={2}
-          dot={false}
-          activeDot={{ r: 5, strokeWidth: 2 }}
+          fill={failColor}
+          maxBarSize={28}
           isAnimationActive={!reduceMotion}
           animationDuration={500}
         />
-      </LineChart>
+      </BarChart>
     </ResponsiveContainer>
   )
 }

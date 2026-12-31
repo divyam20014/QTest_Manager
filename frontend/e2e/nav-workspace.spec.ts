@@ -515,9 +515,12 @@ for (const theme of ['light', 'dark'] as const) {
       const bar2 = page.getByRole('navigation', { name: 'Primary' })
       // ADR-133: My Work is on the bar with its count.
       await expect(bar2.getByRole('link', { name: /^My Work\s*, 2 pending$/ })).toBeVisible()
+      // The bar's Test Runs opens the project in use, so More does not repeat it.
+      await expect(bar2.getByRole('link', { name: 'Test Runs' })).toHaveAttribute('href', `/projects/${t.projectId}/test-runs`)
       await bar2.getByRole('button', { name: 'More' }).click()
       const sheet = page.getByRole('dialog', { name: 'More' })
-      await expect(sheet.getByRole('link', { name: 'Test Runs' })).toBeVisible()
+      await expect(sheet.getByTestId('sheet-project-switcher')).toBeVisible()
+      await expect(sheet.getByRole('link', { name: 'Test Runs' })).toHaveCount(0)
       await expect(sheet.getByRole('link', { name: 'Execution Console' })).toHaveCount(0)
       await expect(sheet.getByText('Favourites', { exact: true })).toBeVisible()
       await expect(sheet.getByRole('link', { name: 'Apex Motor Claims' }).first()).toBeVisible()

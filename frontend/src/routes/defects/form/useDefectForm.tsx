@@ -21,7 +21,7 @@ import { Button } from '@/components/ui/button'
 
 import { useAuth } from '@/lib/auth'
 
-import { SECTION_OF, SECTION_TITLES, emptyFormValues, isDirty, linkDiff, mapServerFields, mapStepServerErrors, sectionsWithErrors, statusChange, toCreateRequest, toUpdateRequest, validateForm, valuesFromDefect, type DefectFormValues, type FormErrors, type FormFieldKey } from '@/lib/defectForm'
+import { CREATE_SECTION_OF, SECTION_OF, SECTION_TITLES, emptyFormValues, isDirty, linkDiff, mapServerFields, mapStepServerErrors, sectionsWithErrors, statusChange, toCreateRequest, toUpdateRequest, validateForm, valuesFromDefect, type DefectFormValues, type FormErrors, type FormFieldKey } from '@/lib/defectForm'
 import { allowedNextStatuses, planTransition, resolutionRule } from '@/lib/defectWorkflow'
 
 import { STEP_FIELD_SETS, validateSteps } from '@/lib/stepBuilder'
@@ -36,6 +36,8 @@ import { defectPath } from '@/lib/entityRoutes'
 export const ALL_OPEN = { 1: true, 2: true, 3: true, 4: true, 5: true, 6: true }
 /** Ownership & Tracking and Traceability: no required fields, so each user's open / closed choice is remembered. */
 export const OPTIONAL_SECTIONS = [5, 6]
+/** The create form's one optional section, "More details". */
+const CREATE_OPTIONAL = [2]
 
 /** All state, queries, derived values and handlers of the defect form; the sections render from it. */
 export function useDefectForm({ mode, defect }: { mode: 'create' | 'edit'; defect?: Defect }) {
@@ -88,11 +90,14 @@ export function useDefectForm({ mode, defect }: { mode: 'create' | 'edit'; defec
     return out
   })
   // Sections 1-4 hold the required fields. Ownership and Traceability start closed unless the defect already has something there.
+  // Creating shows the required fields and one optional section, which opens when something in it was filled in
+  // for the user (a linked test case). A new defect always has a status, so that does not count.
+  const sectionOf = mode === 'edit' ? SECTION_OF : CREATE_SECTION_OF
   const { open, setOpen, toggle: toggleSection } = useFormSections(
-    'defect',
-    { 1: true, 2: true, 3: true, 4: true, 5: false, 6: false },
-    OPTIONAL_SECTIONS,
-    mode === 'edit' ? sectionsWithData(initial, SECTION_OF) : [],
+    mode === 'edit' ? 'defect' : 'defect-new',
+    mode === 'edit' ? { 1: true, 2: true, 3: true, 4: true, 5: false, 6: false } : { 1: true, 2: false },
+    mode === 'edit' ? OPTIONAL_SECTIONS : CREATE_OPTIONAL,
+    sectionsWithData(mode === 'edit' ? initial : { ...blank, status: '' }, sectionOf),
   )
   const sectionRefs = useRef<Record<number, HTMLElement | null>>({})
   const needsProject = mode === 'create'
@@ -155,10 +160,18 @@ export function useDefectForm({ mode, defect }: { mode: 'create' | 'edit'; defec
   }
 
   function revealErrors(found: FormErrors) {
-    const bad = sectionsWithErrors(found)
+    const bad = sectionsWithErrors(found, sectionOf)
     if (bad.length) {
       setOpen((o) => ({ ...o, ...Object.fromEntries(bad.map((n) => [n, true])) }))
-      requestAnimationFrame(() => sectionRefs.current[bad[0]]?.scrollIntoView({ block: 'start', behavior: 'smooth' }))
+      requestAnimationFrame(() => {
+        const section = sectionRefs.current[bad[0]]
+        // The create form is one long section: go to the field itself, not to the top.
+        const field = mode === 'create' ? section?.querySelector<HTMLElement>('[aria-invalid="true"]') : null
+        if (field) {
+          field.focus({ preventScroll: true })
+          field.scrollIntoView({ block: 'center', behavior: 'smooth' })
+        } else section?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+      })
     }
   }
 
@@ -282,20 +295,22 @@ export function useDefectForm({ mode, defect }: { mode: 'create' | 'edit'; defec
   const errorCountBySection = useMemo(() => {
     const counts: Record<number, number> = {}
     for (const key of Object.keys(errors) as FormFieldKey[]) {
-      if (errors[key]) counts[SECTION_OF[key]] = (counts[SECTION_OF[key]] ?? 0) + 1
+      if (errors[key]) counts[sectionOf[key]] = (counts[sectionOf[key]] ?? 0) + 1
     }
     return counts
-  }, [errors])
+  }, [errors, sectionOf])
   const stepErrorsNow = (submitted || Object.keys(stepServerErrors).length > 0) && validateSteps(values.steps, STEP_FIELD_SETS.defect).some((e) => e.action)
-  if (stepErrorsNow && !errorCountBySection[2]) errorCountBySection[2] = 1
+  // Steps with a problem count as one field to fix when nothing else in their section is wrong.
+  const errorCount = (n: number) => errorCountBySection[n] || (stepErrorsNow && n === sectionOf.steps ? 1 : 0)
 
   function sectionProps(n: number) {
     return {
       idPrefix: 'df',
       number: n,
-      title: SECTION_TITLES[n],
+      numbered: mode === 'edit',
+      title: mode === 'edit' ? SECTION_TITLES[n] : 'More details',
       open: !!open[n],
-      errorCount: errorCountBySection[n] ?? 0,
+      errorCount: errorCount(n),
       onToggle: () => toggleSection(n),
       sectionRef: (el: HTMLElement | null) => {
         sectionRefs.current[n] = el
@@ -352,7 +367,6 @@ export function useDefectForm({ mode, defect }: { mode: 'create' | 'edit'; defec
     defect,
     dirty,
     environmentsQuery,
-    errorCountBySection,
     errors,
     expandActions,
     files,

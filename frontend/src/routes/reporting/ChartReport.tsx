@@ -35,7 +35,7 @@ import { useProjectDomains } from '@/lib/useProjectDomains'
 import { useThemePreference } from '@/lib/useThemePreference'
 
 import { pivotAggregateRows } from './aggregate'
-import { categoricalColor } from './palette'
+import { valueColor } from './palette'
 import { chartTooltipStyle } from './chartStyle'
 
 const METRICS: { value: Metric; label: string }[] = [
@@ -344,7 +344,7 @@ export function ChartReport() {
                       dataKey={value}
                       name={value}
                       stackId="agg"
-                      fill={categoricalColor(i, isDark)}
+                      fill={valueColor(valueOrder, i, isDark)}
                       radius={i === valueOrder.length - 1 ? [4, 4, 0, 0] : undefined}
                     />
                   ))}
@@ -361,7 +361,7 @@ export function ChartReport() {
                   <Legend wrapperStyle={{ fontSize: 12 }} />
                   <Pie isAnimationActive={!reduceMotion} data={pieData} dataKey="count" nameKey="value" innerRadius={60} outerRadius={110} paddingAngle={2}>
                     {pieData.map((entry, i) => (
-                      <Cell key={entry.value} fill={categoricalColor(i, isDark)} stroke="var(--surface-raised)" />
+                      <Cell key={entry.value} fill={valueColor(pieData.map((d) => d.value), i, isDark)} stroke="var(--surface-raised)" />
                     ))}
                   </Pie>
                 </PieChart>
@@ -393,10 +393,10 @@ export function ChartReport() {
                     <Line
                       isAnimationActive={!reduceMotion}
                       key={value}
-                      type="monotone"
+                      type="linear"
                       dataKey={value}
                       name={value}
-                      stroke={categoricalColor(i, isDark)}
+                      stroke={valueColor(valueOrder, i, isDark)}
                       strokeWidth={2}
                       dot={{ r: 3 }}
                     />

@@ -1,20 +1,35 @@
 import { useQuery } from '@tanstack/react-query'
-import { Check, ChevronsUpDown, Search } from 'lucide-react'
+import { Check, ChevronsUpDown, FolderKanban, Search } from 'lucide-react'
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 
-import { getProject } from '@/api/projects'
+import { getProject, type Project } from '@/api/projects'
 import { LoadingBlock } from '@/components/ui/skeleton'
-import { retargetPath, useActiveProject } from '@/lib/activeProject'
+import { retargetPath, switchProjectPath, useActiveProject } from '@/lib/activeProject'
+import { useAuth } from '@/lib/auth'
 import { useProjectOptions } from '@/lib/useProjectOptions'
 import { cn } from '@/lib/utils'
+import { useWorkspaceConfig } from '@/lib/workspaceConfig'
 
 /**
  * 2.3 (N2): the project you are working in, at the top of the sidebar. "All projects" is the default;
  * choosing a project makes the sidebar's Test Cases, Test Runs, Defects and Reports open that project's
- * view, and re-scopes the list you are on. It only steers navigation; access is still the server's call.
+ * view, and re-scopes the page you are on. It only steers navigation; access is still the server's call.
+ * The collapsed rail shows it as an icon button; the phone More sheet shows it in the flow of the sheet.
  */
-export function SidebarProjectSwitcher({ collapsed }: { collapsed: boolean }) {
+export function SidebarProjectSwitcher({
+  collapsed = false,
+  sheet = false,
+  onPicked,
+}: {
+  collapsed?: boolean
+  /** In the phone More sheet: touch-sized, and the list pushes the sheet's content down. */
+  sheet?: boolean
+  /** After a choice, also when it leaves you on the same page. */
+  onPicked?: () => void
+}) {
+  const { user } = useAuth()
+  const { config: workspace } = useWorkspaceConfig()
   const { projectId, choose, clear } = useActiveProject()
   const navigate = useNavigate()
   const { pathname, search } = useLocation()
@@ -41,12 +56,13 @@ export function SidebarProjectSwitcher({ collapsed }: { collapsed: boolean }) {
 
   const { options, query: projectsQuery } = useProjectOptions(open, query)
   // Row 0 is always "All projects"; the matching projects follow.
-  const rows: ({ kind: 'all' } | { kind: 'project'; id: string; name: string; hint: string })[] = [
+  const rows: ({ kind: 'all' } | { kind: 'project'; id: string; name: string; project: Project; hint: string })[] = [
     ...(!query.trim() ? [{ kind: 'all' as const }] : []),
     ...options.map((o) => ({
       kind: 'project' as const,
       id: o.project.id,
       name: o.project.name,
+      project: o.project,
       hint: o.project.id === projectId ? 'Current' : o.recent ? 'Recent' : o.project.status,
     })),
   ]
@@ -61,8 +77,6 @@ export function SidebarProjectSwitcher({ collapsed }: { collapsed: boolean }) {
     return () => document.removeEventListener('mousedown', onPointerDown)
   }, [open])
 
-  if (collapsed) return null
-
   function close(returnFocus: boolean) {
     setOpen(false)
     setQuery('')
@@ -75,11 +89,16 @@ export function SidebarProjectSwitcher({ collapsed }: { collapsed: boolean }) {
     if (!row) return
     close(false)
     const next = row.kind === 'all' ? null : row.id
-    if (next === projectId) return
-    if (next === null) clear()
-    else choose(next)
-    const target = retargetPath(pathname, search, next)
-    if (target) navigate(target)
+    if (next !== projectId) {
+      if (next === null) clear()
+      else choose(next)
+      const target =
+        row.kind === 'all'
+          ? retargetPath(pathname, search, null)
+          : switchProjectPath(pathname, search, row.project, user, workspace.project_tabs)
+      if (target && target !== pathname + search) navigate(target)
+    }
+    onPicked?.()
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -104,7 +123,7 @@ export function SidebarProjectSwitcher({ collapsed }: { collapsed: boolean }) {
   const rowId = (i: number) => `${uid}-opt-${i}`
 
   return (
-    <div ref={rootRef} className="relative px-3 pb-2">
+    <div ref={rootRef} className={cn('relative', !sheet && 'px-3 pb-2')}>
       <button
         ref={triggerRef}
         type="button"
@@ -112,17 +131,34 @@ export function SidebarProjectSwitcher({ collapsed }: { collapsed: boolean }) {
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
-        data-testid="sidebar-project-switcher"
+        data-testid={sheet ? 'sheet-project-switcher' : 'sidebar-project-switcher'}
+        title={collapsed ? `Project: ${label}` : undefined}
         onClick={() => (open ? close(true) : setOpen(true))}
-        className="flex min-h-9 w-full items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--sidebar-border)] px-2.5 text-left text-sm hover:bg-[var(--muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
+        className={cn(
+          'flex min-h-9 w-full items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--sidebar-border)] px-2.5 text-left text-sm hover:bg-[var(--muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]',
+          collapsed && 'justify-center px-0',
+          // The rail has no room for the name, so a chosen project shows as the brand colour.
+          collapsed && projectId && 'border-[var(--sidebar-accent)] text-[var(--sidebar-accent)]',
+          sheet && 'min-h-11 border-[var(--border)] px-3',
+        )}
       >
-        <span className="min-w-0 truncate">{label}</span>
-        <ChevronsUpDown aria-hidden="true" className="size-4 shrink-0 text-[var(--muted-foreground)]" />
+        {collapsed ? (
+          <FolderKanban aria-hidden="true" className="size-[18px] shrink-0" />
+        ) : (
+          <>
+            <span className="min-w-0 truncate">{label}</span>
+            <ChevronsUpDown aria-hidden="true" className="size-4 shrink-0 text-[var(--muted-foreground)]" />
+          </>
+        )}
       </button>
       {open && (
         <div
           data-overlay-popup=""
-          className="absolute inset-x-3 top-full z-50 mt-1 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-raised)] p-2 shadow-lg"
+          className={cn(
+            'rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface-raised)] p-2 text-[var(--foreground)]',
+            sheet ? 'mt-2' : 'absolute z-50 shadow-lg',
+            !sheet && (collapsed ? 'left-full top-0 w-72' : 'inset-x-3 top-full mt-1'),
+          )}
         >
           <div className="relative">
             <Search
@@ -145,7 +181,7 @@ export function SidebarProjectSwitcher({ collapsed }: { collapsed: boolean }) {
                 setActive(0)
               }}
               onKeyDown={onKeyDown}
-              className="h-9 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--background)] pl-8 pr-2 text-sm placeholder:text-[var(--muted-foreground)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ring)]"
+              className="h-9 w-full rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--background)] pl-8 pr-2 text-sm placeholder:text-[var(--muted-foreground)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ring)] max-md:h-11"
             />
           </div>
           <ul id={listId} role="listbox" aria-label="Projects" className="mt-2 max-h-72 overflow-y-auto">
@@ -169,7 +205,7 @@ export function SidebarProjectSwitcher({ collapsed }: { collapsed: boolean }) {
                   onMouseEnter={() => setActive(i)}
                   onClick={() => pick(i)}
                   className={cn(
-                    'flex min-h-9 cursor-pointer items-center justify-between gap-2 rounded-[var(--radius-control)] px-2 py-1.5 text-sm',
+                    'flex min-h-9 cursor-pointer items-center justify-between gap-2 rounded-[var(--radius-control)] px-2 py-1.5 text-sm max-md:min-h-11',
                     i === active && 'bg-[var(--muted)]',
                     selected && 'font-semibold',
                   )}

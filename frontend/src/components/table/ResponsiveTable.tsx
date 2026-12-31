@@ -1,4 +1,4 @@
-import { Fragment, type HTMLAttributes, type MouseEvent, type ReactNode, useEffect, useRef, useState } from 'react'
+import { Fragment, type HTMLAttributes, type MouseEvent, type ReactNode, isValidElement, useEffect, useRef, useState } from 'react'
 
 import { ResizableTh } from '@/components/table/ResizableTh'
 import { Skeleton, TableSkeleton } from '@/components/ui/skeleton'
@@ -28,6 +28,11 @@ export interface ResponsiveColumn<T> {
   cell: (row: T) => ReactNode
   /** Desktop: cap the cell at the column's pref width (`maxWidth`), as the old tables did. */
   limitWidth?: boolean
+  /**
+   * Desktop: the column takes the width the others leave (give it a `min-w-` in `tdClassName` and truncate its
+   * content). A width the user dragged wins.
+   */
+  grow?: boolean
   /** Extra classes for the desktop <td> (the base is `px-4 py-2`). */
   tdClassName?: string
   /**
@@ -38,7 +43,7 @@ export interface ResponsiveColumn<T> {
    *  - 'none'   desktop-only column
    */
   card?: 'title' | 'badge' | 'meta' | 'none'
-  /** Label shown above/next to a meta value; defaults to `header`. */
+  /** Label shown before a meta value on a card; defaults to `header`. `''` keeps the header for screen readers only. */
   cardLabel?: string
   /** Phone card: let this field span the full card width (long values such as emails). */
   cardFull?: boolean
@@ -66,7 +71,7 @@ export interface RowSelection<T> {
  * whole card so the entire card is one big tap target, while the selection
  * checkbox and action buttons (z-10) stay independently tappable. */
 export const CARD_LINK_CLASS =
-  'flex min-h-11 items-center break-words py-1 text-base font-medium leading-snug after:absolute after:inset-0 after:rounded-[var(--radius-card)] focus-visible:outline-none after:focus-visible:outline after:focus-visible:outline-2 after:focus-visible:outline-[var(--ring)]'
+  'flex min-h-11 items-center break-words text-sm font-medium leading-5 after:absolute after:inset-0 after:rounded-[var(--radius-card)] focus-visible:outline-none after:focus-visible:outline after:focus-visible:outline-2 after:focus-visible:outline-[var(--ring)]'
 
 interface ResponsiveTableProps<T> {
   rows: T[]
@@ -77,6 +82,8 @@ interface ResponsiveTableProps<T> {
   selection?: RowSelection<T>
   /** Trailing per-row actions: a desktop column, a button row on a phone card. */
   rowActions?: (row: T) => ReactNode
+  /** Phone: `corner` puts the actions beside the title. Use it when they are one small button (usually the "..." menu). */
+  cardActions?: 'row' | 'corner'
   /** Content shown under a row (a full-width row on a desktop, inside the card on a phone) while it
    * returns something; return null for a collapsed row. The page owns the toggle, usually in `rowActions`. */
   rowDetail?: (row: T) => ReactNode
@@ -164,7 +171,7 @@ function DesktopTable<T>({
         data-density={prefs?.density ?? 'comfortable'}
         className="w-full text-sm md:data-[density=compact]:[&_td]:py-1.5 md:data-[density=compact]:[&_th]:py-1.5"
       >
-        <thead className="sticky top-0 z-10 bg-[var(--muted)] text-left text-xs uppercase tracking-wider text-[var(--muted-foreground)]">
+        <thead className="sticky top-0 z-10 bg-[var(--muted)] text-left text-xs text-[var(--muted-foreground)]">
           <tr>
             {selection && (
               <th className={cn('w-10 py-2', px)}>
@@ -184,7 +191,7 @@ function DesktopTable<T>({
                   {c.headerCell ?? c.header}
                 </ResizableTh>
               ) : (
-                <th key={c.key} aria-sort={c.sort} className={cn('py-3 font-semibold', px)}>
+                <th key={c.key} aria-sort={c.sort} className={cn('py-2 font-medium', px)}>
                   {c.headerCell ?? c.header}
                 </th>
               ),
@@ -232,8 +239,8 @@ function DesktopTable<T>({
                   {visible.map((c) => (
                     <td
                       key={c.key}
-                      className={cn('py-2', px, c.tdClassName)}
-                      style={c.limitWidth && prefs ? { maxWidth: prefs.width(c.key) } : undefined}
+                      className={cn('py-2', px, c.grow && !prefs?.width(c.key) && 'w-full max-w-0', c.tdClassName)}
+                      style={(c.limitWidth || c.grow) && prefs ? { maxWidth: prefs.width(c.key) } : undefined}
                     >
                       {c.cell(row)}
                     </td>
@@ -241,7 +248,9 @@ function DesktopTable<T>({
                   {rowActions && (
                     <td
                       className={cn(
-                        'py-2 text-right',
+                        // The button brings its own height; padding on top would make every row taller.
+                        // `!` because the compact density sets the padding of every cell.
+                        prefs?.density === 'compact' ? '!py-0 text-right' : 'py-0.5 text-right',
                         px,
                         // Pinned to the right edge so the buttons never sit off-screen.
                         overflowsX &&
@@ -269,12 +278,19 @@ function DesktopTable<T>({
   )
 }
 
+/** True for what the cells print when there is no value: nothing, or a lone dash (also inside a styled span). */
+function isEmptyValue(node: ReactNode): boolean {
+  if (node === null || node === undefined || node === false || node === '' || node === '—') return true
+  return isValidElement<{ children?: ReactNode }>(node) && node.props.children !== undefined && isEmptyValue(node.props.children)
+}
+
 function CardList<T>({
   rows,
   rowKey,
   columns,
   selection,
   rowActions,
+  cardActions = 'row',
   rowDetail,
   state,
   loading,
@@ -296,7 +312,7 @@ function CardList<T>({
   }
   if (loading) {
     return (
-      <div className="flex flex-col gap-3" role="status" aria-busy="true">
+      <div className="flex flex-col gap-2" role="status" aria-busy="true">
         <span className="sr-only">Loading {label}</span>
         {[0, 1, 2].map((i) => (
           <div key={i} className="flex flex-col gap-2 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)] p-4">
@@ -313,7 +329,7 @@ function CardList<T>({
     rows.length > 0 && selection !== undefined && rows.every((r) => selection.selected.has(rowKey(r)))
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2">
       {selection && rows.length > 0 && (
         <label className="flex min-h-11 items-center gap-3 px-1 text-sm text-[var(--muted-foreground)]">
           <input
@@ -325,23 +341,25 @@ function CardList<T>({
           Select all
         </label>
       )}
-      <ul aria-label={label} className="flex flex-col gap-3">
+      <ul aria-label={label} className="flex flex-col gap-2">
         {rows.map((row) => {
           const id = rowKey(row)
           const isSelected = selection?.selected.has(id) ?? false
           const actions = rowActions?.(row)
           const detail = rowDetail?.(row)
+          // A field without a value is left out: a phone card has no room for a column of dashes.
+          const meta = metaCols.map((c) => ({ c, value: (c.cardCell ?? c.cell)(row) })).filter((m) => !isEmptyValue(m.value))
           return (
             <li
               key={id}
               className={cn(
-                'qth-card relative rounded-[var(--radius-card)] border bg-[var(--surface)] p-3',
+                'qth-card relative rounded-[var(--radius-card)] border bg-[var(--surface)] px-3 py-2',
                 isSelected ? 'border-[var(--ring)]' : 'border-[var(--border)]',
               )}
             >
               <div className="flex items-start gap-1">
                 {selection && (
-                  <label className="qth-hit relative z-10 -ml-2 -mt-1.5 shrink-0">
+                  <label className="qth-hit relative z-10 -ml-3 shrink-0">
                     <input
                       type="checkbox"
                       aria-label={selection.label(row)}
@@ -350,32 +368,30 @@ function CardList<T>({
                     />
                   </label>
                 )}
-                <div className="min-w-0 flex-1">{(titleCol.cardCell ?? titleCol.cell)(row)}</div>
+                <div className="min-w-0 flex-1 self-center">{(titleCol.cardCell ?? titleCol.cell)(row)}</div>
+                {actions && cardActions === 'corner' && <div className="relative z-10 -mr-2 shrink-0">{actions}</div>}
               </div>
 
-              {badgeCols.length > 0 && (
-                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              {(badgeCols.length > 0 || meta.length > 0) && (
+                <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                   {badgeCols.map((c) => (
                     <span key={c.key}>{(c.cardCell ?? c.cell)(row)}</span>
                   ))}
+                  {meta.length > 0 && (
+                    <dl className="contents">
+                      {meta.map(({ c, value }) => (
+                        <div key={c.key} className={cn('flex min-w-0 max-w-full', c.cardFull ? 'basis-full flex-col' : 'items-center gap-1')}>
+                          <dt className={cn('shrink-0 text-[var(--muted-foreground)]', c.cardLabel === '' && 'sr-only')}>{c.cardLabel || c.header}</dt>
+                          <dd className="min-w-0 break-words text-[var(--foreground)]">{value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
                 </div>
               )}
 
-              {metaCols.length > 0 && (
-                <dl className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
-                  {metaCols.map((c) => (
-                    <div key={c.key} className={cn('min-w-0', c.cardFull && 'col-span-2')}>
-                      <dt className="text-[var(--muted-foreground)]">{c.cardLabel ?? c.header}</dt>
-                      <dd className="mt-0.5 min-w-0 break-words text-[var(--foreground)]">
-                        {(c.cardCell ?? c.cell)(row)}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              )}
-
-              {actions && (
-                <div className="relative z-10 mt-3 flex border-t border-[var(--border)] pt-3 [&>div]:w-full [&>div]:justify-stretch [&_button]:flex-1">
+              {actions && cardActions === 'row' && (
+                <div className="relative z-10 mt-2 flex border-t border-[var(--border)] pt-2 [&>div]:w-full [&>div]:justify-stretch [&_button]:flex-1">
                   {actions}
                 </div>
               )}

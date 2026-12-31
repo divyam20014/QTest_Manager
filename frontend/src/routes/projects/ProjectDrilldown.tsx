@@ -18,6 +18,7 @@ import { DefectStatusBadge } from '@/routes/defects/DefectStatusBadge'
 import { severityTone } from '@/routes/defects/statusDisplay'
 import { STATUS_DISPLAY, priorityTone } from '@/routes/testcases/statusDisplay'
 import { defectPath, testCasePath } from '@/lib/entityRoutes'
+import { formatDay } from '@/lib/formatWhen'
 
 const ProjectRunStatusChart = lazy(() =>
   import('./ProjectRunStatusChart').then((m) => ({ default: m.ProjectRunStatusChart })),
@@ -35,7 +36,7 @@ const RUN_STATUSES: { key: string; label: string; slot: number }[] = [
 ]
 
 function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+  return formatDay(iso)
 }
 
 /** Phone layout for the two "Recent ..." panels. They sit inside a raised card, so a stack of

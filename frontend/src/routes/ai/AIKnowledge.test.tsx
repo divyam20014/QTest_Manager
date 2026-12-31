@@ -157,7 +157,7 @@ describe('AI knowledge and insurance rules (ADR-230)', () => {
     setup('/ai?tab=knowledge')
     expect(await screen.findByRole('tab', { name: 'Agents' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.queryByRole('tab', { name: 'Knowledge' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('tab', { name: 'Insurance rules' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'Insurance' })).not.toBeInTheDocument()
   })
 
   it('lists documents, searches them with citations and opens one to approve', async () => {

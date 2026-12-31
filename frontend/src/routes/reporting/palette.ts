@@ -1,3 +1,5 @@
+import { areLevels, levelColor } from '@/lib/statusTones'
+
 // Validated default categorical palette from the dataviz skill
 // (references/palette.md) — fixed slot order is the CVD-safety mechanism,
 // never cycled or reassigned. Light/dark pair per slot.
@@ -28,6 +30,11 @@ export const SEQUENTIAL_BLUE_LIGHT = '#2a78d6'
 export function categoricalColor(index: number, isDark: boolean): string {
   const ramp = isDark ? CATEGORICAL_DARK : CATEGORICAL_LIGHT
   return ramp[index % ramp.length]
+}
+
+/** Colours of a set of values: priority and severity keep their own colour, anything else takes the next slot. */
+export function valueColor(values: readonly string[], index: number, isDark: boolean): string {
+  return areLevels(values) ? levelColor(values[index]) : categoricalColor(index, isDark)
 }
 
 export function prefersDark(): boolean {

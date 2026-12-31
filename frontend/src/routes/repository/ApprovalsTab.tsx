@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { SegmentedToggle } from '@/components/ui/segmented'
+import { formatDay } from '@/lib/formatWhen'
 
 import { RepoCaseDialog } from './RepoCaseDialog'
 
@@ -61,7 +62,7 @@ export function ApprovalsTab() {
     {
       key: 'by',
       header: 'Submitted by',
-      cell: (r) => `${r.approval.submitted_by_name ?? 'someone'}, ${new Date(r.approval.submitted_at).toLocaleDateString()}`,
+      cell: (r) => `${r.approval.submitted_by_name ?? 'someone'}, ${formatDay(r.approval.submitted_at)}`,
     },
     {
       key: 'open',

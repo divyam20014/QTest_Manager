@@ -95,6 +95,31 @@ export const SECTION_TITLES: Record<number, string> = {
   6: 'Traceability',
 }
 
+/** The New Defect form (ADR-240): 1 is always shown, 2 is "More details" and holds only optional fields. */
+export const CREATE_SECTION_OF: Record<FormFieldKey, number> = {
+  project_id: 1,
+  title: 1,
+  description: 1,
+  steps: 1,
+  expected_result: 1,
+  actual_result: 1,
+  environment: 1,
+  severity: 1,
+  priority: 1,
+  module_id: 2,
+  task_id: 2,
+  preconditions: 2,
+  build_found: 2,
+  status: 2,
+  resolution: 2,
+  root_cause: 2,
+  root_cause_notes: 2,
+  assigned_to: 2,
+  fix_version: 2,
+  test_case_ids: 2,
+  labels: 2,
+}
+
 export function emptyFormValues(over: Partial<DefectFormValues> = {}): DefectFormValues {
   return {
     project_id: '',
@@ -351,9 +376,9 @@ export function mapStepServerErrors(fields: Record<string, string> | undefined):
   return out
 }
 
-export function sectionsWithErrors(errors: FormErrors): number[] {
+export function sectionsWithErrors(errors: FormErrors, sectionOf: Record<FormFieldKey, number> = SECTION_OF): number[] {
   const out = new Set<number>()
-  for (const key of Object.keys(errors) as FormFieldKey[]) if (errors[key]) out.add(SECTION_OF[key])
+  for (const key of Object.keys(errors) as FormFieldKey[]) if (errors[key]) out.add(sectionOf[key])
   return [...out].sort()
 }
 

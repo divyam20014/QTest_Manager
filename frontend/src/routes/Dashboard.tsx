@@ -21,6 +21,7 @@ import { DashboardSwitcher } from '@/routes/dashboards/DashboardSwitcher'
 import { ChartSkeleton, Skeleton } from '@/components/ui/skeleton'
 import { humanizeActionCode } from '@/lib/labels'
 import { longDay } from '@/routes/dashboardFormat'
+import { retargetPath, useActiveProject } from '@/lib/activeProject'
 import { useAuth } from '@/lib/auth'
 import { getQuickCreateActions } from '@/lib/quickCreate'
 import { canAccessPath } from '@/lib/routeAccess'
@@ -32,6 +33,7 @@ import { buildNeedsAttention, countTrend, rateTrend } from '@/routes/dashboardKp
 import { KpiCard, KpiCardSkeleton } from '@/routes/dashboardKpiCard'
 import { FirstRunHero, isFirstRun } from '@/routes/FirstRunHero'
 import { categoricalColor } from '@/routes/reporting/palette'
+import { formatWhen } from '@/lib/formatWhen'
 
 // Clicking a KPI, chart segment, or activity row should take you to the
 // filtered list it summarizes, not just display a number (UX review
@@ -135,7 +137,7 @@ const TREND_RANGES = [
 const ACTIVITY_PREVIEW = 8
 
 // Recharts is heavy: load it only once the Dashboard has rendered its headline content.
-const TrendLineChart = lazy(() => import('@/routes/dashboardCharts').then((m) => ({ default: m.TrendLineChart })))
+const TrendBarChart = lazy(() => import('@/routes/dashboardCharts').then((m) => ({ default: m.TrendBarChart })))
 
 const RELATIVE_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ['year', 31536000],
@@ -178,11 +180,13 @@ export function Dashboard() {
     }
   })
   // ADR-079: the whole Dashboard can be narrowed to one project. The choice lives in the URL
-  // (`?project=<id>`) so it can be shared and survives a reload.
+  // (`?project=<id>`) so it can be shared and survives a reload; without one the Dashboard follows the
+  // project chosen in the sidebar, and choosing here changes that too.
+  const activeProject = useActiveProject()
   const [searchParams, setSearchParams] = useSearchParams()
   const projectsQuery = useQuery({ queryKey: ['projects', 'all'], queryFn: () => listProjects({ page_size: 100 }) })
   const projects = projectsQuery.data?.items ?? []
-  const requestedProject = searchParams.get('project') ?? ''
+  const requestedProject = searchParams.get('project') ?? activeProject.projectId ?? ''
   // An id that is not one of the caller's projects (deleted, or someone else's link) is ignored;
   // until the list loads the URL value is trusted so a deep link does not fire unfiltered requests first.
   const projectId =
@@ -191,7 +195,14 @@ export function Dashboard() {
       : ''
   const projectFilter = projectId || undefined
   const selectedProject = projects.find((p) => p.id === projectId)
+  // A tile's link opens the same project its number is about.
+  const inProject = (href: string) => {
+    const [path, query = ''] = href.split('?')
+    return (projectId && retargetPath(path, query && `?${query}`, projectId)) || href
+  }
   function chooseProject(id: string) {
+    if (id) activeProject.choose(id)
+    else activeProject.clear()
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev)
@@ -268,27 +279,27 @@ export function Dashboard() {
           label: 'Step pass rate',
           value: hasPassData ? formatPercent(summary.test_runs.step_pass_percentage) : '--',
           trend: rateTrend(summary.test_runs.step_pass_percentage, sample, prev?.step_pass_percentage, prev?.step_sample_size, days),
-          href: reportsHidden ? '/test-runs' : '/reporting',
+          href: inProject(reportsHidden ? '/test-runs' : '/reporting'),
           ringPercent: hasPassData ? summary.test_runs.step_pass_percentage * 100 : 0,
         },
         {
           label: 'Active runs',
           value: summary.test_runs.active.toLocaleString(),
           trend: countTrend(summary.test_runs.active, prev?.active_runs, days, true),
-          href: '/test-runs?status=in_progress',
+          href: inProject('/test-runs?status=in_progress'),
         },
         {
           label: 'Open defects',
           value: openDefects.toLocaleString(),
           trend: countTrend(openDefects, prev?.open_defects, days, false),
           // The same group as the number: every status except Closed and Rejected (ADR-118).
-          href: OPEN_DEFECTS_HREF,
+          href: inProject(OPEN_DEFECTS_HREF),
         },
         {
           label: 'Test cases',
           value: summary.test_cases.total.toLocaleString(),
           trend: countTrend(summary.test_cases.total, prev?.test_cases_total, days, true),
-          href: '/test-repository',
+          href: projectId ? `/projects/${projectId}/test-cases` : '/test-repository',
         },
       ]
     : []
@@ -393,7 +404,7 @@ export function Dashboard() {
             actions={<RangeControl label="Trend range" value={trendDays} options={TREND_RANGES} onChange={setTrendDays} />}
             summary={
               trendPoints.length > 0
-                ? `Line chart of test step results over the last ${trendDays} days: ${passTotal} passed and ${failTotal} failed.`
+                ? `Bar chart of test step results over the last ${trendDays} days: ${passTotal} passed and ${failTotal} failed.`
                 : undefined
             }
             table={
@@ -419,7 +430,7 @@ export function Dashboard() {
               <div className="flex h-full flex-col gap-2">
                 <div className="min-h-0 flex-1">
                   <Suspense fallback={<ChartSkeleton />}>
-                    <TrendLineChart
+                    <TrendBarChart
                       points={trendPoints}
                       passColor={passColor}
                       failColor={failColor}
@@ -539,7 +550,7 @@ export function Dashboard() {
                     )}
                     <time
                       dateTime={entry.created_at}
-                      title={new Date(entry.created_at).toLocaleString()}
+                      title={formatWhen(entry.created_at)}
                       className="shrink-0 text-xs text-[var(--muted-foreground)]"
                     >
                       {relativeTime(entry.created_at)}

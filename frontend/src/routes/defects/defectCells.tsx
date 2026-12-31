@@ -5,8 +5,8 @@ import type { Defect } from '@/api/defects'
 import { CARD_LINK_CLASS, type ResponsiveColumn } from '@/components/table/ResponsiveTable'
 import { Badge } from '@/components/ui/badge'
 import { LevelBadge } from '@/components/ui/LevelBadge'
+import { levelDot } from '@/lib/statusTones'
 import { formatDay } from '@/lib/formatWhen'
-import { levelTone } from '@/lib/statusTones'
 import { DefectStatusBadge } from './DefectStatusBadge'
 import { ROOT_CAUSE_LABEL } from './statusDisplay'
 import { defectPath, testCasePath } from '@/lib/entityRoutes'
@@ -44,14 +44,18 @@ export function buildDefectColumn(key: string, label: string, ctx: DefectCellCon
             {d.display_id ?? d.id.slice(0, 8)}
           </Link>
         ),
+        // The card's title already opens the defect.
+        cardLabel: '',
+        cardCell: (d) => <span className="font-mono">{d.display_id ?? d.id.slice(0, 8)}</span>,
       }
     case 'title':
       return {
         ...base,
         card: 'title',
-        tdClassName: 'min-w-[4.5rem] max-w-[18rem]',
+        grow: true,
+        tdClassName: 'min-w-[12.5rem]',
         cell: (d) => (
-          <Link to={defectPath(d.project_id, d.id)} className="line-clamp-2 break-words font-medium leading-6 underline-offset-2 hover:underline">
+          <Link to={defectPath(d.project_id, d.id)} title={d.title} className="block truncate font-medium leading-6 underline-offset-2 hover:underline">
             {d.title}
           </Link>
         ),
@@ -76,9 +80,20 @@ export function buildDefectColumn(key: string, label: string, ctx: DefectCellCon
     case 'module':
       return { ...base, card: 'meta', tdClassName: 'max-w-[5.5rem] truncate', cell: (d) => d.module_name ?? dash }
     case 'severity':
-      return { ...base, card: 'badge', cell: (d) => <LevelBadge tone={levelTone(d.severity)}>{d.severity}</LevelBadge> }
+      return {
+        ...base,
+        card: 'badge',
+        cell: (d) => <LevelBadge tone={levelDot(d.severity)}>{d.severity}</LevelBadge>,
+        // Two levels share a card, so each says which one it is.
+        cardCell: (d) => (
+          <span className="inline-flex items-center gap-1">
+            <span className="text-[var(--muted-foreground)]">Severity</span>
+            <LevelBadge tone={levelDot(d.severity)}>{d.severity}</LevelBadge>
+          </span>
+        ),
+      }
     case 'priority':
-      return { ...base, card: 'meta', cell: (d) => <LevelBadge tone={levelTone(d.priority)}>{d.priority}</LevelBadge> }
+      return { ...base, card: 'meta', cell: (d) => <LevelBadge tone={levelDot(d.priority)}>{d.priority}</LevelBadge> }
     case 'status':
       return { ...base, card: 'badge', cell: (d) => <DefectStatusBadge status={d.status} label={d.status_label} /> }
     case 'resolution':
@@ -86,16 +101,17 @@ export function buildDefectColumn(key: string, label: string, ctx: DefectCellCon
     case 'root_cause':
       return { ...base, card: 'meta', cell: (d) => (d.root_cause ? ROOT_CAUSE_LABEL[d.root_cause] : dash) }
     case 'reporter':
-      return { ...base, card: 'meta', tdClassName: 'max-w-[5.5rem] truncate', cell: (d) => d.reported_by_name ?? dash }
+      return { ...base, card: 'none', tdClassName: 'max-w-[5.5rem] truncate', cell: (d) => d.reported_by_name ?? dash }
     case 'assignee':
       return {
         ...base,
         card: 'meta',
+        cardLabel: '',
         tdClassName: 'max-w-[7rem] truncate',
         cell: (d) => d.assigned_to_name ?? <span className="text-[var(--muted-foreground)]">Unassigned</span>,
       }
     case 'date_reported':
-      return { ...base, card: 'meta', tdClassName: 'whitespace-nowrap', cell: (d) => formatDay(d.date_reported ?? d.created_at) }
+      return { ...base, card: 'meta', cardLabel: '', tdClassName: 'whitespace-nowrap', cell: (d) => formatDay(d.date_reported ?? d.created_at) }
     case 'fix_version':
       return { ...base, card: 'meta', tdClassName: 'max-w-[5.5rem] truncate', cell: (d) => d.fix_version ?? dash }
     case 'build_found':

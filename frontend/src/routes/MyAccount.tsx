@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { SessionsCard } from '@/components/SessionsCard'
 import { useAuth } from '@/lib/auth'
+import { formatWhen } from '@/lib/formatWhen'
 
 export function MyAccount() {
   const { user } = useAuth()
@@ -62,7 +63,7 @@ export function MyAccount() {
               >
                 <Badge>{entry.action}</Badge>
                 <span className="shrink-0 text-xs text-[var(--muted-foreground)]">
-                  {new Date(entry.created_at).toLocaleString()}
+                  {formatWhen(entry.created_at)}
                 </span>
               </li>
             ))}

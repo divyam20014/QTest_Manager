@@ -6,6 +6,7 @@ import { ResponsiveTable, type ResponsiveColumn } from '@/components/table/Respo
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { useToast } from '@/lib/toast'
+import { formatDay } from '@/lib/formatWhen'
 
 /** ADR-186: deleted repository test cases, newest first, each with a Restore button. */
 export function TrashTab() {
@@ -40,7 +41,7 @@ export function TrashTab() {
     {
       key: 'by',
       header: 'Deleted',
-      cell: (r) => `${r.deleted_by_name ?? 'someone'}, ${new Date(r.deleted_at).toLocaleDateString()}`,
+      cell: (r) => `${r.deleted_by_name ?? 'someone'}, ${formatDay(r.deleted_at)}`,
     },
     {
       key: 'restore',

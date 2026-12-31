@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, CircleDot, Info, XCircle } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, CircleDot, Info, type LucideIcon, XCircle } from 'lucide-react'
 import type { HTMLAttributes } from 'react'
 
 import { Badge, type BadgeTone } from '@/components/ui/badge'
@@ -24,11 +24,16 @@ const TONE_ICON = {
  */
 export function StatusBadge({
   tone = 'neutral',
+  icon,
   className,
   children,
   ...props
-}: HTMLAttributes<HTMLSpanElement> & { tone?: BadgeTone }) {
-  const Icon = TONE_ICON[tone]
+}: HTMLAttributes<HTMLSpanElement> & {
+  tone?: BadgeTone
+  /** The state's own icon, when the tone's default would say something else. */
+  icon?: LucideIcon
+}) {
+  const Icon = icon ?? TONE_ICON[tone]
   return (
     <Badge tone={tone} className={cn('gap-1', className)} {...props}>
       <Icon className="size-3 shrink-0" aria-hidden="true" />

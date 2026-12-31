@@ -11,7 +11,7 @@ export interface WorkspaceConfig {
   /** List key -> the modes offered; a list that is absent keeps every built-in mode. */
   view_modes: Record<string, WorkspaceViewMode[]>
   /** Wave 2.6: how the sidebar is grouped. `areas` is the long-standing layout. */
-  sidebar_layout: 'areas' | 'lifecycle'
+  sidebar_layout: 'areas' | 'lifecycle' | 'single'
 }
 
 /** Readable by every signed-in user (the shell needs it). */

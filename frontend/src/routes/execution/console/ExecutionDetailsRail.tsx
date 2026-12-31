@@ -7,6 +7,7 @@ import { LoadingBlock } from '@/components/ui/skeleton'
 import { isOverdue } from '@/lib/dueDate'
 import { levelTone } from '@/lib/statusTones'
 import { DefectStatusBadge } from '@/routes/defects/DefectStatusBadge'
+import { formatDay } from '@/lib/formatWhen'
 
 import { InfoRow } from './consoleShared'
 
@@ -53,7 +54,7 @@ export function ExecutionDetailsRail({ context, caseDefects }: { context: RunCas
             {context.due_date && (
               <InfoRow
                 label="Due"
-                value={`${context.due_date}${isOverdue(context.due_date, context.status) ? ' (overdue)' : ''}`}
+                value={`${formatDay(context.due_date)}${isOverdue(context.due_date, context.status) ? ' (overdue)' : ''}`}
               />
             )}
             {context.data_row_id && (

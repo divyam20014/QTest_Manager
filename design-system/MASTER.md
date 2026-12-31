@@ -28,7 +28,7 @@ Source of truth for UI work. Style: **Refined modern SaaS** (ADR-211): teal bran
 - **DropdownMenu**: `role=menu`, roving focus, Esc closes and returns focus. Destructive items separated and in danger colour.
 - **Tabs**: tab strip with counts where relevant; `role=tablist`, arrow-key navigation.
 - **Toast**: `aria-live=polite`, never steals focus, auto-dismiss 4s (errors stay until dismissed), optional Undo action.
-- **Badge / StatusPill**: status = soft-coloured pill; severity/priority = dot + label. Never colour alone.
+- **Badge / StatusPill**: status = soft-coloured pill; severity/priority = dot + label. Never colour alone. Levels have their own scale: Critical red, High orange (`--level-high`), Medium yellow (`--level-medium`), Low grey, in lists and charts alike.
 - **Card** (`ui/card.tsx`, the only card surface): `--surface`, 1px border, no shadow, interactive cards get hover border + focus ring.
 - **Table**: sticky header, row hover, truncation with tooltip, `aria-sort`, no horizontal scroll at 1280px, count "Showing a-b of N".
 - **Modal / Drawer**: focus trap, Esc, dirty-form guard, destructive actions confirmed in a modal.

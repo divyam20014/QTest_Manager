@@ -9,6 +9,7 @@ import { getProject } from '@/api/projects'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { EmptyState, ErrorState } from '@/components/ui/empty-state'
 import { DetailSkeleton, Skeleton } from '@/components/ui/skeleton'
+import { useActiveProject } from '@/lib/activeProject'
 import { useAuth } from '@/lib/auth'
 import { DEFAULT_LAYOUT } from '@/lib/projectDashboard'
 
@@ -30,6 +31,7 @@ const SPAN: Record<WidgetSize, string> = {
 export function ProjectDashboard() {
   const { projectId = '' } = useParams<{ projectId: string }>()
   const { user } = useAuth()
+  const { clear: showAllProjects } = useActiveProject()
   const [customising, setCustomising] = useState(false)
   const projectQuery = useQuery({
     queryKey: ['projects', projectId],
@@ -67,7 +69,7 @@ export function ProjectDashboard() {
       <div className="flex flex-wrap items-center justify-between gap-2" data-testid="project-quick-actions">
         <p className="text-sm text-[var(--muted-foreground)]" data-testid="overview-scope">
           Showing <span className="font-medium text-[var(--foreground)]">{project.name}</span> only.{' '}
-          <Link to="/" className="font-medium text-[var(--link)] hover:underline">
+          <Link to="/" onClick={showAllProjects} className="font-medium text-[var(--link)] hover:underline">
             See all projects
           </Link>
         </p>

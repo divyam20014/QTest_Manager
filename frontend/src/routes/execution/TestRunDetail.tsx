@@ -53,6 +53,7 @@ import { useCanListUsers } from '@/lib/useCanListUsers'
 import { dueRelative, isOverdue } from '@/lib/dueDate'
 import { FormError } from '@/components/ui/form-field'
 import { defectPath, testRunPath } from '@/lib/entityRoutes'
+import { formatDay } from '@/lib/formatWhen'
 
 
 const RUN_TYPES: RunType[] = ['Regression', 'Sanity', 'Smoke']
@@ -346,7 +347,7 @@ export function TestRunDetail() {
           />
         ) : rc.due_date ? (
           <span className="flex flex-col items-start gap-1 text-xs">
-            <span>{rc.due_date}</span>
+            <span>{formatDay(rc.due_date)}</span>
             {overdue ? (
               <StatusBadge tone="critical">Overdue</StatusBadge>
             ) : (

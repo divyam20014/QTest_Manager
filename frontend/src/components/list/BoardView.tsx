@@ -2,6 +2,7 @@ import { GripVertical, MoveRight } from 'lucide-react'
 import { useId, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
+import type { LevelTone } from '@/lib/statusTones'
 import { type BoardColumnSpec, type BoardColumnState } from '@/lib/board'
 import { dueRelative, formatDueDate } from '@/lib/dueDate'
 import { Badge, type BadgeTone } from '@/components/ui/badge'
@@ -33,7 +34,7 @@ export interface BoardCardData {
   title: string
   href: string
   /** Level badges (severity, priority): a dot plus a label, never colour alone. */
-  levels?: { label: string; tone: BadgeTone }[]
+  levels?: { label: string; tone: LevelTone }[]
   badges?: { label: string; tone?: BadgeTone }[]
   /** A name; `null` reads "Unassigned"; leave it out when the record has no assignee concept. */
   assignee?: string | null

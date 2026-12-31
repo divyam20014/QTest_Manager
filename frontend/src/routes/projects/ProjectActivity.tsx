@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { EmptyState, ErrorState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Skeleton } from '@/components/ui/skeleton'
+import { formatWhen } from '@/lib/formatWhen'
 
 import { ProjectDrilldown } from './ProjectDrilldown'
 
@@ -68,7 +69,7 @@ export function ProjectActivity() {
                       )}
                     </span>
                     <time className="text-xs text-[var(--muted-foreground)]" dateTime={entry.created_at}>
-                      {new Date(entry.created_at).toLocaleString()}
+                      {formatWhen(entry.created_at)}
                     </time>
                   </li>
                 )

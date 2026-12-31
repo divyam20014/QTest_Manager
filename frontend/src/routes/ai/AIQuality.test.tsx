@@ -171,7 +171,7 @@ describe('AI feedback', () => {
 describe('AI analytics tab', () => {
   it('is offered only to people who manage AI agents', async () => {
     wrap(<AIHub />)
-    expect(screen.queryByRole('tab', { name: 'Analytics' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Analytics' })).not.toBeInTheDocument()
   })
 
   it('shows real use beside the measured score, by agent and by version', async () => {

@@ -6,6 +6,7 @@ import { defectPath } from '@/lib/entityRoutes'
 import { formatHours, localToday } from '@/lib/planning'
 import { loadStatus } from '@/lib/workload'
 import { velocityBars } from '@/lib/deliveryReports'
+import { formatDay } from '@/lib/formatWhen'
 
 import { Async, BarRows, Note, Tile, WidgetFrame, useOverviewQuery } from './shared'
 
@@ -28,7 +29,7 @@ export function SprintProgressWidget({ projectId }: WidgetProps) {
               {r.active ? (
                 <div className="flex flex-col gap-2">
                   <p className="text-sm font-medium">
-                    {r.active.name} <span className="font-normal text-[var(--muted-foreground)]">ends {r.active.end_date}</span>
+                    {r.active.name} <span className="font-normal text-[var(--muted-foreground)]">ends {formatDay(r.active.end_date)}</span>
                   </p>
                   <div className="grid grid-cols-2 gap-2">
                     <Tile label="Done" value={`${r.active.done.count} · ${formatHours(r.active.done.hours)}`} />
@@ -75,7 +76,7 @@ export function ReleaseScopeWidget({ projectId }: WidgetProps) {
                 <Link to={`/projects/${projectId}/releases/${r.release.id}`} className="underline-offset-2 hover:underline">
                   {r.release.name}
                 </Link>
-                {r.release.release_date && <span className="ml-2 font-normal text-[var(--muted-foreground)]">{r.release.release_date}</span>}
+                {r.release.release_date && <span className="ml-2 font-normal text-[var(--muted-foreground)]">{formatDay(r.release.release_date)}</span>}
               </p>
               <div className="grid grid-cols-2 gap-2">
                 <Tile label="Tasks done" value={`${f.tasks_done} of ${f.scope.tasks}`} />
@@ -85,7 +86,7 @@ export function ReleaseScopeWidget({ projectId }: WidgetProps) {
               </div>
               {r.release.readiness.last_sign_off && (
                 <p className="text-xs text-[var(--muted-foreground)]">
-                  Signed off {new Date(r.release.readiness.last_sign_off.signed_at).toLocaleDateString()}
+                  Signed off {formatDay(r.release.readiness.last_sign_off.signed_at)}
                   {r.release.readiness.last_sign_off.scope_changed_since ? ', changed since' : ''}
                 </p>
               )}

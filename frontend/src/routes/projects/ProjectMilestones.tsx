@@ -20,6 +20,7 @@ import { useConfirm } from '@/components/ui/useConfirm'
 import { useAuth } from '@/lib/auth'
 import { formatHours, isPastDue, localToday, percentDone } from '@/lib/planning'
 import { useToast } from '@/lib/toast'
+import { formatDay } from '@/lib/formatWhen'
 
 const errorText = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message : fallback)
 
@@ -91,7 +92,7 @@ export function MilestonesCard({ projectId }: { projectId: string }) {
                   ) : (
                     isPastDue(m.due_date, today) && <Badge tone="critical">Past due</Badge>
                   )}
-                  <span className="text-[var(--muted-foreground)]">{m.due_date ? `Due ${m.due_date}` : 'No due date'}</span>
+                  <span className="text-[var(--muted-foreground)]">{m.due_date ? `Due ${formatDay(m.due_date)}` : 'No due date'}</span>
                 </div>
                 {m.description && <p className="whitespace-pre-wrap">{m.description}</p>}
                 <progress

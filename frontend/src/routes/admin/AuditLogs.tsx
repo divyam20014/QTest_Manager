@@ -31,13 +31,14 @@ import { humanizeActionCode, humanizeKey } from '@/lib/labels'
 import { useIsMobile } from '@/lib/useMediaQuery'
 import { useUrlFilters } from '@/lib/useUrlFilters'
 import { useCanListUsers } from '@/lib/useCanListUsers'
+import { formatWhen } from '@/lib/formatWhen'
 
 const AUDIT_COLUMNS: ResponsiveColumn<AuditLogEntry>[] = [
   {
     key: 'when',
     header: 'When',
     tdClassName: 'text-xs text-[var(--muted-foreground)]',
-    cell: (e) => new Date(e.created_at).toLocaleString(),
+    cell: (e) => formatWhen(e.created_at, { seconds: true }),
   },
   { key: 'user', header: 'User', cell: (e) => e.user_name ?? 'System' },
   {
@@ -59,7 +60,7 @@ const AUDIT_COLUMNS: ResponsiveColumn<AuditLogEntry>[] = [
   },
   {
     key: 'hash',
-    header: 'Record Hash',
+    header: 'Record hash',
     card: 'none',
     tdClassName: 'font-mono text-xs text-[var(--muted-foreground)]',
     cell: (e) => `${e.record_hash.slice(0, 12)}…`,
@@ -344,6 +345,7 @@ export function AuditLogs() {
               <p className="py-6 text-center text-sm text-[var(--muted-foreground)]">No audit entries found.</p>
             ) : undefined
           }
+          cardActions="corner"
           rowActions={(entry) => {
             const expanded = expandedId === entry.id
             // aria-expanded belongs on the control: it is not valid on a plain <tr> (axe).
@@ -401,7 +403,7 @@ function AuditDetails({ entry }: { entry: AuditLogEntry }) {
           <dd className="break-all font-mono">{entry.prev_hash}</dd>
         </div>
         <div>
-          <dt className="text-[var(--muted-foreground)]">Record Hash</dt>
+          <dt className="text-[var(--muted-foreground)]">Record hash</dt>
           <dd className="break-all font-mono">{entry.record_hash}</dd>
         </div>
         <div className="sm:col-span-2">

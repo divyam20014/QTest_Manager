@@ -15,6 +15,7 @@ import { isManagerOrAbove } from '@/api/auth'
 import { useToast } from '@/lib/toast'
 import { useCanListUsers } from '@/lib/useCanListUsers'
 import { FormError } from '@/components/ui/form-field'
+import { formatWhen } from '@/lib/formatWhen'
 
 // Phase 8 (AI/SaaS vision roadmap, GAP-74): reuses the exact same
 // polymorphic owner_type pattern Phase 7's AttachmentsCard established --
@@ -143,7 +144,7 @@ export function CommentsPanel({
                     <span className="font-medium text-[var(--foreground)]">
                       {c.author_name ?? 'Unknown'}
                     </span>{' '}
-                    · {new Date(c.created_at).toLocaleString()}
+                    · {formatWhen(c.created_at)}
                   </p>
                   <p className="mt-1 whitespace-pre-wrap">{c.body}</p>
                   {c.mentioned_users.length > 0 && (

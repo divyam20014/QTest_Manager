@@ -6,6 +6,8 @@ import type { MeResponse } from '@/api/auth'
 import { ReportTabs } from './ReportTabs'
 
 let permissions: string[] = []
+let single = false
+vi.mock('@/lib/workspaceConfig', () => ({ useSingleSidebar: () => ({ single, isLoading: false }) }))
 vi.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { permissions } as MeResponse }) }))
 
 function tabNames(path = '/reporting') {
@@ -23,6 +25,16 @@ describe('ReportTabs', () => {
   it('shows the three views and the Report builder without the compliance permission', () => {
     permissions = []
     expect(tabNames()).toEqual([...VIEWS, 'Metrics', 'Report builder'])
+  })
+
+  it('adds Traceability in the single sidebar once a project is chosen', () => {
+    permissions = []
+    single = true
+    try {
+      expect(tabNames('/reporting?project=p1')).toEqual([...VIEWS, 'Traceability', 'Metrics', 'Report builder'])
+    } finally {
+      single = false
+    }
   })
 
   it('adds Compliance for roles that can export it', () => {

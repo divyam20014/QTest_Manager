@@ -1,8 +1,11 @@
+import { useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 
+import { getWorkspaceConfig } from '@/api/workspace'
 import { useAuth } from '@/lib/auth'
 import { getPageTitle } from '@/lib/pageTitle'
+import { WORKSPACE_QUERY_KEY } from '@/lib/workspaceConfig'
 import { isMarketingPath } from '@/routes/marketingPaths'
 
 const SUFFIX = ' · Q-Vera'
@@ -18,8 +21,11 @@ export function usePageTitleFromRoute() {
   const { isAuthenticated, isLoading } = useAuth()
   const isMarketing =
     isMarketingPath(location.pathname) || (location.pathname === '/' && !isLoading && !isAuthenticated)
+  // Only reads what the signed-in shell has loaded: this also runs on public pages, which must not ask for it.
+  const { data: workspace } = useQuery({ queryKey: WORKSPACE_QUERY_KEY, queryFn: getWorkspaceConfig, enabled: false })
+  const single = workspace?.sidebar_layout === 'single'
   useEffect(() => {
     if (isMarketing) return
-    document.title = getPageTitle(location.pathname) + SUFFIX
-  }, [location.pathname, isMarketing])
+    document.title = getPageTitle(location.pathname, single) + SUFFIX
+  }, [location.pathname, isMarketing, single])
 }

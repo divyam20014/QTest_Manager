@@ -26,15 +26,14 @@ import { ChartSkeleton } from '@/components/ui/skeleton'
 import { LevelBadge } from '@/components/ui/LevelBadge'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { dueRelative, formatDueDate } from '@/lib/dueDate'
-import { formatWhen } from '@/lib/formatWhen'
+import { formatDay, formatWhen } from '@/lib/formatWhen'
 import { humanizeKey } from '@/lib/labels'
 import { defectsLink, executionLink, percentLabel, testCasesLink } from '@/lib/projectDashboard'
 import { projectActivityPath, projectReleasesPath, tabDef } from '@/lib/projectNav'
-import { RUN_CASE_STATUS_TONE } from '@/lib/statusTones'
+import { RUN_CASE_STATUS_TONE, levelColor, levelDot } from '@/lib/statusTones'
 import { usePrefersReducedMotion } from '@/lib/useMediaQuery'
 import { useThemePreference } from '@/lib/useThemePreference'
 import { DefectStatusBadge } from '@/routes/defects/DefectStatusBadge'
-import { severityTone } from '@/routes/defects/statusDisplay'
 import { categoricalColor } from '@/routes/reporting/palette'
 
 import { KpiStrip } from './KpiStrip'
@@ -42,7 +41,7 @@ import { Async, BarRows, Note, Tile, ViewLink, WidgetFrame, useOverviewQuery } f
 import { defectPath, testRunPath } from '@/lib/entityRoutes'
 import { FixLoopWidget, ReleaseScopeWidget, SprintProgressWidget, WorkloadWeekWidget } from './deliveryWidgets'
 
-const TrendLineChart = lazy(() => import('@/routes/dashboardCharts').then((m) => ({ default: m.TrendLineChart })))
+const TrendBarChart = lazy(() => import('@/routes/dashboardCharts').then((m) => ({ default: m.TrendBarChart })))
 
 const SEVERITY_ORDER = ['Critical', 'High', 'Medium', 'Low']
 const sevRank = (s: string) => {
@@ -181,7 +180,7 @@ function ExecutionTrendWidget({ projectId }: WidgetProps) {
             <div className="flex h-full flex-col">
               <div className="min-h-0 flex-1">
                 <Suspense fallback={<ChartSkeleton />}>
-                  <TrendLineChart
+                  <TrendBarChart
                     points={points}
                     passColor={passColor}
                     failColor={failColor}
@@ -208,7 +207,6 @@ function ExecutionTrendWidget({ projectId }: WidgetProps) {
 // --- Defect severity -------------------------------------------------------------------------
 
 function DefectSeverityWidget({ projectId }: WidgetProps) {
-  const [theme] = useThemePreference()
   const q = useOverviewQuery(projectId, ['summary'], () => fetchDashboardSummary(projectId))
   const sev = Object.entries(q.data?.defects.open_by_severity ?? {}).sort(([a], [b]) => sevRank(a) - sevRank(b))
   const title = 'Defect severity'
@@ -229,10 +227,10 @@ function DefectSeverityWidget({ projectId }: WidgetProps) {
           sev.length ? (
             <BarRows
               unit="Open defects by severity"
-              rows={sev.map(([label, value], i) => ({
+              rows={sev.map(([label, value]) => ({
                 label,
                 value,
-                color: categoricalColor(i, theme === 'dark'),
+                color: levelColor(label),
                 to: defectsLink(projectId, { open: true, severity: label }),
               }))}
             />
@@ -685,7 +683,7 @@ function OverdueCasesWidget({ projectId }: WidgetProps) {
                           {i.run_name} · {i.assignee_name ?? 'Unassigned'}
                         </span>
                       </span>
-                      <StatusBadge tone="critical" title={`Due ${i.due_date}`}>
+                      <StatusBadge tone="critical" title={`Due ${formatDay(i.due_date)}`}>
                         {dueRelative(i.due_date)}
                       </StatusBadge>
                     </Link>
@@ -735,7 +733,7 @@ function RecentDefectsWidget({ projectId }: WidgetProps) {
                       </span>
                     </span>
                     <span className="flex shrink-0 items-center gap-3">
-                      <LevelBadge tone={severityTone(d.severity)}>{d.severity}</LevelBadge>
+                      <LevelBadge tone={levelDot(d.severity)}>{d.severity}</LevelBadge>
                       <DefectStatusBadge status={d.status} label={d.status_label} />
                     </span>
                   </Link>

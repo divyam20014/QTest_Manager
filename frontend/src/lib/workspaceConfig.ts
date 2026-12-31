@@ -55,7 +55,7 @@ export function normalizeWorkspaceConfig(raw: unknown): WorkspaceConfig {
       view_modes[key] = modes
     }
   }
-  const sidebar_layout = r.sidebar_layout === 'lifecycle' ? 'lifecycle' : 'areas'
+  const sidebar_layout = r.sidebar_layout === 'lifecycle' || r.sidebar_layout === 'single' ? r.sidebar_layout : 'areas'
   return { sidebar: section(r.sidebar), project_tabs: section(r.project_tabs), view_modes, sidebar_layout }
 }
 
@@ -72,6 +72,12 @@ export function useWorkspaceConfig(): { config: WorkspaceConfig; isLoading: bool
     [query.data],
   )
   return { config, isLoading: query.isLoading, isError: query.isError }
+}
+
+/** Whether the workspace uses the single sidebar (ADR-237), where the project's pages are in the sidebar and not in tabs. */
+export function useSingleSidebar(): { single: boolean; isLoading: boolean } {
+  const { config, isLoading } = useWorkspaceConfig()
+  return { single: config.sidebar_layout === 'single', isLoading }
 }
 
 /**

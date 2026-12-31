@@ -29,6 +29,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/lib/auth'
 import { SCOPE_LABEL, scopePath, signOffProblems } from '@/lib/releaseMgmt'
 import { useToast } from '@/lib/toast'
+import { formatDay, formatWhen } from '@/lib/formatWhen'
 
 /** ADR-157: one release: what is in it, how ready it is, its checklist and who signed it off. */
 export function ReleaseDetail() {
@@ -90,7 +91,7 @@ export function ReleaseDetail() {
       />
       {r.last_sign_off?.scope_changed_since && (
         <p role="note" className="rounded-[var(--radius-control)] bg-[var(--status-warning-bg)] px-3 py-2 text-sm">
-          What is in this release has changed since it was signed off on {new Date(r.last_sign_off.signed_at).toLocaleDateString()}.
+          What is in this release has changed since it was signed off on {formatDay(r.last_sign_off.signed_at)}.
         </p>
       )}
 
@@ -128,7 +129,7 @@ export function ReleaseDetail() {
           {history.data?.map((s) => (
             <div key={s.id} className="rounded-[var(--radius-card)] border border-[var(--border)] p-3">
               <p className="font-medium">
-                {s.signed_by_name ?? 'Someone'} · {new Date(s.signed_at).toLocaleString()}
+                {s.signed_by_name ?? 'Someone'} · {formatWhen(s.signed_at)}
                 {s.scope_changed_since && <Badge tone="warning" className="ml-2">Changed since</Badge>}
               </p>
               {s.note && <p className="whitespace-pre-wrap">{s.note}</p>}
@@ -219,7 +220,7 @@ function Checklist({ readiness, canEdit }: { readiness: ReleaseReadiness; canEdi
               </label>
               {item.done && item.done_by_name && (
                 <span className="text-xs text-[var(--muted-foreground)]">
-                  {item.done_by_name}, {item.done_at ? new Date(item.done_at).toLocaleDateString() : ''}
+                  {item.done_by_name}, {item.done_at ? formatDay(item.done_at) : ''}
                 </span>
               )}
               {canEdit && (

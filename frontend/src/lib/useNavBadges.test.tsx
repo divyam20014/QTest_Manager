@@ -29,6 +29,17 @@ describe('badge announcements', () => {
     expect(result.current).toBe('Defects: 2 open. My Work: 2 pending')
   })
 
+  it('is silent when the count changes because another project was chosen', () => {
+    const { result, rerender } = renderHook(
+      ({ n, scope }: { n: number; scope: string | null }) => useBadgeAnnouncement({ defects: n, myWork: 0 }, true, scope),
+      { initialProps: { n: 28, scope: null as string | null } },
+    )
+    rerender({ n: 6, scope: 'p1' })
+    expect(result.current).toBe('')
+    rerender({ n: 7, scope: 'p1' })
+    expect(result.current).toBe('Defects: 7 open')
+  })
+
   it('keeps the last message when nothing changed', () => {
     const { result, rerender } = run({ defects: 1, myWork: 0 })
     rerender({ counts: { defects: 2, myWork: 0 }, ready: true })

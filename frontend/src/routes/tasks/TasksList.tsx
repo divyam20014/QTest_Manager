@@ -1,20 +1,21 @@
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 
 import { hasPermission } from '@/api/auth'
 import { getProject, listProjectMembers } from '@/api/projects'
 import { getProjectTaskTree, listTasks, listTaskStatuses, type Task } from '@/api/tasks'
 import { TaskStatusBadge } from '@/components/TaskStatusBadge'
+import { ListFilterField, ListToolbar } from '@/components/list/ListToolbar'
+import { MoreActionsMenu } from '@/components/list/MoreActionsMenu'
 import { useColumnPrefs, type TableColumnDef } from '@/components/table/tablePrefs'
 import { ColumnVisibilityMenu } from '@/components/table/ColumnVisibilityMenu'
-import { ResponsiveTable, type ResponsiveColumn } from '@/components/table/ResponsiveTable'
+import { CARD_LINK_CLASS, ResponsiveTable, type ResponsiveColumn } from '@/components/table/ResponsiveTable'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Pagination } from '@/components/ui/pagination'
 import { EmptyState, ErrorState } from '@/components/ui/empty-state'
-import { Input } from '@/components/ui/input'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { SegmentedToggle } from '@/components/ui/segmented'
 import { Select } from '@/components/ui/select'
@@ -23,6 +24,7 @@ import { MAX_BULK_SELECTION } from '@/lib/bulkActions'
 import { useToast } from '@/lib/toast'
 import { orderTree, subTaskProgress, visibleRows } from '@/lib/taskTree'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
+import { useIsMobile } from '@/lib/useMediaQuery'
 import { useUrlFilters } from '@/lib/useUrlFilters'
 import { NewRequirementDialog } from '@/routes/requirements/NewRequirementDialog'
 import { TaskBulkBar } from '@/routes/tasks/TaskBulkBar'
@@ -33,6 +35,7 @@ import { listMilestones, listSprints } from '@/api/planning'
 import { RequirementsView } from '@/routes/tasks/RequirementsView'
 import { Sprints } from '@/routes/tasks/Sprints'
 import { formatHours, waitingLabel } from '@/lib/planning'
+import { formatDay } from '@/lib/formatWhen'
 
 const PAGE_SIZE = 25
 
@@ -59,6 +62,8 @@ export function TasksList() {
   const canTransition = hasPermission(user, 'task.transition')
   const canCreateRequirement = hasPermission(user, 'requirement.manage')
   const [newRequirement, setNewRequirement] = useState(false)
+  const navigate = useNavigate()
+  const isMobile = useIsMobile()
   const columnPrefs = useColumnPrefs('tasks-list', TASK_COLUMNS)
   const urlFilters = useUrlFilters(FILTER_DEFAULTS)
   const v = urlFilters.values
@@ -213,13 +218,15 @@ export function TasksList() {
       header: 'ID',
       card: 'meta',
       tdClassName: 'font-mono text-xs whitespace-nowrap',
+      cardLabel: '',
       cell: (t) => t.display_id ?? '—',
     },
     {
       key: 'title',
       header: 'Title',
       card: 'title',
-      tdClassName: 'font-medium',
+      grow: true,
+      tdClassName: 'min-w-[16rem] font-medium',
       cell: (t) => (
         <div className="flex items-center gap-1" style={{ paddingLeft: flat ? 0 : t.depth * 20 }}>
           {!flat &&
@@ -236,7 +243,7 @@ export function TasksList() {
             ) : (
               <span aria-hidden="true" className="inline-block size-6 shrink-0" />
             ))}
-          <Link to={`/projects/${projectId}/tasks/${t.id}`} className="leading-6 underline-offset-2 hover:underline">
+          <Link to={`/projects/${projectId}/tasks/${t.id}`} title={t.title} className="min-w-0 leading-6 underline-offset-2 hover:underline md:truncate">
             {t.title}
           </Link>
           {waitingLabel(t) && (
@@ -252,7 +259,7 @@ export function TasksList() {
         </div>
       ),
       cardCell: (t) => (
-        <Link to={`/projects/${projectId}/tasks/${t.id}`} className="font-medium leading-6 underline-offset-2 hover:underline">
+        <Link to={`/projects/${projectId}/tasks/${t.id}`} className={CARD_LINK_CLASS}>
           {t.depth > 0 ? '↳ ' : ''}
           {t.title}
         </Link>
@@ -261,15 +268,15 @@ export function TasksList() {
     { key: 'status', header: 'Status', card: 'badge', cell: (t) => <TaskStatusBadge status={t.status} /> },
     { key: 'priority', header: 'Priority', cell: (t) => t.priority },
     { key: 'type', header: 'Type', cell: (t) => t.task_type ?? '—' },
-    { key: 'estimate', header: 'Estimate', cell: (t) => formatHours(t.estimate_hours) },
-    { key: 'assignee', header: 'Assignee', cell: (t) => t.assignee_name ?? '—' },
+    { key: 'estimate', header: 'Estimate', cell: (t) => formatHours(t.estimate_hours), cardCell: (t) => (t.estimate_hours ? formatHours(t.estimate_hours) : null) },
+    { key: 'assignee', header: 'Assignee', cardLabel: '', cell: (t) => <span className="whitespace-nowrap">{t.assignee_name ?? '—'}</span> },
     {
       key: 'due',
       header: 'Due',
       cell: (t) =>
         t.due_date ? (
           <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-            {t.due_date}
+            {formatDay(t.due_date)}
             {t.is_overdue && <Badge tone="critical">Overdue</Badge>}
           </span>
         ) : (
@@ -285,35 +292,76 @@ export function TasksList() {
           {t.requirement_count} req · {t.defect_count} defects · {t.test_case_count} tests
         </span>
       ),
+      cardLabel: '',
+      cardCell: (t) =>
+        [
+          t.requirement_count > 0 && `${t.requirement_count} req`,
+          t.defect_count > 0 && `${t.defect_count} defects`,
+          t.test_case_count > 0 && `${t.test_case_count} tests`,
+        ]
+          .filter(Boolean)
+          .join(' · '),
     },
   ]
 
   const memberOptions = membersQuery.data ?? []
+  const chips = [
+    ...(v.status && !board
+      ? [{ key: 'status', label: 'Status', value: statusesQuery.data?.find((s) => s.id === v.status)?.label ?? '…' }]
+      : []),
+    ...(v.assignee
+      ? [{ key: 'assignee', label: 'Assignee', value: memberOptions.find((m) => m.user_id === v.assignee)?.name ?? '…' }]
+      : []),
+  ]
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <PageHeader
         compactOnPhone
-        title={
-          <>
-            Work items
-            {/* The project header above names the project, so phones skip it here. */}
-            {projectQuery.data && <span className="max-md:hidden"> — {projectQuery.data.name}</span>}
-          </>
+        title="Work items"
+        // Two controls for two questions (3.6): which part of the plan (here), and how to lay the tasks out (in the
+        // toolbar). The address still carries one `view`, so every existing link keeps working.
+        meta={
+          <SegmentedToggle
+            label="Task section"
+            // Smaller on a phone, so the four sections share one row.
+            className="max-md:flex-nowrap max-md:[&_button]:px-1 max-md:[&_button]:text-sm"
+            value={ownView ? (v.view as 'backlog' | 'sprints' | 'requirements') : 'tasks'}
+            // Choosing a section starts it without a sprint or milestone filter.
+            onChange={(value) =>
+              urlFilters.setFilters({ view: value === 'tasks' ? lastLayout.current : value, page: '1', sprint: '', milestone: '' })
+            }
+            options={[
+              { value: 'tasks', label: 'Work items' },
+              { value: 'backlog', label: 'Backlog' },
+              { value: 'sprints', label: 'Sprints' },
+              { value: 'requirements', label: 'Requirements' },
+            ]}
+          />
         }
-        description="Group requirements, test cases and defects under tasks, and break a task into sub-tasks."
         actions={
           <>
-            <Link
-              to={`/projects/${projectId}/traceability-matrix`}
-              className={buttonVariants({ variant: 'outline', size: 'sm' })}
-            >
-              Traceability matrix
-            </Link>
-            {canCreateRequirement && (
-              <Button variant="outline" size="sm" onClick={() => setNewRequirement(true)}>
-                New Requirement
-              </Button>
+            {isMobile ? (
+              <MoreActionsMenu
+                items={[
+                  { label: 'Traceability matrix', onSelect: () => navigate(`/projects/${projectId}/traceability-matrix`) },
+                  ...(canCreateRequirement ? [{ label: 'New Requirement', onSelect: () => setNewRequirement(true) }] : []),
+                ]}
+              />
+            ) : (
+              <>
+                <Link
+                  to={`/projects/${projectId}/traceability-matrix`}
+                  className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                >
+                  Traceability matrix
+                </Link>
+                {canCreateRequirement && (
+                  <Button variant="outline" size="sm" onClick={() => setNewRequirement(true)}>
+                    New Requirement
+                  </Button>
+                )}
+              </>
             )}
             {canManage && (
               <Button size="sm" onClick={() => setCreating({ parentId: null })}>
@@ -324,96 +372,87 @@ export function TasksList() {
         }
       />
 
-      <div className="flex flex-wrap items-end gap-3">
-        {!ownView && (
-        <div className="flex min-w-48 flex-1 flex-col gap-1.5">
-          <label htmlFor="task-search" className="text-xs font-medium text-[var(--muted-foreground)]">
-            Search
-          </label>
-          <Input
-            id="task-search"
-            placeholder="Title or ID"
-            value={searchText}
-            onChange={(e) => {
-              setSearchText(e.target.value)
-              urlFilters.setFilters({ q: e.target.value.trim(), page: '1' })
-            }}
-          />
-        </div>
-        )}
-        {!board && !ownView && (
-        <div className="flex min-w-40 flex-col gap-1.5">
-          <label htmlFor="task-filter-status" className="text-xs font-medium text-[var(--muted-foreground)]">
-            Status
-          </label>
-          <Select id="task-filter-status" value={v.status} onChange={(e) => urlFilters.setFilters({ status: e.target.value, page: '1' })}>
-            <option value="">All statuses</option>
-            {(statusesQuery.data ?? []).map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.label}
-              </option>
-            ))}
-          </Select>
-        </div>
-        )}
-        {canManage && !ownView && (
-          <div className="flex min-w-40 flex-col gap-1.5">
-            <label htmlFor="task-filter-assignee" className="text-xs font-medium text-[var(--muted-foreground)]">
-              Assignee
-            </label>
-            <Select id="task-filter-assignee" value={v.assignee} onChange={(e) => urlFilters.setFilters({ assignee: e.target.value, page: '1' })}>
-              <option value="">Anyone</option>
-              {memberOptions.map((m) => (
-                <option key={m.user_id} value={m.user_id}>
-                  {m.name}
-                </option>
-              ))}
-            </Select>
-          </div>
-        )}
-        {/* Two controls for two questions (3.6): which part of the plan, and how to lay the tasks out. The
-            address still carries one `view`, so every existing link keeps working. */}
-        <SegmentedToggle
-          label="Task section"
-          value={ownView ? (v.view as 'backlog' | 'sprints' | 'requirements') : 'tasks'}
-          // Choosing a section starts it without a sprint or milestone filter.
-          onChange={(value) =>
-            urlFilters.setFilters({ view: value === 'tasks' ? lastLayout.current : value, page: '1', sprint: '', milestone: '' })
-          }
-          options={[
-            { value: 'tasks', label: 'Work items' },
-            { value: 'backlog', label: 'Backlog' },
-            { value: 'sprints', label: 'Sprints' },
-            { value: 'requirements', label: 'Requirements' },
-          ]}
-        />
-        {!ownView && (
-          <SegmentedToggle
-            label="Task layout"
-            value={v.view === 'flat' || v.view === 'board' ? v.view : 'tree'}
-            onChange={(value) => urlFilters.setFilters({ view: value, page: '1', sprint: '', milestone: '' })}
-            options={[
-              { value: 'tree', label: 'Hierarchy' },
-              { value: 'flat', label: 'Flat list' },
-              { value: 'board', label: 'Board' },
-            ]}
-          />
-        )}
-        {!board && !ownView && (
-          // Phones show cards, which ignore column choices (as on the other lists).
-          <div className="max-md:hidden">
-            <ColumnVisibilityMenu
-              columns={TASK_COLUMNS}
-              isVisible={columnPrefs.isVisible}
-              toggleVisible={columnPrefs.toggleVisible}
-              showAll={columnPrefs.showAll}
-              reset={columnPrefs.resetColumns}
-              density={columnPrefs.density}
-              setDensity={columnPrefs.setDensity}
+      {!ownView && (
+        <ListToolbar
+          search={{
+            id: 'task-search',
+            value: searchText,
+            onChange: (value) => {
+              setSearchText(value)
+              urlFilters.setFilters({ q: value.trim(), page: '1' })
+            },
+            placeholder: 'Search by title or ID…',
+          }}
+          activeCount={chips.length}
+          onClearFilters={() => urlFilters.setFilters({ ...(board ? {} : { status: '' }), assignee: '', page: '1' })}
+          chips={chips}
+          onRemoveChip={(key) => urlFilters.setFilters({ [key]: '', page: '1' })}
+          view={
+            <SegmentedToggle
+              label="Task layout"
+              value={v.view === 'flat' || v.view === 'board' ? v.view : 'tree'}
+              onChange={(value) => urlFilters.setFilters({ view: value, page: '1', sprint: '', milestone: '' })}
+              options={[
+                { value: 'tree', label: 'Hierarchy' },
+                { value: 'flat', label: 'Flat list' },
+                { value: 'board', label: 'Board' },
+              ]}
             />
-          </div>
-        )}
-      </div>
+          }
+          columns={
+            board ? undefined : (
+              <ColumnVisibilityMenu
+                columns={TASK_COLUMNS}
+                isVisible={columnPrefs.isVisible}
+                toggleVisible={columnPrefs.toggleVisible}
+                showAll={columnPrefs.showAll}
+                reset={columnPrefs.resetColumns}
+                density={columnPrefs.density}
+                setDensity={columnPrefs.setDensity}
+              />
+            )
+          }
+          filters={
+            <>
+              {/* The board's columns are the statuses, so it has no status filter. */}
+              {!board && (
+                <ListFilterField label="Status">
+                  <Select
+                    id="task-filter-status"
+                    aria-label="Status"
+                    value={v.status}
+                    onChange={(e) => urlFilters.setFilters({ status: e.target.value, page: '1' })}
+                  >
+                    <option value="">All statuses</option>
+                    {(statusesQuery.data ?? []).map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.label}
+                      </option>
+                    ))}
+                  </Select>
+                </ListFilterField>
+              )}
+              {canManage && (
+                <ListFilterField label="Assignee">
+                  <Select
+                    id="task-filter-assignee"
+                    aria-label="Assignee"
+                    value={v.assignee}
+                    onChange={(e) => urlFilters.setFilters({ assignee: e.target.value, page: '1' })}
+                  >
+                    <option value="">Anyone</option>
+                    {memberOptions.map((m) => (
+                      <option key={m.user_id} value={m.user_id}>
+                        {m.name}
+                      </option>
+                    ))}
+                  </Select>
+                </ListFilterField>
+              )}
+            </>
+          }
+        />
+      )}
       {v.milestone !== '' && !board && !ownView && (
         <p role="note" className="flex flex-wrap items-center gap-2 text-sm">
           Showing tasks in milestone {milestoneName ? `“${milestoneName}”` : '…'}

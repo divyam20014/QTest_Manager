@@ -25,6 +25,24 @@ function renderTable(openId: string | null) {
   )
 }
 
+describe('ResponsiveTable phone card', () => {
+  const cardColumns: ResponsiveColumn<Row>[] = [
+    { key: 'name', header: 'Name', card: 'title', cell: (r) => r.name },
+    { key: 'owner', header: 'Owner', cell: (r) => (r.id === 'a' ? 'Priya' : <span className="muted">—</span>) },
+    { key: 'code', header: 'Code', cardLabel: '', cell: (r) => r.id },
+  ]
+
+  it('leaves out fields without a value and keeps a hidden label for screen readers', () => {
+    mobile = true
+    render(<ResponsiveTable label="Things" rows={rows} rowKey={(r) => r.id} columns={cardColumns} />)
+    const [alpha, bravo] = screen.getAllByRole('listitem')
+    expect(alpha).toHaveTextContent('OwnerPriya')
+    expect(bravo).not.toHaveTextContent('Owner')
+    expect(bravo.querySelector('dt')).toHaveClass('sr-only')
+    expect(bravo.querySelector('dt')).toHaveTextContent('Code')
+  })
+})
+
 describe('ResponsiveTable rowDetail', () => {
   beforeEach(() => {
     mobile = false

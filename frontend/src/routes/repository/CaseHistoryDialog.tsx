@@ -17,8 +17,9 @@ import { Dialog, DialogFooter } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { useAuth } from '@/lib/auth'
+import { formatWhen } from '@/lib/formatWhen'
 
-const when = (iso: string) => new Date(iso).toLocaleString()
+const when = (iso: string) => formatWhen(iso)
 
 const ACTION_LABEL: Record<string, string> = {
   'repository.testcase.created': 'Created',

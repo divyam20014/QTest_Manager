@@ -3,6 +3,7 @@ import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 
 import { logout } from '@/api/auth'
+import { getProject } from '@/api/projects'
 import { getBranding, useLogoUrl } from '@/api/settings'
 import { CommandPalette } from '@/components/CommandPalette'
 import { ShortcutsDialog } from '@/components/ShortcutsDialog'
@@ -15,9 +16,10 @@ import { SidebarLink, SidebarNav } from '@/components/SidebarNav'
 import { SidebarProjectSwitcher } from '@/components/SidebarProjectSwitcher'
 import { TopBar } from '@/components/TopBar'
 import { NAV_REGISTRY, PROFILE_ITEM, USER_GUIDE_ITEM, applyNavConfig, lifecycleEntries, resolveRegistry, sheetSections } from '@/lib/navRegistry'
-import { useWorkspaceConfig } from '@/lib/workspaceConfig'
-import { scopeEntries, useActiveProject } from '@/lib/activeProject'
-import { projectIdFromPath } from '@/lib/quickCreate'
+import { resolveProjectTabs, singleTabs } from '@/lib/projectNav'
+import { singleEntries } from '@/lib/singleSidebar'
+import { effectiveNavConfig, useWorkspaceConfig } from '@/lib/workspaceConfig'
+import { projectInLocation, retargetPath, scopeEntries, useActiveProject } from '@/lib/activeProject'
 import { GO_WINDOW_MS, resolveShortcut } from '@/lib/shortcuts'
 import { canAccessPath } from '@/lib/routeAccess'
 import { BrandMark } from '@/components/BrandMark'
@@ -75,6 +77,7 @@ export function AppShell() {
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const goArmedUntil = useRef(0)
+  const shortcutProject = useRef<string | null>(null)
 
   // Phase 2: Ctrl+K / Cmd+K opens the command palette from anywhere in
   // the authenticated shell -- the single global hotkey listener lives
@@ -99,7 +102,12 @@ export function AppShell() {
       else {
         goArmedUntil.current = 0
         if (action.type === 'help') setShortcutsOpen(true)
-        else navigate(action.path)
+        else {
+          // The jump opens the same page the sidebar would: the chosen project's, when there is one.
+          const [path, query = ''] = action.path.split('?')
+          const project = shortcutProject.current
+          navigate((project && retargetPath(path, query && `?${query}`, project)) || action.path)
+        }
       }
     }
     document.addEventListener('keydown', handleKeyDown)
@@ -124,23 +132,47 @@ export function AppShell() {
   })
 
   const { config: workspace } = useWorkspaceConfig()
-  // 2.3: the project in use (set by the sidebar switcher, or by opening any project page).
+  // 2.3: the project in use. The page decides: one that shows a project sets it, a list of every
+  // project clears it, and any other page leaves the choice alone.
   const activeProject = useActiveProject()
-  const openProjectId = projectIdFromPath(location.pathname)
-  const { choose: rememberProject } = activeProject
+  const { projectId: activeProjectId, choose: rememberProject, clear: forgetProject } = activeProject
   useEffect(() => {
-    if (openProjectId) rememberProject(openProjectId)
-  }, [openProjectId, rememberProject])
+    const shown = projectInLocation(location.pathname, location.search)
+    if (shown) rememberProject(shown)
+    else if (shown === null) forgetProject()
+  }, [location.pathname, location.search, rememberProject, forgetProject])
+  useEffect(() => {
+    shortcutProject.current = activeProjectId
+  }, [activeProjectId])
+  // ADR-237: the single sidebar lists the chosen project's pages, as that project set them up.
+  const single = workspace.sidebar_layout === 'single'
+  const chosenProject = useQuery({
+    queryKey: ['projects', activeProjectId],
+    queryFn: () => getProject(activeProjectId!),
+    enabled: single && !!activeProjectId,
+    staleTime: 60_000,
+    retry: false,
+  })
   const entries = useMemo(
     () => {
       const base = resolveRegistry(user, applyNavConfig(NAV_REGISTRY, workspace.sidebar))
+      if (single) {
+        const id = activeProject.projectId
+        return singleEntries({
+          entries: base,
+          registry: resolveRegistry(user),
+          savedOrder: workspace.sidebar.order.length > 0,
+          projectId: id,
+          tabs: id ? singleTabs(resolveProjectTabs(id, effectiveNavConfig(chosenProject.data?.nav_config, workspace), user)) : [],
+        })
+      }
       const laidOut = workspace.sidebar_layout === 'lifecycle' ? lifecycleEntries(base, activeProject.projectId) : base
       return scopeEntries(laidOut, activeProject.projectId)
     },
-    [user, workspace.sidebar, workspace.sidebar_layout, activeProject.projectId],
+    [user, workspace, single, activeProject.projectId, chosenProject.data?.nav_config],
   )
-  const { counts, ready } = useNavBadges()
-  const announcement = useBadgeAnnouncement(counts, ready)
+  const { counts, ready } = useNavBadges(activeProjectId)
+  const announcement = useBadgeAnnouncement(counts, ready, activeProjectId)
   usePinSync()
   const favourites = useFavourites()
   const recents = useRecents()
@@ -173,6 +205,8 @@ export function AppShell() {
           // Mobile redesign Phase 1: below md the sidebar is replaced by the
           // bottom tab bar + More sheet (components/MobileNav.tsx).
           'hidden w-60 flex-col border-r border-[var(--sidebar-border)] bg-[var(--sidebar-bg)] bg-[radial-gradient(120%_40%_at_0%_0%,var(--sidebar-active-bg),transparent_70%)] text-[var(--sidebar-foreground)] md:sticky md:top-0 md:flex md:h-svh md:self-start md:transition-[width] md:duration-300 md:ease-[var(--ease-out)] motion-reduce:md:transition-none',
+          // The rail's project list opens over the page, so the sidebar rises above it only while it is open.
+          'has-data-overlay-popup:z-[var(--z-dropdown)]',
           collapsed ? 'md:w-16' : 'md:w-60',
         )}
         style={branding?.primary_color ? ({ '--sidebar-accent': branding.primary_color } as CSSProperties) : undefined}
@@ -197,9 +231,15 @@ export function AppShell() {
           )}
         </div>
 
-        <SidebarProjectSwitcher collapsed={collapsed} />
+        {!single && <SidebarProjectSwitcher collapsed={collapsed} />}
 
-        <SidebarNav entries={entries} collapsed={collapsed} counts={counts} announcement={announcement} />
+        <SidebarNav
+          entries={entries}
+          collapsed={collapsed}
+          counts={counts}
+          announcement={announcement}
+          projectSwitcher={single ? <SidebarProjectSwitcher collapsed={collapsed} /> : undefined}
+        />
 
         <div className="flex shrink-0 flex-col gap-0.5 border-t border-[var(--sidebar-border)] bg-[var(--sidebar-bg)]/60 px-3 py-3 backdrop-blur">
           {canAccessPath(user, USER_GUIDE_ITEM.to) && <SidebarLink item={USER_GUIDE_ITEM} collapsed={collapsed} />}
@@ -218,7 +258,7 @@ export function AppShell() {
         <main
           id="main-content"
           tabIndex={-1}
-          className="qth-app-bg min-w-0 flex-1 bg-[var(--background)] p-4 max-md:pb-[calc(5rem+env(safe-area-inset-bottom))] md:p-8"
+          className="qth-app-bg min-w-0 flex-1 bg-[var(--background)] p-4 max-md:pb-[calc(5rem+env(safe-area-inset-bottom))] md:px-8 md:pb-8 md:pt-5"
         >
           <RouteBoundary resetKey={location.pathname}>
             <AccessRuleBanner />

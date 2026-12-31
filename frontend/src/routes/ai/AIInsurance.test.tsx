@@ -152,6 +152,7 @@ beforeEach(() => {
 describe('premium plans', () => {
   it('lists plans, lets an approver decide and tries a version with inputs', async () => {
     setup('/ai?tab=rules')
+    expect(screen.getByRole('tab', { name: 'Insurance' })).toHaveAttribute('aria-selected', 'true')
     await userEvent.click(screen.getByRole('button', { name: 'Premium plans' }))
     const table = await screen.findByTestId('ai-premium-plans-table')
     expect(within(table).getByText('v1 waiting for approval')).toBeInTheDocument()

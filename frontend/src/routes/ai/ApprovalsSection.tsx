@@ -20,6 +20,7 @@ import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { defectPath } from '@/lib/entityRoutes'
 import { useToast } from '@/lib/toast'
+import { formatWhen } from '@/lib/formatWhen'
 
 // ADR-233: changes an AI analysis suggested for existing defects. Each approval is bound to
 // the defect as it was when the analysis read it; it expires, and any edit to the defect
@@ -50,7 +51,7 @@ function shown(field: string, value: string | null): string {
 }
 
 function when(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+  return formatWhen(iso)
 }
 
 export function ApprovalsSection() {

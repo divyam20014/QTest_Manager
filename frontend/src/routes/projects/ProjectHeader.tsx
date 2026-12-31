@@ -7,7 +7,7 @@ import type { Project } from '@/api/projects'
 import { RecordPin } from '@/components/RecordPin'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { Skeleton } from '@/components/ui/skeleton'
-import { type ProjectTabKey, approvedProgress, projectActivityPath, projectSettingsPath } from '@/lib/projectNav'
+import { approvedProgress, projectActivityPath, projectSettingsPath } from '@/lib/projectNav'
 import { cn } from '@/lib/utils'
 
 import { ProjectSwitcher } from './ProjectSwitcher'
@@ -88,19 +88,18 @@ function HeaderLink({ to, label, testId, children }: { to: string; label: string
 }
 
 /**
+ * One line on every page but the Overview (ADR-238), so the page's own content starts higher.
  * Header of the project workspace (ADR-122): name, status, owner, progress, favourite star, the
  * project switcher, and the way into Activity and Settings (ADR-131). The name is the page's <h1> only on Overview; every
  * other tab keeps its own page heading, so a page never has two.
  */
 export function ProjectHeader({
   project,
-  tabKey,
   asHeading,
   canOpenSettings,
   density = 'full',
 }: {
   project: Project | undefined
-  tabKey: ProjectTabKey | null
   asHeading: boolean
   canOpenSettings: boolean
   density?: 'full' | 'phone-compact' | 'compact'
@@ -118,28 +117,28 @@ export function ProjectHeader({
   const compact = density === 'compact'
   // On phones the details leave a compact header; on a record page they are not rendered at all.
   const details = density === 'phone-compact' ? 'max-md:hidden' : ''
+  const line = density === 'phone-compact'
   return (
     <div
       data-testid="project-header"
       data-density={density}
       className={cn(
         'relative flex flex-wrap items-center justify-between gap-x-4 gap-y-2',
-        density !== 'full' && 'max-md:flex-nowrap',
-        compact && 'flex-nowrap',
+        density !== 'full' && 'flex-nowrap',
       )}
     >
-      <div className={cn('flex min-w-0 flex-wrap items-center gap-2', density !== 'full' && 'max-md:flex-nowrap', compact && 'flex-nowrap')}>
+      <div className={cn('flex min-w-0 flex-wrap items-center gap-2', density !== 'full' && 'flex-nowrap')}>
         <Name
           className={cn(
             'qth-type-page-title min-w-0 break-words',
             compact && 'truncate text-base text-[var(--muted-foreground)]',
-            density === 'phone-compact' && 'max-md:truncate max-md:text-base',
+            line && 'truncate text-base md:text-lg',
           )}
           title={project.name}
         >
           {project.name}
         </Name>
-        <ProjectSwitcher projectId={project.id} projectName={project.name} tabKey={tabKey} />
+        <ProjectSwitcher projectId={project.id} projectName={project.name} />
         {project.archived_at && (
           <span className="shrink-0" data-testid="project-archived">
             <StatusBadge tone="warning">Archived: read-only</StatusBadge>
@@ -153,15 +152,15 @@ export function ProjectHeader({
           </span>
         )}
       </div>
-      <div className={cn('flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[var(--muted-foreground)]', density !== 'full' && 'max-md:shrink-0', compact && 'shrink-0')}>
+      <div className={cn('flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[var(--muted-foreground)]', density !== 'full' && 'shrink-0 flex-nowrap')}>
         {!compact && (
           <>
             {project.manager_name && (
-              <span data-testid="project-owner" className={details}>
+              <span data-testid="project-owner" className={cn(line && 'hidden whitespace-nowrap 2xl:inline')}>
                 Owner: <span className="text-[var(--foreground)]">{project.manager_name}</span>
               </span>
             )}
-            <span data-testid="project-progress" className={cn('flex items-center gap-2', details)}>
+            <span data-testid="project-progress" className={cn('flex items-center gap-2', line && 'hidden whitespace-nowrap xl:flex')}>
               <ProjectProgress project={project} />
             </span>
           </>

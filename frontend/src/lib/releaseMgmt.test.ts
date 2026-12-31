@@ -24,7 +24,7 @@ describe('scopePath', () => {
     expect(scopePath('defects', 'p', 'i')).toBe('/projects/p/defects/i')
     expect(scopePath('cases', 'p', 'i')).toBe('/projects/p/test-cases/i')
     expect(scopePath('runs', 'p', 'i')).toBe('/projects/p/test-runs/i')
-    expect(scopePath('plans', 'p', 'i')).toBe('/projects/p/test-plans')
+    expect(scopePath('plans', 'p', 'i')).toBe('/projects/p/test-plans?section=plans')
   })
 })
 

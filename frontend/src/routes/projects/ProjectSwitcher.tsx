@@ -1,10 +1,10 @@
 import { LoadingBlock } from '@/components/ui/skeleton'
 import { ChevronsUpDown, Search } from 'lucide-react'
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 
+import { switchProjectPath } from '@/lib/activeProject'
 import { useAuth } from '@/lib/auth'
-import { type ProjectTabKey, switchTarget } from '@/lib/projectNav'
 import { useWorkspaceConfig } from '@/lib/workspaceConfig'
 import { useProjectOptions } from '@/lib/useProjectOptions'
 import { cn } from '@/lib/utils'
@@ -12,20 +12,20 @@ import { cn } from '@/lib/utils'
 /**
  * Project switcher (ADR-122): a searchable combobox in the project header. Recent projects come
  * first, then the rest A to Z. Choosing one goes to the same tab in that project when it has the
- * tab (not hidden there, allowed for you), otherwise to its Overview.
+ * tab (not hidden there, allowed for you), otherwise to its Overview. The sidebar's switcher goes to the
+ * same place (switchProjectPath).
  */
 export function ProjectSwitcher({
   projectId,
   projectName,
-  tabKey,
 }: {
   projectId: string
   projectName: string
-  tabKey: ProjectTabKey | null
 }) {
   const { user } = useAuth()
   const { config: workspace } = useWorkspaceConfig()
   const navigate = useNavigate()
+  const { pathname, search } = useLocation()
   const uid = useId()
   const listId = `${uid}-list`
   const [open, setOpen] = useState(false)
@@ -58,7 +58,9 @@ export function ProjectSwitcher({
     const option = options[index]
     if (!option) return
     close(false)
-    if (option.project.id !== projectId) navigate(switchTarget(tabKey, option.project, user, workspace.project_tabs))
+    if (option.project.id === projectId) return
+    const target = switchProjectPath(pathname, search, option.project, user, workspace.project_tabs)
+    if (target) navigate(target)
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {

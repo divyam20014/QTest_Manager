@@ -5,11 +5,11 @@ import type { TestCase } from '@/api/testCases'
 import { LevelBadge } from '@/components/ui/LevelBadge'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { QuarantinedBadge } from '@/components/ui/QuarantinedBadge'
-import { levelTone } from '@/lib/statusTones'
 import { CARD_LINK_CLASS, type ResponsiveColumn } from '@/components/table/ResponsiveTable'
 import { ExecutionStatusBadge } from './ExecutionStatusBadge'
 import { STATUS_DISPLAY } from './statusDisplay'
 
+import { levelDot } from '@/lib/statusTones'
 import { formatWhen } from '@/lib/formatWhen'
 import { defectPath, testCasePath } from '@/lib/entityRoutes'
 
@@ -19,6 +19,16 @@ function clamp(text: string | null | undefined): ReactNode {
 }
 
 const dash = <span className="text-[var(--muted-foreground)]">—</span>
+
+/** A short value kept on one line in the table (the full text is the tooltip); it still wraps on a phone card. */
+function oneLine(text: string | null | undefined): ReactNode {
+  if (!text) return dash
+  return (
+    <span title={text} className="md:block md:max-w-[9rem] md:truncate">
+      {text}
+    </span>
+  )
+}
 
 export interface CellContext {
   usersById: Map<string, string>
@@ -45,15 +55,20 @@ export function buildTestCaseColumn(key: string, label: string, ctx: CellContext
             {tc.display_id ?? tc.id.slice(0, 8)}
           </Link>
         ),
+        // The card's title already opens the test case.
+        cardLabel: '',
+        cardCell: (tc) => <span className="font-mono">{tc.display_id ?? tc.id.slice(0, 8)}</span>,
       }
     case 'title':
       return {
         ...base,
         card: 'title',
-        tdClassName: 'min-w-[11rem] max-w-[22rem]',
+        grow: true,
+        tdClassName: 'min-w-[18rem]',
         cell: (tc) => (
-          <span className="inline-flex flex-wrap items-center gap-1">
-            <Link to={testCasePath(tc.project_id, tc.id)} className="font-medium leading-6 underline-offset-2 hover:underline">
+          <span className="flex min-w-0 items-center gap-1">
+            {/* One line, so more rows fit; the full title is the tooltip and the row's detail panel. */}
+            <Link to={testCasePath(tc.project_id, tc.id)} title={tc.title} className="min-w-0 truncate font-medium leading-6 underline-offset-2 hover:underline">
               {tc.title}
             </Link>
             {tc.quarantined && <QuarantinedBadge title={tc.quarantine_reason} />}
@@ -66,19 +81,19 @@ export function buildTestCaseColumn(key: string, label: string, ctx: CellContext
         ),
       }
     case 'module':
-      return { ...base, card: 'meta', cell: (tc) => tc.module_path ?? tc.module_name ?? dash }
+      return { ...base, card: 'meta', cell: (tc) => oneLine(tc.module_path ?? tc.module_name) }
     case 'priority':
-      return { ...base, card: 'badge', cell: (tc) => <LevelBadge tone={levelTone(tc.priority)}>{tc.priority}</LevelBadge> }
+      return { ...base, card: 'badge', cell: (tc) => <LevelBadge tone={levelDot(tc.priority)}>{tc.priority}</LevelBadge> }
     case 'severity':
       return {
         ...base,
         card: 'meta',
-        cell: (tc) => (tc.severity ? <LevelBadge tone={levelTone(tc.severity)}>{tc.severity}</LevelBadge> : dash),
+        cell: (tc) => (tc.severity ? <LevelBadge tone={levelDot(tc.severity)}>{tc.severity}</LevelBadge> : dash),
       }
     case 'test_type':
-      return { ...base, card: 'meta', cell: (tc) => tc.test_type ?? dash }
+      return { ...base, card: 'meta', cardLabel: 'Type', cell: (tc) => tc.test_type ?? dash }
     case 'automation_status':
-      return { ...base, card: 'meta', cell: (tc) => tc.automation_status ?? dash }
+      return { ...base, card: 'meta', cardLabel: '', cell: (tc) => tc.automation_status ?? dash }
     case 'execution_status':
       return { ...base, card: 'badge', cell: (tc) => <ExecutionStatusBadge status={tc.execution_status} /> }
     case 'executed_by':

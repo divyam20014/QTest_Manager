@@ -19,6 +19,7 @@ import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Label } from '@/components/ui/label'
 import { useToast } from '@/lib/toast'
+import { formatDay, formatWhen } from '@/lib/formatWhen'
 
 // Post-gap-closure pass / ADR-059: machine-to-machine auth plane for
 // CI/CD result ingestion (PV-5, GAP-73) -- a third, deliberately narrow
@@ -99,7 +100,7 @@ export function ServiceTokensCard() {
                 className="flex items-center justify-between rounded-[var(--radius-card)] border border-[var(--border)] px-2 py-1"
               >
                 <span className="text-xs text-[var(--muted-foreground)]">
-                  {token.name} — created {new Date(token.created_at).toLocaleDateString()}
+                  {token.name} — created {formatDay(token.created_at)}
                   {token.revoked_at && ' — revoked'}
                 </span>
                 {!token.revoked_at && (
@@ -272,7 +273,7 @@ export function ScheduledReportsCard() {
                   </span>
                   {s.last_run_at && (
                     <span className="text-xs text-[var(--muted-foreground)]">
-                      Last sent {new Date(s.last_run_at).toLocaleString()}
+                      Last sent {formatWhen(s.last_run_at)}
                     </span>
                   )}
                 </div>

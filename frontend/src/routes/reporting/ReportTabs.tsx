@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { hasPermission } from '@/api/auth'
 import { LinkTabs, type LinkTabItem } from '@/components/ui/tabs'
 import { useAuth } from '@/lib/auth'
+import { useSingleSidebar } from '@/lib/workspaceConfig'
 
 import { DEFAULT_REPORT_VIEW, REPORT_VIEWS, parseReportView } from './reportViews'
 
@@ -10,10 +11,11 @@ import { DEFAULT_REPORT_VIEW, REPORT_VIEWS, parseReportView } from './reportView
 // /reporting page (and keep the chosen project, which the breadcrumbs and the filter bar read);
 // Compliance is the print-ready report (it opens outside the app shell and is only offered to roles
 // that can export it) and the Report builder is its own page.
-export function ReportTabs() {
+export function ReportTabs({ projectId }: { projectId?: string }) {
   const { user } = useAuth()
   const [params] = useSearchParams()
-  const project = params.get('project')
+  const { single } = useSingleSidebar()
+  const project = projectId ?? params.get('project')
   const items: LinkTabItem[] = [
     ...REPORT_VIEWS.map((v) => {
       const query = new URLSearchParams()
@@ -27,6 +29,7 @@ export function ReportTabs() {
           loc.pathname === '/reporting' && parseReportView(new URLSearchParams(loc.search).get('view')) === v.key,
       }
     }),
+    ...(single && project ? [{ label: 'Traceability', to: `/projects/${project}/traceability-matrix`, end: true }] : []),
     // 2.2 (N4): the Metrics page was reachable only by one text link; it is a part of Reports.
     { label: 'Metrics', to: '/metrics', end: true },
     ...(hasPermission(user, 'report.compliance_export')

@@ -17,6 +17,7 @@ import { Tooltip } from '@/components/ui/tooltip'
 import { copyText } from '@/lib/clipboard'
 import { useToast } from '@/lib/toast'
 import { PASSWORD_HINT } from '@/routes/platformAdmin/adminShared'
+import { formatDay, formatWhen } from '@/lib/formatWhen'
 
 export function PlatformAdminsPanel({ adminEmail }: { adminEmail: string }) {
   const queryClient = useQueryClient()
@@ -149,7 +150,7 @@ export function PlatformAdminsPanel({ adminEmail }: { adminEmail: string }) {
         a.mfa_enabled ? (
           <span aria-label="Not needed, already enrolled">—</span>
         ) : a.enrolment_code_active && a.enrolment_code_expires_at ? (
-          <span>Active until {new Date(a.enrolment_code_expires_at).toLocaleString()}</span>
+          <span>Active until {formatWhen(a.enrolment_code_expires_at)}</span>
         ) : (
           <span>No active code</span>
         ),
@@ -162,7 +163,7 @@ export function PlatformAdminsPanel({ adminEmail }: { adminEmail: string }) {
       cell: (a) =>
         a.password_reset_code_active && a.password_reset_code_expires_at ? (
           <span>
-            Reset code active until {new Date(a.password_reset_code_expires_at).toLocaleString()}
+            Reset code active until {formatWhen(a.password_reset_code_expires_at)}
           </span>
         ) : a.password_reset_code_expires_at ? (
           <span>Reset code expired</span>
@@ -174,7 +175,7 @@ export function PlatformAdminsPanel({ adminEmail }: { adminEmail: string }) {
       key: 'created',
       header: 'Created',
       tdClassName: 'text-[var(--muted-foreground)]',
-      cell: (a) => new Date(a.created_at).toLocaleDateString(),
+      cell: (a) => formatDay(a.created_at),
     },
   ]
 

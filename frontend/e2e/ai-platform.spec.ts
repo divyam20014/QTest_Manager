@@ -66,14 +66,16 @@ test('the AI platform: agents, analytics, knowledge approval, schedules and a re
   await page.goto('/ai')
   await expect(page.getByRole('heading', { level: 1, name: 'AI' })).toBeVisible()
   await expect(page.getByTestId('ai-dashboard')).toBeVisible()
-  await expect(page.getByRole('tab', { name: 'Analytics' })).toBeVisible()
-  await page.getByRole('tab', { name: 'Analytics' }).click()
+  // Four sections (ADR-240); Analytics is a view of Agents.
+  await expect(page.getByRole('tablist', { name: 'AI sections' }).getByRole('tab')).toHaveText(['Agents', 'Activity', 'Knowledge', 'Insurance'])
+  await page.getByRole('button', { name: 'Analytics', exact: true }).click()
   await expect(page.getByText('No AI tasks in this period')).toBeVisible()
 
   const tester = await signedIn(browser, tenant.tenantId, testerEmail)
   await tester.goto('/ai')
-  await expect(tester.getByRole('tab', { name: 'Tasks' })).toBeVisible()
-  await expect(tester.getByRole('tab', { name: 'Analytics' })).toHaveCount(0)
+  await tester.getByRole('tab', { name: 'Activity' }).click()
+  await expect(tester.getByRole('button', { name: 'Tasks', exact: true })).toBeVisible()
+  await expect(tester.getByRole('button', { name: 'Analytics', exact: true })).toHaveCount(0)
   await tester.context().close()
 
   // --- Knowledge: uploaded by the admin, approved by someone else ------------------------

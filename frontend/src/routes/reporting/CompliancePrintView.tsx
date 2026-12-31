@@ -12,6 +12,7 @@ import { useAuth } from '@/lib/auth'
 import { canAccessPath } from '@/lib/routeAccess'
 import { cn } from '@/lib/utils'
 import { STATUS_DISPLAY } from '@/routes/testcases/statusDisplay'
+import { formatDay, formatWhen } from '@/lib/formatWhen'
 
 export function CompliancePrintView() {
   const { user } = useAuth()
@@ -102,12 +103,12 @@ export function CompliancePrintView() {
         <>
           <header className="mb-6">
             <h1 className="text-xl font-bold">{report.tenant_name} — Compliance Report</h1>
-            <p>Generated: {new Date(report.generated_at).toLocaleString()}</p>
+            <p>Generated: {formatWhen(report.generated_at)}</p>
             <p>Reporting Officer: {report.reporting_officer_name} ({report.reporting_officer_email})</p>
             <p>
-              Reporting Period: {report.period_from ? new Date(report.period_from).toLocaleDateString() : 'All time'}
+              Reporting Period: {report.period_from ? formatDay(report.period_from) : 'All time'}
               {' '}to{' '}
-              {report.period_to ? new Date(report.period_to).toLocaleDateString() : 'present'}
+              {report.period_to ? formatDay(report.period_to) : 'present'}
             </p>
           </header>
 

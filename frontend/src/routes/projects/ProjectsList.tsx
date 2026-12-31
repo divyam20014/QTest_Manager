@@ -27,6 +27,7 @@ import { buildStatusTabs } from '@/components/list/statusTabs'
 import { FilterTabs } from '@/components/ui/filter-tabs'
 import { filterTabId } from '@/components/ui/filterTabId'
 import { LevelBadge } from '@/components/ui/LevelBadge'
+import { levelDot } from '@/lib/statusTones'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
 import { CARD_LINK_CLASS, ResponsiveTable, type ResponsiveColumn } from '@/components/table/ResponsiveTable'
 import { StatusBadge } from '@/components/ui/StatusBadge'
@@ -44,7 +45,7 @@ import { useToast } from '@/lib/toast'
 import { projectCreatedPath } from '@/lib/projectNav'
 import { ProjectForm, type ProjectFormValues } from './ProjectForm'
 import { NO_DOMAIN } from '@/api/projects'
-import { PRIORITY_TONE, STATUS_TONE } from './statusDisplay'
+import { STATUS_TONE } from './statusDisplay'
 
 const DEFAULT_VALUES: ProjectFormValues = {
   name: '',
@@ -82,7 +83,7 @@ const PROJECT_DETAIL: RowDetailConfig<Project> = {
   badges: (p) => (
     <>
       <StatusBadge tone={STATUS_TONE[p.status]}>{p.status}</StatusBadge>
-      <LevelBadge tone={PRIORITY_TONE[p.priority]}>{p.priority} priority</LevelBadge>
+      <LevelBadge tone={levelDot(p.priority)}>{p.priority} priority</LevelBadge>
     </>
   ),
   fields: (p) => [
@@ -368,7 +369,7 @@ export function ProjectsList() {
       sort: sortState('priority'),
       headerCell: sortHeader('priority', 'Priority'),
       card: 'badge',
-      cell: (project) => <LevelBadge tone={PRIORITY_TONE[project.priority]}>{project.priority}</LevelBadge>,
+      cell: (project) => <LevelBadge tone={levelDot(project.priority)}>{project.priority}</LevelBadge>,
     },
     { key: 'manager_name', header: 'Manager', cell: (project) => project.manager_name ?? '—' },
     { key: 'region', header: 'Region', cell: (project) => project.region ?? '—' },

@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils'
 export function FormSection({
   idPrefix,
   number,
+  numbered = true,
   title,
   open,
   errorCount,
@@ -21,6 +22,8 @@ export function FormSection({
   /** Prefix of the element ids ("tc", "df"). */
   idPrefix: string
   number: number
+  /** Off when the form has a single section, where a number says nothing. */
+  numbered?: boolean
   title: string
   open: boolean
   errorCount: number
@@ -45,7 +48,9 @@ export function FormSection({
           className="flex min-h-12 w-full items-center gap-2 rounded-[var(--radius-panel)] px-4 py-3 text-left text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--ring)]"
         >
           {open ? <ChevronDown className="size-4 shrink-0" aria-hidden="true" /> : <ChevronRight className="size-4 shrink-0" aria-hidden="true" />}
-          <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[var(--muted)] text-xs tabular-nums">{number}</span>
+          {numbered && (
+            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[var(--muted)] text-xs tabular-nums">{number}</span>
+          )}
           <span className="min-w-0 flex-1">{title}</span>
           {errorCount > 0 && (
             <span className="rounded-full bg-[var(--status-serious-bg)] px-2 py-0.5 text-xs font-medium text-[var(--status-serious)]">

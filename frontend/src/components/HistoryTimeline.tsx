@@ -2,6 +2,7 @@ import { ArrowRight } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { formatChange, type TimelineEntry } from '@/lib/historyChanges'
 import { humanizeActionCode } from '@/lib/labels'
+import { formatWhen } from '@/lib/formatWhen'
 
 /**
  * Audit timeline of one record (test case, defect): what happened, who did it and when, with the
@@ -33,7 +34,7 @@ export function HistoryTimeline({
               <li key={entry.id} className="border-b border-[var(--border)] pb-3 last:border-0">
                 <p className="font-medium">{labels[entry.action] ?? humanizeActionCode(entry.action)}</p>
                 <p className="text-xs text-[var(--muted-foreground)]">
-                  {entry.user_name ?? 'System'} · {new Date(entry.created_at).toLocaleString()}
+                  {entry.user_name ?? 'System'} · {formatWhen(entry.created_at)}
                 </p>
                 {rows.length > 0 && (
                   <dl className="mt-1.5 flex flex-col gap-1 text-xs">

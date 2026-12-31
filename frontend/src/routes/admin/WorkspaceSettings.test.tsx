@@ -184,6 +184,16 @@ describe('WorkspaceSettings sidebar layout (2.6)', () => {
     )
   })
 
+  it('saves the single sidebar', async () => {
+    const user = userEvent.setup()
+    setup()
+    await user.click(await screen.findByRole('radio', { name: /Single sidebar/ }))
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() =>
+      expect(putWorkspaceConfig).toHaveBeenCalledWith(expect.objectContaining({ sidebar_layout: 'single' })),
+    )
+  })
+
   it('shows a stored lifecycle layout as selected and lets Reset bring back By area', async () => {
     getWorkspaceConfig.mockResolvedValue({ ...DEFAULTS, sidebar_layout: 'lifecycle' })
     const user = userEvent.setup()

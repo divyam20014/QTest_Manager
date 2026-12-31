@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, ChevronDown, ChevronUp, MoreHorizontal } from 'lucide-react'
+import { ChevronDown, ChevronUp, MoreHorizontal } from 'lucide-react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { ApiError } from '@/api/client'
@@ -550,27 +550,18 @@ export function TestCasesListView({ projectId: scopedProjectId }: { projectId?: 
     : []
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <PageHeader
-        back={
-          scoped ? (
-            <Link
-              to={`/projects/${projectId}`}
-              className="inline-flex text-xs text-[var(--muted-foreground)] hover:underline max-md:min-h-11 max-md:items-center max-md:text-sm"
-            >
-              <ArrowLeft aria-hidden="true" className="mr-1 inline size-3.5" />{projectQuery.data?.name ?? 'Project'}
-            </Link>
-          ) : undefined
-        }
         title="Test Cases"
         compactOnPhone
         actionsClassName="max-md:flex-nowrap max-md:[&>button:last-child]:flex-1"
         description={
           scoped ? (
-            'Write, review and approve the test cases for this project.'
+            // The project header above already says whose test cases these are.
+            undefined
           ) : (
             <>
-              Test cases across every project you can see.
+              {projectId ? 'The test cases of the chosen project.' : 'Test cases across every project you can see.'}
               {canAccessPath(user, '/repository') && (
                 <>
                   {' '}
@@ -711,6 +702,7 @@ export function TestCasesListView({ projectId: scopedProjectId }: { projectId?: 
           prefs={tableColumnPrefs}
           rowProps={(tc) => rowDetailProps(() => setDetailRow(tc))}
           rowActions={rowActions}
+          cardActions="corner"
           selection={bulkEnabled ? bulkSelection : undefined}
           loading={testCasesQuery.isLoading}
           stateCellClassName="px-4"

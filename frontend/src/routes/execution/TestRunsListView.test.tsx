@@ -146,7 +146,8 @@ describe('the shared test run list', () => {
     await openFilters()
     expect(screen.getByRole('combobox', { name: 'Type' })).toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: 'Project' })).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Apex/ })).toBeInTheDocument()
+    // The project header above already names and links the project.
+    expect(screen.queryByRole('link', { name: /Apex/ })).not.toBeInTheDocument()
     // Environment and build are on by default inside a project.
     expect(await screen.findByText('Staging')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'New Test Run' }))

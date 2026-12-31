@@ -93,7 +93,7 @@ function Trend({ report }: { report: DefectLeakageReport }) {
             <Legend wrapperStyle={{ fontSize: 12 }} />
             <Line
               isAnimationActive={!reduceMotion}
-              type="monotone"
+              type="linear"
               dataKey="total_defects"
               name="All defects"
               stroke={categoricalColor(1, isDark)}
@@ -102,7 +102,7 @@ function Trend({ report }: { report: DefectLeakageReport }) {
             />
             <Line
               isAnimationActive={!reduceMotion}
-              type="monotone"
+              type="linear"
               dataKey="escaped_defects"
               name="Escaped"
               stroke={categoricalColor(7, isDark)}

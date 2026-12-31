@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom'
 
 import { EXECUTION_STATUSES, executionStatusLabel, listTestCases, type ExecutionStatus, type TestCase, type TestCaseListParams } from '@/api/testCases'
 import { BoardView, type BoardCardData } from '@/components/list/BoardView'
+import { levelDot } from '@/lib/statusTones'
 import { useBoardColumns, type BoardColumnState } from '@/lib/board'
 import { formatWhen } from '@/lib/formatWhen'
-import { levelTone } from '@/lib/statusTones'
 import { STATUS_DISPLAY } from './statusDisplay'
 import { testCasePath } from '@/lib/entityRoutes'
 
@@ -60,7 +60,7 @@ export function TestCasesBoard({
         displayId: tc.display_id,
         title: tc.title,
         href: testCasePath(tc.project_id, tc.id),
-        levels: [{ label: `${tc.priority} priority`, tone: levelTone(tc.priority) }],
+        levels: [{ label: `${tc.priority} priority`, tone: levelDot(tc.priority) }],
         badges: [{ label: STATUS_DISPLAY[tc.status].label, tone: STATUS_DISPLAY[tc.status].tone }],
         assignee: tc.assignee_id ? (usersById.get(tc.assignee_id) ?? 'Unknown') : null,
         meta: tc.last_executed_at ? `Last run ${formatWhen(tc.last_executed_at)}` : (tc.module_path ?? null),

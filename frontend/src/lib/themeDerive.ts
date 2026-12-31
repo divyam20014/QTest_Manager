@@ -243,6 +243,8 @@ export function deriveTheme(input: ThemeInput): Derived {
     '--status-neutral-bg': st.neutral[1],
     '--status-info': st.info[0],
     '--status-info-bg': st.info[1],
+    '--level-high': light ? '#ea580c' : '#fb923c',
+    '--level-medium': light ? '#ca8a04' : '#facc15',
     '--chart-grid': border,
     '--chart-axis-text': mutedForeground,
     '--chart-axis-line': borderStrong,

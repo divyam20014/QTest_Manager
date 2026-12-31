@@ -7,6 +7,7 @@ import {
   linkDiff,
   mapServerFields,
   mapStepServerErrors,
+  CREATE_SECTION_OF,
   sectionsWithErrors,
   statusChange,
   stepsToRepro,
@@ -111,6 +112,9 @@ describe('mapping the API per-field errors back onto the form', () => {
 
   it('names the sections that hold failing fields (so they open)', () => {
     expect(sectionsWithErrors({ title: 'x', severity: 'y', labels: 'z', environment: 'e' })).toEqual([1, 3, 4, 6])
+    // The create form has two parts, and nothing required may hide in the second one ("More details").
+    expect(sectionsWithErrors({ title: 'x', severity: 'y', labels: 'z', environment: 'e' }, CREATE_SECTION_OF)).toEqual([1, 2])
+    expect(sectionsWithErrors(validateForm(emptyFormValues(), { needsProject: true }), CREATE_SECTION_OF)).toEqual([1])
   })
 })
 

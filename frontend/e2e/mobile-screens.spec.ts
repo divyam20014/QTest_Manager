@@ -167,7 +167,7 @@ test('mobile screens: cards, pinned verdict bar, dashboard, traceability, roles,
   await expect(page.locator('table')).toHaveCount(0)
   const details = entries.getByRole('button', { name: 'Details' }).first()
   await details.click()
-  await expect(entries.getByText('Record Hash').first()).toBeVisible()
+  await expect(entries.getByText('Record hash').first()).toBeVisible()
   await noHorizontalOverflow(page)
 
   // --- ADR-126: My Work, the project tabs, boards, the calendar agenda and Workspace settings --

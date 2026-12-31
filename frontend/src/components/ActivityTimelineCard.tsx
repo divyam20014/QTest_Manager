@@ -1,6 +1,7 @@
 import type { HistoryEntry } from '@/api/history'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { humanizeActionCode } from '@/lib/labels'
+import { formatWhen } from '@/lib/formatWhen'
 
 // Per-entity activity timeline (PV-9.3): a read-only view over the
 // hash-chained audit log, filtered to one entity. Shared across Test Case,
@@ -31,7 +32,7 @@ export function ActivityTimelineCard({
                 {actionLabels[entry.action] ?? humanizeActionCode(entry.action)}
               </p>
               <p className="text-xs text-[var(--muted-foreground)]">
-                {entry.user_name ?? 'System'} · {new Date(entry.created_at).toLocaleString()}
+                {entry.user_name ?? 'System'} · {formatWhen(entry.created_at)}
                 {renderDetail?.(entry)}
               </p>
             </li>
