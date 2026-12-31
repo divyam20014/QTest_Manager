@@ -41,6 +41,10 @@ class Tenant(Base, UUIDPKMixin):
     ai_provider: Mapped[str] = mapped_column(
         String, nullable=False, default="local", server_default="local"
     )
+    # ADR-236: test case and defect text may be sent to external AI providers. Off by default.
+    ai_external_allowed: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
     # ADR-093: Tester visibility switches, both OFF by default.
     testers_see_assigned_cases_only: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"

@@ -46,7 +46,8 @@ class AIProvider(ABC):
     Everything specific to a capability -- the prompt, the schema, checking
     the answer -- lives in app/services/ai/capabilities.py, and every call
     goes through the gateway in app/services/ai/runtime.py, which records and meters it.
-    The only implementation is the local model provider (Ollama)."""
+    Implementations: the local model provider (Ollama), and external_provider.py for the few
+    tasks that may leave the server (ADR-236)."""
 
     name: str
 

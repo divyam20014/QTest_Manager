@@ -686,3 +686,11 @@ Spec `docs/product-expansion/AI_PHASE3_SPEC.md`; live scores `docs/product-expan
 - [x] Golden set `backend/tests/fixtures/brd/` (six BRDs) and live scoring script `backend/scripts/ai_eval_brd.py`.
 - [x] Tests: `tests/test_ai_brd_workflow.py` (24); frontend `src/routes/ai/AIDrafts.test.tsx` (6) and two in `src/routes/requirements/RequirementDetail.test.tsx`.
 
+## AI platform Phase 8: several models with automatic switching (ADR-236, 2026-12-30)
+
+- [x] Connector for Groq, Cloudflare Workers AI and OpenRouter (`app/core/ai/external_provider.py`).
+- [x] Routing, organization switch, shared daily allowance and pauses (`app/services/ai/external_routing.py`, migration `f5a7c9e1b3d6`).
+- [x] Gateway: external models first where allowed, the local model always last; a failing fast model hands over to the standard one.
+- [x] Settings, AI features: **Allow external AI**, and each provider's state, allowance left and last error.
+- [x] Quality check `backend/scripts/ai_eval_external.py`; tests `tests/test_ai_external_routing.py`.
+- [ ] Quality check of each external model with real API keys, then `AI_EXTERNAL_APPROVED`. Until then only local models are used.

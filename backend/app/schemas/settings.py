@@ -13,6 +13,8 @@ class TenantSettingsOut(BaseModel):
     ai_enabled: bool
     # ADR-228: always "local" (the organization's own model server); no API key.
     ai_provider: str
+    # ADR-236: test case and defect text may go to external AI providers.
+    ai_external_allowed: bool = False
     ip_allowlist: list[str]
     primary_domain: str | None = None
     # ADR-139: the domains projects may use, and whether this is the organization's own list.
@@ -32,6 +34,7 @@ class TenantSettingsUpdateRequest(BaseModel):
     default_currency_code: str | None = None
     default_timezone: str | None = None
     ai_enabled: bool | None = None
+    ai_external_allowed: bool | None = None
     # Tier 4 / ADR-054 (PV-11.3): a full replace of the allowlist, never a
     # diff -- an empty list clears it (no restriction).
     ip_allowlist: list[str] | None = None

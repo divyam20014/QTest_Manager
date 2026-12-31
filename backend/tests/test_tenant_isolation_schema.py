@@ -22,6 +22,7 @@ TABLES_WITHOUT_TENANT_ID = {
     "ai_agents": "the product's agent catalogue, loaded from code (ADR-229)",
     "ai_agent_versions": "immutable agent definitions shared by every tenant (ADR-229)",
     "ai_eval_runs": "the product's evaluation scores on fixture files, shared by every tenant; no tenant data (ADR-234)",
+    "ai_provider_state": "the server's shared external-AI allowance; no tenant data (ADR-236)",
     "tenants": "the tenant list itself",
     "permissions": "the product's permission list",
     "role_permissions": "grants of a role; limited through roles",

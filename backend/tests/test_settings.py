@@ -45,6 +45,8 @@ def test_admin_can_read_and_update_settings(client: TestClient, platform_admin: 
         "default_timezone": "UTC",
         "ai_enabled": False,
         "ai_provider": "local",
+        # ADR-236: nothing goes to an external model until an admin allows it.
+        "ai_external_allowed": False,
         "ip_allowlist": [],
         "primary_domain": None,
         # ADR-139: the built-in list until the organization sets its own.

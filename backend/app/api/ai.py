@@ -29,7 +29,14 @@ from app.schemas.ai import AssistantQueryRequest, GenerateTestCasesRequest
 from app.schemas.ai_drafts import BrdWorkflowRequest, DomainQuestionRequest, DraftDecisionRequest
 from app.schemas.ai_platform import AgentSettingsUpdate, ExecutionOut, RunAgentRequest
 from app.services import ai_service, project_service
-from app.services.ai import catalog, executions, knowledge, registry, reviews
+from app.services.ai import (
+    catalog,
+    executions,
+    external_routing,
+    knowledge,
+    registry,
+    reviews,
+)
 from app.services.ai.caller import from_context
 
 router = APIRouter(tags=["ai"])
@@ -237,8 +244,9 @@ def get_ai_usage(
 def get_ai_status(
     ctx: SessionContext = Depends(require_permission("tenant.settings.manage")),
 ) -> dict:
-    """ADR-228: whether the local model server is reachable and its model installed."""
-    return envelope(model_status())
+    """ADR-228: whether the local model server is reachable and its model installed.
+    ADR-236: `external` is each external provider's state and allowance left today."""
+    return envelope({**model_status(), "external": external_routing.external_status()})
 
 
 # --- agents (ADR-229) --------------------------------------------------------------------------

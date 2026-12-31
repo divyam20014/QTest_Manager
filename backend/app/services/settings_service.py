@@ -32,6 +32,7 @@ def to_out(tenant: Tenant) -> TenantSettingsOut:
         default_timezone=tenant.default_timezone,
         ai_enabled=tenant.ai_enabled,
         ai_provider=tenant.ai_provider,
+        ai_external_allowed=tenant.ai_external_allowed,
         ip_allowlist=tenant.ip_allowlist or [],
         primary_domain=tenant.primary_domain,
         project_domains=domains_of(tenant),
@@ -70,6 +71,15 @@ def update_settings(
     if req.ai_enabled is not None and req.ai_enabled != tenant.ai_enabled:
         changes["ai_enabled"] = {"from": tenant.ai_enabled, "to": req.ai_enabled}
         tenant.ai_enabled = req.ai_enabled
+
+    # ADR-236: lets test case and defect text go to external AI providers (audited below).
+    allow_external = req.ai_external_allowed
+    if allow_external is not None and allow_external != tenant.ai_external_allowed:
+        changes["ai_external_allowed"] = {
+            "from": tenant.ai_external_allowed,
+            "to": allow_external,
+        }
+        tenant.ai_external_allowed = allow_external
 
     if req.ip_allowlist is not None:
         new_allowlist = req.ip_allowlist or None

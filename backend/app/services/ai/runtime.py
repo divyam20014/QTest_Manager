@@ -12,6 +12,10 @@ the worker. It never gives a handler the provider or the database for writing di
   tools its agent file declares, with the initiating user's permissions on the run's
   project, and every use is recorded as a step.
 
+ADR-236: for a few test case and defect tasks, and only when the organization allows it,
+`call_model` first tries approved external models (external_routing.py decides). Whatever
+happens there, the local model remains the fallback, so a call never depends on them.
+
 Between steps the context checks whether the run was cancelled or ran out of time.
 
 ADR-231: a long workflow runs in turns. `turn_over()` tells its handler that this turn has
@@ -36,6 +40,7 @@ from app.core.ai.base import (
     AITruncatedError,
     JSONResult,
 )
+from app.core.ai.external_provider import AIExternalError, units_for
 from app.core.ai.prompts import PROMPT_VERSION, cap_lists
 from app.core.config import get_settings
 from app.core.db import set_tenant_context
@@ -43,6 +48,7 @@ from app.core.errors import ForbiddenError
 from app.core.logging import logger
 from app.models.ai_platform import AIExecution, AIExecutionStep
 from app.models.ai_usage import AIUsageLog
+from app.services.ai import external_routing
 from app.services.ai.model_choice import model_for
 from app.services.ai.registry import AgentDef, CapabilityDef
 from app.services.ai.tools import TOOLS
@@ -103,6 +109,8 @@ class RunContext:
     prompt_tokens: int = 0
     completion_tokens: int = 0
     turn_started: float = field(default_factory=time.monotonic)
+    # ADR-236: the provider that gave the last answer ("local" or an external one).
+    answered_by: str = "local"
     _seq: int = 0
 
     # --- bookkeeping ------------------------------------------------------------------
@@ -244,6 +252,16 @@ class RunContext:
         on_behalf = (
             {"agent": consult.agent.key, "agent_version": consult.version_label} if consult else {}
         )
+        external = self._try_external(
+            task=task,
+            prompt=full_prompt,
+            contract=contract,
+            schema=schema,
+            max_tokens=max_tokens,
+            consulted=consult is not None,
+        )
+        if external is not None:
+            return external
         model = model_for(self.capability)
         standard = get_settings().local_ai_model
         attempts = 2
@@ -312,6 +330,7 @@ class RunContext:
                     completion_tokens=answer.completion_tokens,
                     detail={"attempt": attempt, "max_tokens": max_tokens, **on_behalf},
                 )
+                self._answered(self.provider.name, model)
                 self._meter(tokens_in, tokens_out, success=True)
                 return parsed
             if answer is not None:
@@ -330,10 +349,19 @@ class RunContext:
                     "attempt": attempt,
                     "retrying": retry,
                     "max_tokens": max_tokens,
+                    **(
+                        {"falling_back_to": standard}
+                        if retry and not truncated and model != standard
+                        else {}
+                    ),
                     **on_behalf,
                 },
                 error=last_error,
             )
+            if retry and not truncated:
+                # ADR-236: a fast model that timed out or answered badly hands its second
+                # attempt to the standard model.
+                model = standard
             if truncated:
                 # ADR-235: budgets sit close to the measured answer lengths; an answer cut
                 # off by its budget gets one more try with twice the room.
@@ -350,6 +378,116 @@ class RunContext:
         self._meter(tokens_in, tokens_out, success=False)
         raise AIProviderError(last_error)
 
+    def _try_external(
+        self,
+        *,
+        task: str,
+        prompt: str,
+        contract: type[Contract],
+        schema: dict,
+        max_tokens: int,
+        consulted: bool,
+    ) -> Contract | None:
+        """ADR-236: an answer from the first external model that is allowed and gives a valid
+        one, or None: the caller then asks the local model. Each provider gets one attempt,
+        plus one with double the budget if its answer was cut off."""
+        self.tenant_context()
+        tenant_id = self.actor.tenant_id
+        specs = external_routing.candidates(
+            self.db, tenant_id, self.capability.key, task, consulted=consulted
+        )
+        for spec in specs:
+            provider = external_routing.provider_for(spec)
+            budget = max_tokens
+            for attempt in (1, 2):
+                self.check_continue()
+                # Read again right before sending: an admin may just have switched it off.
+                if not external_routing.tenant_allows_external(self.db, tenant_id):
+                    return None
+                reserved = external_routing.reserve(spec, prompt, budget)
+                if reserved is None:
+                    self.record_step(
+                        kind="model_call",
+                        name=task,
+                        status="skipped",
+                        model=spec.display_model,
+                        error=f"{spec.label} is paused or has no allowance left today",
+                    )
+                    break
+                started = time.monotonic()
+                answer: JSONResult | None = None
+                truncated = False
+                pause = 0.0
+                try:
+                    answer = provider.complete_json(
+                        task=task, prompt=prompt, schema=schema, max_tokens=budget, model=spec.model
+                    )
+                    parsed = cap_lists(contract.model_validate(answer.data))
+                except AIProviderError as exc:
+                    error = str(exc)
+                    truncated = isinstance(exc, AITruncatedError)
+                    pause = exc.pause_seconds if isinstance(exc, AIExternalError) else 0.0
+                except ValidationError as exc:
+                    # The field only: the message may quote the answer, and the shared
+                    # provider state must hold no organization's text.
+                    error = (
+                        f"{spec.label}'s answer did not match the expected shape ({_where(exc)})"
+                    )
+                else:
+                    tokens = (answer.prompt_tokens, answer.completion_tokens)
+                    used = units_for(spec, *tokens) or reserved
+                    external_routing.record_success(spec, reserved, used)
+                    self.record_step(
+                        kind="model_call",
+                        name=task,
+                        status="succeeded",
+                        duration_ms=_ms(started),
+                        model=spec.display_model,
+                        prompt_version=PROMPT_VERSION,
+                        prompt_tokens=tokens[0],
+                        completion_tokens=tokens[1],
+                        detail={"attempt": attempt, "max_tokens": budget, "external": True},
+                    )
+                    self._answered(spec.key, spec.display_model)
+                    self._meter(*tokens, success=True)
+                    return parsed
+                retry = truncated and attempt == 1
+                external_routing.record_failure(spec, error, pause)
+                self.record_step(
+                    kind="model_call",
+                    name=task,
+                    status="failed",
+                    duration_ms=_ms(started),
+                    model=spec.display_model,
+                    prompt_version=PROMPT_VERSION,
+                    prompt_tokens=answer.prompt_tokens if answer else 0,
+                    completion_tokens=answer.completion_tokens if answer else 0,
+                    detail={
+                        "attempt": attempt,
+                        "retrying": retry,
+                        "max_tokens": budget,
+                        "external": True,
+                    },
+                    error=error,
+                )
+                logger.warning(
+                    "ai external model failed execution_id=%s task=%s provider=%s retry=%s",
+                    self.execution.id,
+                    task,
+                    spec.key,
+                    retry,
+                )
+                if not retry:
+                    break
+                budget *= 2
+        return None
+
+    def _answered(self, provider: str, model: str) -> None:
+        """The run shows the model that actually answered (ADR-236)."""
+        self.answered_by = provider
+        self.tenant_context()
+        self.execution.model = model
+
     def _meter(self, tokens_in: int, tokens_out: int, *, success: bool) -> None:
         self.prompt_tokens += tokens_in
         self.completion_tokens += tokens_out
@@ -358,7 +496,7 @@ class RunContext:
             AIUsageLog(
                 tenant_id=self.actor.tenant_id,
                 user_id=self.actor.user_id,
-                provider=self.provider.name,
+                provider=self.answered_by if success else self.provider.name,
                 action=self.usage_action,
                 requirement_id=(
                     self.execution.target_id
@@ -387,9 +525,12 @@ def _ms(started: float) -> int:
 
 
 def _first(exc: ValidationError) -> str:
-    err = exc.errors()[0]
-    where = ".".join(str(p) for p in err.get("loc", ())) or "answer"
-    return f"{where}: {err.get('msg', 'invalid')}"
+    return f"{_where(exc)}: {exc.errors()[0].get('msg', 'invalid')}"
+
+
+def _where(exc: ValidationError) -> str:
+    """The path of the first field that did not validate."""
+    return ".".join(str(p) for p in exc.errors()[0].get("loc", ())) or "answer"
 
 
 def _trim(detail: dict | None) -> dict | None:

@@ -186,6 +186,10 @@ If your organization has AI switched on, AI helps in a few places:
 
 Everything AI produces is a suggestion or a draft for you to check.
 
+If your admin has switched on **Allow external AI**, writing and reviewing test
+cases and analysing defects may use an outside AI model, which is faster. The task's
+steps show which model answered. All other AI tasks stay on your own server.
+
 The AI model runs on your organization's own server, so a request usually takes
 1–2 minutes. While it works, the dialog shows what it is doing. You can close the
 dialog: the work carries on, and you find it on the **AI** page under **Tasks**,

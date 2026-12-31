@@ -126,6 +126,13 @@ Agent definitions ship in the image (`backend/app/services/ai/agents/*.toml`); t
 - `AI_KNOWLEDGE_CHUNK_CHARS` (1200): passage size for search.
 If you raise it, raise `client_max_body_size` in both nginx configurations too.
 
+**Optional external AI models (ADR-236).** Test case writing, test case review and defect analysis can use a free external model before the local one. Everything else always stays on your server. Nothing is sent until all three steps are done:
+1. Set a key in `.env`: `GROQ_API_KEY`, or `CLOUDFLARE_ACCOUNT_ID` with `CLOUDFLARE_API_TOKEN`, or `OPENROUTER_API_KEY`. For Groq, also switch on Zero Data Retention in its Data Controls.
+2. Run the quality check for that provider in the api container: `python -m scripts.ai_eval_external --provider groq`. It sends invented fixtures only. Copy the pairs it prints into `AI_EXTERNAL_APPROVED`, then recreate `api` and `worker`.
+3. An organization's admin switches on **Allow external AI** in Settings, AI features.
+
+The daily allowances (`GROQ_DAILY_REQUESTS`, `GROQ_DAILY_TOKENS`, `CLOUDFLARE_DAILY_NEURONS`, `OPENROUTER_DAILY_REQUESTS`) are shared by every organization on the server. When one is used up, or a provider fails, the call goes to the next provider and then to the local model. Changing a provider's model means running step 2 again.
+
 **BRD workflow (ADR-231).** Turning a BRD into drafts takes minutes per page on CPU, so it runs in turns: each turn works up to `AI_WORKFLOW_TURN_SECONDS`, then the run goes to the back of the AI queue so other people's AI requests are not held up. Settings:
 - `AI_WORKFLOW_TURN_SECONDS` (600): one turn. Keep it below `AI_EXECUTION_TIMEOUT_SECONDS`.
 - `AI_WORKFLOW_MAX_HOURS` (8): a whole workflow; past it the run ends with what it made.
