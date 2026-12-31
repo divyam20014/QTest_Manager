@@ -7,6 +7,7 @@ import { compareTestCaseVersions, type TestCaseVersion } from '@/api/testCases'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
+import { formatDay } from '@/lib/formatWhen'
 
 export function VersionHistoryCard({
   testCaseId,
@@ -47,8 +48,8 @@ export function VersionHistoryCard({
                 {expanded === v.version_number ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
               </button>
               <p className="text-xs text-[var(--muted-foreground)]">
-                By {usersById.get(v.created_by) ?? 'Unknown'} on {new Date(v.created_at).toLocaleDateString()}
-                {v.approved_at && ` · Approved ${new Date(v.approved_at).toLocaleDateString()}`}
+                By {usersById.get(v.created_by) ?? 'Unknown'} on {formatDay(v.created_at)}
+                {v.approved_at && ` · Approved ${formatDay(v.approved_at)}`}
               </p>
               {expanded === v.version_number && (
                 <div className="mt-2 rounded-[var(--radius-control)] bg-[var(--muted)] p-2 text-xs">

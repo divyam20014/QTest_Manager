@@ -3,9 +3,9 @@ import type { RowDetailConfig } from '@/components/list/RowDetailDrawer'
 import { LevelBadge } from '@/components/ui/LevelBadge'
 import { QuarantinedBadge } from '@/components/ui/QuarantinedBadge'
 import { StatusBadge } from '@/components/ui/StatusBadge'
+import { levelDot } from '@/lib/statusTones'
 import { testCasePath } from '@/lib/entityRoutes'
-import { formatWhen } from '@/lib/formatWhen'
-import { levelTone } from '@/lib/statusTones'
+import { formatDay, formatWhen } from '@/lib/formatWhen'
 import { ExecutionStatusBadge } from './ExecutionStatusBadge'
 import { STATUS_DISPLAY } from './statusDisplay'
 
@@ -21,7 +21,7 @@ export function testCaseDetailConfig(deps: {
       <>
         <ExecutionStatusBadge status={tc.execution_status} />
         <StatusBadge tone={STATUS_DISPLAY[tc.status].tone}>Review: {tc.review_status_label ?? tc.status_label}</StatusBadge>
-        <LevelBadge tone={levelTone(tc.priority)}>{tc.priority} priority</LevelBadge>
+        <LevelBadge tone={levelDot(tc.priority)}>{tc.priority} priority</LevelBadge>
         {tc.quarantined && <QuarantinedBadge title={tc.quarantine_reason} />}
       </>
     ),
@@ -39,7 +39,7 @@ export function testCaseDetailConfig(deps: {
       { label: 'Last execution', value: formatWhen(tc.last_executed_at) },
       { label: 'Version', value: `v${tc.version_number}` },
       { label: 'Steps', value: tc.steps.length },
-      { label: 'Created', value: new Date(tc.created_at).toLocaleDateString() },
+      { label: 'Created', value: formatDay(tc.created_at) },
     ],
     description: (tc) => tc.description,
     href: (tc) => testCasePath(tc.project_id, tc.id),

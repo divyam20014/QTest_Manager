@@ -19,6 +19,7 @@ import { useAuth } from '@/lib/auth'
 import { formatHours, localToday } from '@/lib/planning'
 import { loadStatus } from '@/lib/workload'
 import { useToast } from '@/lib/toast'
+import { formatDay } from '@/lib/formatWhen'
 
 /** ADR-158: who is planned to work on the project, and how that compares with the hours logged. */
 export function ProjectResourcing({ projectId }: { projectId: string }) {
@@ -115,7 +116,7 @@ export function ProjectResourcing({ projectId }: { projectId: string }) {
                 <span className="font-medium">{a.user_name}</span>
                 <span className="tabular-nums">{formatHours(a.hours_per_week)} a week</span>
                 <span className="text-[var(--muted-foreground)]">
-                  {a.start_date} to {a.end_date}
+                  {formatDay(a.start_date)} to {formatDay(a.end_date)}
                 </span>
                 {canManage && (
                   <Button variant="ghost" size="sm" aria-label={`Remove the allocation of ${a.user_name}`} onClick={() => remove.mutate(a.id)}>

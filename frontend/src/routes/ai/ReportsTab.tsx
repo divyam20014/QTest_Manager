@@ -30,6 +30,7 @@ import { MultiCombobox } from '@/components/ui/multi-combobox'
 import { Select } from '@/components/ui/select'
 import { useAuth } from '@/lib/auth'
 import { useToast } from '@/lib/toast'
+import { formatWhen } from '@/lib/formatWhen'
 
 // ADR-233: Copilot status reports. Every figure comes from the organization's reports; the
 // AI writes only the summary, risks and actions, and text that mentions a number the figures
@@ -42,7 +43,7 @@ function errorText(error: unknown, fallback: string): string {
 }
 
 function when(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+  return formatWhen(iso)
 }
 
 function useProjects() {
@@ -111,7 +112,7 @@ export function StatusReportView({
   executionId?: string
 }) {
   const title = report.scope.release_name
-    ? `${report.scope.project_name} Â· ${report.scope.release_name}`
+    ? `${report.scope.project_name} · ${report.scope.release_name}`
     : report.scope.project_name
   return (
     <article aria-labelledby="ai-status-report-title" className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-[var(--border)] p-4">
@@ -177,7 +178,7 @@ export function StatusReportView({
 function OpenedReport({ executionId }: { executionId: string }) {
   const query = useQuery({ queryKey: ['ai-execution', executionId], queryFn: () => getExecution(executionId) })
   if (query.isError) return <ErrorState error={query.error} onRetry={() => query.refetch()} />
-  if (!query.data) return <p className="text-sm text-[var(--muted-foreground)]">Loading the reportâ€¦</p>
+  if (!query.data) return <p className="text-sm text-[var(--muted-foreground)]">Loading the report…</p>
   if (!query.data.result) return <p className="text-sm">This report has not finished yet.</p>
   return (
     <StatusReportView
@@ -231,7 +232,7 @@ export function ReportsTab() {
             onRelease={setReleaseId}
           />
           <Button disabled={!projectId || run.isPending} onClick={() => run.mutate()}>
-            {run.isPending ? 'Writingâ€¦' : 'Write report'}
+            {run.isPending ? 'Writing…' : 'Write report'}
           </Button>
         </div>
         <AIProgressNote pending={run.isPending} progress={progress} />
@@ -271,7 +272,7 @@ function SchedulesSection() {
       {query.isError ? (
         <ErrorState error={query.error} onRetry={() => query.refetch()} />
       ) : query.isLoading ? (
-        <p className="text-sm text-[var(--muted-foreground)]">Loadingâ€¦</p>
+        <p className="text-sm text-[var(--muted-foreground)]">Loading…</p>
       ) : items.length === 0 ? (
         <EmptyState title="No scheduled reports" description="Schedule a daily or weekly report for a project." variant="empty" />
       ) : (
@@ -309,8 +310,8 @@ function ScheduleItem({ schedule }: { schedule: ReportSchedule }) {
       <Badge tone={schedule.enabled ? 'positive' : 'neutral'}>{schedule.enabled ? CADENCE_LABEL[schedule.cadence] : 'Paused'}</Badge>
       <span className="text-xs text-[var(--muted-foreground)]">
         {schedule.project_name}
-        {schedule.release_name ? ` Â· ${schedule.release_name}` : ''} Â· to {schedule.recipients.map((r) => r.name).join(', ')}
-        {schedule.last_run_at ? ` Â· last run ${when(schedule.last_run_at)}` : ' Â· not run yet'}
+        {schedule.release_name ? ` · ${schedule.release_name}` : ''} · to {schedule.recipients.map((r) => r.name).join(', ')}
+        {schedule.last_run_at ? ` · last run ${when(schedule.last_run_at)}` : ' · not run yet'}
       </span>
       <div className="ml-auto flex gap-2">
         <Button size="sm" variant="outline" disabled={toggle.isPending} onClick={() => toggle.mutate()}>

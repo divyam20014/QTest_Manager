@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogFooter } from '@/components/ui/dialog'
 import { useToast } from '@/lib/toast'
+import { formatWhen } from '@/lib/formatWhen'
 
 export function SessionsCard() {
   const { show: showToast } = useToast()
@@ -65,12 +66,12 @@ export function SessionsCard() {
                 <div className="flex items-center gap-2">
                   {s.is_current && <Badge>Current session</Badge>}
                   <span className="text-xs text-[var(--muted-foreground)]">
-                    Signed in {new Date(s.created_at).toLocaleString()}
+                    Signed in {formatWhen(s.created_at)}
                   </span>
                 </div>
                 <span className="text-xs text-[var(--muted-foreground)]">
-                  Last active {new Date(s.last_seen_at).toLocaleString()} · Expires{' '}
-                  {new Date(s.expires_at).toLocaleString()}
+                  Last active {formatWhen(s.last_seen_at)} · Expires{' '}
+                  {formatWhen(s.expires_at)}
                 </span>
               </div>
               {!s.is_current && (

@@ -1,4 +1,3 @@
-import { ArrowLeft } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -14,7 +13,7 @@ import { FilterTabs } from '@/components/ui/filter-tabs'
 import { filterTabId } from '@/components/ui/filterTabId'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
-import { RUN_STATUSES, RUN_STATUS_LABEL, RUN_STATUS_TONE, runStatusOf, type RunStatus } from './runStatus'
+import { RUN_STATUSES, RUN_STATUS_ICON, RUN_STATUS_LABEL, RUN_STATUS_TONE, runStatusOf, type RunStatus } from './runStatus'
 import { ViewsMenu } from '@/components/table/ViewsMenu'
 import { useApplyDefaultView, type ViewState } from '@/components/table/viewsHelpers'
 import { ColumnVisibilityMenu } from '@/components/table/ColumnVisibilityMenu'
@@ -34,6 +33,7 @@ import { RunsViewNav } from './RunsViewNav'
 import { RunsCalendar } from './RunsCalendar'
 import { testRunPath } from '@/lib/entityRoutes'
 import { useAuth } from '@/lib/auth'
+import { formatDay } from '@/lib/formatWhen'
 
 const RUNS_PAGE_SIZE = 50
 // ADR-124: runs are also shown as a board by status and on a calendar.
@@ -61,7 +61,7 @@ const RUN_DETAIL: RowDetailConfig<OverviewRow> = {
   entity: 'test run',
   title: ({ run }) => run.name,
   badges: ({ run }) => (
-    <StatusBadge tone={RUN_STATUS_TONE[runStatusOf(run)]}>{RUN_STATUS_LABEL[runStatusOf(run)]}</StatusBadge>
+    <StatusBadge tone={RUN_STATUS_TONE[runStatusOf(run)]} icon={RUN_STATUS_ICON[runStatusOf(run)]}>{RUN_STATUS_LABEL[runStatusOf(run)]}</StatusBadge>
   ),
   fields: ({ run, project }) => [
     { label: 'ID', value: <span className="font-mono text-xs">{run.id.slice(0, 8)}</span> },
@@ -72,8 +72,8 @@ const RUN_DETAIL: RowDetailConfig<OverviewRow> = {
     { label: 'Release', value: run.release_name ?? 'Not recorded' },
     ...(run.allocation_name ? [{ label: 'Allocation', value: run.allocation_name }] : []),
     { label: 'Cases', value: run.case_count },
-    { label: 'Created', value: new Date(run.created_at).toLocaleDateString() },
-    { label: 'Finished', value: run.finished_at ? new Date(run.finished_at).toLocaleDateString() : '—' },
+    { label: 'Created', value: formatDay(run.created_at) },
+    { label: 'Finished', value: run.finished_at ? formatDay(run.finished_at) : '—' },
   ],
   href: ({ run }) => testRunPath(run.project_id, run.id),
 }
@@ -83,8 +83,10 @@ const ALL_COLUMNS: ResponsiveColumn<OverviewRow>[] = [
     key: 'run',
     header: 'Run',
     card: 'title',
+    grow: true,
+    tdClassName: 'min-w-[16rem]',
     cell: ({ run }) => (
-      <Link to={testRunPath(run.project_id, run.id)} className="font-medium leading-6 underline-offset-2 hover:underline">
+      <Link to={testRunPath(run.project_id, run.id)} title={run.name} className="font-medium leading-6 md:block md:truncate underline-offset-2 hover:underline">
         {run.name}
       </Link>
     ),
@@ -99,7 +101,7 @@ const ALL_COLUMNS: ResponsiveColumn<OverviewRow>[] = [
     header: 'Status',
     card: 'badge',
     cell: ({ run }) => (
-      <StatusBadge tone={RUN_STATUS_TONE[runStatusOf(run)]}>{RUN_STATUS_LABEL[runStatusOf(run)]}</StatusBadge>
+      <StatusBadge tone={RUN_STATUS_TONE[runStatusOf(run)]} icon={RUN_STATUS_ICON[runStatusOf(run)]}>{RUN_STATUS_LABEL[runStatusOf(run)]}</StatusBadge>
     ),
   },
   {
@@ -112,14 +114,15 @@ const ALL_COLUMNS: ResponsiveColumn<OverviewRow>[] = [
     ),
   },
   { key: 'type', header: 'Type', tdClassName: 'text-[var(--muted-foreground)]', cell: ({ run }) => run.run_type },
-  { key: 'environment', header: 'Environment', cell: ({ run }) => run.environment_name ?? 'Not recorded' },
-  { key: 'build', header: 'Build', cell: ({ run }) => run.build_name ?? 'Not recorded' },
+  { key: 'environment', header: 'Environment', tdClassName: 'whitespace-nowrap', cell: ({ run }) => run.environment_name ?? 'Not recorded', cardCell: ({ run }) => run.environment_name },
+  { key: 'build', header: 'Build', tdClassName: 'whitespace-nowrap', cell: ({ run }) => run.build_name ?? 'Not recorded', cardCell: ({ run }) => run.build_name },
   { key: 'cases', header: 'Cases', cell: ({ run }) => run.case_count },
   {
     key: 'created',
     header: 'Created',
-    tdClassName: 'text-xs text-[var(--muted-foreground)]',
-    cell: ({ run }) => new Date(run.created_at).toLocaleDateString(),
+    tdClassName: 'whitespace-nowrap',
+    cardLabel: '',
+    cell: ({ run }) => formatDay(run.created_at),
   },
 ]
 
@@ -134,8 +137,6 @@ export function TestRunsListView({ projectId: scopedProjectId }: { projectId?: s
   const columnDefs = scoped ? PROJECT_COLUMN_DEFS : COLUMN_DEFS
   const columns = scoped ? ALL_COLUMNS.filter((c) => c.key !== 'project') : ALL_COLUMNS
   const columnPrefs = useColumnPrefs(scoped ? 'test-runs-list' : 'test-runs-overview', columnDefs)
-  const [pickedProjectId, setProjectId] = useState('')
-  const projectId = scopedProjectId ?? pickedProjectId
   const [typeFilter, setTypeFilter] = useState<RunType | ''>('')
   const [createOpen, setCreateOpen] = useState(false)
   // Pass C (deferred item #3): the Dashboard's "Active Test Runs" KPI
@@ -145,6 +146,19 @@ export function TestRunsListView({ projectId: scopedProjectId }: { projectId?: s
   // page has only the one boolean toggle) so landing on that link
   // actually pre-filters.
   const [searchParams, setSearchParams] = useSearchParams()
+  // The project filter lives in the address, so the sidebar's switcher and this list always agree.
+  const pickedProjectId = scoped ? '' : (searchParams.get('projectId') ?? '')
+  const projectId = scopedProjectId ?? pickedProjectId
+  const setProjectId = (id: string) =>
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        if (id) next.set('projectId', id)
+        else next.delete('projectId')
+        return next
+      },
+      { replace: true },
+    )
   // ADR-125: the tenant may switch the board and calendar off; the list is always there.
   const RUN_MODES = useListModes('test_runs', RUN_BUILT_IN_MODES)
   const { mode: viewMode, setMode: setViewMode } = useViewMode('test_runs', RUN_MODES)
@@ -163,15 +177,16 @@ export function TestRunsListView({ projectId: scopedProjectId }: { projectId?: s
 
   // ADR-096: saved views map onto this page's two local filters.
   const applyView = (view: ViewState) => {
-    if (!scoped) setProjectId(view.filters.projectId ?? '')
     setTypeFilter((RUN_TYPES as string[]).includes(view.filters.runType ?? '') ? (view.filters.runType as RunType) : '')
     const saved = view.filters.status ?? (view.filters.activeOnly === 'true' ? 'in_progress' : '')
     setStatus((RUN_STATUSES as string[]).includes(saved) ? (saved as RunStatus) : '')
-    // The saved view mode (and the calendar's overdue switch) live in the URL; one update sets both.
+    // The project, the saved view mode and the calendar's overdue switch live in the URL; one update sets them all.
     const mode = parseViewMode(view.filters.view, RUN_MODES)
     setSearchParams(
       (prev) => {
         const p = new URLSearchParams(prev)
+        if (!scoped && view.filters.projectId) p.set('projectId', view.filters.projectId)
+        else p.delete('projectId')
         if (mode) p.set('view', mode)
         if (view.filters.overdue === 'true') p.set('overdue', 'true')
         else p.delete('overdue')
@@ -282,32 +297,11 @@ export function TestRunsListView({ projectId: scopedProjectId }: { projectId?: s
     run,
   }))
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <PageHeader
-        back={
-          scoped ? (
-            <Link
-              to={`/projects/${scopedProjectId}`}
-              className="inline-flex text-xs text-[var(--muted-foreground)] hover:underline max-md:min-h-11 max-md:items-center max-md:text-sm"
-            >
-              <ArrowLeft aria-hidden="true" className="mr-1 inline size-3.5" />{scopedProjectQuery.data?.name ?? 'Project'}
-            </Link>
-          ) : undefined
-        }
         title="Test Runs"
-        description={
-          scoped ? (
-            <>
-              Runs in this project only.{' '}
-              <Link to="/test-runs" className="text-[var(--link)] underline hover:no-underline">
-                See runs across all projects
-              </Link>
-              .
-            </>
-          ) : (
-            'Test runs across every project you can see.'
-          )
-        }
+        // Inside a project the header above already says whose runs these are.
+        description={scoped ? undefined : 'Test runs across every project you can see.'}
         actions={scoped ? <Button onClick={() => setCreateOpen(true)}>New Test Run</Button> : undefined}
       />
 

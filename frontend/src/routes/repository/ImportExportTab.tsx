@@ -23,6 +23,7 @@ import { Pagination } from '@/components/ui/pagination'
 import { Select } from '@/components/ui/select'
 import { useAuth } from '@/lib/auth'
 import { useToast } from '@/lib/toast'
+import { formatWhen } from '@/lib/formatWhen'
 
 import { RepositoryImportWizard } from './RepositoryImportWizard'
 import { useRepositoryExport } from './useRepositoryExport'
@@ -33,7 +34,7 @@ const STATUS_TONE: Record<string, BadgeTone> = {
   queued: 'warning',
   running: 'warning',
 }
-const when = (iso: string) => new Date(iso).toLocaleString()
+const when = (iso: string) => formatWhen(iso)
 
 /** Import and export of repository test cases, with their history. */
 export function ImportExportTab() {

@@ -17,6 +17,7 @@ import { Select } from '@/components/ui/select'
 import { useToast } from '@/lib/toast'
 import { FormError } from '@/components/ui/form-field'
 import { PAGE_SIZE, PASSWORD_HINT, REGION_OPTIONS, StatusBadge } from '@/routes/platformAdmin/adminShared'
+import { formatDay } from '@/lib/formatWhen'
 
 export function TenantsPanel() {
   const queryClient = useQueryClient()
@@ -158,7 +159,7 @@ export function TenantsPanel() {
       key: 'created',
       header: 'Created',
       tdClassName: 'text-[var(--muted-foreground)]',
-      cell: (t) => new Date(t.created_at).toLocaleDateString(),
+      cell: (t) => formatDay(t.created_at),
     },
   ]
 

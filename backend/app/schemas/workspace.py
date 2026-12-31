@@ -34,7 +34,7 @@ ViewModeName = Literal["list", "board", "calendar"]
 # Wave 2.6: how the sidebar is grouped. "areas" is the long-standing layout (Overview, Project
 # Management, Test Management, ...); "lifecycle" groups the same pages as Plan, Design, Run, Fix
 # and Report. Cosmetic only, like everything in this document.
-SidebarLayout = Literal["areas", "lifecycle"]
+SidebarLayout = Literal["areas", "lifecycle", "single"]
 # The modes each list really offers (frontend: DefectsList, TestCasesList, TestRunsList and
 # TestRunsOverview). "list" is always available and cannot be switched off.
 VIEW_MODE_LISTS: dict[str, tuple[str, ...]] = {

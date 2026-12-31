@@ -6,6 +6,7 @@ import { type Defect, listDefectRequirements } from '@/api/defects'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 import { requirementPath, testCasePath, testRunPath } from '@/lib/entityRoutes'
+import { formatWhen } from '@/lib/formatWhen'
 
 export function TraceabilityCard({ defect, executionConsoleUrl }: { defect: Defect; executionConsoleUrl: string | null }) {
   return (
@@ -81,9 +82,9 @@ export function EvidenceCard({ defect }: { defect: Defect }) {
           <dt className="text-[var(--muted-foreground)]">Verdict</dt>
           <dd>{e.verdict ?? '—'}</dd>
           <dt className="text-[var(--muted-foreground)]">Opened</dt>
-          <dd>{e.opened_at ? new Date(e.opened_at).toLocaleString() : '—'}</dd>
+          <dd>{e.opened_at ? formatWhen(e.opened_at) : '—'}</dd>
           <dt className="text-[var(--muted-foreground)]">Closed</dt>
-          <dd>{e.closed_at ? new Date(e.closed_at).toLocaleString() : '—'}</dd>
+          <dd>{e.closed_at ? formatWhen(e.closed_at) : '—'}</dd>
           <dt className="text-[var(--muted-foreground)]">Duration</dt>
           <dd>{e.duration_ms !== null ? `${e.duration_ms}ms` : '—'}</dd>
           <dt className="text-[var(--muted-foreground)]">Executed By</dt>

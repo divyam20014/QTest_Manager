@@ -6,6 +6,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { listAllTestRuns } from '@/api/execution'
 import { listProjects } from '@/api/projects'
 import { search as searchApi, type SearchResultEntry, type SearchResultType } from '@/api/search'
+import { scopeEntries, useActiveProject } from '@/lib/activeProject'
 import { useAuth } from '@/lib/auth'
 import {
   NAV_REGISTRY,
@@ -75,6 +76,9 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const { config: workspace } = useWorkspaceConfig()
   const navigate = useNavigate()
   const { pathname } = useLocation()
+  const { projectId: activeProjectId } = useActiveProject()
+  // The page's own project, else the one chosen in the switcher.
+  const projectId = projectIdFromPath(pathname) ?? activeProjectId ?? undefined
   const favourites = useFavourites()
   const recents = useRecents()
   const [query, setQuery] = useState('')
@@ -119,24 +123,24 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   }
 
   // Same permission-filtered list as the top bar's "+ New" menu.
-  const quickActions = getQuickCreateActions(user, projectIdFromPath(pathname)).map((a) => ({
+  const quickActions = getQuickCreateActions(user, projectId).map((a) => ({
     label: a.paletteLabel,
     path: a.path,
   }))
 
   const navEntries = useMemo(() => {
-    const out = paletteEntries(resolveRegistry(user, applyNavConfig(NAV_REGISTRY, workspace.sidebar)))
+    const out = paletteEntries(scopeEntries(resolveRegistry(user, applyNavConfig(NAV_REGISTRY, workspace.sidebar)), projectId ?? null))
     // The report builder belongs to Reports: it follows that entry when the workspace hides it.
     const reportsHidden = workspace.sidebar.hidden.includes('reports')
     for (const extra of PALETTE_EXTRA_ENTRIES) {
       if (reportsHidden && extra.path === '/reporting/builder') continue
       if (canAccessPath(user, extra.path)) out.push(extra)
     }
-    for (const entry of projectPaletteEntries(projectIdFromPath(pathname))) {
+    for (const entry of projectPaletteEntries(projectId, workspace.sidebar_layout === 'single')) {
       if (canAccessPath(user, entry.path)) out.push(entry)
     }
     return out
-  }, [user, workspace.sidebar, pathname])
+  }, [user, workspace.sidebar, workspace.sidebar_layout, projectId])
 
   const items: (PaletteItem & { onSelect: () => void })[] = useMemo(() => {
     const lower = trimmed.toLowerCase()

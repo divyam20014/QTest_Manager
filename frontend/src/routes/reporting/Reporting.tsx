@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import {
@@ -39,6 +39,7 @@ import { ChartSkeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/lib/auth'
 import { hasPermission } from '@/api/auth'
 import { fillDays } from '@/lib/trendDays'
+import { cn } from '@/lib/utils'
 import { usePrefersReducedMotion } from '@/lib/useMediaQuery'
 import { useThemePreference } from '@/lib/useThemePreference'
 import { categoricalColor, CATEGORICAL_DARK, SEQUENTIAL_BLUE_LIGHT } from './palette'
@@ -61,7 +62,6 @@ export function Reporting() {
 function ReportingViews() {
   const { user } = useAuth()
   const navigate = useNavigate()
-  const [projectId, setProjectId] = useState('')
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
   // The app's own light/dark toggle, not the OS setting: with the toggle on
@@ -76,20 +76,28 @@ function ReportingViews() {
   // just land on the page and make the user pick it again from the
   // dropdown -- the same one-directional-read pattern used elsewhere
   // (Pass C follow-up's ProjectsList/TestRunsOverview fix).
-  const [searchParams] = useSearchParams()
+  // The address is the only copy of the choice, so the project switchers and this filter always agree.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const projectId = searchParams.get('project') ?? ''
+  const setProjectId = (id: string) =>
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        if (id) next.set('project', id)
+        else next.delete('project')
+        return next
+      },
+      { replace: true },
+    )
   // ADR-191: the open view; a query is made only for the view that shows its data.
   const view = parseReportView(searchParams.get('view'))
-  useEffect(() => {
-    const fromUrl = searchParams.get('project')
-    if (fromUrl) setProjectId(fromUrl)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
 
   const projectsQuery = useQuery({ queryKey: ['projects', 'all'], queryFn: () => listProjects({ page_size: 100 }) })
   const domainQuery = useQuery({
     queryKey: ['dashboard', 'domain-distribution'],
     queryFn: fetchDomainDistribution,
-    enabled: view === 'execution',
+    // It compares projects, so it has nothing to say about one: with a project chosen it is not shown.
+    enabled: view === 'execution' && !projectId,
   })
   const trendQuery = useQuery({
     queryKey: ['reports', 'execution-trend', projectId],
@@ -188,7 +196,8 @@ function ReportingViews() {
       />
 
       {view === 'execution' && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 [&>*]:min-w-0">
+        <div className={cn('grid grid-cols-1 gap-6 [&>*]:min-w-0', !projectId && 'lg:grid-cols-2')}>
+      {!projectId && (
       <ChartPanel
         title="Project &amp; Test Case Distribution by Domain"
         bodyClassName="h-72"
@@ -266,11 +275,12 @@ function ReportingViews() {
           </ResponsiveContainer>
         )}
       </ChartPanel>
+      )}
 
       <ChartPanel
         title="Execution Trends (last 30 days)"
         bodyClassName="h-72 overflow-y-auto"
-        summary={trendQuery.data?.points.length ? `Line chart of test step results over the last 30 days: ${trendQuery.data.points.reduce((a, p) => a + p.pass_count, 0)} passed, ${trendQuery.data.points.reduce((a, p) => a + p.fail_count, 0)} failed.` : undefined}
+        summary={trendQuery.data?.points.length ? `Bar chart of test step results over the last 30 days: ${trendQuery.data.points.reduce((a, p) => a + p.pass_count, 0)} passed, ${trendQuery.data.points.reduce((a, p) => a + p.fail_count, 0)} failed.` : undefined}
         table={trendQuery.data?.points.length ? { columns: ['Date', 'Pass', 'Fail', 'N/A'], rows: trendQuery.data.points.map((p) => [p.date, p.pass_count, p.fail_count, p.ignore_count]) } : undefined}
       >
           {trendQuery.isLoading ? (
@@ -282,7 +292,7 @@ function ReportingViews() {
           ) : (
             <div className="h-72">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart title="Execution trend" desc="Passed, failed and N/A test results per day. The same numbers are in the data table view." data={fillDays(trendQuery.data?.points ?? [], { pass_count: 0, fail_count: 0, ignore_count: 0 })} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <BarChart title="Execution trend" desc="Passed, failed and N/A test results per day. The same numbers are in the data table view." data={fillDays(trendQuery.data?.points ?? [], { pass_count: 0, fail_count: 0, ignore_count: 0 })} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                   <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
                   <XAxis
                     dataKey="date"
@@ -299,12 +309,13 @@ function ReportingViews() {
                   />
                   <Tooltip
                     contentStyle={chartTooltipStyle}
+                    cursor={{ fill: 'var(--chart-grid)', opacity: 0.5 }}
                   />
                   <Legend wrapperStyle={{ fontSize: 12 }} />
-                  <Line isAnimationActive={!reduceMotion} type="monotone" dataKey="pass_count" name="Pass" stroke={categoricalColor(2, isDark)} strokeWidth={2} dot={false} />
-                  <Line isAnimationActive={!reduceMotion} type="monotone" dataKey="fail_count" name="Fail" stroke={categoricalColor(7, isDark)} strokeWidth={2} dot={false} />
-                  <Line isAnimationActive={!reduceMotion} type="monotone" dataKey="ignore_count" name="N/A" stroke={categoricalColor(3, isDark)} strokeWidth={2} dot={false} />
-                </LineChart>
+                  <Bar isAnimationActive={!reduceMotion} stackId="results" dataKey="pass_count" name="Pass" fill={categoricalColor(2, isDark)} maxBarSize={28} />
+                  <Bar isAnimationActive={!reduceMotion} stackId="results" dataKey="fail_count" name="Fail" fill={categoricalColor(7, isDark)} maxBarSize={28} />
+                  <Bar isAnimationActive={!reduceMotion} stackId="results" dataKey="ignore_count" name="N/A" fill={categoricalColor(3, isDark)} maxBarSize={28} />
+                </BarChart>
               </ResponsiveContainer>
             </div>
           )}
@@ -348,8 +359,8 @@ function ReportingViews() {
                     contentStyle={chartTooltipStyle}
                   />
                   <Legend wrapperStyle={{ fontSize: 12 }} />
-                  <Line isAnimationActive={!reduceMotion} type="monotone" dataKey="opened_count" name="Opened" stroke={categoricalColor(7, isDark)} strokeWidth={2} dot={false} />
-                  <Line isAnimationActive={!reduceMotion} type="monotone" dataKey="closed_count" name="Closed" stroke={categoricalColor(2, isDark)} strokeWidth={2} dot={false} />
+                  <Line isAnimationActive={!reduceMotion} type="linear" dataKey="opened_count" name="Opened" stroke={categoricalColor(7, isDark)} strokeWidth={2} dot={false} />
+                  <Line isAnimationActive={!reduceMotion} type="linear" dataKey="closed_count" name="Closed" stroke={categoricalColor(2, isDark)} strokeWidth={2} dot={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>

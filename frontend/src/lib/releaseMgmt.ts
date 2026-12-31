@@ -25,7 +25,7 @@ export function scopePath(kind: ScopeKind, projectId: string, id: string): strin
     case 'runs':
       return `${base}/test-runs/${id}`
     case 'plans':
-      return `${base}/test-plans`
+      return `${base}/test-plans?section=plans`
   }
 }
 

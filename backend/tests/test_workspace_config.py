@@ -171,11 +171,18 @@ def test_old_and_new_ids_together_collapse_but_other_repeats_are_refused() -> No
         SidebarConfig.model_validate({"order": ["home", "home"], "hidden": []})
 
 
-def test_the_sidebar_layout_is_areas_or_lifecycle_only(client: TestClient, ws: dict) -> None:
+def test_the_sidebar_layout_takes_only_the_known_layouts(client: TestClient, ws: dict) -> None:
     for bad in ("tree", "", None, 3):
         got = _put(client, {"sidebar_layout": bad})
         assert got.status_code == 422, (bad, got.status_code)
     assert client.get(URL).json()["data"]["sidebar_layout"] == "areas"
+
+
+def test_the_single_sidebar_layout_is_stored(client: TestClient, ws: dict) -> None:
+    got = _put(client, {"sidebar_layout": "single"})
+    assert got.status_code == 200, got.text
+    assert client.get(URL).json()["data"]["sidebar_layout"] == "single"
+    _put(client, {"sidebar_layout": "areas"})
 
 
 def test_choosing_the_lifecycle_layout_alone_is_stored_and_audited(

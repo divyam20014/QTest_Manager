@@ -1,3 +1,4 @@
+import { levelDot } from '@/lib/statusTones'
 import { isStaleWrite } from '@/lib/staleWrite'
 import { useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
@@ -7,9 +8,7 @@ import { listDefectsPage, updateDefectStatus, type Defect, type DefectFieldCatal
 import { BoardView, type BoardCardData, type MoveOutcome } from '@/components/list/BoardView'
 import { useBoardColumns, type BoardColumnState } from '@/lib/board'
 import { DEFECT_STATUSES, planTransition, statusMoveNeedsInput, transitionMenu } from '@/lib/defectWorkflow'
-import { levelTone } from '@/lib/statusTones'
 import { useDefectPermissions } from '@/lib/useDefectPermissions'
-import { severityTone } from './statusDisplay'
 import type { ActionDefect } from './DefectActionDialogs'
 import { defectPath } from '@/lib/entityRoutes'
 
@@ -146,8 +145,8 @@ function toCard(
     title: d.title,
     href: defectPath(d.project_id, d.id),
     levels: [
-      { label: `${d.severity} severity`, tone: severityTone(d.severity) },
-      { label: `${d.priority} priority`, tone: levelTone(d.priority) },
+      { label: `${d.severity} severity`, tone: levelDot(d.severity) },
+      { label: `${d.priority} priority`, tone: levelDot(d.priority) },
     ],
     assignee: d.assigned_to_name,
     meta: `${d.project_name} · ${d.sla_breached ? 'SLA breached' : `${d.age_days}d old`}`,

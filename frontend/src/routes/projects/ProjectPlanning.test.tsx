@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { describe, expect, it, vi } from 'vitest'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ToastProvider } from '@/lib/toast'
 
@@ -11,6 +11,8 @@ const P = '3f2a9c1e-1111-4222-8333-444455556666'
 
 let permissions: string[] = []
 let archived: string | null = null
+let single = false
+vi.mock('@/lib/workspaceConfig', () => ({ useSingleSidebar: () => ({ single, isLoading: false }) }))
 vi.mock('@/lib/auth', () => ({
   useAuth: () => ({ user: { user_id: 'u1', role: 'manager', permissions } }),
 }))
@@ -47,6 +49,11 @@ vi.mock('./ProjectMilestones', () => ({ MilestonesCard: () => <p>Milestones view
 vi.mock('./ProjectResourcing', () => ({ ProjectResourcing: () => <p>Workload view</p> }))
 vi.mock('./ProjectReleases', () => ({ BuildsReleasesCard: () => <p>Releases view</p> }))
 
+function Where() {
+  const { pathname, search } = useLocation()
+  return <p data-testid="where">{pathname + search}</p>
+}
+
 function setup(search = '') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
@@ -55,6 +62,7 @@ function setup(search = '') {
         <MemoryRouter initialEntries={[`/projects/${P}/test-plans${search}`]}>
           <Routes>
             <Route path="/projects/:projectId/test-plans" element={<ProjectPlanning />} />
+            <Route path="*" element={<Where />} />
           </Routes>
         </MemoryRouter>
       </ToastProvider>
@@ -112,5 +120,32 @@ describe('Plan tab (2.4)', () => {
     setup('?section=backlog')
     expect(await screen.findByText(/Backlog view canReorder=false/)).toBeInTheDocument()
     archived = null
+  })
+})
+
+describe('Plan in the single-sidebar layout (ADR-237)', () => {
+  beforeEach(() => {
+    single = true
+  })
+  afterEach(() => {
+    single = false
+  })
+
+  it('is Releases, with only what belongs to it', () => {
+    setup()
+    expect(screen.getByRole('heading', { name: 'Releases' })).toBeInTheDocument()
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Releases & builds', 'Milestones', 'Workload'])
+  })
+
+  it.each([
+    ['?section=suites', 'test-cases?section=suites'],
+    ['?action=new-suite', 'test-cases?action=new-suite&section=suites'],
+    ['?section=plans', 'test-runs?section=plans'],
+    ['?section=sprints&sprint=s1&action=new-sprint', 'tasks?sprint=s1&action=new-sprint&view=sprints'],
+    ['?section=backlog', 'tasks?view=backlog'],
+    ['?section=requirements', 'tasks?view=requirements'],
+  ])('sends %s to its one home', (search, target) => {
+    setup(search)
+    expect(screen.getByTestId('where')).toHaveTextContent(`/projects/${P}/${target}`)
   })
 })

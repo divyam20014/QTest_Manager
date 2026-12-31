@@ -1,5 +1,4 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Calculator, FileSearch, Scale } from 'lucide-react'
 import { useState } from 'react'
 
 import type { AIExecution } from '@/api/ai'
@@ -29,6 +28,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { FormError, FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
+import { SegmentedToggle } from '@/components/ui/segmented'
 import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/lib/auth'
@@ -39,7 +39,7 @@ import { errorText, parseJson } from './ruleHelpers'
 
 // ADR-232: insurance checks. The server calculates and compares; the AI only explains a
 // finished reconciliation, or looks for a document field the labels missed (its answer is
-// used only when its quote is on the page). Results also appear in the Tasks tab.
+// used only when its quote is on the page). Results also appear under Activity > Tasks.
 
 type Tone = 'neutral' | 'positive' | 'warning' | 'critical' | 'info'
 const STATUS_LABEL: Record<ComparisonStatus, string> = {
@@ -115,20 +115,28 @@ export function ChecksTab() {
   const canDocs = hasPermission(user, 'ai.knowledge.view')
   const [view, setView] = useState<'premium' | 'quotes' | 'documents'>(canRules ? 'premium' : 'documents')
   const options = [
-    canRules && { key: 'premium' as const, label: 'Premium', icon: Calculator },
-    canRules && { key: 'quotes' as const, label: 'Insurer quotes', icon: Scale },
-    canDocs && { key: 'documents' as const, label: 'Documents', icon: FileSearch },
-  ].filter(Boolean) as { key: 'premium' | 'quotes' | 'documents'; label: string; icon: typeof Calculator }[]
+    canRules && { key: 'premium' as const, label: 'Premium' },
+    canRules && { key: 'quotes' as const, label: 'Insurer quotes' },
+    canDocs && { key: 'documents' as const, label: 'Documents' },
+  ].filter(Boolean) as { key: 'premium' | 'quotes' | 'documents'; label: string }[]
 
   return (
     <div className="flex flex-col gap-4">
-      <div role="group" aria-label="Check" className="flex flex-wrap gap-1">
-        {options.map((o) => (
-          <Button key={o.key} size="sm" variant={view === o.key ? 'default' : 'ghost'} aria-pressed={view === o.key} onClick={() => setView(o.key)}>
-            <o.icon aria-hidden="true" className="size-4" /> {o.label}
-          </Button>
-        ))}
-      </div>
+      {options.length > 1 && (
+        // The caption tells this switch apart from the section switch right above it.
+        <div className="flex flex-col gap-1.5">
+          <span aria-hidden="true" className="text-sm font-medium">
+            What to check
+          </span>
+          <SegmentedToggle
+            label="What to check"
+            value={view}
+            onChange={setView}
+            options={options.map((o) => ({ value: o.key, label: o.label }))}
+            className="self-start"
+          />
+        </div>
+      )}
       {view === 'premium' ? <PremiumCheck /> : view === 'quotes' ? <QuoteCheck /> : <DocumentCheck />}
     </div>
   )

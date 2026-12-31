@@ -3,9 +3,11 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { NAV_REGISTRY, isLeafActive, type NavLeaf } from './navRegistry'
 import {
   clearActiveProject,
+  projectInLocation,
   readActiveProject,
   retargetPath,
   scopeEntries,
+  switchProjectPath,
   writeActiveProject,
 } from './activeProject'
 
@@ -34,7 +36,7 @@ describe('sidebar links follow the chosen project', () => {
 
   it('points the cross-project lists at the project', () => {
     const scoped = scopeEntries(NAV_REGISTRY, P)
-    expect(to(scoped, 'test-cases')).toBe(`/test-repository?projectId=${P}`)
+    expect(to(scoped, 'test-cases')).toBe(`/projects/${P}/test-cases`)
     expect(to(scoped, 'defects')).toBe(`/defects?projectId=${P}`)
     expect(to(scoped, 'reports')).toBe(`/reporting?project=${P}`)
     expect(to(scoped, 'test-runs')).toBe(`/projects/${P}/test-runs`)
@@ -44,10 +46,26 @@ describe('sidebar links follow the chosen project', () => {
     const scoped = scopeEntries(NAV_REGISTRY, P) as NavLeaf[]
     const lit = (id: string, pathname: string) => isLeafActive(scoped.find((e) => e.id === id)!, pathname)
     expect(lit('defects', '/defects')).toBe(true)
-    expect(lit('defects', `/projects/${P}/defects/abc`)).toBe(false)
+    expect(lit('defects', `/projects/${P}/defects/abc`)).toBe(true)
     expect(lit('test-cases', '/test-repository')).toBe(true)
     expect(lit('reports', '/reporting/builder')).toBe(true)
     expect(lit('test-runs', '/test-runs')).toBe(true)
+  })
+
+  it('lights exactly one entry on every project page', () => {
+    const scoped = scopeEntries(NAV_REGISTRY, P) as NavLeaf[]
+    const lit = (page: string) => scoped.filter((e) => isLeafActive(e, `/projects/${P}${page}`)).map((e) => e.id)
+    expect(lit('/test-cases')).toEqual(['test-cases'])
+    expect(lit('/test-cases/abc/edit')).toEqual(['test-cases'])
+    expect(lit('/test-runs/abc')).toEqual(['test-runs'])
+    expect(lit('/defects/abc')).toEqual(['defects'])
+    expect(lit('/traceability-matrix')).toEqual(['reports'])
+    for (const page of ['', '/tasks', '/test-plans', '/team', '/settings']) expect(lit(page)).toEqual(['projects'])
+  })
+
+  it('keeps Projects lit on a page whose own entry the workspace hides', () => {
+    const scoped = scopeEntries(NAV_REGISTRY.filter((e) => e.id !== 'defects'), P) as NavLeaf[]
+    expect(scoped.filter((e) => isLeafActive(e, `/projects/${P}/defects/abc`)).map((e) => e.id)).toEqual(['projects'])
   })
 
   it('leaves everything else alone, and everything when no project is chosen', () => {
@@ -78,14 +96,73 @@ describe('switching project on the page you are on', () => {
     expect(retargetPath(`/projects/${P}/test-runs`, '', null)).toBe('/test-runs')
   })
 
+  it('leads out of a project to the matching all-projects list, or to Projects', () => {
+    expect(retargetPath(`/projects/${P}/test-cases/abc`, '', null)).toBe('/test-repository')
+    expect(retargetPath(`/projects/${P}/defects/abc`, '', null)).toBe('/defects')
+    expect(retargetPath(`/projects/${P}`, '', null)).toBe('/projects')
+    expect(retargetPath(`/projects/${P}/team`, '', null)).toBe('/projects')
+  })
+
+  it('drops filters that name a record of the other project', () => {
+    expect(retargetPath('/defects', `?projectId=${P}&moduleId=m1&page=3&severity=High`, Q)).toBe(
+      `/defects?projectId=${Q}&severity=High`,
+    )
+  })
+
+  it('keeps the Test Runs status and the queue of active executions', () => {
+    expect(retargetPath('/test-runs', '?status=in_progress', P)).toBe(`/projects/${P}/test-runs?status=in_progress`)
+    expect(retargetPath('/test-runs', '?tab=executions', P)).toBe(`/test-runs?tab=executions&projectId=${P}`)
+  })
+
   it('takes any other project page to the new project\'s Overview, and leaves other pages alone', () => {
     expect(retargetPath(`/projects/${P}/team`, '', Q)).toBe(`/projects/${Q}`)
-    expect(retargetPath(`/projects/${P}/team`, '', null)).toBeNull()
     expect(retargetPath('/my-work', '', Q)).toBeNull()
     expect(retargetPath('/repository', '', Q)).toBeNull()
   })
 
   it('does not trust a malformed project id', () => {
     expect(retargetPath('/defects', '', 'x/../y')).toBeNull()
+  })
+})
+
+describe('the project a page shows', () => {
+  it('is the one in the address', () => {
+    expect(projectInLocation(`/projects/${P}/team`, '')).toBe(P)
+    expect(projectInLocation('/defects', `?projectId=${P}`)).toBe(P)
+    expect(projectInLocation('/test-repository', `?projectId=${P}`)).toBe(P)
+    expect(projectInLocation('/reporting', `?project=${P}`)).toBe(P)
+    expect(projectInLocation('/test-runs', `?projectId=${P}`)).toBe(P)
+    expect(projectInLocation('/', `?project=${P}`)).toBe(P)
+  })
+
+  it('is every project on an unfiltered list', () => {
+    for (const path of ['/defects', '/test-repository', '/reporting', '/test-runs']) {
+      expect(projectInLocation(path, '')).toBeNull()
+    }
+  })
+
+  it('is left alone by pages without one, the Dashboard included', () => {
+    for (const path of ['/', '/my-work', '/projects', '/repository', '/admin/users', '/reporting/builder']) {
+      expect(projectInLocation(path, '')).toBeUndefined()
+    }
+  })
+})
+
+describe('both switchers go to the same place', () => {
+  const go = (path: string, search = '', target = { id: Q } as Parameters<typeof switchProjectPath>[2]) =>
+    switchProjectPath(path, search, target, null)
+
+  it('keeps the tab you are on', () => {
+    expect(go(`/projects/${P}/test-cases`)).toBe(`/projects/${Q}/test-cases`)
+    expect(go(`/projects/${P}/tasks`)).toBe(`/projects/${Q}/tasks`)
+    expect(go(`/projects/${P}/test-plans`, '?section=sprints&sprint=s1')).toBe(`/projects/${Q}/test-plans?section=sprints`)
+    expect(go(`/projects/${P}`)).toBe(`/projects/${Q}`)
+    expect(go('/defects', `?projectId=${P}&severity=High`)).toBe(`/defects?projectId=${Q}&severity=High`)
+  })
+
+  it('opens the list when you were on a record, and the Overview when the tab is hidden there', () => {
+    expect(go(`/projects/${P}/test-cases/abc`)).toBe(`/projects/${Q}/test-cases`)
+    const noTeam = { id: Q, nav_config: { order: [], hidden: ['team'] } } as Parameters<typeof switchProjectPath>[2]
+    expect(go(`/projects/${P}/team`, '', noTeam)).toBe(`/projects/${Q}`)
   })
 })

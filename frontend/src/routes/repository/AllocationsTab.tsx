@@ -40,6 +40,7 @@ import { Select } from '@/components/ui/select'
 import { useAuth } from '@/lib/auth'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
 import { useToast } from '@/lib/toast'
+import { formatDay, formatWhen } from '@/lib/formatWhen'
 
 import { AllocationWizard } from './AllocationWizard'
 
@@ -51,7 +52,7 @@ const STATUS_TONE: Record<string, BadgeTone> = {
   pending: 'neutral',
   ignored: 'neutral',
 }
-const date = (d: string | null) => (d ? new Date(d).toLocaleDateString() : '—')
+const date = (d: string | null) => (d ? formatDay(d) : '—')
 
 function ProgressBar({ a }: { a: AllocationSummary }) {
   const p = a.progress
@@ -552,9 +553,9 @@ function HistoryList({ id }: { id: string }) {
     <ol className="flex max-h-56 flex-col gap-1 overflow-y-auto text-xs" aria-label="Assignment history">
       {(history.data ?? []).map((h, n) => (
         <li key={n}>
-          {new Date(h.assigned_at).toLocaleString()}: <span className="font-mono">{h.repo_display_id}</span> to {h.assignee_name} by{' '}
+          {formatWhen(h.assigned_at)}: <span className="font-mono">{h.repo_display_id}</span> to {h.assignee_name} by{' '}
           {h.assigned_by_name}
-          {h.ended_at ? ` (until ${new Date(h.ended_at).toLocaleString()}, ${h.end_reason})` : ''}
+          {h.ended_at ? ` (until ${formatWhen(h.ended_at)}, ${h.end_reason})` : ''}
           {h.reason ? ` · ${h.reason}` : ''}
         </li>
       ))}

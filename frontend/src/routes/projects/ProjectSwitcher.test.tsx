@@ -28,7 +28,7 @@ describe('project header switcher', () => {
     render(
       <QueryClientProvider client={client}>
         <MemoryRouter initialEntries={[`/projects/${P}`]}>
-          <ProjectSwitcher projectId={P} projectName="Apollo" tabKey={null} />
+          <ProjectSwitcher projectId={P} projectName="Apollo" />
           <Where />
         </MemoryRouter>
       </QueryClientProvider>,

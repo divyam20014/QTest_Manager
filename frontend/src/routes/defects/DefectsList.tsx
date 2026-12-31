@@ -314,11 +314,11 @@ export function DefectsList() {
   const hasFilters = filterCount > 0 || !!v.search || statuses.length > 0
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <PageHeader
         title="Defects"
         compactOnPhone
-        description="Track, triage and resolve the defects found during testing."
+        description={v.projectId ? undefined : 'Track, triage and resolve the defects found during testing.'}
         // On phones Export, More and New share one row.
         actionsClassName="max-md:flex-nowrap max-md:[&>button:last-child]:flex-1"
         actions={
@@ -564,6 +564,7 @@ export function DefectsList() {
           prefs={tableColumnPrefs}
           rowProps={(d) => rowDetailProps(() => setDetailRow(d))}
           rowActions={rowActions}
+          cardActions="corner"
           selection={rowSelection}
           loading={defectsQuery.isLoading}
           stateCellClassName="px-4"

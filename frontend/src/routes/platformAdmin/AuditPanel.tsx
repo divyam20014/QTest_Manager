@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { checkpointStatusText, createdCheckpointText } from '@/lib/auditCheckpoints'
 import { PAGE_SIZE } from '@/routes/platformAdmin/adminShared'
+import { formatWhen } from '@/lib/formatWhen'
 
 export const AUDIT_EVENT_TYPES = [
   'login_password_ok',
@@ -87,7 +88,7 @@ export function AuditPanel() {
       key: 'when',
       header: 'When',
       tdClassName: 'whitespace-nowrap text-[var(--muted-foreground)]',
-      cell: (e) => new Date(e.created_at).toLocaleString(),
+      cell: (e) => formatWhen(e.created_at, { seconds: true }),
     },
     {
       key: 'event',

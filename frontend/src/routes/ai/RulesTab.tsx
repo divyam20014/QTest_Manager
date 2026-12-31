@@ -36,7 +36,6 @@ import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/lib/auth'
 import { useToast } from '@/lib/toast'
 
-import { PremiumPlansPanel } from './PremiumPlansPanel'
 import { VERSION_STATUS_LABEL, VERSION_STATUS_TONE, errorText, parseJson } from './ruleHelpers'
 import { ConditionField } from './ruleShared'
 
@@ -74,23 +73,6 @@ const EXAMPLE_REQUIREMENT = JSON.stringify(
 )
 
 export function RulesTab() {
-  const [view, setView] = useState<'rules' | 'plans'>('rules')
-  return (
-    <div className="flex flex-col gap-4">
-      <div role="group" aria-label="Show" className="flex gap-1">
-        <Button size="sm" variant={view === 'rules' ? 'default' : 'ghost'} aria-pressed={view === 'rules'} onClick={() => setView('rules')}>
-          Insurance rules
-        </Button>
-        <Button size="sm" variant={view === 'plans' ? 'default' : 'ghost'} aria-pressed={view === 'plans'} onClick={() => setView('plans')}>
-          Premium plans
-        </Button>
-      </div>
-      {view === 'rules' ? <RulesView /> : <PremiumPlansPanel />}
-    </div>
-  )
-}
-
-function RulesView() {
   const { user } = useAuth()
   const canManage = hasPermission(user, 'ai.rules.manage')
   const [category, setCategory] = useState('')

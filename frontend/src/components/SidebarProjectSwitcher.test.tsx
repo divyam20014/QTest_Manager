@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { DEFAULT_WORKSPACE_CONFIG } from '@/lib/workspaceConfig'
+
 import { SidebarProjectSwitcher } from './SidebarProjectSwitcher'
 
 const P = '3f2a9c1e-1111-4222-8333-444455556666'
@@ -19,6 +21,11 @@ vi.mock('@/api/projects', () => ({
   getProject: (id: string) => getProject(id),
 }))
 vi.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { user_id: 'u1', permissions: [] } }) }))
+
+vi.mock('@/lib/workspaceConfig', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/workspaceConfig')>()),
+  useWorkspaceConfig: () => ({ config: DEFAULT_WORKSPACE_CONFIG, isLoading: false, isError: false }),
+}))
 
 function Where() {
   const l = useLocation()
@@ -89,8 +96,27 @@ describe('sidebar project switcher (2.3)', () => {
     expect(screen.getByRole('button', { name: /Switch project/ })).toHaveTextContent('All projects')
   })
 
-  it('is left out of the collapsed rail', () => {
+  it('keeps the page you are on inside a project, like the project header switcher', async () => {
+    localStorage.setItem('qvera.activeProject.u1', P)
+    setup(`/projects/${P}/test-cases`)
+    await userEvent.click(screen.getByRole('button', { name: /Switch project/ }))
+    await userEvent.click(await screen.findByRole('option', { name: /Borealis/ }))
+    expect(screen.getByTestId('where')).toHaveTextContent(`/projects/${Q}/test-cases`)
+  })
+
+  it('All projects leaves the project you are in', async () => {
+    localStorage.setItem('qvera.activeProject.u1', P)
+    setup(`/projects/${P}/team`)
+    await userEvent.click(screen.getByRole('button', { name: /Switch project/ }))
+    await userEvent.click(await screen.findByRole('option', { name: 'All projects' }))
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/projects$/)
+  })
+
+  it('works from the collapsed rail, where its name carries the project', async () => {
+    localStorage.setItem('qvera.activeProject.u1', P)
     setup('/defects', true)
-    expect(screen.queryByRole('button', { name: /Switch project/ })).toBeNull()
+    await userEvent.click(await screen.findByRole('button', { name: 'Apollo (Switch project)' }))
+    await userEvent.click(await screen.findByRole('option', { name: /Borealis/ }))
+    expect(localStorage.getItem('qvera.activeProject.u1')).toBe(Q)
   })
 })

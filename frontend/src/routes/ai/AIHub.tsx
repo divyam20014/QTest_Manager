@@ -31,10 +31,12 @@ import { FormError } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Pagination } from '@/components/ui/pagination'
+import { SegmentedToggle } from '@/components/ui/segmented'
 import { Select } from '@/components/ui/select'
 import { useAuth } from '@/lib/auth'
 import { defectPath, requirementPath, testCasePath } from '@/lib/entityRoutes'
 import { useToast } from '@/lib/toast'
+import { formatDay, formatWhen } from '@/lib/formatWhen'
 
 import { AnalyticsTab } from './AnalyticsTab'
 import { KnowledgeTab } from './KnowledgeTab'
@@ -42,13 +44,59 @@ import { ReviewsTab } from './ReviewsTab'
 import { ReportsTab } from './ReportsTab'
 import { DashboardStrip } from './DashboardStrip'
 import { ChecksTab } from './ChecksTab'
+import { PremiumPlansPanel } from './PremiumPlansPanel'
 import { RulesTab } from './RulesTab'
 
 // ADR-229: the AI page. "Agents" is the catalogue (what each agent can do, its version, and,
 // for admins, switching it off or pinning a version). "Tasks" lists AI runs with their steps.
 // ADR-230: "Knowledge" (documents agents may cite) and "Insurance rules" (the rule engine).
 
-type HubTab = 'agents' | 'tasks' | 'reviews' | 'reports' | 'knowledge' | 'rules' | 'checks' | 'analytics'
+// ADR-240: eight tabs became four. Each view keeps its own `?tab=` value, so every older link (and the
+// ones in notifications) still opens the same thing; the group it belongs to follows from it.
+type HubView = 'agents' | 'analytics' | 'reviews' | 'reports' | 'tasks' | 'knowledge' | 'checks' | 'rules' | 'plans'
+
+interface HubGroup {
+  key: string
+  label: string
+  views: { value: HubView; label: string }[]
+}
+
+function hubGroups(can: (code: string) => boolean): HubGroup[] {
+  const groups: HubGroup[] = [
+    {
+      key: 'agents',
+      label: 'Agents',
+      views: [
+        { value: 'agents', label: 'All agents' },
+        ...(can('ai.agent.manage') ? [{ value: 'analytics' as const, label: 'Analytics' }] : []),
+      ],
+    },
+    {
+      key: 'activity',
+      label: 'Activity',
+      views: [
+        { value: 'reviews', label: 'Reviews' },
+        { value: 'reports', label: 'Reports' },
+        { value: 'tasks', label: 'Tasks' },
+      ],
+    },
+    { key: 'knowledge', label: 'Knowledge', views: can('ai.knowledge.view') ? [{ value: 'knowledge', label: 'Knowledge' }] : [] },
+    {
+      key: 'insurance',
+      label: 'Insurance',
+      views: [
+        ...(can('ai.rules.view') || can('ai.knowledge.view') ? [{ value: 'checks' as const, label: 'Checks' }] : []),
+        ...(can('ai.rules.view')
+          ? [
+              { value: 'rules' as const, label: 'Rules' },
+              { value: 'plans' as const, label: 'Premium plans' },
+            ]
+          : []),
+      ],
+    },
+  ]
+  return groups.filter((g) => g.views.length > 0)
+}
 
 const CATEGORY_LABEL: Record<string, string> = {
   test_design: 'Test design',
@@ -90,7 +138,7 @@ const WHERE_TO_RUN: Record<string, string> = {
   requirement: 'Open a requirement and use its AI actions.',
   test_case: 'Open a test case and choose Review with AI.',
   defect: 'Open a defect and use its AI analysis card.',
-  project: 'Open a BRD in the Knowledge tab and choose Create drafts, or write a status report in the Reports tab.',
+  project: 'Open a BRD in the Knowledge tab and choose Create drafts, or write a status report under Activity > Reports.',
   none: 'Use Ask AI in the top bar, or Ask the domain expert in the Knowledge tab.',
 }
 
@@ -120,18 +168,11 @@ export function StatusBadge({ execution }: { execution: Pick<AIExecution, 'statu
 export function AIHub() {
   const { user } = useAuth()
   const [params, setParams] = useSearchParams()
-  const items: { key: HubTab; label: string }[] = [
-    { key: 'agents', label: 'Agents' },
-    { key: 'tasks', label: 'Tasks' },
-    { key: 'reviews', label: 'Reviews' },
-    { key: 'reports', label: 'Reports' },
-  ]
-  if (hasPermission(user, 'ai.knowledge.view')) items.push({ key: 'knowledge', label: 'Knowledge' })
-  if (hasPermission(user, 'ai.rules.view')) items.push({ key: 'rules', label: 'Insurance rules' })
-  if (hasPermission(user, 'ai.rules.view') || hasPermission(user, 'ai.knowledge.view')) items.push({ key: 'checks', label: 'Insurance checks' })
-  if (hasPermission(user, 'ai.agent.manage')) items.push({ key: 'analytics', label: 'Analytics' })
+  const groups = hubGroups((code) => hasPermission(user, code))
   const requested = params.get('tab')
-  const tab: HubTab = items.find((i) => i.key === requested)?.key ?? 'agents'
+  const view: HubView = groups.flatMap((g) => g.views).find((v) => v.value === requested)?.value ?? 'agents'
+  const group = groups.find((g) => g.views.some((v) => v.value === view)) ?? groups[0]
+  const open = (next: HubView) => setParams(next === 'agents' ? {} : { tab: next }, { replace: true })
   const panelId = 'ai-hub-panel'
 
   return (
@@ -143,24 +184,35 @@ export function AIHub() {
       <FilterTabs
         label="AI sections"
         panelId={panelId}
-        value={tab}
-        onChange={(key) => setParams(key === 'agents' ? {} : { tab: key }, { replace: true })}
-        items={items}
+        value={group.key}
+        onChange={(key) => open(groups.find((g) => g.key === key)!.views[0].value)}
+        items={groups.map(({ key, label }) => ({ key, label }))}
       />
-      <div id={panelId} role="tabpanel" aria-labelledby={filterTabId(panelId, tab)}>
-        {tab === 'tasks' ? (
+      <div id={panelId} role="tabpanel" aria-labelledby={filterTabId(panelId, group.key)} className="flex flex-col gap-4">
+        {group.views.length > 1 && (
+          <SegmentedToggle
+            label={`${group.label} sections`}
+            value={view}
+            onChange={open}
+            options={group.views}
+            className="self-start"
+          />
+        )}
+        {view === 'tasks' ? (
           <TasksTab />
-        ) : tab === 'reviews' ? (
+        ) : view === 'reviews' ? (
           <ReviewsTab />
-        ) : tab === 'reports' ? (
+        ) : view === 'reports' ? (
           <ReportsTab />
-        ) : tab === 'knowledge' ? (
+        ) : view === 'knowledge' ? (
           <KnowledgeTab />
-        ) : tab === 'rules' ? (
+        ) : view === 'rules' ? (
           <RulesTab />
-        ) : tab === 'checks' ? (
+        ) : view === 'plans' ? (
+          <PremiumPlansPanel />
+        ) : view === 'checks' ? (
           <ChecksTab />
-        ) : tab === 'analytics' ? (
+        ) : view === 'analytics' ? (
           <AnalyticsTab />
         ) : (
           <AgentsTab />
@@ -362,7 +414,7 @@ function AgentDialog({ agentKey, onClose }: { agentKey: string | null; onClose: 
                     <option value="">Always the current version</option>
                     {agent.versions.map((v) => (
                       <option key={v.id} value={v.id}>
-                        {v.label} · {new Date(v.created_at).toLocaleDateString()}
+                        {v.label} · {formatDay(v.created_at)}
                       </option>
                     ))}
                   </Select>
@@ -507,7 +559,7 @@ function TasksTab() {
                     <StatusBadge execution={e} />
                   </td>
                   {scope === 'all' && <td className="px-3 py-2 text-xs">{e.initiated_by_name ?? '—'}</td>}
-                  <td className="px-3 py-2 text-xs">{new Date(e.created_at).toLocaleString()}</td>
+                  <td className="px-3 py-2 text-xs">{formatWhen(e.created_at)}</td>
                   <td className="px-3 py-2 text-xs">{formatDuration(e)}</td>
                 </tr>
               ))}

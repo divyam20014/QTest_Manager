@@ -114,9 +114,9 @@ test('charts: table view, trend range, and colours follow the app theme toggle',
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Execution trend' })).toBeVisible()
-  await expect(page.locator('path.recharts-line-curve').first()).toBeVisible()
-  const stroke = await page.locator('path.recharts-line-curve').first().getAttribute('stroke')
-  expect(stroke?.toLowerCase()).toBe('#199e70') // dark categorical slot 3, not the light #1baf7a
+  await expect(page.locator('path.recharts-rectangle').first()).toBeVisible()
+  const fill = await page.locator('path.recharts-rectangle').first().getAttribute('fill')
+  expect(fill?.toLowerCase()).toBe('#199e70') // dark categorical slot 3, not the light #1baf7a
 
   // Trend range control re-queries with the chosen window.
   await page.getByRole('button', { name: '7d' }).click()
@@ -129,5 +129,5 @@ test('charts: table view, trend range, and colours follow the app theme toggle',
   await expect(table).toBeVisible()
   await expect(table.getByRole('row')).toHaveCount(points.length + 1)
   await page.getByRole('button', { name: 'View as chart' }).click()
-  await expect(page.locator('path.recharts-line-curve').first()).toBeVisible()
+  await expect(page.locator('path.recharts-rectangle').first()).toBeVisible()
 })

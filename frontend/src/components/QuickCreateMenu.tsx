@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom'
 
 import { DropdownMenu } from '@/components/ui/dropdown-menu'
 import { Tooltip } from '@/components/ui/tooltip'
+import { useActiveProject } from '@/lib/activeProject'
 import { useAuth } from '@/lib/auth'
 import { getQuickCreateActions, projectIdFromPath } from '@/lib/quickCreate'
 
@@ -14,7 +15,8 @@ export function QuickCreateMenu() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const actions = getQuickCreateActions(user, projectIdFromPath(pathname))
+  const { projectId } = useActiveProject()
+  const actions = getQuickCreateActions(user, projectIdFromPath(pathname) ?? projectId ?? undefined)
   if (actions.length === 0) return null
 
   return (

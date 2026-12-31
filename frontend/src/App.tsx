@@ -246,7 +246,14 @@ export function App() {
           <Route path="/test-cases/:testCaseId/edit" element={<LegacyEntityRedirect kind="test-case" suffix="/edit" />} />
           <Route path="/test-runs/:runId" element={<LegacyEntityRedirect kind="test-run" />} />
           <Route path="/test-run-cases/:runCaseId" element={<ExecutionConsole />} />
-          <Route path="/test-repository" element={<TestRepository />} />
+          <Route
+            path="/test-repository"
+            element={
+              <ProjectScoped param="projectId">
+                <TestRepository />
+              </ProjectScoped>
+            }
+          />
           <Route path="/repository" element={<RepositoryPage />} />
           <Route path="/test-runs" element={<TestRunsOverview />} />
           {/* ADR-189: the Execution Console queue is the Active executions view of Test Runs. */}

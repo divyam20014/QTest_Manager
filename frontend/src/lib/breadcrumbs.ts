@@ -18,6 +18,11 @@ export const SEGMENT_LABELS: Record<string, string> = {
   defects: 'Defects',
   reporting: 'Reports',
   'traceability-matrix': 'Traceability Matrix',
+  builder: 'Report builder',
+  print: 'Compliance',
+  metrics: 'Metrics',
+  ai: 'AI',
+  teams: 'Teams',
   admin: 'Admin',
   users: 'Users & Roles',
   roles: 'Roles & Permissions',
@@ -67,6 +72,8 @@ export interface Crumb {
 export interface CrumbNames {
   project?: string
   dashboardName?: string
+  /** The single-sidebar layout, where the Plan page is Releases. */
+  single?: boolean
   /** Query string of the location (`?projectId=` on Defects, `?project=` on Reports). */
   search?: string
 }
@@ -74,7 +81,7 @@ export interface CrumbNames {
 /** The project a top-level page is scoped to by its query string (Defects, Reports tabs). */
 export function scopedProjectId(pathname: string, search = ''): string | undefined {
   const params = new URLSearchParams(search)
-  const id = pathname === '/defects' ? params.get('projectId') : pathname === '/reporting' ? params.get('project') : null
+  const id = pathname === '/defects' || pathname === '/test-repository' ? params.get('projectId') : pathname === '/reporting' ? params.get('project') : null
   return id && isIdSegment(id) ? id : undefined
 }
 
@@ -114,7 +121,7 @@ export function buildCrumbs(pathname: string, names: CrumbNames = {}): Crumb[] {
       const label =
         (projectId && index === 1 ? names.project : undefined) ??
         (onDash && index === 1 ? names.dashboardName : undefined) ??
-        (isIdSegment(segment) ? (ID_LABELS[segments[index - 1]] ?? 'Detail') : (SEGMENT_LABELS[segment] ?? segment))
+        (isIdSegment(segment) ? (ID_LABELS[segments[index - 1]] ?? 'Detail') : (names.single && segment === 'test-plans' ? SEGMENT_LABELS.releases : (SEGMENT_LABELS[segment] ?? segment)))
       const hasPage = !(index === 0 && NO_LIST_PAGE.has(segments[0]))
       // ADR-128: requirements live in tasks; there is no Requirements list to link to.
       if (projectId && index === 2 && segment === 'requirements') {

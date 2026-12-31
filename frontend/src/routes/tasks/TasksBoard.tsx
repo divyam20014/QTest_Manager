@@ -4,9 +4,9 @@ import { useMemo } from 'react'
 import { ApiError } from '@/api/client'
 import { changeTaskStatus, listTasks, type Task, type TaskStatus } from '@/api/tasks'
 import { BoardView, type BoardCardData, type MoveOutcome } from '@/components/list/BoardView'
+import { levelDot } from '@/lib/statusTones'
 import { useBoardColumns, type BoardColumnState } from '@/lib/board'
 import { waitingLabel } from '@/lib/planning'
-import { levelTone } from '@/lib/statusTones'
 import { subTaskProgress } from '@/lib/taskTree'
 
 const PAGE_SIZE = 20
@@ -102,7 +102,7 @@ function toCard(
     displayId: t.display_id,
     title: t.title,
     href: `/projects/${t.project_id}/tasks/${t.id}`,
-    levels: [{ label: `${t.priority} priority`, tone: levelTone(t.priority) }],
+    levels: [{ label: `${t.priority} priority`, tone: levelDot(t.priority) }],
     badges: badges.length > 0 ? badges : undefined,
     assignee: t.assignee_name,
     due: t.due_date ? { iso: t.due_date, overdue: t.is_overdue } : null,

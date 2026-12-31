@@ -21,17 +21,16 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { DetailSkeleton } from '@/components/ui/skeleton'
 import { Tabs, type TabItem } from '@/components/ui/tabs'
 import { useConfirm } from '@/components/ui/useConfirm'
+import { levelDot } from '@/lib/statusTones'
 import { isStaleWrite } from '@/lib/staleWrite'
 import { planTransition, quickActions, retestsAwaitingResult, statusMoveNeedsInput, transitionMenu } from '@/lib/defectWorkflow'
 import { changesOf } from '@/lib/historyChanges'
-import { levelTone } from '@/lib/statusTones'
 import { useToast } from '@/lib/toast'
 import { useCanListUsers } from '@/lib/useCanListUsers'
 import { DefectFixCard } from './DefectFixCard'
 import { AssignDialog, RetestDialog, StatusChangeDialog,  type ActionDefect } from './DefectActionDialogs'
 import { useDefectPermissions } from '@/lib/useDefectPermissions'
 import { DefectStatusBadge } from './DefectStatusBadge'
-import { severityTone } from './statusDisplay'
 import { defectEditPath, defectPath } from '@/lib/entityRoutes'
 import { DetailsCard, StepsCard } from '@/routes/defects/detail/DetailsCard'
 import { LinkedCasesTab } from '@/routes/defects/detail/LinkedCasesTab'
@@ -246,8 +245,8 @@ export function DefectDetail() {
             <RecordPin type="defect" id={defect.id} title={defect.title} url={defectPath(defect.project_id, defect.id)} />
             {defect.display_id && <Badge className="font-mono">{defect.display_id}</Badge>}
             <DefectStatusBadge status={defect.status} label={defect.status_label} />
-            <LevelBadge tone={severityTone(defect.severity)}>{defect.severity} severity</LevelBadge>
-            <LevelBadge tone={levelTone(defect.priority)}>{defect.priority} priority</LevelBadge>
+            <LevelBadge tone={levelDot(defect.severity)}>{defect.severity} severity</LevelBadge>
+            <LevelBadge tone={levelDot(defect.priority)}>{defect.priority} priority</LevelBadge>
             {defect.sla_breached && <Badge tone="critical">SLA Breached · {defect.age_days}d</Badge>}
             {defect.reopened_count > 0 && <Badge tone="neutral">Reopened {defect.reopened_count}x</Badge>}
           </>

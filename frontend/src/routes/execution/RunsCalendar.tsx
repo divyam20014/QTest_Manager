@@ -59,7 +59,7 @@ export function RunsCalendar({ projectId }: { projectId?: string }) {
     }
     if (!overdueOnly) {
       for (const r of data.runs) {
-        const tone = r.status === 'in_progress' ? 'positive' : r.status === 'paused' ? 'warning' : 'neutral'
+        const tone = r.status === 'in_progress' ? 'info' : r.status === 'paused' ? 'warning' : 'neutral'
         out.push({
           id: `run-${r.id}-start`,
           date: r.start_date,

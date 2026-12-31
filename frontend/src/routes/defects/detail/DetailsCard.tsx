@@ -5,11 +5,11 @@ import { MarkdownText } from '@/components/Markdown'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { LevelBadge } from '@/components/ui/LevelBadge'
+import { levelDot } from '@/lib/statusTones'
 import { formatWhen } from '@/lib/formatWhen'
-import { levelTone } from '@/lib/statusTones'
 import { cn } from '@/lib/utils'
 import { DefectStatusBadge } from '../DefectStatusBadge'
-import { ROOT_CAUSE_LABEL, severityTone } from '../statusDisplay'
+import { ROOT_CAUSE_LABEL } from '../statusDisplay'
 import { Field, dash } from '@/routes/defects/detail/detailShared'
 
 export function DetailsCard({ defect }: { defect: Defect }) {
@@ -36,10 +36,10 @@ export function DetailsCard({ defect }: { defect: Defect }) {
         </Field>
         <Field label="Resolution">{defect.resolution ?? dash}</Field>
         <Field label="Severity">
-          <LevelBadge tone={severityTone(defect.severity)}>{defect.severity}</LevelBadge>
+          <LevelBadge tone={levelDot(defect.severity)}>{defect.severity}</LevelBadge>
         </Field>
         <Field label="Priority">
-          <LevelBadge tone={levelTone(defect.priority)}>{defect.priority}</LevelBadge>
+          <LevelBadge tone={levelDot(defect.priority)}>{defect.priority}</LevelBadge>
         </Field>
         <Field label="Reporter">{defect.reported_by_name ?? 'Unknown'}</Field>
         <Field label="Assignee">{defect.assigned_to_name ?? 'Unassigned'}</Field>

@@ -67,6 +67,7 @@ import { useUnsavedGuard } from '@/lib/useUnsavedGuard'
 import { ExecutionStatusBadge } from './ExecutionStatusBadge'
 import { ModulePicker } from './ModulePicker'
 import { defectPath, testCasePath } from '@/lib/entityRoutes'
+import { formatWhen } from '@/lib/formatWhen'
 
 /** Values handed over by Quick add's "More options" (router state). */
 export interface FormPrefill {
@@ -795,7 +796,7 @@ function ExecutionDetails({ testCase }: { testCase?: TestCase }) {
           </div>
           <div>
             <dt className="text-xs text-[var(--muted-foreground)]">Execution date</dt>
-            <dd>{testCase.last_executed_at ? new Date(testCase.last_executed_at).toLocaleString() : '—'}</dd>
+            <dd>{testCase.last_executed_at ? formatWhen(testCase.last_executed_at) : '—'}</dd>
           </div>
           <div>
             <dt className="text-xs text-[var(--muted-foreground)]">Linked defects</dt>

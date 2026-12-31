@@ -13,16 +13,18 @@ import {
 } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { type ComponentType, useEffect, useMemo, useRef, useState } from 'react'
-import { NavLink, useLocation } from 'react-router-dom'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 
 import { getMyWorkSummary } from '@/api/myWork'
 import { myWorkPending, navBadgeText } from '@/lib/navBadges'
 import { getUnreadCount } from '@/api/notifications'
 import { AIAssistantPanel } from '@/components/AIAssistantPanel'
+import { SidebarProjectSwitcher } from '@/components/SidebarProjectSwitcher'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { useOverlayBehavior } from '@/components/ui/useOverlayBehavior'
 import { useAuth } from '@/lib/auth'
-import { hiddenNavIds } from '@/lib/navRegistry'
+import { scopeEntries, useActiveProject } from '@/lib/activeProject'
+import { hiddenNavIds, isLeafActive } from '@/lib/navRegistry'
 import { canAccessPath } from '@/lib/routeAccess'
 import { INITIAL_SCROLL_STATE, nextScrollState } from '@/lib/scrollDirection'
 import { useWorkspaceConfig } from '@/lib/workspaceConfig'
@@ -37,6 +39,7 @@ export interface MobileNavItem {
   to: string
   label: string
   icon: ComponentType<{ className?: string }>
+  id?: string
   /** One item covering several routes: active on all of them. */
   paths?: string[]
   /** Badge count (from real data) and what it counts ("open", "pending"). */
@@ -65,6 +68,7 @@ const MOBILE_TABS: TabItem[] = [
 ]
 
 const PRIMARY_PATHS = new Set(MOBILE_TABS.map((t) => t.to))
+const PRIMARY_IDS = new Set(MOBILE_TABS.map((t) => t.navId))
 
 const SAFE_BOTTOM = { paddingBottom: 'env(safe-area-inset-bottom)' }
 
@@ -114,10 +118,13 @@ export function MobileTabBar({ moreOpen, onMore }: { moreOpen: boolean; onMore: 
   const { user } = useAuth()
   const { config: workspace } = useWorkspaceConfig()
   // A tab whose sidebar entry the workspace hides is not offered here either; the bar re-flows.
+  // Test Runs opens the chosen project's runs, as the sidebar does.
+  const { projectId } = useActiveProject()
   const tabs = useMemo(() => {
     const hiddenIds = hiddenNavIds(workspace.sidebar.hidden)
-    return MOBILE_TABS.filter((t) => !t.navId || !hiddenIds.has(t.navId))
-  }, [workspace.sidebar.hidden])
+    const shown = MOBILE_TABS.filter((t) => !t.navId || !hiddenIds.has(t.navId))
+    return scopeEntries(shown.map((t) => ({ ...t, id: t.navId ?? 'home' })), projectId)
+  }, [workspace.sidebar.hidden, projectId])
   const columns = tabs.length + 1
   const location = useLocation()
   const [focusWithin, setFocusWithin] = useState(false)
@@ -144,7 +151,7 @@ export function MobileTabBar({ moreOpen, onMore }: { moreOpen: boolean; onMore: 
 
   const activeIndex = moreOpen
     ? tabs.length
-    : tabs.findIndex((t) => (t.end ? location.pathname === t.to : location.pathname.startsWith(t.to)))
+    : tabs.findIndex((t) => isLeafActive(t, location.pathname))
 
   const itemClass = (active: boolean) =>
     cn(
@@ -182,14 +189,15 @@ export function MobileTabBar({ moreOpen, onMore }: { moreOpen: boolean; onMore: 
             opacity: activeIndex < 0 ? 0 : 1,
           }}
         />
-        {tabs.map((tab) => {
+        {tabs.map((tab, index) => {
+          const active = index === activeIndex
           const badge = tab.to === '/my-work' ? pending : 0
           return (
-            <NavLink
-              key={tab.to}
+            <Link
+              key={tab.id}
               to={tab.to}
-              end={tab.end}
-              className={({ isActive }) => itemClass(isActive && !moreOpen)}
+              aria-current={isLeafActive(tab, location.pathname) ? 'page' : undefined}
+              className={itemClass(active)}
             >
               <span className="relative">
                 <tab.icon className="size-5 shrink-0" aria-hidden="true" />
@@ -199,7 +207,7 @@ export function MobileTabBar({ moreOpen, onMore }: { moreOpen: boolean; onMore: 
               {badge > 0 && (
                 <span className="sr-only">, {badge} pending</span>
               )}
-            </NavLink>
+            </Link>
           )
         })}
         <button
@@ -276,7 +284,7 @@ export function MoreSheet({
     'flex min-h-11 w-full items-center gap-3 rounded-[var(--radius-card)] px-3 text-left text-sm text-[var(--foreground)] hover:bg-[var(--muted)] outline-offset-[-2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ring)]'
 
   const visible = sections
-    .map((s) => ({ ...s, items: s.items.filter((i) => !PRIMARY_PATHS.has(i.to)) }))
+    .map((s) => ({ ...s, items: s.items.filter((i) => !PRIMARY_PATHS.has(i.to) && !(i.id && PRIMARY_IDS.has(i.id))) }))
     .filter((s) => s.items.length > 0)
 
   return (
@@ -314,6 +322,8 @@ export function MoreSheet({
             </div>
 
             <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-3 py-3">
+              <SidebarProjectSwitcher sheet onPicked={onClose} />
+
               <button
                 type="button"
                 className={plainRow}

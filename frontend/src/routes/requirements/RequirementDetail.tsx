@@ -42,6 +42,7 @@ import { FormError } from '@/components/ui/form-field'
 import { defectPath, requirementPath, testCasePath } from '@/lib/entityRoutes'
 import { REQUIREMENT_STATUS_LABEL, REQUIREMENT_STATUS_TONE } from '@/lib/requirements'
 import { EditRequirementDialog } from '@/routes/requirements/EditRequirementDialog'
+import { formatWhen } from '@/lib/formatWhen'
 
 const REQUIREMENT_HISTORY_ACTION_LABEL: Record<string, string> = {
   'requirement.created': 'Requirement created',
@@ -755,7 +756,7 @@ function VersionHistoryDialog({
             <div className="flex items-center justify-between">
               <span className="font-medium">v{v.version_number}</span>
               <span className="text-xs text-[var(--muted-foreground)]">
-                {new Date(v.created_at).toLocaleString()}
+                {formatWhen(v.created_at)}
               </span>
             </div>
             <p className="mt-1 font-medium">{v.title}</p>

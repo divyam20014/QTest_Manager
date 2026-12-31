@@ -36,6 +36,7 @@ import { caseSource, resultLabel, resultTone } from '@/lib/taskRollup'
 import { subTaskProgress } from '@/lib/taskTree'
 import { DefectStatusBadge } from '@/routes/defects/DefectStatusBadge'
 import { defectPath, requirementPath, testCasePath, testRunPath } from '@/lib/entityRoutes'
+import { formatDay } from '@/lib/formatWhen'
 
 const LINK = 'underline-offset-2 hover:underline'
 const taskUrl = (projectId: string, id: string) => `/projects/${projectId}/tasks/${id}`
@@ -116,7 +117,7 @@ function SubTaskTable({ projectId, tasks }: { projectId: string; tasks: Task[] }
           header: 'Due',
           cell: (t) => (
             <>
-              {t.due_date ?? '—'} {t.is_overdue && <Badge tone="critical">Overdue</Badge>}
+              {formatDay(t.due_date)} {t.is_overdue && <Badge tone="critical">Overdue</Badge>}
             </>
           ),
         },
@@ -529,7 +530,7 @@ export function RunsSection({ task, includeSubTasks }: { task: TaskDetail; inclu
         {
           key: 'c2',
           header: 'Started',
-          cell: (r) => new Date(r.created_at).toLocaleDateString(),
+          cell: (r) => formatDay(r.created_at),
         },
         {
           key: 'c3',

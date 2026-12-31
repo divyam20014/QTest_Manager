@@ -1,11 +1,10 @@
 import type { Defect } from '@/api/defects'
 import type { RowDetailConfig } from '@/components/list/RowDetailDrawer'
 import { LevelBadge } from '@/components/ui/LevelBadge'
+import { levelDot } from '@/lib/statusTones'
 import { defectPath } from '@/lib/entityRoutes'
 import { formatWhen } from '@/lib/formatWhen'
-import { levelTone } from '@/lib/statusTones'
 import { DefectStatusBadge } from './DefectStatusBadge'
-import { severityTone } from './statusDisplay'
 
 /** What the side drawer shows for one defect in the list. */
 export const defectDetailConfig: RowDetailConfig<Defect> = {
@@ -14,8 +13,8 @@ export const defectDetailConfig: RowDetailConfig<Defect> = {
   badges: (d) => (
     <>
       <DefectStatusBadge status={d.status} label={d.status_label} />
-      <LevelBadge tone={severityTone(d.severity)}>{d.severity} severity</LevelBadge>
-      <LevelBadge tone={levelTone(d.priority)}>{d.priority} priority</LevelBadge>
+      <LevelBadge tone={levelDot(d.severity)}>{d.severity} severity</LevelBadge>
+      <LevelBadge tone={levelDot(d.priority)}>{d.priority} priority</LevelBadge>
     </>
   ),
   fields: (d) => [

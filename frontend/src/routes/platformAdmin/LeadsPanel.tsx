@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { useToast } from '@/lib/toast'
 import { PAGE_SIZE } from '@/routes/platformAdmin/adminShared'
+import { formatWhen } from '@/lib/formatWhen'
 
 export const LEAD_KIND_LABEL: Record<LeadKind, string> = {
   demo: 'Demo request',
@@ -76,7 +77,7 @@ export function LeadsPanel() {
       key: 'received',
       header: 'Received',
       tdClassName: 'whitespace-nowrap text-[var(--muted-foreground)]',
-      cell: (lead) => new Date(lead.created_at).toLocaleString(),
+      cell: (lead) => formatWhen(lead.created_at),
     },
     {
       key: 'contact',

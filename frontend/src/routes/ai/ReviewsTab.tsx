@@ -23,6 +23,7 @@ import { FormError } from '@/components/ui/form-field'
 import { Select } from '@/components/ui/select'
 import { requirementPath, testCasePath } from '@/lib/entityRoutes'
 import { useToast } from '@/lib/toast'
+import { formatWhen } from '@/lib/formatWhen'
 import { ApprovalsSection } from './ApprovalsSection'
 
 // ADR-231: what AI runs created as drafts, for people to keep or discard. Keeping changes
@@ -50,7 +51,7 @@ function errorText(error: unknown, fallback: string): string {
 }
 
 function when(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+  return formatWhen(iso)
 }
 
 export function ReviewsTab() {

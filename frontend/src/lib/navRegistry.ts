@@ -56,6 +56,10 @@ export type NavGroupId =
   | 'lc-run'
   | 'lc-fix'
   | 'lc-report'
+  // The single-sidebar layout (lib/singleSidebar.ts).
+  | 's-main'
+  | 's-project'
+  | 's-org'
 
 export const NAV_GROUPS: { id: NavGroupId; label: string }[] = [
   { id: 'overview', label: 'Overview' },
@@ -81,6 +85,9 @@ const LIFECYCLE_GROUPS: { id: NavGroupId; label: string }[] = [
 const ALL_GROUPS: { id: NavGroupId; label: string }[] = [
   ...NAV_GROUPS.filter((g) => g.id !== 'admin'),
   ...LIFECYCLE_GROUPS,
+  { id: 's-main', label: 'Workspace' },
+  { id: 's-project', label: 'Project' },
+  { id: 's-org', label: 'Organisation' },
   ...NAV_GROUPS.filter((g) => g.id === 'admin'),
 ]
 
@@ -92,13 +99,15 @@ export interface NavLeaf {
   icon: Icon
   /** The sidebar area this entry sits under. */
   group: NavGroupId
-  /** Active only on exactly `to` (the dashboard). */
+  /** Active only on exactly `to` (the dashboard); with `paths`, also on those. */
   end?: boolean
   /**
    * One item covering several routes (`to` is the default target). It shows if any is
    * reachable, links to the first that is, and is active on all of them.
    */
   paths?: string[]
+  /** Pages under this entry that belong to another one (a project's own Test Cases, Defects...). */
+  notPaths?: string[]
   /** Count shown as a badge; the shell computes it from real data. */
   badge?: BadgeKey
 }
@@ -159,11 +168,11 @@ export const PALETTE_EXTRA_ENTRIES: { label: string; sublabel: string; path: str
 ]
 
 /** Pages of the project that is open, offered by the palette only while one is (2.2, N11). */
-export function projectPaletteEntries(projectId: string | undefined): { label: string; sublabel: string; path: string }[] {
+export function projectPaletteEntries(projectId: string | undefined, single = false): { label: string; sublabel: string; path: string }[] {
   if (!projectId) return []
   const base = `/projects/${projectId}`
   return [
-    { label: 'Plan', path: `${base}/test-plans` },
+    { label: single ? 'Releases' : 'Plan', path: `${base}/test-plans` },
     { label: 'Backlog', path: `${base}/tasks?view=backlog` },
     { label: 'Sprints', path: `${base}/tasks?view=sprints` },
     { label: 'Traceability matrix', path: `${base}/traceability-matrix` },
@@ -172,8 +181,6 @@ export function projectPaletteEntries(projectId: string | undefined): { label: s
 }
 
 // ---- lifecycle layout (2.6) ------------------------------------------------------------
-
-export type SidebarLayout = 'areas' | 'lifecycle'
 
 const LIFECYCLE_GROUP_OF: Partial<Record<string, NavGroupId>> = {
   projects: 'lc-plan',
@@ -281,7 +288,9 @@ function matches(pathname: string, path: string): boolean {
 }
 
 /** Whether `pathname` belongs to the leaf. */
-export function isLeafActive(item: NavLeaf, pathname: string): boolean {
+export function isLeafActive(item: Pick<NavLeaf, 'to' | 'end' | 'paths' | 'notPaths'>, pathname: string): boolean {
+  if (item.notPaths?.some((p) => matches(pathname, p))) return false
+  if (item.end && pathname === item.to) return true
   if (item.paths) return item.paths.some((p) => matches(pathname, p))
   return item.end ? pathname === item.to : matches(pathname, item.to)
 }
@@ -294,8 +303,17 @@ export interface NavChild {
   isActive: (loc: { pathname: string; search: string }) => boolean
 }
 
+/** A Reports view, for the project in use when there is one. */
+function reportViewPath(view: string, projectId: string | null): string {
+  const query = new URLSearchParams()
+  if (view !== DEFAULT_REPORT_VIEW) query.set('view', view)
+  if (projectId) query.set('project', projectId)
+  const qs = query.toString()
+  return qs ? `/reporting?${qs}` : '/reporting'
+}
+
 /** The pages listed under an entry's expandable submenu, for this user. Empty when there is no choice to offer. */
-export function leafChildren(user: MeResponse | null, id: string): NavChild[] {
+export function leafChildren(user: MeResponse | null, id: string, projectId: string | null = null, single = false): NavChild[] {
   let children: NavChild[] = []
   if (id === 'admin') {
     children = visibleAdminSections(user).map((s) => ({
@@ -307,10 +325,14 @@ export function leafChildren(user: MeResponse | null, id: string): NavChild[] {
     children = [
       ...REPORT_VIEWS.map((v) => ({
         label: v.label,
-        to: v.key === DEFAULT_REPORT_VIEW ? '/reporting' : `/reporting?view=${v.key}`,
+        to: reportViewPath(v.key, projectId),
         isActive: (loc: { pathname: string; search: string }) =>
           loc.pathname === '/reporting' && parseReportView(new URLSearchParams(loc.search).get('view')) === v.key,
       })),
+      // The single sidebar has no Work items tab to reach it from, and it is a report.
+      ...(single && projectId
+        ? [{ label: 'Traceability', to: `/projects/${projectId}/traceability-matrix`, isActive: (loc: { pathname: string }) => loc.pathname === `/projects/${projectId}/traceability-matrix` }]
+        : []),
       ...(hasPermission(user, 'report.compliance_export')
         ? [{ label: 'Compliance', to: '/reporting/print', isActive: (loc: { pathname: string }) => loc.pathname === '/reporting/print' }]
         : []),
@@ -351,6 +373,8 @@ export function groupEntries<T extends { group: NavGroupId }>(entries: T[]): { i
 }
 
 export interface SheetItem {
+  /** The sidebar entry it is, so the sheet can leave out what the bottom bar already has. */
+  id?: string
   to: string
   label: string
   icon: Icon
@@ -369,6 +393,7 @@ export function sheetSections(entries: NavLeaf[], counts: BadgeCounts): SheetSec
   const toItem = (leaf: NavLeaf): SheetItem => {
     const badge = leafBadge(leaf, counts)
     return {
+      id: leaf.id,
       to: leaf.to,
       label: leaf.label,
       icon: leaf.icon,

@@ -18,8 +18,107 @@ import { copyText } from '@/lib/clipboard'
 
 import { type DefectFormCtx } from './useDefectForm'
 
+export function ProjectField({ ctx }: { ctx: DefectFormCtx }) {
+  const { blur, defect, errors, mode, projectChoices, setValues, values } = ctx
+  return (
+    <>
+      {mode === 'create' ? (
+        <FormField id="df-project" label="Project" required error={errors.project_id}>
+          {(f) => (
+            <Select
+              {...f}
+              value={values.project_id}
+              onChange={(e) => {
+                // Module, linked test cases and releases belong to one project.
+                setValues((v) => ({ ...v, project_id: e.target.value, module_id: '', task_id: '', test_case_ids: [] }))
+                blur('project_id')
+              }}
+            >
+              <option value="">Select a project…</option>
+              {projectChoices.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </Select>
+          )}
+        </FormField>
+      ) : (
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="df-project-name">Project</Label>
+          <Input id="df-project-name" readOnly value={defect?.project_name ?? ''} className="bg-[var(--muted)]/40" />
+        </div>
+      )}
+    </>
+  )
+}
+
+export function TitleField({ ctx }: { ctx: DefectFormCtx }) {
+  const { blur, errors, set, values } = ctx
+  return (
+    <FormField id="df-title" label="Title" required error={errors.title}>
+      {(f) => (
+        <Input {...f} maxLength={255} value={values.title} onChange={(e) => set('title', e.target.value)} onBlur={() => blur('title')} />
+      )}
+    </FormField>
+  )
+}
+
+export function DescriptionField({ ctx }: { ctx: DefectFormCtx }) {
+  const { blur, errors, set, values } = ctx
+  return (
+    <MarkdownEditor
+      id="df-description"
+      label="Description"
+      required
+      value={values.description}
+      onChange={(v) => set('description', v)}
+      onBlur={() => blur('description')}
+      error={errors.description}
+      helper="What is wrong and where. Markdown is supported (lists, tables, **bold**). HTML is not stored."
+      rows={4}
+      maxLength={20000}
+    />
+  )
+}
+
+export function ModuleField({ ctx }: { ctx: DefectFormCtx }) {
+  const { errors, modules, projectId, set, values } = ctx
+  return (
+    <FormField id="df-module" label="Module" error={errors.module_id}>
+      {(f) => (
+        <Select {...f} value={values.module_id} disabled={!projectId} onChange={(e) => set('module_id', e.target.value)}>
+          <option value="">{projectId ? 'Not set' : 'Choose a project first'}</option>
+          {modules.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.parent_id ? `↳ ${m.name}` : m.name}
+            </option>
+          ))}
+        </Select>
+      )}
+    </FormField>
+  )
+}
+
+export function TaskField({ ctx }: { ctx: DefectFormCtx }) {
+  const { errors, projectId, set, values } = ctx
+  return (
+    <FormField id="df-task" label="Task" helper="Optional. The task this defect belongs to." error={errors.task_id}>
+      {(f) => (
+        <TaskPicker
+          id={f.id}
+          projectId={projectId}
+          value={values.task_id}
+          onChange={(id) => set('task_id', id)}
+          error={!!errors.task_id}
+        />
+      )}
+    </FormField>
+  )
+}
+
 export function Section1({ ctx }: { ctx: DefectFormCtx }) {
-  const { blur, defect, errors, mode, modules, projectChoices, projectId, set, setValues, showToast, values, sectionProps } = ctx
+  const { defect, mode, showToast, sectionProps } = ctx
   return (
     <>
     {/* 1 Defect Overview */}
@@ -53,78 +152,16 @@ export function Section1({ ctx }: { ctx: DefectFormCtx }) {
             {mode === 'edit' && !defect?.display_id ? 'This older defect has no generated ID.' : 'Generated automatically and never changes.'}
           </p>
         </div>}
-        {mode === 'create' ? (
-          <FormField id="df-project" label="Project" required error={errors.project_id}>
-            {(f) => (
-              <Select
-                {...f}
-                value={values.project_id}
-                onChange={(e) => {
-                  // Module, linked test cases and releases belong to one project.
-                  setValues((v) => ({ ...v, project_id: e.target.value, module_id: '', task_id: '', test_case_ids: [] }))
-                  blur('project_id')
-                }}
-              >
-                <option value="">Select a project…</option>
-                {projectChoices.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </FormField>
-        ) : (
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="df-project-name">Project</Label>
-            <Input id="df-project-name" readOnly value={defect?.project_name ?? ''} className="bg-[var(--muted)]/40" />
-          </div>
-        )}
+        <ProjectField ctx={ctx} />
       </div>
 
-      <FormField id="df-title" label="Title" required error={errors.title}>
-        {(f) => (
-          <Input {...f} maxLength={255} value={values.title} onChange={(e) => set('title', e.target.value)} onBlur={() => blur('title')} />
-        )}
-      </FormField>
+      <TitleField ctx={ctx} />
 
-      <MarkdownEditor
-        id="df-description"
-        label="Description"
-        required
-        value={values.description}
-        onChange={(v) => set('description', v)}
-        onBlur={() => blur('description')}
-        error={errors.description}
-        helper="What is wrong and where. Markdown is supported (lists, tables, **bold**). HTML is not stored."
-        rows={4}
-        maxLength={20000}
-      />
+      <DescriptionField ctx={ctx} />
 
-      <FormField id="df-module" label="Module" error={errors.module_id}>
-        {(f) => (
-          <Select {...f} value={values.module_id} disabled={!projectId} onChange={(e) => set('module_id', e.target.value)}>
-            <option value="">{projectId ? 'Not set' : 'Choose a project first'}</option>
-            {modules.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.parent_id ? `↳ ${m.name}` : m.name}
-              </option>
-            ))}
-          </Select>
-        )}
-      </FormField>
+      <ModuleField ctx={ctx} />
 
-      <FormField id="df-task" label="Task" helper="Optional. The task this defect belongs to." error={errors.task_id}>
-        {(f) => (
-          <TaskPicker
-            id={f.id}
-            projectId={projectId}
-            value={values.task_id}
-            onChange={(id) => set('task_id', id)}
-            error={!!errors.task_id}
-          />
-        )}
-      </FormField>
+      <TaskField ctx={ctx} />
     </FormSection>
     </>
   )

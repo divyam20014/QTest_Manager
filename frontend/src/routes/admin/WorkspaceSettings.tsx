@@ -321,6 +321,7 @@ export function WorkspaceSettings() {
               [
                 ['areas', 'By area', 'Project Management, Test Management, Defect Management, Reports & Analytics.'],
                 ['lifecycle', 'By lifecycle', 'Plan, Design, Run, Fix, Report. With a project chosen, its Plan and Work items pages join Plan.'],
+                ['single', 'Single sidebar', 'One menu that follows the chosen project and replaces the row of project tabs (phones keep it). Suites move into Test Cases, test plans into Test Runs, and Plan becomes Releases. Old links still work.'],
               ] as const
             ).map(([value, label, hint]) => (
               <label key={value} className="flex cursor-pointer items-start gap-3 text-sm">

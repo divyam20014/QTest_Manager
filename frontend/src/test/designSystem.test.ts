@@ -66,6 +66,17 @@ describe('design tokens', () => {
   })
 })
 
+// One date format (ADR-239): lib/formatWhen.ts and the calendar helpers in lib/ are the only places that format a date.
+describe('dates', () => {
+  it('are formatted by lib/formatWhen, not by each screen', () => {
+    const own = Object.entries(sources)
+      .filter(([file]) => !/\.test\.tsx$/.test(file))
+      .filter(([, text]) => /toLocaleDateString\(|new Date\([^\n]*\)\.toLocaleString\(/.test(text))
+      .map(([file]) => file)
+    expect(own).toEqual([])
+  })
+})
+
 // Ratchet: counts of hard-coded colours (#rrggbb and Tailwind palette classes
 // such as text-red-700) per file as of design-system Phase B. Use the
 // --status-*, --chart-* and brand tokens instead. These numbers may only

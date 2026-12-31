@@ -33,6 +33,7 @@ import { scopeChange } from '@/lib/deliveryReports'
 import { formatHours, SPRINT_STATE_LABEL, sprintFlags } from '@/lib/planning'
 import { useToast } from '@/lib/toast'
 import { useQuickAction } from '@/lib/useQuickAction'
+import { formatDay } from '@/lib/formatWhen'
 
 const errorText = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message : fallback)
 const STATE_TONE = { planned: 'neutral', active: 'info', closed: 'positive' } as const
@@ -194,7 +195,7 @@ function SprintPanel({ projectId, sprint, sprints, canPlan }: { projectId: strin
         <h2 className="text-base font-semibold">{sprint.name}</h2>
         <Badge tone={STATE_TONE[sprint.state]}>{SPRINT_STATE_LABEL[sprint.state]}</Badge>
         <span className="text-sm text-[var(--muted-foreground)]">
-          {sprint.start_date} to {sprint.end_date}
+          {formatDay(sprint.start_date)} to {formatDay(sprint.end_date)}
         </span>
       </div>
       {sprint.goal && <p className="whitespace-pre-wrap text-sm">{sprint.goal}</p>}

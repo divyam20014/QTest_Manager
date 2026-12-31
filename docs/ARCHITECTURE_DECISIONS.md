@@ -3429,3 +3429,66 @@ The owner decided on 2026-12-29:
 - No external model is approved: that needs the owner's API keys and a passed quality check.
 - `qwen3.5:4b` does not replace `qwen3:4b`. It scored lower on BRD recall, the domain check and defect quotes, and was no faster overall (`docs/product-expansion/AI_PERFORMANCE.md`).
 - No model is chosen by input size or current load.
+
+## ADR-237: A single sidebar that follows the project
+
+**Status:** Accepted, 2026-12-31. Optional: "By area" stays the default layout.
+
+**Context.** A navigation audit found that the sidebar and the project tabs list the same pages (Test Cases, Test Runs, Defects, Reports), that Backlog, Sprints and Requirements appear under both Work items and Plan, and that the sidebar did not fit a 1366×768 screen.
+
+**Decision.**
+- **A third sidebar layout, `single`** (`workspace_config.sidebar_layout`, no migration). `lib/singleSidebar.ts` builds it: Dashboard and My Work, the project switcher, the chosen project's pages, then the organisation's pages. With "All projects" only the lists that work across projects are shown.
+- **The project's pages come from the same source as its tabs**, so a project's own tab order and hidden tabs still apply. The workspace's hidden sidebar entries apply to the "All projects" lists and the organisation's pages; they cannot hide a project's core page, because no tab is left to reach it by.
+- **The tab strip is hidden from 768px up.** Phones have no sidebar, so they keep it, and the More menu lists the same pages.
+- **Each section has one home.** Suites are `/projects/:id/test-cases?section=suites`, test plans `/projects/:id/test-runs?section=plans`, traceability is a Reports tab, and Plan (`/test-plans`) becomes Releases with milestones and workload. Sprints, Backlog and Requirements stay under Work items. Old `/test-plans?section=` links redirect, keeping their other parameters; in the other layouts the new addresses redirect back to Plan, so a shared link works in either.
+
+**Consequences.**
+- The command palette and the "+ New" links use the old addresses and rely on the redirects.
+- Page titles and breadcrumbs call `/test-plans` "Releases" in this layout; Project settings still lists the tab as Plan.
+
+**Not done, on purpose.** It is not the default, and the other two layouts are unchanged, so a workspace can compare them first.
+
+## ADR-238: Lists get the room on project pages
+
+**Status:** Accepted, 2027-01-01.
+
+**Context.** On a 1366×768 screen the project header, page title, introduction and toolbar took so much height, and titles wrapped onto so many lines, that a project's lists showed only a few records.
+
+**Decision.** At least seven whole rows of a project's Test Cases, Test Runs, Defects and Work items must be visible at 1366×768, in both the "By area" and "Single" sidebar layouts.
+- **The project header is one line on every page except the Overview.** Its progress shows from `xl` and the owner from `2xl`.
+- **Inside a project, lists drop their introduction and the back link**: the header already names the project.
+- **One column may grow.** `ResponsiveColumn.grow` gives the title the width the other columns leave, on one line with the full text as a tooltip. A width the user dragged wins. Titles still wrap on phone cards.
+- **The Work items section toggle sits beside the page title**, which leaves one toolbar row for search, filters, layout and columns.
+- **Reports hides "Project & Test Case Distribution by Domain" once a project is chosen**, and does not request it: it compares projects and showed the totals of all of them.
+
+**Consequences.** `e2e/data-room.spec.ts` measures the rows and the header height, so a change that takes the space back fails. Tables with many columns still scroll sideways at this width.
+
+## ADR-239: One date format, one list toolbar and compact phone cards
+
+**Status:** Accepted, 2027-01-01.
+
+**Context.** Screens formatted dates in several ways (`1/1/2027`, `Jan 1, 2027`, `2027-01-01`). Table headings mixed "MODULE" and "Title", because browsers do not pass `text-transform` on to the buttons in sortable headings. Work items had its own toolbar. On a 390px phone, 37 defects took 17.6 screens, much of it empty fields.
+
+**Decision.**
+- **`lib/formatWhen.ts` formats every date on a signed-in screen:** `formatDay` and `formatWhen`, in the viewer's locale, with the month as a word. A plain calendar date (due, sprint and release dates) is read as UTC so it never shows the day before. Audit records pass `seconds`. Chart axes and calendar titles keep their own short or long forms. A guard test fails when a screen formats a date itself.
+- **Table headings are written as they are labelled**, not in capitals.
+- **Work items uses `ListToolbar`.** Status and assignee move into Filters and show as chips, as on the other lists.
+- **`ResponsiveTable` cards are compact.** Badges and fields flow on shared lines, a field whose value is empty or a dash is left out, `cardLabel: ''` keeps a label for screen readers only, and `cardActions="corner"` puts a single button beside the title.
+
+**Consequences.** Filtering Work items by status takes one more click. A phone card no longer shows that a field is empty; the record does. `e2e/phone-lists.spec.ts` fails when 37 defects need more than 6.5 screens, a first card starts below 600px or a target is under 44px.
+
+## ADR-240: One main action per page
+
+**Status:** Accepted, 2027-01-01.
+
+**Context.** The Suites & plans page held two open creation forms, so the lists came second and two buttons competed. The AI page had eight tabs, and the rules tab had a second row of its own. The New Defect form showed about twenty fields in six numbered sections, although nine are required; it was 2,160px tall on a laptop and 2,860px on a phone.
+
+**Decision.**
+- **Suites and plans are created in a dialog** (`CreateFromListDialog`): a name and a searchable list to tick. The page shows the list and one button. Test cases and runs are requested only when the dialog opens.
+- **The AI page has four tabs**: Agents, Activity (Reviews, Reports, Tasks), Knowledge and Insurance (Checks, Rules, Premium plans). A switch inside a tab changes the view. The `?tab=` values did not change, so links in notifications and bookmarks still work.
+- **New Defect shows the required fields and evidence; everything optional is in "More details"**, closed at first. It opens when a link or a failed step has filled something in it, when a field in it has an error, or when the user left it open last time. A failed save goes to the first field to fix. `CREATE_SECTION_OF` in `lib/defectForm.ts` says which part a field is in, and a test fails if a required field moves into the optional part.
+- **Editing a defect keeps the six sections**, because by then most fields have a value.
+
+**Consequences.** Some AI views and the optional defect fields take one more click. A tester who always sets an assignee opens More details once; the browser remembers it.
+
+**Not done, on purpose.** Builds and releases are still created in a row above their list: they need only a name and a date.

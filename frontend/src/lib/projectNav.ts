@@ -128,6 +128,11 @@ export function resolveProjectTabs(
     })
 }
 
+/** The tabs as the single-sidebar layout names them: Plan holds only releases, milestones and workload there. */
+export function singleTabs(tabs: ResolvedTab[]): ResolvedTab[] {
+  return tabs.map((t) => (t.key === 'planning' ? { ...t, label: 'Releases' } : t))
+}
+
 /**
  * How much of the project header a page shows (ADR-133). A record's own page (or a form for one)
  * keeps the name and switcher only, so the record starts higher. On phones every page but the
@@ -143,6 +148,7 @@ export function activeTabKey(pathname: string, search: string): ProjectTabKey | 
   const clean = pathname.replace(/\/+$/, '') || '/'
   const params = new URLSearchParams(search)
   if (clean === '/defects') return params.get('projectId') ? 'defects' : null
+  if (clean === '/test-repository') return params.get('projectId') ? 'test-cases' : null
   if (clean === '/reporting') return params.get('project') ? 'reports' : null
   const m = /^\/projects\/[^/]+(?:\/([^/]+))?/.exec(clean)
   if (!m) return null

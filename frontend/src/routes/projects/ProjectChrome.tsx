@@ -6,8 +6,9 @@ import { getProject } from '@/api/projects'
 import { EmptyState, ErrorState } from '@/components/ui/empty-state'
 import { useAuth } from '@/lib/auth'
 import { isIdSegment } from '@/lib/breadcrumbs'
+import { cn } from '@/lib/utils'
 import { useWorkspaceConfig, effectiveNavConfig } from '@/lib/workspaceConfig'
-import { activeTabKey, canEditProject, headerDensity, hiddenTabs, projectSettingsPath, resolveProjectTabs, tabAllowed, tabDef } from '@/lib/projectNav'
+import { activeTabKey, canEditProject, headerDensity, hiddenTabs, projectSettingsPath, resolveProjectTabs, singleTabs, tabAllowed, tabDef } from '@/lib/projectNav'
 
 import { ProjectHeader } from './ProjectHeader'
 import { ProjectNav } from './ProjectNav'
@@ -21,16 +22,30 @@ import { ProjectNav } from './ProjectNav'
  * Hidden tabs are a presentation choice, not access control: a direct link still opens the page
  * (the API decides who may see the data). The chrome says so instead of pretending it is gone.
  */
-export function ProjectChrome({ projectId, children }: { projectId: string; children: ReactNode }) {
+export function ProjectChrome({ projectId, children }: { projectId: string | null; children: ReactNode }) {
   const { user } = useAuth()
   const { config: workspace } = useWorkspaceConfig()
   const location = useLocation()
   const projectQuery = useQuery({
     queryKey: ['projects', projectId],
-    queryFn: () => getProject(projectId),
+    queryFn: () => getProject(projectId!),
+    enabled: projectId !== null,
     staleTime: 30_000,
   })
   const project = projectQuery.data
+
+  // Same elements with and without a project, so choosing or clearing one adds or removes the header
+  // without rebuilding the page below it (which would lose its unsaved filters and open panels).
+  if (projectId === null) {
+    return (
+      <div className="contents">
+        {null}
+        {null}
+        {null}
+        <div className="min-w-0">{children}</div>
+      </div>
+    )
+  }
 
   if (projectQuery.isError) {
     return (
@@ -44,20 +59,23 @@ export function ProjectChrome({ projectId, children }: { projectId: string; chil
 
   const tabKey = activeTabKey(location.pathname, location.search)
   const navConfig = effectiveNavConfig(project?.nav_config, workspace)
-  const tabs = resolveProjectTabs(projectId, navConfig, user)
+  const single = workspace.sidebar_layout === 'single'
+  const resolved = resolveProjectTabs(projectId, navConfig, user)
+  const tabs = single ? singleTabs(resolved) : resolved
   const hiddenHere = tabKey !== null && tabAllowed(tabKey, user) && hiddenTabs(navConfig).has(tabKey)
   const canEdit = canEditProject(user)
   const asHeading = tabKey === 'overview' && /^\/projects\/[^/]+\/?$/.test(location.pathname)
 
   return (
-    <div className="flex flex-col gap-3 md:gap-4">
+    <div className="flex flex-col gap-3">
       <ProjectHeader
         project={project}
-        tabKey={tabKey}
         asHeading={asHeading}
         canOpenSettings={canEdit}
         density={headerDensity(location.pathname)}
       />
+      {/* The single sidebar lists these pages itself; phones have no sidebar, so they keep the strip. */}
+      <div className={cn(single && 'md:hidden')}>
       <ProjectNav
         tabs={tabs}
         activeKey={tabKey}
@@ -71,13 +89,14 @@ export function ProjectChrome({ projectId, children }: { projectId: string; chil
             : {}
         }
       />
+      </div>
       {hiddenHere && tabKey && (
         <p
           role="note"
           data-testid="hidden-tab-notice"
           className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--muted)] px-3 py-2 text-sm"
         >
-          The {tabDef(tabKey)?.label} tab is hidden from this project&apos;s navigation. You can still open it from
+          The {single ? singleTabs([{ key: tabKey, label: tabDef(tabKey)?.label ?? '', to: '' }])[0].label : tabDef(tabKey)?.label} {single ? 'page' : 'tab'} is hidden from this project&apos;s navigation. You can still open it from
           this link.
           {canEdit && (
             <>
@@ -113,7 +132,6 @@ export function ProjectLayout() {
  */
 export function ProjectScoped({ param, children }: { param: 'projectId' | 'project'; children: ReactNode }) {
   const [params] = useSearchParams()
-  const id = params.get(param) ?? ''
-  if (!id || !isIdSegment(id)) return <>{children}</>
-  return <ProjectChrome projectId={id}>{children}</ProjectChrome>
+  const id = params.get(param)
+  return <ProjectChrome projectId={id && isIdSegment(id) ? id : null}>{children}</ProjectChrome>
 }

@@ -22,6 +22,7 @@ import { useConfirm } from '@/components/ui/useConfirm'
 import { useProjectAccess } from '@/lib/useProjectAccess'
 import { useToast } from '@/lib/toast'
 import { useProjectDomains } from '@/lib/useProjectDomains'
+import { formatDay } from '@/lib/formatWhen'
 
 import { ProjectNavSettings } from './ProjectNavSettings'
 import { ProjectForm, type ProjectFormValues } from './ProjectForm'
@@ -123,7 +124,7 @@ export function ProjectDetailsCard({ project }: { project: Project }) {
             <dt className="text-[var(--muted-foreground)]">Dates</dt>
             <dd>
               {project.start_date || project.end_date
-                ? `${project.start_date ?? 'No start date'} → ${project.end_date ?? 'No end date'}`
+                ? `${project.start_date ? formatDay(project.start_date) : 'No start date'} → ${project.end_date ? formatDay(project.end_date) : 'No end date'}`
                 : 'Not set'}
             </dd>
             <dt className="text-[var(--muted-foreground)]">Budget</dt>

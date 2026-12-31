@@ -176,8 +176,8 @@ test('every moved tab has a real page and the old /details URL redirects to the 
     await page.goto(`/projects/${t.projectId}/team`)
     await expect(page.getByRole('heading', { name: 'Team Members' })).toBeVisible()
     await page.goto(`/projects/${t.projectId}/test-plans`)
-    await expect(page.getByRole('textbox', { name: 'New suite name' })).toBeVisible()
-    await expect(page.getByRole('textbox', { name: 'New plan name' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'New Suite' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'New Plan' })).toBeVisible()
     // The old Releases address opens that section of Planning, which stays the current tab.
     await page.goto(`/projects/${t.projectId}/releases`)
     await expect(page).toHaveURL(new RegExp(`/projects/${t.projectId}/test-plans[?]section=releases$`))

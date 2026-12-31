@@ -6,6 +6,7 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { Dialog, DialogFooter } from '@/components/ui/dialog'
 import { DefectStatusBadge } from '@/routes/defects/DefectStatusBadge'
 import { severityTone } from '@/routes/defects/statusDisplay'
+import { formatWhen } from '@/lib/formatWhen'
 
 // BRD FR-EXEC-04: a tester who sees a defect pill on a step can inspect the
 // defect without leaving the Execution Console (and losing their place in
@@ -27,7 +28,7 @@ export function DefectQuickViewDialog({ defect, onClose }: { defect: Defect | nu
 
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
             <QuickViewRow label="Reported by" value={defect.reported_by_name ?? 'Unknown'} />
-            <QuickViewRow label="Reported" value={new Date(defect.created_at).toLocaleString()} />
+            <QuickViewRow label="Reported" value={formatWhen(defect.created_at)} />
             <QuickViewRow label="Test case" value={defect.test_case_title ?? '—'} />
             <QuickViewRow
               label="Step"

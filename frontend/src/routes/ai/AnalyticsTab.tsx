@@ -9,6 +9,7 @@ import {
 } from '@/api/aiQuality'
 import { EmptyState, ErrorState } from '@/components/ui/empty-state'
 import { SegmentedToggle } from '@/components/ui/segmented'
+import { formatDay } from '@/lib/formatWhen'
 
 // ADR-234: how each agent performs in real use, beside its measured baseline. For people who
 // manage AI agents. Counts, rates and durations only; never content, never who rated what.
@@ -32,7 +33,7 @@ function secs(value: number | null): string {
 }
 
 function day(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+  return formatDay(iso)
 }
 
 function Figure({ label, value, hint }: { label: string; value: string; hint?: string }) {

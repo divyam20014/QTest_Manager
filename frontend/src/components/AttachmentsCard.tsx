@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogFooter } from '@/components/ui/dialog'
 import { useToast } from '@/lib/toast'
+import { formatDay } from '@/lib/formatWhen'
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
@@ -279,7 +280,7 @@ export function AttachmentsPanel({
                 </a>
                 <p className="text-xs text-[var(--muted-foreground)]">
                   {formatBytes(a.size_bytes)} · uploaded by {a.uploaded_by_name ?? 'Unknown'} on{' '}
-                  {new Date(a.uploaded_at).toLocaleDateString()}
+                  {formatDay(a.uploaded_at)}
                 </p>
               </div>
             </div>

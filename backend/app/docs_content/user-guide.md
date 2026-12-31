@@ -80,11 +80,13 @@ swipe to.
 
 **Working in one project.** The top of the sidebar shows **All projects** or the
 project you are working in. Choose a project there (or just open one) and the
-sidebar's **Test Cases**, **Test Runs**, **Defects** and **Reports** open that
-project's view; the list you are on switches to it too. Choose **All projects**
-to see everything again. The choice is remembered on this device for you; it only
-changes where the links go, never what you are allowed to see. It is not shown in
-the narrow icon-only sidebar or in the phone menu.
+sidebar's **Dashboard**, **Test Cases**, **Test Runs**, **Defects** and **Reports**
+show that project; the page you are on switches to it too, exactly as with the
+switcher in the project header. The number beside **Defects** counts the open
+defects of the chosen project. Choose **All projects** to see everything again.
+The choice is remembered on this device for you; it only changes what the pages
+show, never what you are allowed to see. In the narrow icon-only sidebar it is
+the folder button at the top, and on a phone it is at the top of **More**.
 
 The header is one calm row: the sidebar button and the breadcrumb on the left
 (only the current page on a phone), one search field in the middle, **+ New** (a
@@ -182,7 +184,8 @@ If your organization has AI switched on, AI helps in a few places:
   duplicates and the test cases to rerun, and suggests a severity, priority and
   possible cause.
 - **Ask AI** in the top bar answers questions about your data.
-- **Write report** on the **Reports** tab writes a status report for a project.
+- **Write report** on the **AI** page, under **Activity > Reports**, writes a status
+  report for a project.
 
 Everything AI produces is a suggestion or a draft for you to check.
 
@@ -192,8 +195,17 @@ steps show which model answered. All other AI tasks stay on your own server.
 
 The AI model runs on your organization's own server, so a request usually takes
 1–2 minutes. While it works, the dialog shows what it is doing. You can close the
-dialog: the work carries on, and you find it on the **AI** page under **Tasks**,
-with its result, the steps it took, and a **Cancel task** button while it runs.
+dialog: the work carries on, and you find it on the **AI** page under
+**Activity > Tasks**, with its result, the steps it took, and a **Cancel task**
+button while it runs.
+
+The **AI** page has up to four tabs, depending on your role. A tab with several views
+has a switch for them at the top:
+- **Agents**: **All agents**, and **Analytics** if you manage AI agents.
+- **Activity**: **Reviews**, **Reports** and **Tasks**.
+- **Knowledge**: the documents agents may quote.
+- **Insurance**: **Checks**, **Rules** and **Premium plans**.
+
 The **Agents** tab lists each AI agent, what it can do, and its limits. At the
 top it shows the last 30 days: how many AI tasks ran, how long they usually take,
 how many drafts wait for review and how many suggested changes wait. If you manage
@@ -230,7 +242,7 @@ of search. **Retire** takes a document out of search without replacing it.
 
 #### Insurance rules
 
-The **Insurance rules** tab holds your organization's rules, for example "an
+**Insurance > Rules** on the **AI** page holds your organization's rules, for example "an
 individual owner-driver needs a valid licence and personal accident cover". The
 check is exact, with no AI involved. Agents and people can check a set of facts
 against the approved rules. A rule that does not apply says so. If a fact it
@@ -260,7 +272,7 @@ starts.
 
 #### Premium plans
 
-On the **Insurance rules** tab, select **Premium plans**. A premium plan holds
+On the **AI** page, open **Insurance > Premium plans**. A premium plan holds
 one insurer product's rate tables, formula steps and rounding, written as JSON.
 The editor checks it as you type and shows each step as a formula, for example
 `vehicle.idv × 3.1%`. **Try with inputs** shows the calculation step by step.
@@ -270,7 +282,8 @@ lists what is missing instead of estimating.
 
 #### Insurance checks
 
-The **Insurance checks** tab on the **AI** page has three checks. The system
+**Insurance > Checks** on the **AI** page has three checks; choose one under **What to
+check**. The system
 does all the arithmetic and comparison; the AI only adds an optional
 explanation, marked as such.
 - **Premium**: give the inputs (for example IDV and engine capacity) and the
@@ -329,7 +342,7 @@ The suggested values that differ from the defect are listed as changes. Tick the
 ones you agree with:
 - If you can edit the defect, **Apply selected** changes it at once.
 - If you cannot, **Send for approval** sends the changes to people who can edit
-  it. They find them on the **AI** page under **Reviews**.
+  it. They find them on the **AI** page under **Activity > Reviews**.
 
 A suggestion is tied to the defect as it was when the AI read it. If someone
 edits the defect first, the suggestion is out of date: analyse again. A
@@ -341,13 +354,13 @@ text is not shown.
 
 #### Reviewing AI drafts
 
-The **Reviews** tab first lists **suggested changes to defects**: the defect,
+**Activity > Reviews** on the **AI** page first lists **suggested changes to defects**: the defect,
 each change as old → new, who proposed it and when it expires. If you can edit
 the defect, add a note if you like and select **Apply** or **Reject**. The person
 who proposed a change can **Withdraw** it. A change that expired, or whose defect
 was edited after it was proposed, cannot be applied.
 
-Below them, the tab lists every AI run that created drafts,
+Below them, it lists every AI run that created drafts,
 with how many still need a decision. Open one to see each requirement with its
 test cases under it, with:
 - the BRD page it came from;
@@ -372,7 +385,7 @@ guessing.
 
 #### Status reports
 
-The **Reports** tab on the **AI** page writes a status report for a project, or
+**Activity > Reports** on the **AI** page writes a status report for a project, or
 for one of its releases. Choose the project (and a release if you like) and
 select **Write report**. The report shows the figures from your reports
 (test cases, execution, pass rate, requirement coverage, open defects by
@@ -392,7 +405,7 @@ for as long as you stay on the schedule's recipient list and can see the project
 
 #### AI analytics
 
-If you manage AI agents, the **Analytics** tab on the **AI** page shows how each
+If you manage AI agents, **Agents > Analytics** on the **AI** page shows how each
 AI task performed over the last 7, 30 or 90 days:
 - how many ran, how many finished successfully, and how many finished with
   warnings;
@@ -480,13 +493,26 @@ the standard order back. A hidden tab is only left out of the tab row: its page
 still opens from a direct link, with a short note saying the tab is hidden (and a
 link to settings if you can edit), and nobody gains or loses access to any data.
 
-### The project header on smaller views
+### The project header on other pages
+
+Only the Overview shows the full header. On the project's other pages it is one
+line, so lists start higher: the bar and counts appear on wide windows and the
+owner on very wide ones. Lists keep each title on one line; point at a shortened
+title to read all of it, or drag the edge of its column to make it wider.
+
+Dates look the same everywhere: the month is a word (`Mar 4, 2026` or
+`4 Mar 2026`, depending on your browser's language), so day and month cannot be
+mixed up. The audit logs also show seconds.
 
 On the page of a single record (a task, test case, run, defect or requirement)
 the project header shrinks to the project's name, the project switcher and the
 Activity and Settings icons. On a phone every project page except the Overview
 does the same, and the lists leave out their introduction, so records start
 higher.
+
+On a phone each record in a list is a small card: the title, then its status and
+main details on one or two lines. A detail without a value is left out, and a
+defect card leaves out the reporter; open the record to see everything.
 
 ### Test Cases
 
@@ -658,13 +684,14 @@ are **Default** (the columns the list ships with), **All fields** and **Custom**
 (comfortable or compact) is in the same menu on a desktop. Your choice is kept in
 this browser.
 
-**Sections of the long forms.** The Test Case and Defect forms are made of numbered
-sections. The ones with required fields start open; the optional ones (Ownership &
+**Sections of the long forms.** The Test Case form and the form for editing a defect are
+made of numbered sections. The ones with required fields start open; the optional ones (Ownership &
 Tracking and Traceability on a defect, Additional Information on a test case) start
 closed and open by themselves when the record already has something in them. The
 browser remembers which of the optional sections you leave open. **Expand all** and
 **Collapse all** are not remembered, and saving with errors opens the sections that
-need fixing.
+need fixing. The New Defect form has one optional part, **More details**, which works
+the same way.
 
 **Filtering defects.** **Filters** on the Defects list opens with Project, Status,
 Severity, Priority and Assignee. Reporter, Module, Task, Labels, Linked test case,
@@ -731,12 +758,18 @@ Reporting a defect:
 1. Choose **New Defect** (on a test case's **Defects** tab it opens with that case
    already linked). It opens as a pop-up over the list; close it with the X,
    Escape or **Cancel** (you are asked first if you have entered something). The
-   form has six sections you can collapse; fields marked *
-   are required and are checked when you leave them. A section with a problem
-   shows how many fields to fix, and your entries are kept if saving fails.
+   form first asks for what a defect needs, plus evidence: Project, Title, Description,
+   Steps to Reproduce, Expected and Actual Result, Environment, Severity, Priority and
+   attachments. Everything else is optional and is under **More details**: the Assignee,
+   Module, task, Build, Fix Version, Preconditions, linked test cases, labels and root
+   cause. It opens by itself when something in it is already filled in. Fields marked *
+   are required and are checked when you leave them. If saving finds a problem, the form
+   goes to the first field to fix, and your entries are kept.
+
+   When you **edit** a defect, the same fields are in six sections you can collapse:
    - **Defect Overview**: the Project, the Title (5 to 255 characters), a
-     Description in Markdown with a Preview tab, and the Module. When you edit a
-     defect it also shows the Defect ID (read-only, with a copy button).
+     Description in Markdown with a Preview tab, the Module, and the Defect ID
+     (read-only, with a copy button).
    - **Reproduction Details**: Preconditions, the **Steps to Reproduce** (the same
      step builder as test cases: numbered by position, reorder by dragging or with
      the Move up / Move down buttons, paste several lines to create a step per
@@ -874,6 +907,8 @@ The Work items tab has two switches. **Section** chooses what you are looking at
 **Backlog**, **Sprints** or **Requirements**. **Layout** (only inside Work items) chooses how
 the tasks are laid out: **Hierarchy** (tasks with their sub-tasks), **Flat list** or
 **Board**. Going to the Backlog and back returns you to the layout you were using.
+**Filters** narrows the tasks by status or, if you may manage tasks, by assignee; each
+filter in use shows as a chip under the search box, and its **x** removes it.
 A list of more than 25 tasks (or requirements) has the same footer as the other
 lists: "Showing 1-25 of 60", the page number and **Previous** / **Next**.
 
@@ -1389,6 +1424,12 @@ data. People who may not open an area never see it, whatever you choose here.
   appear under Plan. The phone menu and command palette use the same grouping.
   Nothing is added or removed and the choice applies to everyone in the
   organization.
+  **Single sidebar** replaces the row of project tabs with one menu that follows
+  the project chosen at the top: its Overview, Work items, Test Cases, Test Runs,
+  Defects, Reports, Releases and Team, with the organisation's pages below. In
+  this layout test suites are a tab of Test Cases, test plans a tab of Test Runs,
+  traceability a tab of Reports, and Plan is called Releases. Phones keep the
+  project tabs. Old links still work, and you can switch back at any time.
 - **Sidebar**: the entries of the left sidebar, the phone menu and the command
   palette. Untick **Show** to hide an entry (Test Cases, Test Runs, Defects,
   Reports) and use the up and down buttons to put them in order. The group
@@ -1445,7 +1486,13 @@ release or environment that runs used cannot be deleted.
 CI jobs can send an optional `environment` and `build` name with their results;
 they fill in a run that has none and never replace what a run already records.
 
-### Test plans
+### Test suites and test plans in a project
+
+On **Plan > Suites & plans**, choose **New Suite** to save a selection of test cases, or
+**New Plan** to group test runs. A dialog asks for a name and lets you search and tick
+what belongs in it; what you ticked stays ticked while you search for more. In the
+**Single sidebar** layout, suites are under **Test Cases** and plans under **Test
+Runs**, with the button at the top right.
 
 Edit a plan under **Plan** to give it an **Owner**, **start and end dates**, a
 **status** (Draft, Active, Complete) and **exit criteria**: a note of what must be

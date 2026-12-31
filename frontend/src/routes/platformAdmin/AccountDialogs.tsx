@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label'
 import { useToast } from '@/lib/toast'
 import { FormError } from '@/components/ui/form-field'
 import { PASSWORD_HINT } from '@/routes/platformAdmin/adminShared'
+import { formatWhen } from '@/lib/formatWhen'
 
 export function shortUserAgent(ua: string | null): string {
   if (!ua) return 'Unknown device'
@@ -107,9 +108,9 @@ export function MySessionsDialog({
                     {row.ip_address ?? 'Unknown address'}
                   </span>
                   <span className="text-xs text-[var(--muted-foreground)]">
-                    Signed in {new Date(row.created_at).toLocaleString()}
+                    Signed in {formatWhen(row.created_at)}
                     {row.last_seen_at
-                      ? ` · last active ${new Date(row.last_seen_at).toLocaleString()}`
+                      ? ` · last active ${formatWhen(row.last_seen_at)}`
                       : ''}
                   </span>
                 </div>

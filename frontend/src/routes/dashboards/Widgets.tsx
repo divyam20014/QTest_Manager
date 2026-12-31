@@ -22,14 +22,15 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ChartLegend, ChartPanel, type ChartTable } from '@/components/ui/ChartPanel'
 import { ChartSkeleton, Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/ui/StatusBadge'
-import { levelTone } from '@/lib/statusTones'
+import { levelColor, levelTone } from '@/lib/statusTones'
 import { usePrefersReducedMotion } from '@/lib/useMediaQuery'
 import { useThemePreference } from '@/lib/useThemePreference'
 import { categoricalColor } from '@/routes/reporting/palette'
+import { formatWhen } from '@/lib/formatWhen'
 
 import { WIDGET_BY_TYPE } from './widgetCatalogue'
 
-const TrendLineChart = lazy(() => import('@/routes/dashboardCharts').then((m) => ({ default: m.TrendLineChart })))
+const TrendBarChart = lazy(() => import('@/routes/dashboardCharts').then((m) => ({ default: m.TrendBarChart })))
 
 const SEVERITY_ORDER = ['Critical', 'High', 'Medium', 'Low']
 
@@ -204,7 +205,7 @@ function ExecutionTrend({ pid, settings }: P) {
             <div className="flex h-full flex-col">
               <div className="min-h-0 flex-1">
                 <Suspense fallback={<ChartSkeleton />}>
-                  <TrendLineChart points={points} passColor={passColor} failColor={failColor} reduceMotion={reduceMotion} />
+                  <TrendBarChart points={points} passColor={passColor} failColor={failColor} reduceMotion={reduceMotion} />
                 </Suspense>
               </div>
               <ChartLegend
@@ -256,7 +257,6 @@ function StatusDistribution({ pid }: P) {
 }
 
 function DefectAging({ pid }: P) {
-  const [theme] = useThemePreference()
   const q = useWidgetQuery(['aging', pid], () => fetchDefectAgingSummary(pid), true)
   if (q.isPending || q.isError) {
     return (
@@ -268,10 +268,10 @@ function DefectAging({ pid }: P) {
     )
   }
   const buckets = [...(q.data?.buckets ?? [])].sort((a, b) => sevRank(a.severity) - sevRank(b.severity))
-  const bars = buckets.map((b, i) => ({
+  const bars = buckets.map((b) => ({
     label: b.severity,
     value: b.open_count,
-    color: categoricalColor(i, theme === 'dark'),
+    color: levelColor(b.severity),
   }))
   return (
     <BarChartWidget
@@ -286,7 +286,6 @@ function DefectAging({ pid }: P) {
 }
 
 function OpenDefects({ pid }: P) {
-  const [theme] = useThemePreference()
   const summary = useWidgetQuery(['defect-sev', pid], () => fetchDashboardSummary(pid), true)
   const counts = useWidgetQuery(['defect-status', pid], () => getDefectStatusCounts({ project_id: pid }), true)
   const err = summary.isError ? summary : counts.isError ? counts : null
@@ -305,7 +304,7 @@ function OpenDefects({ pid }: P) {
     )
   }
   const sev = Object.entries(summary.data.defects.open_by_severity).sort(([a], [b]) => sevRank(a) - sevRank(b))
-  const bars = sev.map(([label, value], i) => ({ label, value, color: categoricalColor(i, theme === 'dark') }))
+  const bars = sev.map(([label, value]) => ({ label, value, color: levelColor(label) }))
   const statuses = Object.entries(counts.data.counts)
   return (
     <ChartPanel
@@ -409,7 +408,7 @@ function RecentActivity({ pid }: P) {
                     {e.user_name ?? 'Someone'} {e.action.replace(/[._]/g, ' ')} ({e.entity_type})
                   </span>
                   <span className="text-xs text-[var(--muted-foreground)]">
-                    {new Date(e.created_at).toLocaleString()}
+                    {formatWhen(e.created_at)}
                   </span>
                 </li>
               ))}

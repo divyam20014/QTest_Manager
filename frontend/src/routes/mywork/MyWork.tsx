@@ -23,14 +23,13 @@ import { Tabs } from '@/components/ui/tabs'
 import { useAuth } from '@/lib/auth'
 import { DEFECT_STATUSES } from '@/lib/defectWorkflow'
 import { dueRelative } from '@/lib/dueDate'
-import { formatWhen } from '@/lib/formatWhen'
+import { formatDay, formatWhen } from '@/lib/formatWhen'
 import { MY_DEFECT_REASON_LABEL, type MyDefect, groupRunCases, groupTasks, mergeMyDefects } from '@/lib/myWork'
-import { levelTone, RUN_CASE_STATUS_TONE } from '@/lib/statusTones'
+import { RUN_CASE_STATUS_TONE, levelDot } from '@/lib/statusTones'
 import { humanizeKey } from '@/lib/labels'
 import { DefectStatusBadge } from '@/routes/defects/DefectStatusBadge'
 import { AllocatedActions, ClaimPanel } from '@/routes/mywork/AllocatedWork'
 import { useClaimableQuery } from '@/routes/mywork/useClaimable'
-import { severityTone } from '@/routes/defects/statusDisplay'
 import { defectPath, taskPath } from '@/lib/entityRoutes'
 import { canAccessPath } from '@/lib/routeAccess'
 
@@ -74,7 +73,7 @@ function RunCaseRow({ item }: { item: MyRunCase }) {
         </span>
         <span className="flex shrink-0 items-center gap-2">
           {item.overdue && item.due_date && (
-            <StatusBadge tone="critical" title={`Due ${item.due_date}`}>
+            <StatusBadge tone="critical" title={`Due ${formatDay(item.due_date)}`}>
               {dueRelative(item.due_date)}
             </StatusBadge>
           )}
@@ -154,11 +153,11 @@ function TaskRow({ item }: { item: MyTask }) {
         </span>
         <span className="flex shrink-0 items-center gap-3">
           {item.overdue && item.due_date && (
-            <StatusBadge tone="critical" title={`Due ${item.due_date}`}>
+            <StatusBadge tone="critical" title={`Due ${formatDay(item.due_date)}`}>
               {dueRelative(item.due_date)}
             </StatusBadge>
           )}
-          <LevelBadge tone={levelTone(item.priority)}>{item.priority}</LevelBadge>
+          <LevelBadge tone={levelDot(item.priority)}>{item.priority}</LevelBadge>
           <TaskStatusBadge status={item.status} />
         </span>
       </Link>
@@ -217,7 +216,7 @@ function DefectRow({ item }: { item: MyDefect }) {
           </span>
         </span>
         <span className="flex shrink-0 items-center gap-3">
-          <LevelBadge tone={severityTone(d.severity)}>{d.severity}</LevelBadge>
+          <LevelBadge tone={levelDot(d.severity)}>{d.severity}</LevelBadge>
           <DefectStatusBadge status={d.status} label={d.status_label} />
         </span>
       </Link>
@@ -259,7 +258,7 @@ function ReviewRow({ item }: { item: MyReview }) {
             {item.project_name} · submitted {formatWhen(item.created_at)}
           </span>
         </span>
-        <LevelBadge tone={levelTone(item.priority)}>{item.priority}</LevelBadge>
+        <LevelBadge tone={levelDot(item.priority)}>{item.priority}</LevelBadge>
       </Link>
     </li>
   )

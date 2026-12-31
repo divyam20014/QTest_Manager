@@ -8,6 +8,9 @@ const EXACT_TITLES: Record<string, string> = {
   '/signup': 'Start Your Trial',
   '/platform-admin': 'Platform Administration',
   '/my-work': 'My Work',
+  '/ai': 'AI',
+  '/projects': 'Projects',
+  '/metrics': 'Metrics',
   '/test-repository': 'Test Cases',
   '/repository': 'Test Library',
   '/test-runs': 'Test Runs',
@@ -46,13 +49,15 @@ const PROJECT_TAB_TITLES: Record<string, string> = {
   team: 'Team',
   activity: 'Activity',
   settings: 'Settings',
+  'traceability-matrix': 'Traceability Matrix',
 }
 
 function isId(segment: string) {
   return /^[0-9a-f-]{8,}$/i.test(segment)
 }
 
-export function getPageTitle(pathname: string): string {
+/** `single`: the single-sidebar layout, where the Plan page holds only releases, milestones and workload. */
+export function getPageTitle(pathname: string, single = false): string {
   if (pathname.startsWith('/accept-invite')) return 'Accept Invitation'
   if (pathname.startsWith('/reset-password') || pathname === '/forgot-password') return 'Reset Password'
   if (pathname.startsWith('/verify-email')) return 'Confirm Email'
@@ -66,7 +71,8 @@ export function getPageTitle(pathname: string): string {
   if (pathname.startsWith('/dashboards/')) return 'Dashboard'
   if (/^\/projects\/[^/]+$/.test(pathname)) return 'Project Overview'
   // ADR-122: project workspace tabs.
-  const projectTab = /^\/projects\/[^/]+\/(tasks|test-plans|releases|team|activity|settings)$/.exec(pathname)
+  const projectTab = /^\/projects\/[^/]+\/(tasks|test-plans|releases|team|activity|settings|traceability-matrix)$/.exec(pathname)
+  if (projectTab && single && projectTab[1] === 'test-plans') return 'Project Releases'
   if (projectTab) return `Project ${PROJECT_TAB_TITLES[projectTab[1]]}`
 
   const segments = pathname.split('/').filter(Boolean)

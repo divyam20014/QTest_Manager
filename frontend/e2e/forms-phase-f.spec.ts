@@ -84,8 +84,11 @@ test('data tables have accessible names; inputs that only had a placeholder are 
   await page.getByRole('link', { name: 'Labelled Inputs Project' }).click()
   // ADR-131: Plan (was Planning) holds suites and plans, and in a second section builds and releases.
   await page.getByRole('navigation', { name: 'Project sections' }).getByRole('link', { name: 'Plan', exact: true }).click()
-  for (const name of ['New suite name', 'New plan name']) {
-    await expect(page.getByRole('textbox', { name })).toBeVisible()
+  for (const [button, field] of [['New Suite', /^Suite name/], ['New Plan', /^Plan name/]] as const) {
+    await page.getByRole('button', { name: button }).click()
+    await expect(page.getByRole('dialog').getByRole('textbox', { name: field })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
   }
   await page.getByRole('tab', { name: 'Releases & builds' }).click()
   for (const name of ['New build name', 'New release name']) {

@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs'
+
 import { describe, expect, it } from 'vitest'
 
+import { buildCrumbs } from '@/lib/breadcrumbs'
 import { getPageTitle } from '@/lib/pageTitle'
 
 describe('page titles (ADR-114)', () => {
@@ -44,5 +47,24 @@ describe('record page titles inside a project (ADR-127)', () => {
     expect(getPageTitle(`/projects/${P}/defects/new`)).toBe('New Defect')
     expect(getPageTitle(`/projects/${P}/tasks/${ID}`)).toBe('Task Detail')
     expect(getPageTitle(`/projects/${P}/tasks`)).toBe('Project Work items')
+  })
+})
+
+describe('every page has a real name', () => {
+  const app = readFileSync('src/App.tsx', 'utf8').split('<AppShell />')[1]
+  const paths = [...app.matchAll(/path="(\/[^":*]*)"/g)].map((m) => m[1]).filter((p) => !['/admin', '/brd', '/execution'].includes(p)) // redirects
+
+  it('in the browser tab', () => {
+    expect(paths.length).toBeGreaterThan(20)
+    for (const path of paths) expect(getPageTitle(path), path).not.toBe('Q-Vera')
+    expect(getPageTitle('/ai')).toBe('AI')
+    expect(getPageTitle('/projects/3f2a9c1e-1111-4222-8333-444455556666/traceability-matrix')).toBe('Project Traceability Matrix')
+  })
+
+  it('in the breadcrumb', () => {
+    for (const path of paths) {
+      for (const crumb of buildCrumbs(path)) expect(crumb.label, path).toMatch(/^[A-Z]/)
+    }
+    expect(buildCrumbs('/reporting/builder').at(-1)?.label).toBe('Report builder')
   })
 })

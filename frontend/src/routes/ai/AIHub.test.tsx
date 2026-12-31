@@ -115,6 +115,25 @@ beforeEach(() => {
 })
 
 describe('AI page (ADR-229)', () => {
+  it('has a section per kind of work, and old tab links still open their view (ADR-240)', async () => {
+    permissions = ['ai.agent.run', 'ai.agent.manage']
+    setup('/ai?tab=tasks')
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Agents', 'Activity'])
+    expect(screen.getByRole('tab', { name: 'Activity' })).toHaveAttribute('aria-selected', 'true')
+    const views = screen.getByRole('group', { name: 'Activity sections' })
+    expect(within(views).getAllByRole('button').map((b) => b.textContent)).toEqual(['Reviews', 'Reports', 'Tasks'])
+    expect(within(views).getByRole('button', { name: 'Tasks' })).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(screen.getByRole('tab', { name: 'Agents' }))
+    expect(await screen.findByTestId('ai-agent-list')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Analytics' })).toBeInTheDocument()
+  })
+
+  it('shows no switch for a section with one view, and falls back to the agents for a link you may not open', async () => {
+    setup('/ai?tab=analytics')
+    expect(await screen.findByTestId('ai-agent-list')).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Agents sections' })).not.toBeInTheDocument()
+  })
+
   it('lists the agents with what each can do, and filters them', async () => {
     setup()
     const list = await screen.findByTestId('ai-agent-list')

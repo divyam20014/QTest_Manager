@@ -46,7 +46,7 @@ async function fillEnvironment(page: Page, value: string) {
   await page.locator('#df-environment-text').fill(value)
 }
 
-test('create: six sections, inline validation, every mandatory field, labels, a linked test case', async ({ page }) => {
+test('create: a short form with More details, inline validation, every mandatory field, labels, a linked test case', async ({ page }) => {
   test.setTimeout(180_000)
   await page.setViewportSize({ width: 1440, height: 900 })
   await signIn(page)
@@ -65,16 +65,14 @@ test('create: six sections, inline validation, every mandatory field, labels, a 
   // A pop-up over the list, not a page of its own: the dialog is up and the Defects list is still behind it.
   await expect(page.getByRole('dialog', { name: 'New Defect' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Defects', level: 1 })).toBeVisible()
-  for (const name of ['Defect Overview', 'Reproduction Details', 'Environment & Evidence', 'Classification', 'Ownership & Tracking', 'Traceability']) {
-    await expect(page.getByRole('button', { name: new RegExp(name) })).toBeVisible()
+  // One short form (ADR-240): every required field is in view of the page, the optional ones are behind "More details".
+  for (const id of ['project', 'title', 'description', 'expected', 'actual', 'severity', 'priority']) {
+    await expect(page.locator(`#df-${id}`).first()).toBeVisible()
   }
-  // The sections with required fields start open; the optional ones start closed.
-  for (const name of ['Defect Overview', 'Reproduction Details', 'Environment & Evidence', 'Classification']) {
-    await expect(page.getByRole('button', { name: new RegExp(name) })).toHaveAttribute('aria-expanded', 'true')
-  }
-  for (const name of ['Ownership & Tracking', 'Traceability']) {
-    await expect(page.getByRole('button', { name: new RegExp(name) })).toHaveAttribute('aria-expanded', 'false')
-  }
+  const more = page.getByRole('button', { name: /More details/ })
+  await expect(more).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.locator('#df-labels')).toBeHidden()
+  await expect(page.getByRole('button', { name: /Defect Overview|Traceability/ })).toHaveCount(0)
   // The generated ID is not shown while creating; Reporter and Date Reported are not on the form at all (3.5).
   await expect(page.locator('#df-display-id')).toHaveCount(0)
   await expect(page.locator('#df-reporter')).toHaveCount(0)
@@ -94,7 +92,9 @@ test('create: six sections, inline validation, every mandatory field, labels, a 
   await expect(page.getByText('Actual result is required').first()).toBeVisible()
   await expect(page.getByText('Environment is required').first()).toBeVisible()
   await expect(page.getByText('Severity is required').first()).toBeVisible()
-  await expect(page.getByText(/to fix/).first()).toBeVisible()
+  // It goes to the first field to fix, and More details stays closed: nothing required is in it.
+  await expect(page.locator('#df-title')).toBeFocused()
+  await expect(more).toHaveAttribute('aria-expanded', 'false')
   await expect(page.locator('#df-title')).toHaveValue('abc')
 
   // Fill it in.
@@ -107,8 +107,8 @@ test('create: six sections, inline validation, every mandatory field, labels, a 
   await page.fill('#df-actual', 'The total is unchanged')
   await fillEnvironment(page, 'Staging, Chrome 130')
   await nativeSelect(page, 'Severity').selectOption('High')
-  // Labels and test case links are in the Traceability section, which starts closed.
-  await page.getByRole('button', { name: /Traceability/ }).click()
+  // Labels and test case links are optional.
+  await more.click()
   // Labels: Enter or the Add button; lower-cased; a duplicate is refused.
   await page.fill('#df-labels', 'Regression')
   await page.keyboard.press('Enter')
