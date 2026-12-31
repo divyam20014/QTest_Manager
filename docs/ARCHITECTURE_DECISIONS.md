@@ -3427,4 +3427,5 @@ The owner decided on 2026-12-29:
 
 **Not done, on purpose.**
 - No external model is approved: that needs the owner's API keys and a passed quality check.
+- `qwen3.5:4b` does not replace `qwen3:4b`. It scored lower on BRD recall, the domain check and defect quotes, and was no faster overall (`docs/product-expansion/AI_PERFORMANCE.md`).
 - No model is chosen by input size or current load.

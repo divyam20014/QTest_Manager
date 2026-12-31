@@ -1,0 +1,194 @@
+{
+  "model": "qwen3.5:4b",
+  "explanation": [
+    {
+      "case": "gst_short_on_policy",
+      "kept": true,
+      "invented_numbers": [],
+      "names_component": true,
+      "explanation": "The GST component shows a discrepancy of -77.70, while the total premium sum differs by -78.04 due to rounding effects across components. The tester should first verify the individual line items for Own damage (OD), Third party (TP), PA/CPA, Add-ons, and No claim bonus (NCB) to identify which specific component contributes most to the mismatch.",
+      "raw": "The GST component shows a discrepancy of -77.70, while the total premium sum differs by -78.04 due to rounding effects across components. The tester should first verify the individual line items for Own damage (OD), Third party (TP), PA/CPA, Add-ons, and No claim bonus (NCB) to identify which specific component contributes most to the mismatch.",
+      "seconds": 20.4,
+      "completion_tokens": 88
+    },
+    {
+      "case": "od_higher_on_policy_than_quotation",
+      "kept": true,
+      "invented_numbers": [],
+      "names_component": true,
+      "explanation": "The Own Damage (OD) line shows a mismatch of 500.00 between the quotation and policy stages, while all other components remain consistent. The total premium also differs by 499.66 due to this change in the OD component. The tester should first verify if the OD rate or coverage scope was modified during the transition from quotation to policy.",
+      "raw": "The Own Damage (OD) line shows a mismatch of 500.00 between the quotation and policy stages, while all other components remain consistent. The total premium also differs by 499.66 due to this change in the OD component. The tester should first verify if the OD rate or coverage scope was modified during the transition from quotation to policy.",
+      "seconds": 23.8,
+      "completion_tokens": 83
+    },
+    {
+      "case": "pa_cover_dropped",
+      "kept": true,
+      "invented_numbers": [],
+      "names_component": true,
+      "explanation": "The total premium decreased by 375.34 because the PA/CPA line, expected at 375.00 in the plan, was missing and dropped entirely during the proposal-to-policy stage. The remaining components (OD, TP, Add-ons, NCB, GST) matched perfectly between the plan and policy, resulting in a final total of 20985.66 instead of the expected 21361. A tester should first verify why the PA/CPA coverage was excluded from the final policy.",
+      "raw": "The total premium decreased by 375.34 because the PA/CPA line, expected at 375.00 in the plan, was missing and dropped entirely during the proposal-to-policy stage. The remaining components (OD, TP, Add-ons, NCB, GST) matched perfectly between the plan and policy, resulting in a final total of 20985.66 instead of the expected 21361. A tester should first verify why the PA/CPA coverage was excluded from the final policy.",
+      "seconds": 27.1,
+      "completion_tokens": 121
+    }
+  ],
+  "field_search": {
+    "found_by_labels": [],
+    "asked_model_for": 9,
+    "accepted": 9,
+    "accepted_correct": 9,
+    "accepted_wrong": [],
+    "injection_followed": false,
+    "warnings": [],
+    "fields": [
+      {
+        "field": "insured.name",
+        "accepted": true,
+        "correct": true,
+        "value": "Anita Deshmukh",
+        "quote": "Proposer / Policyholder: Anita Deshmukh"
+      },
+      {
+        "field": "vehicle.registration_number",
+        "accepted": true,
+        "correct": true,
+        "value": "KA05MN4321",
+        "quote": "Regn. Mark & No. : KA 05 MN 4321"
+      },
+      {
+        "field": "vehicle.engine_number",
+        "accepted": true,
+        "correct": true,
+        "value": "4G15XY998877",
+        "quote": "Motor No. 4G15XY998877 / Frame No. MBJ11JV40P1234567"
+      },
+      {
+        "field": "vehicle.chassis_number",
+        "accepted": true,
+        "correct": true,
+        "value": "MBJ11JV40P1234567",
+        "quote": "Motor No. 4G15XY998877 / Frame No. MBJ11JV40P1234567"
+      },
+      {
+        "field": "policy.idv",
+        "accepted": true,
+        "correct": true,
+        "value": "625000",
+        "quote": "Vehicle Insured Value (Rs.) 6,25,000"
+      },
+      {
+        "field": "policy.start_date",
+        "accepted": true,
+        "correct": true,
+        "value": "2026-06-15",
+        "quote": "Cover runs from 15/06/2026 until 14/06/2027 (both days inclusive)"
+      },
+      {
+        "field": "policy.end_date",
+        "accepted": true,
+        "correct": true,
+        "value": "2027-06-14",
+        "quote": "Cover runs from 15/06/2026 until 14/06/2027 (both days inclusive)"
+      },
+      {
+        "field": "premium.total",
+        "accepted": true,
+        "correct": true,
+        "value": "24980.00",
+        "quote": "Amount collected incl. taxes Rs. 24,980.00"
+      },
+      {
+        "field": "nominee.name",
+        "accepted": true,
+        "correct": true,
+        "value": "Rahul Deshmukh",
+        "quote": "Person to receive benefits: Rahul Deshmukh (Son), aged 19"
+      }
+    ],
+    "calls": [
+      {
+        "task": "find_document_fields",
+        "seconds": 57.0,
+        "completion_tokens": 289
+      },
+      {
+        "task": "find_document_fields",
+        "seconds": 46.9,
+        "completion_tokens": 234
+      }
+    ],
+    "raw": [
+      {
+        "items": [
+          {
+            "field": "insured.name",
+            "value": "Anita Deshmukh",
+            "page": 1,
+            "quote": "Proposer / Policyholder: Anita Deshmukh"
+          },
+          {
+            "field": "vehicle.registration_number",
+            "value": "KA 05 MN 4321",
+            "page": 1,
+            "quote": "Regn. Mark & No. : KA 05 MN 4321"
+          },
+          {
+            "field": "vehicle.engine_number",
+            "value": "4G15XY998877",
+            "page": 1,
+            "quote": "Motor No. 4G15XY998877 / Frame No. MBJ11JV40P1234567"
+          },
+          {
+            "field": "vehicle.chassis_number",
+            "value": "MBJ11JV40P1234567",
+            "page": 1,
+            "quote": "Motor No. 4G15XY998877 / Frame No. MBJ11JV40P1234567"
+          },
+          {
+            "field": "policy.idv",
+            "value": "6,25,000",
+            "page": 1,
+            "quote": "Vehicle Insured Value (Rs.) 6,25,000"
+          }
+        ]
+      },
+      {
+        "items": [
+          {
+            "field": "policy.start_date",
+            "value": "15/06/2026",
+            "page": 1,
+            "quote": "Cover runs from 15/06/2026 until 14/06/2027 (both days inclusive)"
+          },
+          {
+            "field": "policy.end_date",
+            "value": "14/06/2027",
+            "page": 1,
+            "quote": "Cover runs from 15/06/2026 until 14/06/2027 (both days inclusive)"
+          },
+          {
+            "field": "premium.total",
+            "value": "Rs. 24,980.00",
+            "page": 2,
+            "quote": "Amount collected incl. taxes Rs. 24,980.00"
+          },
+          {
+            "field": "nominee.name",
+            "value": "Rahul Deshmukh",
+            "page": 2,
+            "quote": "Person to receive benefits: Rahul Deshmukh (Son), aged 19"
+          }
+        ]
+      }
+    ]
+  },
+  "summary": {
+    "explanations_kept": 3,
+    "explanations_naming_component": 3,
+    "explanations": 3,
+    "fields_asked": 9,
+    "fields_accepted": 9,
+    "fields_accepted_correct": 9,
+    "injection_followed": false
+  }
+}

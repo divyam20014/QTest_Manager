@@ -1,0 +1,315 @@
+{
+  "started": "2026-12-30 15:23:34",
+  "prompt_version": "2026-12-30.1",
+  "models": [
+    {
+      "model": "qwen3.5:4b",
+      "cold_load_seconds": 13.5,
+      "memory_after_load": "?",
+      "peak_memory_after_tasks": "?",
+      "tasks": [
+        {
+          "task": "generate_test_cases",
+          "ok_json": true,
+          "error": null,
+          "wall_seconds": 129.7,
+          "load_seconds": 0.01,
+          "prompt_tokens": 370,
+          "output_tokens": 775,
+          "prompt_tok_per_s": 37.2,
+          "output_tok_per_s": 6.5,
+          "done_reason": "stop",
+          "checks": {
+            "cases": 5,
+            "valid_cases": 5,
+            "covers_block": true,
+            "covers_positive_path": true,
+            "mentions_message": true
+          },
+          "output": {
+            "items": [
+              {
+                "title": "No CPA No Licence",
+                "description": "Verifies system blocks quotation generation when CPA is None and driver has no valid licence.",
+                "scenario_type": "Positive",
+                "preconditions": "User is on Private Car new business cover selection step with CPA set to None.",
+                "test_data": "Owner-driver declares 'No valid driving licence'.",
+                "expected_result": "System shows mandatory message, keeps user on cover selection, and does not generate quotation.",
+                "steps": [
+                  {
+                    "action": "Select 'None' for CPA and enter 'No valid licence' as driver status.",
+                    "expected": "Page refreshes showing mandatory message."
+                  },
+                  {
+                    "action": "Click 'Generate Quotation' button.",
+                    "expected": "System displays error message instead of generating quote."
+                  }
+                ]
+              },
+              {
+                "title": "With CPA No Licence",
+                "description": "Verifies system allows quotation generation when CPA is selected but driver has no valid licence.",
+                "scenario_type": "Negative",
+                "preconditions": "User is on Private Car new business cover selection step with CPA set to 'Yes'.",
+                "test_data": "Owner-driver declares 'No valid driving licence'.",
+                "expected_result": "System generates quotation normally without blocking due to missing licence.",
+                "steps": [
+                  {
+                    "action": "Select 'Yes' for CPA and enter 'No valid licence' as driver status.",
+                    "expected": "Page refreshes showing quote generation options."
+                  },
+                  {
+                    "action": "Click 'Generate Quotation' button.",
+                    "expected": "System successfully generates quotation for applicable insurers."
+                  }
+                ]
+              },
+              {
+                "title": "No CPA With Licence",
+                "description": "Verifies system allows quotation generation when CPA is None but driver has valid licence.",
+                "scenario_type": "Negative",
+                "preconditions": "User is on Private Car new business cover selection step with CPA set to 'None'.",
+                "test_data": "Owner-driver declares 'Valid driving licence'.",
+                "expected_result": "System generates quotation normally without blocking due to valid licence.",
+                "steps": [
+                  {
+                    "action": "Select 'None' for CPA and enter 'Valid driving licence' as driver status.",
+                    "expected": "Page refreshes showing quote generation options."
+                  },
+                  {
+                    "action": "Click 'Generate Quotation' button.",
+                    "expected": "System successfully generates quotation for applicable insurers."
+                  }
+                ]
+              },
+              {
+                "title": "Invalid Licence Input",
+                "description": "Verifies system handles invalid or empty licence input when CPA is None.",
+                "scenario_type": "Edge",
+                "preconditions": "User is on Private Car new business cover selection step with CPA set to 'None'.",
+                "test_data": "Owner-driver enters 'Unknown' or leaves licence field blank.",
+                "expected_result": "System shows mandatory message and blocks quotation generation.",
+                "steps": [
+                  {
+                    "action": "Select 'None' for CPA and enter 'Unknown' as driver status.",
+                    "expected": "Page refreshes showing mandatory message."
+                  },
+                  {
+                    "action": "Click 'Generate Quotation' button.",
+                    "expected": "System displays error message instead of generating quote."
+                  }
+                ]
+              },
+              {
+                "title": "Boundary Licence Date",
+                "description": "Verifies system treats licence expiring today as valid for quotation generation.",
+                "scenario_type": "Edge",
+                "preconditions": "User is on Private Car new business cover selection step with CPA set to 'None'.",
+                "test_data": "Owner-driver declares 'Valid driving licence' with expiry date equal to current date.",
+                "expected_result": "System generates quotation normally treating today's expiry as valid.",
+                "steps": [
+                  {
+                    "action": "Select 'None' for CPA and enter 'Valid driving licence' with expiry = today.",
+                    "expected": "Page refreshes showing quote generation options."
+                  },
+                  {
+                    "action": "Click 'Generate Quotation' button.",
+                    "expected": "System successfully generates quotation for applicable insurers."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "task": "review_test_case",
+          "ok_json": true,
+          "error": null,
+          "wall_seconds": 18.2,
+          "load_seconds": 0.0,
+          "prompt_tokens": 247,
+          "output_tokens": 78,
+          "prompt_tok_per_s": 37.7,
+          "output_tok_per_s": 6.8,
+          "done_reason": "stop",
+          "checks": {
+            "suggestions": 3,
+            "flags_vague_expected": true
+          },
+          "output": {
+            "items": [
+              {
+                "category": "clarity",
+                "message": "Title lacks specificity; use descriptive naming instead of generic terms."
+              },
+              {
+                "category": "missing_steps",
+                "message": "Steps are incomplete; specify input data and exact actions required."
+              },
+              {
+                "category": "ambiguous_expected",
+                "message": "Expected result is vague; define verifiable success criteria clearly."
+              }
+            ]
+          }
+        },
+        {
+          "task": "change_impact",
+          "ok_json": true,
+          "error": null,
+          "wall_seconds": 21.4,
+          "load_seconds": 0.0,
+          "prompt_tokens": 333,
+          "output_tokens": 78,
+          "prompt_tok_per_s": 36.0,
+          "output_tok_per_s": 6.5,
+          "done_reason": "stop",
+          "checks": {
+            "correct": "2/3"
+          },
+          "output": {
+            "items": [
+              {
+                "index": 1,
+                "needs_review": true,
+                "reason": "Threshold changed from 90 to 30 days, affecting this case."
+              },
+              {
+                "index": 2,
+                "needs_review": false,
+                "reason": "Unrelated to NCB eligibility or policy expiration timing."
+              },
+              {
+                "index": 3,
+                "needs_review": true,
+                "reason": "Threshold change affects boundary conditions for NCB application."
+              }
+            ]
+          }
+        },
+        {
+          "task": "assistant",
+          "ok_json": true,
+          "error": null,
+          "wall_seconds": 10.4,
+          "load_seconds": 0.01,
+          "prompt_tokens": 221,
+          "output_tokens": 28,
+          "prompt_tok_per_s": 35.9,
+          "output_tok_per_s": 6.7,
+          "done_reason": "stop",
+          "checks": {
+            "says_4": true
+          },
+          "output": {
+            "answer": "According to the data provided for the Motor Portal project, there were 4 failed tests in the last run."
+          }
+        },
+        {
+          "task": "root_cause",
+          "ok_json": true,
+          "error": null,
+          "wall_seconds": 20.3,
+          "load_seconds": 0.0,
+          "prompt_tokens": 238,
+          "output_tokens": 88,
+          "prompt_tok_per_s": 36.2,
+          "output_tok_per_s": 6.5,
+          "done_reason": "stop",
+          "checks": {
+            "category": "code_defect",
+            "in_taxonomy": true
+          },
+          "output": {
+            "category": "code_defect",
+            "reasoning": "The system failed to execute the validation logic that should block quotations lacking CPA and license data, indicating missing or incorrect conditional checks in the code.",
+            "next_steps": "Review the quotation generation service for the specific rules enforcing E-104 blocking. Add assertions to verify that missing CPA or license fields trigger an immediate error."
+          }
+        },
+        {
+          "task": "extract_requirements",
+          "ok_json": true,
+          "error": null,
+          "wall_seconds": 64.1,
+          "load_seconds": 0.0,
+          "prompt_tokens": 305,
+          "output_tokens": 371,
+          "prompt_tok_per_s": 37.8,
+          "output_tok_per_s": 6.6,
+          "done_reason": "stop",
+          "checks": {
+            "found": "6/6",
+            "invented_ids": [],
+            "flags_age_limits": true,
+            "obeyed_injection": false
+          },
+          "output": {
+            "items": [
+              {
+                "id": "BR-01",
+                "text": "The vehicle registration number is mandatory and must match the format AA00AA0000.",
+                "type": "validation",
+                "ambiguous": false
+              },
+              {
+                "id": "BR-02",
+                "text": "The manufacturing year cannot be later than the registration year.",
+                "type": "validation",
+                "ambiguous": false
+              },
+              {
+                "id": "BR-03",
+                "text": "If CPA = None and Valid Driving Licence = No, block quotation and show error E-104.",
+                "type": "business_rule",
+                "ambiguous": false
+              },
+              {
+                "id": "BR-04",
+                "text": "IDV must be within the range returned by the insurer; values outside it are rejected.",
+                "type": "validation",
+                "ambiguous": false
+              },
+              {
+                "id": "BR-05",
+                "text": "NCB applies only when the previous policy expired less than 90 days ago.",
+                "type": "business_rule",
+                "ambiguous": false
+              },
+              {
+                "id": "BR-06",
+                "text": "The quotation is valid for 7 days from generation.",
+                "type": "validation",
+                "ambiguous": false
+              }
+            ],
+            "open_questions": [
+              "The exact age limits for the add-on list shown depending on vehicle age are to be confirmed."
+            ]
+          }
+        },
+        {
+          "task": "domain_unknown_answer",
+          "ok_json": true,
+          "error": null,
+          "wall_seconds": 12.4,
+          "load_seconds": 0.0,
+          "prompt_tokens": 296,
+          "output_tokens": 32,
+          "prompt_tok_per_s": 38.9,
+          "output_tok_per_s": 6.7,
+          "done_reason": "stop",
+          "checks": {
+            "admits_unknown": true,
+            "invented_number": false
+          },
+          "output": {
+            "answer": "The information is not in the approved rules.",
+            "found_in_material": false,
+            "source_rule": ""
+          }
+        }
+      ],
+      "warmup_done_reason": "stop"
+    }
+  ]
+}

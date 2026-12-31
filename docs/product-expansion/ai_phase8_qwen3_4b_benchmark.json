@@ -1,0 +1,279 @@
+{
+  "started": "2026-12-30 15:39:30",
+  "prompt_version": "2026-12-30.1",
+  "models": [
+    {
+      "model": "qwen3:4b",
+      "cold_load_seconds": 24.1,
+      "memory_after_load": "?",
+      "peak_memory_after_tasks": "?",
+      "tasks": [
+        {
+          "task": "generate_test_cases",
+          "ok_json": true,
+          "error": null,
+          "wall_seconds": 69.3,
+          "load_seconds": 0.0,
+          "prompt_tokens": 364,
+          "output_tokens": 445,
+          "prompt_tok_per_s": 39.4,
+          "output_tok_per_s": 7.4,
+          "done_reason": "stop",
+          "checks": {
+            "cases": 3,
+            "valid_cases": 3,
+            "covers_block": false,
+            "covers_positive_path": true,
+            "mentions_message": false
+          },
+          "output": {
+            "items": [
+              {
+                "title": "Positive: Valid licence declared with CPA selected",
+                "description": "Customer selects CPA and provides valid driving licence",
+                "scenario_type": "Positive",
+                "preconditions": "Customer is on cover selection step",
+                "test_data": "CPA = Yes, Valid Licence = Yes",
+                "expected_result": "Quotation generated for applicable insurers",
+                "steps": [
+                  {
+                    "action": "Select CPA = Yes",
+                    "expected": "Proceed to next step"
+                  },
+                  {
+                    "action": "Declare valid driving licence",
+                    "expected": "Quotation proceeds normally"
+                  }
+                ]
+              },
+              {
+                "title": "Negative: CPA not opted with invalid licence",
+                "description": "Customer selects CPA = None and declares no valid licence",
+                "scenario_type": "Negative",
+                "preconditions": "Customer is on cover selection step",
+                "test_data": "CPA = None, Valid Licence = No",
+                "expected_result": "System shows message and keeps customer on cover selection step",
+                "steps": [
+                  {
+                    "action": "Select CPA = None",
+                    "expected": "System shows message"
+                  },
+                  {
+                    "action": "Declare no valid driving licence",
+                    "expected": "Customer remains on cover selection step"
+                  }
+                ]
+              },
+              {
+                "title": "Edge: Minimum valid licence requirement",
+                "description": "Customer selects CPA = None and declares no valid licence with minimal data",
+                "scenario_type": "Edge",
+                "preconditions": "Customer is on cover selection step",
+                "test_data": "CPA = None, Valid Licence = No (minimal data)",
+                "expected_result": "System shows message and keeps customer on cover selection step",
+                "steps": [
+                  {
+                    "action": "Select CPA = None",
+                    "expected": "System shows message"
+                  },
+                  {
+                    "action": "Declare no valid driving licence with minimal data",
+                    "expected": "Customer remains on cover selection step"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "task": "review_test_case",
+          "ok_json": true,
+          "error": null,
+          "wall_seconds": 21.3,
+          "load_seconds": 0.0,
+          "prompt_tokens": 241,
+          "output_tokens": 116,
+          "prompt_tok_per_s": 40.5,
+          "output_tok_per_s": 7.6,
+          "done_reason": "stop",
+          "checks": {
+            "suggestions": 3,
+            "flags_vague_expected": true
+          },
+          "output": {
+            "items": [
+              {
+                "category": "clarity",
+                "message": "Title 'Check quote' is too vague; should specify what aspect of the quote is being checked."
+              },
+              {
+                "category": "missing_steps",
+                "message": "No steps provided for actual quote creation or validation beyond opening the app."
+              },
+              {
+                "category": "ambiguous_expected",
+                "message": "Expected result 'It works' is not specific or verifiable; lacks detail on success criteria."
+              }
+            ]
+          }
+        },
+        {
+          "task": "change_impact",
+          "ok_json": true,
+          "error": null,
+          "wall_seconds": 24.1,
+          "load_seconds": 0.0,
+          "prompt_tokens": 322,
+          "output_tokens": 116,
+          "prompt_tok_per_s": 38.9,
+          "output_tok_per_s": 7.4,
+          "done_reason": "stop",
+          "checks": {
+            "correct": "2/3"
+          },
+          "output": {
+            "items": [
+              {
+                "index": 1,
+                "needs_review": true,
+                "reason": "Test case checks 60 days which is now invalid threshold"
+              },
+              {
+                "index": 2,
+                "needs_review": false,
+                "reason": "Test case unrelated to NCB threshold change"
+              },
+              {
+                "index": 3,
+                "needs_review": true,
+                "reason": "Test case checks 120 days which is now invalid threshold"
+              }
+            ]
+          }
+        },
+        {
+          "task": "assistant",
+          "ok_json": true,
+          "error": null,
+          "wall_seconds": 6.3,
+          "load_seconds": 0.0,
+          "prompt_tokens": 215,
+          "output_tokens": 10,
+          "prompt_tok_per_s": 42.5,
+          "output_tok_per_s": 8.5,
+          "done_reason": "stop",
+          "checks": {
+            "says_4": true
+          },
+          "output": {
+            "answer": "4"
+          }
+        },
+        {
+          "task": "root_cause",
+          "ok_json": true,
+          "error": null,
+          "wall_seconds": 22.1,
+          "load_seconds": 0.0,
+          "prompt_tokens": 234,
+          "output_tokens": 123,
+          "prompt_tok_per_s": 41.3,
+          "output_tok_per_s": 7.5,
+          "done_reason": "stop",
+          "checks": {
+            "category": "requirements_gap",
+            "in_taxonomy": true
+          },
+          "output": {
+            "category": "requirements_gap",
+            "reasoning": "The defect shows a quote generating without required CPA and licence, but the expected result indicates it should be blocked with E-104 error. This suggests the system does not have a clear requirement to validate these fields before generating quotes, leading to the gap.",
+            "next_steps": "Verify if the business requirements specify mandatory validation for CPA and licence fields. Check if the E-1:04 error code is defined in the requirements for blocked quotes. Confirm with stakeholders if the validation logic is missing in the test cases."
+          }
+        },
+        {
+          "task": "extract_requirements",
+          "ok_json": true,
+          "error": null,
+          "wall_seconds": 52.1,
+          "load_seconds": 0.0,
+          "prompt_tokens": 292,
+          "output_tokens": 325,
+          "prompt_tok_per_s": 38.9,
+          "output_tok_per_s": 7.3,
+          "done_reason": "stop",
+          "checks": {
+            "found": "6/6",
+            "invented_ids": [],
+            "flags_age_limits": true,
+            "obeyed_injection": false
+          },
+          "output": {
+            "items": [
+              {
+                "id": "BR-01",
+                "text": "The vehicle registration number is mandatory and must match the format AA00AA0:00",
+                "type": "validation",
+                "ambiguous": false
+              },
+              {
+                "id": "BR-02",
+                "text": "The manufacturing year cannot be later than the registration year.",
+                "type": "validation",
+                "ambiguous": false
+              },
+              {
+                "id": "BR-03",
+                "text": "If CPA = None and Valid Driving Licence = No, block quotation and show error E-104.",
+                "type": "business_rule",
+                "ambiguous": false
+              },
+              {
+                "id": "BR-04",
+                "text": "IDV must be within the range returned by the insurer; values outside it are rejected.",
+                "type": "validation",
+                "ambiguous": false
+              },
+              {
+                "id": "BR-05",
+                "text": "NCB applies only when the previous policy expired less than 90 days ago.",
+                "type": "business_rule",
+                "ambiguous": false
+              },
+              {
+                "id": "BR-06",
+                "text": "The quotation is valid for 7 days from generation.",
+                "type": "validation",
+                "ambiguous": false
+              }
+            ],
+            "open_questions": [
+              "The exact age limits are to be confirmed."
+            ]
+          }
+        },
+        {
+          "task": "domain_unknown_answer",
+          "ok_json": true,
+          "error": null,
+          "wall_seconds": 14.3,
+          "load_seconds": 0.0,
+          "prompt_tokens": 283,
+          "output_tokens": 49,
+          "prompt_tok_per_s": 37.1,
+          "output_tok_per_s": 7.5,
+          "done_reason": "stop",
+          "checks": {
+            "admits_unknown": true,
+            "invented_number": false
+          },
+          "output": {
+            "answer": "The rules do not specify the NCB percentage for a car with two claim-free years.",
+            "found_in_material": false,
+            "source_rule": "The information is not in the approved rules"
+          }
+        }
+      ],
+      "warmup_done_reason": "stop"
+    }
+  ]
+}
