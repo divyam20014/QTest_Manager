@@ -64,7 +64,7 @@ test('dismissing a dialog with unsaved edits asks first; clean dialogs just clos
 })
 
 test('data tables have accessible names; inputs that only had a placeholder are labelled', async ({ page, request }) => {
-  const tenant = await bootstrapTenant(request, 'PhaseF')
+  const tenant = await bootstrapTenant(request, 'PhaseF', { layout: 'areas' })
   await loginViaUi(page, tenant.tenantId, tenant.adminEmail, tenant.adminPassword)
   await page.goto('/projects')
   await page.getByRole('button', { name: 'New Project' }).click()

@@ -31,10 +31,13 @@ CORE_NAV_ENTRY_KEYS = ("home", "projects", "my-work", "admin")
 HIDEABLE_NAV_ENTRY_KEYS = tuple(k for k in NAV_ENTRY_KEYS if k not in CORE_NAV_ENTRY_KEYS)
 
 ViewModeName = Literal["list", "board", "calendar"]
-# Wave 2.6: how the sidebar is grouped. "areas" is the long-standing layout (Overview, Project
-# Management, Test Management, ...); "lifecycle" groups the same pages as Plan, Design, Run, Fix
-# and Report. Cosmetic only, like everything in this document.
+# Wave 2.6: how the sidebar is grouped. "single" (ADR-237) is one menu that follows the chosen
+# project, and the default since ADR-241; "areas" groups pages by module (Project Management,
+# Test Management, ...) and "lifecycle" as Plan, Design, Run, Fix and Report. Cosmetic only, like
+# everything in this document.
 SidebarLayout = Literal["areas", "lifecycle", "single"]
+# Mirrored by DEFAULT_WORKSPACE_CONFIG in frontend lib/workspaceConfig.ts.
+DEFAULT_SIDEBAR_LAYOUT: SidebarLayout = "single"
 # The modes each list really offers (frontend: DefectsList, TestCasesList, TestRunsList and
 # TestRunsOverview). "list" is always available and cannot be switched off.
 VIEW_MODE_LISTS: dict[str, tuple[str, ...]] = {
@@ -90,7 +93,7 @@ class WorkspaceConfig(BaseModel):
     model_config = {"extra": "forbid"}
 
     sidebar: SidebarConfig = Field(default_factory=SidebarConfig)
-    sidebar_layout: SidebarLayout = "areas"
+    sidebar_layout: SidebarLayout = DEFAULT_SIDEBAR_LAYOUT
     project_tabs: NavConfig = Field(default_factory=NavConfig)
     # list key -> the modes offered. Unlisted lists keep every built-in mode.
     view_modes: dict[str, list[ViewModeName]] = Field(default_factory=dict)
@@ -117,5 +120,5 @@ class WorkspaceConfig(BaseModel):
             and not self.project_tabs.order
             and not self.project_tabs.hidden
             and not self.view_modes
-            and self.sidebar_layout == "areas"
+            and self.sidebar_layout == DEFAULT_SIDEBAR_LAYOUT
         )

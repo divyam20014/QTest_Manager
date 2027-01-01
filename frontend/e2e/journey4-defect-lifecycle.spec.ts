@@ -27,10 +27,10 @@ test('Re-verdicting a failed step to Pass flips the case back to Passed, and the
   await page.fill('#region', 'North America')
   await page.click('button:has-text("Create Project")')
   await page.click('a:has-text("Apex Motor Claims Modernization")')
-  await page.click('nav[aria-label="Project sections"] >> text=Team')
+  await page.click('[data-testid="nav-project-team"]')
   await page.waitForSelector('text=Team Members')
 
-  await page.click('nav[aria-label="Project sections"] >> text=Test Cases')
+  await page.click('[data-testid="nav-test-cases"]')
   await page.click('button:has-text("New Test Case")')
   await page.waitForSelector('text=New Test Case')
   await createTestCaseViaForm(page, {
@@ -51,10 +51,10 @@ test('Re-verdicting a failed step to Pass flips the case back to Passed, and the
 
   await page.click('a:has(svg.lucide-arrow-left):has-text("Test Cases")')
   await page.waitForSelector('text=Verify Total Loss Settlement Calculation', { timeout: 10000 })
-  await page.click('a:has(svg.lucide-arrow-left):has-text("Apex Motor Claims Modernization")')
-  await page.click('nav[aria-label="Project sections"] >> text=Team')
+  await page.click('[data-testid="nav-project-overview"]')
+  await page.click('[data-testid="nav-project-team"]')
   await page.waitForSelector('text=Team Members', { timeout: 10000 })
-  await page.click('main a:has-text("Test Runs")')
+  await page.click('[data-testid="nav-test-runs"]')
   await page.click('button:has-text("New Test Run")')
   await page.waitForSelector('text=New Test Run')
   await page.fill('#run-name', 'Sprint 42 Motor Regression Cycle')
@@ -82,7 +82,7 @@ test('Re-verdicting a failed step to Pass flips the case back to Passed, and the
   const defectLink = page.getByRole('link', { name: /failed$/ }).first()
   await expect(defectLink).toBeVisible({ timeout: 10000 })
   await defectLink.click()
-  await page.waitForSelector('text=Traceability', { timeout: 10000 })
+  await page.waitForSelector('main >> text=Traceability', { timeout: 10000 })
   await changeDefectStatus(page, 'Open')
   await changeDefectStatus(page, 'Fixed')
   await changeDefectStatus(page, 'Verified')
@@ -189,7 +189,7 @@ test('Tester cannot close a defect', async ({ page, request }) => {
 
   await loginViaUi(page, tenant.tenantId, testerEmail, 'TesterPassw0rd1!')
   await page.goto(`/defects/${defect.id}`)
-  await page.waitForSelector('text=Traceability', { timeout: 10000 })
+  await page.waitForSelector('main >> text=Traceability', { timeout: 10000 })
   await changeDefectStatus(page, 'Verified')
 
   // The transition to Closed is Manager/Admin-only (ADR-026): the Tester

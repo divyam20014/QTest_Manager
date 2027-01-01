@@ -87,6 +87,13 @@ describe('normalizeWorkspaceConfig', () => {
     expect(normalizeWorkspaceConfig({ sidebar: 5, project_tabs: [], view_modes: 3 })).toEqual(DEFAULT_WORKSPACE_CONFIG)
   })
 
+  it('uses the single sidebar unless another layout is stored (ADR-241)', () => {
+    expect(normalizeWorkspaceConfig({}).sidebar_layout).toBe('single')
+    expect(normalizeWorkspaceConfig({ sidebar_layout: 'tree' }).sidebar_layout).toBe('single')
+    expect(normalizeWorkspaceConfig({ sidebar_layout: 'areas' }).sidebar_layout).toBe('areas')
+    expect(normalizeWorkspaceConfig({ sidebar_layout: 'lifecycle' }).sidebar_layout).toBe('lifecycle')
+  })
+
   it('drops unknown lists and modes and non-string ids', () => {
     const got = normalizeWorkspaceConfig({
       sidebar: { order: ['defects', 4], hidden: ['reports'] },

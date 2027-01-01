@@ -14,7 +14,7 @@ let t: RoleTenant
 
 test.beforeAll(async ({ playwright }) => {
   const request = await playwright.request.newContext()
-  t = await seedRoleTenant(request, 'NavExpand', { withData: true })
+  t = await seedRoleTenant(request, 'NavExpand', { withData: true, layout: 'areas' })
   await request.dispose()
 })
 

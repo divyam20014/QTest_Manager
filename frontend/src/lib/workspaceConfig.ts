@@ -30,7 +30,8 @@ export const DEFAULT_WORKSPACE_CONFIG: WorkspaceConfig = {
   sidebar: { order: [], hidden: [] },
   project_tabs: { order: [], hidden: [] },
   view_modes: {},
-  sidebar_layout: 'areas',
+  // ADR-241. Mirrors DEFAULT_SIDEBAR_LAYOUT on the API.
+  sidebar_layout: 'single',
 }
 
 export const WORKSPACE_QUERY_KEY = ['workspace-config'] as const
@@ -55,7 +56,8 @@ export function normalizeWorkspaceConfig(raw: unknown): WorkspaceConfig {
       view_modes[key] = modes
     }
   }
-  const sidebar_layout = r.sidebar_layout === 'lifecycle' || r.sidebar_layout === 'single' ? r.sidebar_layout : 'areas'
+  const sidebar_layout =
+    r.sidebar_layout === 'areas' || r.sidebar_layout === 'lifecycle' ? r.sidebar_layout : DEFAULT_WORKSPACE_CONFIG.sidebar_layout
   return { sidebar: section(r.sidebar), project_tabs: section(r.project_tabs), view_modes, sidebar_layout }
 }
 

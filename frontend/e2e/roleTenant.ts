@@ -32,9 +32,9 @@ export interface RoleTenant extends SeededTenant {
 export async function seedRoleTenant(
   request: APIRequestContext,
   prefix: string,
-  opts: { withData?: boolean } = {},
+  opts: { withData?: boolean; layout?: 'areas' | 'lifecycle' } = {},
 ): Promise<RoleTenant> {
-  const tenant = await bootstrapTenant(request, prefix)
+  const tenant = await bootstrapTenant(request, prefix, { layout: opts.layout })
   const suffix = tenant.tenantId.slice(0, 8)
   const login = await request.post(`${API_BASE_URL}/auth/login`, {
     data: { tenant_id: tenant.tenantId, email: tenant.adminEmail, password: tenant.adminPassword },

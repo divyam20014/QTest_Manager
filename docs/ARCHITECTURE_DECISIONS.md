@@ -3432,7 +3432,7 @@ The owner decided on 2026-12-29:
 
 ## ADR-237: A single sidebar that follows the project
 
-**Status:** Accepted, 2026-12-31. Optional: "By area" stays the default layout.
+**Status:** Accepted, 2026-12-31. The default layout since ADR-241; first released as an option.
 
 **Context.** A navigation audit found that the sidebar and the project tabs list the same pages (Test Cases, Test Runs, Defects, Reports), that Backlog, Sprints and Requirements appear under both Work items and Plan, and that the sidebar did not fit a 1366×768 screen.
 
@@ -3492,3 +3492,16 @@ The owner decided on 2026-12-29:
 **Consequences.** Some AI views and the optional defect fields take one more click. A tester who always sets an assignee opens More details once; the browser remembers it.
 
 **Not done, on purpose.** Builds and releases are still created in a row above their list: they need only a name and a date.
+
+## ADR-241: The single sidebar is the default layout
+
+**Status:** Accepted, 2027-01-01. Changes the default set in ADR-237.
+
+**Context.** ADR-237 shipped the single sidebar as an option so workspaces could compare it first. The product owner then chose it as the default.
+
+**Decision.**
+- **`sidebar_layout` defaults to `single`** in the API (`DEFAULT_SIDEBAR_LAYOUT`) and in the browser (`DEFAULT_WORKSPACE_CONFIG`). There is no migration: defaults are stored as NULL, so every organization that never changed its workspace settings moves to the new layout.
+- **A stored choice is kept.** "By area" is now saved like any other choice. An organization that had saved other workspace settings has its layout in the same document, so it keeps the layout it had.
+- **Browser tests get the default.** A spec about the project tab strip asks for the "areas" layout when it creates its organization.
+
+**Consequences.** People see a different menu the next time they open the application. An admin can go back in Admin > Navigation & layout. Until the settings have loaded, or when they cannot be read, the single sidebar is shown.

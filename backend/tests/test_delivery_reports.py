@@ -150,6 +150,7 @@ def test_an_empty_project_has_empty_sprint_and_fix_loop_reports(client, world) -
 
 def test_the_release_report_picks_the_nearest_unshipped_release(client, world) -> None:
     project = world["project"]
+    today = datetime.now(UTC).date()
     assert _report(client, project, "release-focus")["release"] is None
     shipped = _ok(
         client.post(
@@ -160,13 +161,13 @@ def test_the_release_report_picks_the_nearest_unshipped_release(client, world) -
     later = _ok(
         client.post(
             f"{API}/projects/{project}/releases",
-            json={"name": "Later", "release_date": "2027-06-01"},
+            json={"name": "Later", "release_date": str(today + timedelta(days=150))},
         )
     )
     soon = _ok(
         client.post(
             f"{API}/projects/{project}/releases",
-            json={"name": "Soon", "release_date": "2027-01-01"},
+            json={"name": "Soon", "release_date": str(today + timedelta(days=7))},
         )
     )
     _task(client, project, "In soon", release_id=soon["id"])

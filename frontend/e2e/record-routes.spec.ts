@@ -44,7 +44,7 @@ async function seed(page: Page) {
 }
 
 test('records open inside their project and the old URLs redirect there', async ({ page, request }) => {
-  const tenant = await bootstrapTenant(request, 'RecordRoutes')
+  const tenant = await bootstrapTenant(request, 'RecordRoutes', { layout: 'areas' })
   await loginViaUi(page, tenant.tenantId, tenant.adminEmail, tenant.adminPassword)
   const ids = await seed(page)
   const tabs = page.getByRole('navigation', { name: 'Project sections' })
