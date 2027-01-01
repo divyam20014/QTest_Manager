@@ -495,6 +495,8 @@ for (const theme of ['light', 'dark'] as const) {
       // Phone More menu open.
       await page.setViewportSize({ width: 375, height: 812 })
       await page.goto(`/projects/${pid}`)
+      // The tabs can be used before the page itself has loaded; axe needs its heading.
+      await expect(page.getByRole('heading', { level: 1, name: 'Apex Motor Claims' })).toBeVisible()
       await page.getByTestId('project-tabs-more').click()
       await expect(page.getByRole('menu', { name: 'More project sections' })).toBeVisible()
       expect(formatFindings(`project more menu ${theme}`, await axeFindings(page))).toEqual([])

@@ -89,7 +89,8 @@ test('the Aggregate view is the Report builder Chart mode', async ({ page }) => 
   const mode = page.getByRole('group', { name: 'Report type' })
   await mode.getByRole('button', { name: 'Table' }).click()
   await expect(page).toHaveURL(/\/reporting\/builder$/)
-  await expect(page.getByRole('button', { name: 'Run' })).toBeVisible()
+  // Exact: the search box ("runs…") and the "Run summary" card also contain the word.
+  await expect(page.getByRole('button', { name: 'Run', exact: true })).toBeVisible()
   const findings = await axeFindings(page)
   expect(findings, formatFindings('builder table', findings).join('\n')).toEqual([])
   await mode.getByRole('button', { name: 'Chart' }).click()

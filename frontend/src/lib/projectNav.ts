@@ -128,9 +128,17 @@ export function resolveProjectTabs(
     })
 }
 
-/** The tabs as the single-sidebar layout names them: Plan holds only releases, milestones and workload there. */
+/** A tab's name and description. In the single-sidebar layout Plan holds only releases, milestones
+ * and workload, and is called Releases. */
+export function tabText(key: string, single: boolean): { label: string; description: string } {
+  if (single && key === 'planning') return { label: 'Releases', description: 'Releases, milestones and workload.' }
+  const def = tabDef(key)
+  return { label: def?.label ?? '', description: def?.description ?? '' }
+}
+
+/** The tabs as the single-sidebar layout names them. */
 export function singleTabs(tabs: ResolvedTab[]): ResolvedTab[] {
-  return tabs.map((t) => (t.key === 'planning' ? { ...t, label: 'Releases' } : t))
+  return tabs.map((t) => ({ ...t, label: tabText(t.key, true).label }))
 }
 
 /**

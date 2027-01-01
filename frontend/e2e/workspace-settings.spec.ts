@@ -239,7 +239,7 @@ test('reset restores everything for everyone', async ({ browser }) => {
   await admin.page.getByRole('button', { name: 'Reset to defaults' }).click()
   await admin.page.getByRole('dialog').getByRole('button', { name: 'Reset to defaults' }).click()
   await expect(admin.page.getByText('Workspace reset to the defaults')).toBeVisible()
-  await expect(admin.page.getByRole('checkbox', { name: 'Show Plan', exact: true })).toBeChecked()
+  await expect(admin.page.getByRole('checkbox', { name: 'Show Releases', exact: true })).toBeChecked()
   await expect(admin.page.getByRole('button', { name: 'Reset to defaults' })).toBeDisabled()
 
   const { ctx, page } = await newPage(browser)

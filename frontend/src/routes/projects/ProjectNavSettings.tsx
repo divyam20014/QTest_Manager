@@ -14,6 +14,7 @@ import {
   fullOrder,
   hiddenTabs,
   tabDef,
+  tabText,
 } from '@/lib/projectNav'
 import { useToast } from '@/lib/toast'
 import { effectiveNavConfig, useWorkspaceConfig } from '@/lib/workspaceConfig'
@@ -34,6 +35,7 @@ export function ProjectNavSettings({ project }: { project: Project }) {
   const { ask, dialog: confirmDialog } = useConfirm()
   // A project with no configuration of its own shows the workspace default (ADR-125).
   const { config: workspace } = useWorkspaceConfig()
+  const single = workspace.sidebar_layout === 'single'
   const effective = effectiveNavConfig(project.nav_config, workspace)
   // Keyed on the content, so a background refetch of an unchanged project keeps unsaved edits.
   const configKey = JSON.stringify(effective)
@@ -93,7 +95,7 @@ export function ProjectNavSettings({ project }: { project: Project }) {
     next.splice(from, 1)
     next.splice(to, 0, key)
     setOrder(next)
-    setAnnouncement(`${tabDef(key)?.label} moved to position ${to + 1} of ${next.length}`)
+    setAnnouncement(`${tabText(key, single).label} moved to position ${to + 1} of ${next.length}`)
     setFocusId(`nav-move-${key}-${delta < 0 ? 'up' : 'down'}`)
   }
 
@@ -104,7 +106,7 @@ export function ProjectNavSettings({ project }: { project: Project }) {
       else next.add(key)
       return next
     })
-    setAnnouncement(`${tabDef(key)?.label} tab ${shown ? 'shown' : 'hidden'}`)
+    setAnnouncement(`${tabText(key, single).label} tab ${shown ? 'shown' : 'hidden'}`)
   }
 
   return (
@@ -120,22 +122,23 @@ export function ProjectNavSettings({ project }: { project: Project }) {
       <CardContent className="flex flex-col gap-3">
         <ol aria-label="Project tab order" className="flex flex-col divide-y divide-[var(--border)] rounded-[var(--radius-card)] border border-[var(--border)]">
           {order.map((key, index) => {
-            const def = tabDef(key)!
+            const { hideable } = tabDef(key)!
+            const { label, description } = tabText(key, single)
             const isHidden = hidden.has(key)
             return (
               <li key={key} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2" data-testid={`nav-row-${key}`}>
                 <div className="min-w-0 flex-1 basis-48">
                   <p className={cn('text-sm font-medium', isHidden && 'text-[var(--muted-foreground)] line-through')}>
-                    {def.label}
+                    {label}
                   </p>
-                  <p className="text-xs text-[var(--muted-foreground)]">{def.description}</p>
+                  <p className="text-xs text-[var(--muted-foreground)]">{description}</p>
                 </div>
-                {def.hideable ? (
+                {hideable ? (
                   <label className="flex min-h-9 items-center gap-2 text-sm max-md:min-h-11">
                     <input
                       type="checkbox"
                       checked={!isHidden}
-                      aria-label={`Show ${def.label} tab`}
+                      aria-label={`Show ${label} tab`}
                       onChange={(e) => toggle(key, e.target.checked)}
                       className="size-4"
                     />
@@ -149,7 +152,7 @@ export function ProjectNavSettings({ project }: { project: Project }) {
                     type="button"
                     id={`nav-move-${key}-up`}
                     className={ARROW_CLASS}
-                    aria-label={`Move ${def.label} up`}
+                    aria-label={`Move ${label} up`}
                     disabled={index === 0}
                     onClick={() => move(key, -1)}
                   >
@@ -159,7 +162,7 @@ export function ProjectNavSettings({ project }: { project: Project }) {
                     type="button"
                     id={`nav-move-${key}-down`}
                     className={ARROW_CLASS}
-                    aria-label={`Move ${def.label} down`}
+                    aria-label={`Move ${label} down`}
                     disabled={index === order.length - 1}
                     onClick={() => move(key, 1)}
                   >
