@@ -12,7 +12,7 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useConfirm } from '@/components/ui/useConfirm'
 import { NAV_ENTRY_META, fullNavOrder, hiddenNavIds } from '@/lib/navRegistry'
-import { DEFAULT_TAB_ORDER, PROJECT_TABS, fullOrder, hiddenTabs } from '@/lib/projectNav'
+import { DEFAULT_TAB_ORDER, PROJECT_TABS, fullOrder, hiddenTabs, tabText } from '@/lib/projectNav'
 import { useToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { VIEW_MODE_LABEL, type ViewMode } from '@/lib/viewMode'
@@ -168,9 +168,8 @@ function OrderList({
 const NAV_ROWS: Record<string, Row> = Object.fromEntries(
   NAV_ENTRY_META.map((m) => [m.id, { key: m.id, label: m.label, description: NAV_DESCRIPTIONS[m.id] ?? '', hideable: !m.core }]),
 )
-const TAB_ROWS: Record<string, Row> = Object.fromEntries(
-  PROJECT_TABS.map((t) => [t.key, { key: t.key, label: t.label, description: t.description, hideable: t.hideable }]),
-)
+const tabRows = (single: boolean): Record<string, Row> =>
+  Object.fromEntries(PROJECT_TABS.map((t) => [t.key, { key: t.key, ...tabText(t.key, single), hideable: t.hideable }]))
 
 /**
  * Admin > Workspace (ADR-125): the tenant's defaults for the sidebar entries, the project tabs and
@@ -207,6 +206,9 @@ export function WorkspaceSettings() {
     setFocusId(null)
   }, [focusId, draft])
 
+  // Named as the chosen layout names them, also before it is saved.
+  const projectTabRows = tabRows(draft.layout === 'single')
+
   const dirty = JSON.stringify(toConfig(draft)) !== savedKey
   const atDefaults = savedKey === JSON.stringify(toConfig(draftFrom(normalizeWorkspaceConfig(null)))) && !dirty
 
@@ -238,7 +240,7 @@ export function WorkspaceSettings() {
     next.splice(from, 1)
     next.splice(to, 0, key)
     setDraft({ ...draft, ...(kind === 'nav' ? { navOrder: next } : { tabOrder: next }) })
-    const rows = kind === 'nav' ? NAV_ROWS : TAB_ROWS
+    const rows = kind === 'nav' ? NAV_ROWS : projectTabRows
     setAnnouncement(`${rows[key]?.label} moved to position ${to + 1} of ${next.length}`)
     setFocusId(`${kind}-move-${key}-${delta < 0 ? 'up' : 'down'}`)
   }
@@ -248,7 +250,7 @@ export function WorkspaceSettings() {
     if (shown) set.delete(key)
     else set.add(key)
     setDraft({ ...draft, ...(kind === 'nav' ? { navHidden: set } : { tabHidden: set }) })
-    const rows = kind === 'nav' ? NAV_ROWS : TAB_ROWS
+    const rows = kind === 'nav' ? NAV_ROWS : projectTabRows
     setAnnouncement(`${rows[key]?.label} ${shown ? 'shown' : 'hidden'}`)
   }
 
@@ -376,7 +378,7 @@ export function WorkspaceSettings() {
           <OrderList
             id="tab"
             label="Project tab order"
-            rows={TAB_ROWS}
+            rows={projectTabRows}
             order={draft.tabOrder}
             hidden={draft.tabHidden}
             onMove={(k, d) => move('tab', k, d)}

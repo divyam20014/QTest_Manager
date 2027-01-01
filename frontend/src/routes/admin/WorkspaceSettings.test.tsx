@@ -82,7 +82,7 @@ describe('WorkspaceSettings', () => {
     for (const label of ['Test Cases', 'Test Runs', 'Defects', 'Reports']) {
       expect(inList('Sidebar entry order').getByRole('checkbox', { name: `Show ${label}` })).toBeChecked()
     }
-    for (const label of ['Work items', 'Plan', 'Team']) {
+    for (const label of ['Work items', 'Releases', 'Team']) {
       expect(screen.getByRole('checkbox', { name: `Show ${label}` })).toBeChecked()
     }
     // The list view cannot be switched off: it has no control at all.
@@ -101,7 +101,7 @@ describe('WorkspaceSettings', () => {
     expect(sidebar().getByRole('button', { name: 'Move Defects up' })).toHaveFocus()
     expect(screen.getByRole('status')).toHaveTextContent('Defects moved to position 7 of 10')
     await user.click(sidebar().getByRole('checkbox', { name: 'Show Reports' }))
-    await user.click(screen.getByRole('checkbox', { name: 'Show Plan' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Show Releases' }))
     await user.click(screen.getByRole('checkbox', { name: 'Calendar view for Test runs' }))
     await user.click(screen.getByRole('checkbox', { name: 'Board view for Defects' }))
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
@@ -173,6 +173,15 @@ describe('WorkspaceSettings sidebar layout (2.6)', () => {
     expect(within(group).getByRole('radio', { name: /By area/ })).not.toBeChecked()
     expect(within(group).getByRole('radio', { name: /By lifecycle/ })).not.toBeChecked()
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled()
+  })
+
+  it('names the Plan tab as the chosen layout does', async () => {
+    const user = userEvent.setup()
+    setup()
+    expect(await screen.findByRole('checkbox', { name: 'Show Releases' })).toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: /By area/ }))
+    expect(screen.getByRole('checkbox', { name: 'Show Plan' })).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: 'Show Releases' })).toBeNull()
   })
 
   it('saves the lifecycle layout', async () => {

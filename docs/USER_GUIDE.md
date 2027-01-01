@@ -504,7 +504,8 @@ as a page, and an old link or bookmark to it opens the project's Overview.
 
 **Choosing the tabs.** In **Project settings > Project navigation**, a manager can
 move tabs up or down with the arrow buttons (they work from the keyboard, and the
-change is announced) and untick **Show** for Work items, Plan or Team. Overview,
+change is announced) and untick **Show** for Work items, Releases (**Plan** in the
+layouts with project tabs) or Team. Overview,
 Test Cases, Test Runs, Defects and Reports are always shown (they can be moved).
 **Save tabs** stores it for everyone on that project; **Reset to defaults** puts
 the standard order back. A hidden tab is only left out of the tab row: its page
@@ -1454,7 +1455,7 @@ data. People who may not open an area never see it, whatever you choose here.
   Reports) and use the up and down buttons to put them in order. The group
   headings follow the layout above, so an entry moves only within its own group. Dashboard, Projects, My Work and Admin are always shown. Each person
   keeps their own favourites and recent items.
-- **Project tabs**: the default tabs of a project (Tasks, Plan and Team can
+- **Project tabs**: the default tabs of a project (Work items, Releases and Team can
   be hidden; Overview, Test Cases, Test Runs, Defects and Reports are always
   there), and their order. A project that was given its own tabs in Project
   settings keeps them; every other project follows this default.

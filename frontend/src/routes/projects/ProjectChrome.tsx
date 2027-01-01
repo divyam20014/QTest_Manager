@@ -8,7 +8,7 @@ import { useAuth } from '@/lib/auth'
 import { isIdSegment } from '@/lib/breadcrumbs'
 import { cn } from '@/lib/utils'
 import { useWorkspaceConfig, effectiveNavConfig } from '@/lib/workspaceConfig'
-import { activeTabKey, canEditProject, headerDensity, hiddenTabs, projectSettingsPath, resolveProjectTabs, singleTabs, tabAllowed, tabDef } from '@/lib/projectNav'
+import { activeTabKey, canEditProject, headerDensity, hiddenTabs, projectSettingsPath, resolveProjectTabs, singleTabs, tabAllowed, tabText } from '@/lib/projectNav'
 
 import { ProjectHeader } from './ProjectHeader'
 import { ProjectNav } from './ProjectNav'
@@ -96,7 +96,7 @@ export function ProjectChrome({ projectId, children }: { projectId: string | nul
           data-testid="hidden-tab-notice"
           className="rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--muted)] px-3 py-2 text-sm"
         >
-          The {single ? singleTabs([{ key: tabKey, label: tabDef(tabKey)?.label ?? '', to: '' }])[0].label : tabDef(tabKey)?.label} {single ? 'page' : 'tab'} is hidden from this project&apos;s navigation. You can still open it from
+          The {tabText(tabKey, single).label} {single ? 'page' : 'tab'} is hidden from this project&apos;s navigation. You can still open it from
           this link.
           {canEdit && (
             <>
