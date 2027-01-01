@@ -57,7 +57,7 @@ describe('phone tab bar and the workspace defaults', () => {
     expect(screen.queryByRole('link', { name: 'Test Runs' })).toBeNull()
     expect(screen.getByRole('link', { name: 'Dashboard' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Projects' })).toBeInTheDocument()
-    // Four columns are left (three tabs and More), so three gaps.
-    expect(screen.getByTestId('tab-indicator').getAttribute('style')).toContain('0.75rem')
+    // Four columns are left (three tabs and More): a quarter each, less the edges and three gaps.
+    expect(screen.getByTestId('tab-indicator').getAttribute('style')).toContain('calc(25% - 0.4375rem)')
   })
 })

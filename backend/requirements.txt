@@ -3,18 +3,18 @@
 # adapted. Starlette is pinned here so a fix cannot be held back by a FastAPI range again (S2).
 fastapi==0.136.3
 starlette==1.11.2
-uvicorn[standard]==0.34.0
+uvicorn[standard]==0.58.0
 sqlalchemy==2.0.36
 alembic==1.14.0
 pydantic==2.14.4
 pydantic-settings==2.16.4
 psycopg[binary]==3.2.3
-argon2-cffi==23.1.0
+argon2-cffi==25.1.0
 python-multipart==0.0.31
 email-validator==2.2.0
 slowapi==0.1.10
 cryptography==50.0.2
-httpx==0.28.1
+httpx==0.29.0
 sentry-sdk==2.19.2
 prometheus-client==0.21.1
 boto3==1.35.74
