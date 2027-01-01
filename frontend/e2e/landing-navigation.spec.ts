@@ -26,6 +26,28 @@ async function openHome(page: Page) {
   await expect(page.locator("footer")).toBeAttached();
 }
 
+/** Scrolls until the heading sits `top` px from the top of the window. Sections off screen use
+ * an estimated height (content-visibility), so a position measured from afar is wrong once the
+ * sections on the way are drawn: measure again after each jump until it holds. */
+async function scrollHeadingTo(page: Page, id: string, top: number) {
+  await expect
+    .poll(() =>
+      page.evaluate(
+        async ({ id, top }) => {
+          const off = () =>
+            document.getElementById(id)!.getBoundingClientRect().top - top;
+          window.scrollBy({ top: off(), behavior: "instant" });
+          await new Promise((done) =>
+            requestAnimationFrame(() => requestAnimationFrame(done)),
+          );
+          return Math.abs(off());
+        },
+        { id, top },
+      ),
+    )
+    .toBeLessThan(2);
+}
+
 test.describe("desktop 1280", () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -227,19 +249,10 @@ test("rail keeps the right dot mid-section and when scrolling up; Quality Intell
   await page.setViewportSize({ width: 1280, height: 800 });
   await openHome(page);
   const current = page.locator('nav.lp-rail a[aria-current="location"]');
-  await page.evaluate(() => {
-    const top =
-      document.getElementById("lp-features-title")!.getBoundingClientRect()
-        .top + window.scrollY;
-    window.scrollTo(0, top + 500); // deep inside the long Capabilities section
-  });
+  // Deep inside the long Capabilities section.
+  await scrollHeadingTo(page, "lp-features-title", -500);
   await expect(current).toHaveText("Capabilities");
-  await page.evaluate(() => {
-    const top =
-      document.getElementById("lp-problem-title")!.getBoundingClientRect().top +
-      window.scrollY;
-    window.scrollTo(0, top - 60); // back up
-  });
+  await scrollHeadingTo(page, "lp-problem-title", 60); // back up
   await expect(current).toHaveText("The challenge");
   await page
     .locator("nav.lp-rail")
