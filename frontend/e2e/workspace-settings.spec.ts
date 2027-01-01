@@ -97,6 +97,8 @@ test('admin changes the defaults on the Workspace page', async ({ browser }) => 
   const order = page.getByRole('list', { name: 'Sidebar entry order' })
   for (let i = 0; i < 3; i++) await order.getByRole('button', { name: 'Move Defects up' }).click()
   await order.getByRole('checkbox', { name: 'Show Reports', exact: true }).uncheck()
+  // By area, because the tests below read the project tab strip (the single sidebar has none, ADR-241).
+  await page.getByRole('radio', { name: /By area/ }).check()
   await page.getByRole('checkbox', { name: 'Show Plan', exact: true }).uncheck()
   await page.getByRole('checkbox', { name: 'Show Team', exact: true }).uncheck()
   await page.getByRole('checkbox', { name: 'Board view for Defects' }).uncheck()
@@ -244,8 +246,10 @@ test('reset restores everything for everyone', async ({ browser }) => {
   await signIn(page, 'manager')
   await expect(sidebar(page).getByRole('link', { name: 'Reports', exact: true })).toBeVisible()
   await page.goto(`/projects/${t.projectId}`)
-  await expect(tabs(page).getByRole('link', { name: 'Plan' })).toBeVisible()
-  await expect(tabs(page).getByRole('link', { name: 'Team' })).toBeVisible()
+  // The default layout has no tab strip: Plan is Releases in the sidebar (ADR-241).
+  await expect(sidebar(page).getByTestId('nav-project-planning')).toHaveText(/Releases/)
+  await expect(sidebar(page).getByTestId('nav-project-team')).toBeVisible()
+  await expect(tabs(page)).toHaveCount(0)
   await page.goto('/defects')
   await expect(viewSwitch(page).getByRole('button', { name: 'Board' })).toBeVisible()
   await ctx.close()

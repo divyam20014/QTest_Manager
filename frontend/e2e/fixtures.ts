@@ -299,6 +299,8 @@ let counter = 0
 export async function bootstrapTenant(
   request: APIRequestContext,
   namePrefix: string,
+  /** The single sidebar is the default (ADR-241). Specs about the project tab strip ask for 'areas'. */
+  opts: { layout?: 'areas' | 'lifecycle' } = {},
 ): Promise<SeededTenant> {
   counter += 1
   const unique = `${Date.now()}-${counter}`
@@ -329,7 +331,21 @@ export async function bootstrapTenant(
     )
   }
   const body = await response.json()
-  return { tenantId: body.data.tenant.id, adminEmail, adminPassword }
+  const seeded = { tenantId: body.data.tenant.id, adminEmail, adminPassword }
+  if (opts.layout) await setSidebarLayout(seeded, opts.layout)
+  return seeded
+}
+
+/** Chooses the workspace's sidebar layout as its admin, in a session of its own so the caller's cookies stay as they are. */
+export async function setSidebarLayout(tenant: SeededTenant, layout: 'areas' | 'lifecycle' | 'single'): Promise<void> {
+  const api = await pwRequest.newContext()
+  const login = await api.post(`${API_BASE_URL}/auth/login`, {
+    data: { tenant_id: tenant.tenantId, email: tenant.adminEmail, password: tenant.adminPassword },
+  })
+  await api.post(`${API_BASE_URL}/auth/mfa/verify`, { data: { code: (await login.json()).data.debug_code } })
+  const saved = await api.put(`${API_BASE_URL}/settings/workspace`, { data: { sidebar_layout: layout } })
+  if (!saved.ok()) throw new Error(`Setting the sidebar layout failed (${saved.status()}): ${await saved.text()}`)
+  await api.dispose()
 }
 
 /** ADR-067: tenant-less login -- email first (resolved server-side via

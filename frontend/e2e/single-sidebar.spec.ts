@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 import { axeFindings, formatFindings } from './a11y'
-import { API_BASE_URL, loginViaUi } from './fixtures'
+import { loginViaUi } from './fixtures'
 import { seedRoleTenant, type RoleTenant } from './roleTenant'
 
 // ADR-237: the "Single sidebar" layout. One menu follows the chosen project and replaces the project tabs.
@@ -22,12 +22,7 @@ async function shot(page: Page, name: string) {
 test.beforeAll(async ({ playwright }) => {
   const request = await playwright.request.newContext()
   t = await seedRoleTenant(request, 'OneBar', { withData: true })
-  const login = await request.post(`${API_BASE_URL}/auth/login`, {
-    data: { tenant_id: t.tenantId, email: t.adminEmail, password: t.adminPassword },
-  })
-  await request.post(`${API_BASE_URL}/auth/mfa/verify`, { data: { code: (await login.json()).data.debug_code } })
-  const saved = await request.put(`${API_BASE_URL}/settings/workspace`, { data: { sidebar_layout: 'single' } })
-  expect(saved.ok()).toBeTruthy()
+  // Nothing is set: this is the default layout (ADR-241).
   await request.dispose()
 })
 

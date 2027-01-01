@@ -27,7 +27,7 @@ test('Admin creates a project and it appears in the project list', async ({ page
   })
 
   await page.click('a:has-text("Apex Motor Claims Modernization")')
-  await page.click('nav[aria-label="Project sections"] >> text=Team')
+  await page.click('[data-testid="nav-project-team"]')
   await expect(page.getByText('Team Members')).toBeVisible({ timeout: 10000 })
 })
 

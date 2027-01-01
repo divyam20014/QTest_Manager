@@ -25,10 +25,10 @@ test('Module grouping, request-changes, global search, and theme toggle', async 
   await page.fill('#region', 'North America')
   await page.click('button:has-text("Create Project")')
   await page.click('a:has-text("Tier3 Feature Project")')
-  await page.click('nav[aria-label="Project sections"] >> text=Team')
+  await page.click('[data-testid="nav-project-team"]')
   await page.waitForSelector('text=Team Members')
 
-  await page.click('nav[aria-label="Project sections"] >> text=Test Cases')
+  await page.click('[data-testid="nav-test-cases"]')
 
   // Modules: create one via the "Manage Modules" dialog.
   await page.getByRole('button', { name: 'More actions' }).click()

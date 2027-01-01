@@ -17,6 +17,7 @@ import { useToast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { VIEW_MODE_LABEL, type ViewMode } from '@/lib/viewMode'
 import {
+  DEFAULT_WORKSPACE_CONFIG,
   LIST_VIEW_LABELS,
   LIST_VIEW_MODES,
   WORKSPACE_QUERY_KEY,
@@ -292,9 +293,9 @@ export function WorkspaceSettings() {
                 ask({
                   title: 'Reset the workspace to the defaults?',
                   description:
-                    'Every hidden sidebar entry and project tab is shown again, the original order returns and every list offers all its views. Projects with their own tab setup keep it.',
+                    'The sidebar goes back to Single sidebar, every hidden sidebar entry and project tab is shown again, the original order returns and every list offers all its views. Projects with their own tab setup keep it.',
                   confirmLabel: 'Reset to defaults',
-                  run: () => saveMutation.mutateAsync({ sidebar: { order: [], hidden: [] }, project_tabs: { order: [], hidden: [] }, view_modes: {}, sidebar_layout: 'areas' }),
+                  run: () => saveMutation.mutateAsync(DEFAULT_WORKSPACE_CONFIG),
                 })
               }
             >
@@ -319,9 +320,9 @@ export function WorkspaceSettings() {
           <div role="radiogroup" aria-label="Sidebar layout" className="flex flex-col gap-3">
             {(
               [
+                ['single', 'Single sidebar (default)', 'One menu that follows the chosen project and replaces the row of project tabs (phones keep it). Suites move into Test Cases, test plans into Test Runs, and Plan becomes Releases. Old links still work.'],
                 ['areas', 'By area', 'Project Management, Test Management, Defect Management, Reports & Analytics.'],
                 ['lifecycle', 'By lifecycle', 'Plan, Design, Run, Fix, Report. With a project chosen, its Plan and Work items pages join Plan.'],
-                ['single', 'Single sidebar', 'One menu that follows the chosen project and replaces the row of project tabs (phones keep it). Suites move into Test Cases, test plans into Test Runs, and Plan becomes Releases. Old links still work.'],
               ] as const
             ).map(([value, label, hint]) => (
               <label key={value} className="flex cursor-pointer items-start gap-3 text-sm">

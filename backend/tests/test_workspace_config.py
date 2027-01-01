@@ -20,7 +20,7 @@ DEFAULTS = {
     "sidebar": {"order": [], "hidden": []},
     "project_tabs": {"order": [], "hidden": []},
     "view_modes": {},
-    "sidebar_layout": "areas",
+    "sidebar_layout": "single",
 }
 
 
@@ -175,14 +175,22 @@ def test_the_sidebar_layout_takes_only_the_known_layouts(client: TestClient, ws:
     for bad in ("tree", "", None, 3):
         got = _put(client, {"sidebar_layout": bad})
         assert got.status_code == 422, (bad, got.status_code)
-    assert client.get(URL).json()["data"]["sidebar_layout"] == "areas"
-
-
-def test_the_single_sidebar_layout_is_stored(client: TestClient, ws: dict) -> None:
-    got = _put(client, {"sidebar_layout": "single"})
-    assert got.status_code == 200, got.text
     assert client.get(URL).json()["data"]["sidebar_layout"] == "single"
-    _put(client, {"sidebar_layout": "areas"})
+
+
+def test_choosing_by_area_is_stored_and_survives_the_default(
+    client: TestClient, ws: dict, owner_engine
+) -> None:
+    """ADR-241: "areas" used to be the default and stored nothing. It is a choice now."""
+    got = _put(client, {"sidebar_layout": "areas"})
+    assert got.status_code == 200, got.text
+    assert client.get(URL).json()["data"]["sidebar_layout"] == "areas"
+    with owner_engine.begin() as conn:
+        raw = conn.execute(
+            text("SELECT workspace_config FROM tenants WHERE id = :t"), {"t": ws["tenant_id"]}
+        ).scalar_one()
+    assert raw["sidebar_layout"] == "areas"
+    _put(client, {})
 
 
 def test_choosing_the_lifecycle_layout_alone_is_stored_and_audited(
@@ -205,7 +213,7 @@ def test_choosing_the_lifecycle_layout_alone_is_stored_and_audited(
     assert raw["sidebar_layout"] == "lifecycle"
     assert audited == 1
     # Going back to the default stores nothing again.
-    _put(client, {"sidebar_layout": "areas"})
+    _put(client, {"sidebar_layout": "single"})
     with owner_engine.begin() as conn:
         raw = conn.execute(
             text("SELECT workspace_config FROM tenants WHERE id = :t"), {"t": ws["tenant_id"]}

@@ -72,7 +72,7 @@ async function newProject(request: Page['request'], name: string): Promise<strin
 
 test.beforeAll(async ({ playwright }) => {
   const request = await playwright.request.newContext()
-  t = await seedRoleTenant(request, 'ProjWs', { withData: true })
+  t = await seedRoleTenant(request, 'ProjWs', { withData: true, layout: 'areas' })
   const login = await request.post(`${API_BASE_URL}/auth/login`, {
     data: { tenant_id: t.tenantId, email: t.adminEmail, password: t.adminPassword },
   })

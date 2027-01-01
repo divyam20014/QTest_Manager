@@ -31,7 +31,7 @@ async function seed(page: Page) {
 }
 
 test('there is no Requirements tab, and its old URL lands on Tasks', async ({ page, request }) => {
-  const tenant = await bootstrapTenant(request, 'ReqInTasksTab')
+  const tenant = await bootstrapTenant(request, 'ReqInTasksTab', { layout: 'areas' })
   await loginViaUi(page, tenant.tenantId, tenant.adminEmail, tenant.adminPassword)
   const { projectId } = await seed(page)
 
@@ -45,7 +45,7 @@ test('there is no Requirements tab, and its old URL lands on Tasks', async ({ pa
 })
 
 test('a requirement is created on its task and opens from there', async ({ page, request }) => {
-  const tenant = await bootstrapTenant(request, 'ReqInTasksCreate')
+  const tenant = await bootstrapTenant(request, 'ReqInTasksCreate', { layout: 'areas' })
   await loginViaUi(page, tenant.tenantId, tenant.adminEmail, tenant.adminPassword)
   const { projectId, task } = await seed(page)
 

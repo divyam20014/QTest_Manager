@@ -48,7 +48,7 @@ async function signIn(page: Page, who: 'admin' | 'manager' | 'tester') {
 
 test.beforeAll(async ({ playwright }) => {
   const request = await playwright.request.newContext()
-  const seeded = await seedRoleTenant(request, 'NavWs', { withData: true })
+  const seeded = await seedRoleTenant(request, 'NavWs', { withData: true, layout: 'areas' })
   const login = await request.post(`${API_BASE_URL}/auth/login`, {
     data: { tenant_id: seeded.tenantId, email: seeded.adminEmail, password: seeded.adminPassword },
   })

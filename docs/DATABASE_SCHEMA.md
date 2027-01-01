@@ -14,7 +14,7 @@ PostgreSQL. All PKs are `UUID DEFAULT gen_random_uuid()` (pgcrypto/`uuid-ossp`).
 | default_timezone | TEXT NOT NULL DEFAULT 'UTC' | ADR-013 |
 | primary_domain | TEXT NULL CHECK IN ('Motor','Health','Travel','Life','Property','Other') | BRD gap Phase 4, ADR-073 (migration `c9d0e1f2a3b4`). Optional primary insurance domain chosen at signup / in Settings; only pre-selects a new project's Domain, never restricts it. NULL = not set |
 | brand_rename_allowed | BOOLEAN NOT NULL DEFAULT false | ADR-219 (migration `c9e3a5b7d1f4`). Set by a platform admin only; when false the tenant admin cannot set `brand_display_name`. |
-| workspace_config | JSONB NULL | ADR-125 (migration `a6c8e0b2d4f7`): the tenant's workspace defaults `{sidebar: {order, hidden}, project_tabs: {order, hidden}, view_modes: {list_key: [modes]}, sidebar_layout: 'areas'|'lifecycle'|'single'}` (`sidebar_layout` added in Wave 2.6, no migration: stored inside the same JSON, absent means `areas`) (sidebar entries, default project tabs, list views). NULL = built-in defaults; validated by the API (`schemas/workspace.py`). Covered by the existing tenants RLS |
+| workspace_config | JSONB NULL | ADR-125 (migration `a6c8e0b2d4f7`): the tenant's workspace defaults `{sidebar: {order, hidden}, project_tabs: {order, hidden}, view_modes: {list_key: [modes]}, sidebar_layout: 'areas'|'lifecycle'|'single'}` (`sidebar_layout` added in Wave 2.6, no migration: stored inside the same JSON, absent means the default, `single` since ADR-241) (sidebar entries, default project tabs, list views). NULL = built-in defaults; validated by the API (`schemas/workspace.py`). Covered by the existing tenants RLS |
 | created_at | TIMESTAMPTZ NOT NULL DEFAULT now() | |
 
 ### `platform_admins`

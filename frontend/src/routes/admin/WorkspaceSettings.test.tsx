@@ -20,7 +20,7 @@ const DEFAULTS: WorkspaceConfig = {
   sidebar: { order: [], hidden: [] },
   project_tabs: { order: [], hidden: [] },
   view_modes: {},
-  sidebar_layout: 'areas',
+  sidebar_layout: 'single',
 }
 
 function setup() {
@@ -166,10 +166,11 @@ describe('WorkspaceSettings', () => {
 })
 
 describe('WorkspaceSettings sidebar layout (2.6)', () => {
-  it('offers By area (selected) and By lifecycle, with nothing to save at first', async () => {
+  it('offers the three layouts with Single sidebar selected, and nothing to save at first', async () => {
     setup()
     const group = await screen.findByRole('radiogroup', { name: 'Sidebar layout' })
-    expect(within(group).getByRole('radio', { name: /By area/ })).toBeChecked()
+    expect(within(group).getByRole('radio', { name: /Single sidebar/ })).toBeChecked()
+    expect(within(group).getByRole('radio', { name: /By area/ })).not.toBeChecked()
     expect(within(group).getByRole('radio', { name: /By lifecycle/ })).not.toBeChecked()
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled()
   })
@@ -184,17 +185,17 @@ describe('WorkspaceSettings sidebar layout (2.6)', () => {
     )
   })
 
-  it('saves the single sidebar', async () => {
+  it('saves By area', async () => {
     const user = userEvent.setup()
     setup()
-    await user.click(await screen.findByRole('radio', { name: /Single sidebar/ }))
+    await user.click(await screen.findByRole('radio', { name: /By area/ }))
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
     await waitFor(() =>
-      expect(putWorkspaceConfig).toHaveBeenCalledWith(expect.objectContaining({ sidebar_layout: 'single' })),
+      expect(putWorkspaceConfig).toHaveBeenCalledWith(expect.objectContaining({ sidebar_layout: 'areas' })),
     )
   })
 
-  it('shows a stored lifecycle layout as selected and lets Reset bring back By area', async () => {
+  it('shows a stored lifecycle layout as selected and lets Reset bring back the single sidebar', async () => {
     getWorkspaceConfig.mockResolvedValue({ ...DEFAULTS, sidebar_layout: 'lifecycle' })
     const user = userEvent.setup()
     setup()
@@ -202,7 +203,7 @@ describe('WorkspaceSettings sidebar layout (2.6)', () => {
     await user.click(screen.getByRole('button', { name: 'Reset to defaults' }))
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Reset to defaults' }))
     await waitFor(() =>
-      expect(putWorkspaceConfig).toHaveBeenCalledWith(expect.objectContaining({ sidebar_layout: 'areas' })),
+      expect(putWorkspaceConfig).toHaveBeenCalledWith(expect.objectContaining({ sidebar_layout: 'single' })),
     )
   })
 })

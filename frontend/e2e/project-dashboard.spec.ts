@@ -48,7 +48,7 @@ test('project dashboard: default tab, scoped numbers, tabs, details, breadcrumb,
   request,
 }) => {
   test.setTimeout(240_000)
-  const t = await seedRoleTenant(request, 'ProjDash', { withData: true })
+  const t = await seedRoleTenant(request, 'ProjDash', { withData: true, layout: 'areas' })
   await loginViaUi(page, t.tenantId, t.adminEmail, t.adminPassword)
   const me = await (await page.request.get(`${API_BASE_URL}/auth/me`)).json()
   const adminId = (me.data?.user_id ?? me.data?.id) as string

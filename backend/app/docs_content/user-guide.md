@@ -37,12 +37,22 @@ and do. It is set by your Admin and is not something you change yourself.
 ### Finding your way around
 
 Everything starts from the **sidebar** on the left (a bottom bar with a **More**
-menu on a phone). It is grouped under six headings: **Overview** (Dashboard, My
-Work), **Project Management** (Projects), **Test Management** (Test Cases,
-Repository, Test Runs), **Defect Management** (Defects), **Reports & Analytics**
-(Reports) and **Administration** (Admin). **User Guide** and **Profile** sit at the
-bottom. A heading with nothing you can open under it is not shown, and neither are
-entries your role cannot open. The queue of cases waiting to be executed is the
+menu on a phone). It has three parts:
+
+- **Dashboard** and **My Work**.
+- **The project you chose at the top**: its Overview, Work items, Test Cases, Test
+  Runs, Defects, Reports, Releases and Team. With **All projects** chosen, this part
+  has the lists that cover every project: Test Cases, Test Runs, Defects and Reports.
+- **Your organization**: Projects, Test Library, AI and Admin.
+
+**User Guide** and **Profile** sit at the bottom. Entries your role cannot open are
+not shown. This is the **Single sidebar** layout, the default. Your Admin can choose
+another one (see "Layout" under Admin), where the sidebar is grouped under headings
+such as **Test Management** and each project has a row of tabs instead. Where this
+guide says a project's **tab**, look for the same name in the sidebar; **Plan** is
+called **Releases** there.
+
+ The queue of cases waiting to be executed is the
 **Active executions** view of **Test Runs** (opened from **Test Runs** or **My
 Work**; Test Runs stays highlighted while you are in it), and the compliance
 report is the **Compliance** tab of **Reports**. Search (Ctrl/Cmd+K) finds both.
@@ -56,8 +66,9 @@ A quick map of where things live:
 - **One project's numbers, plans, people and settings?** Projects, then the
   project. Its header has a **project switcher** (search by name; your recent
   projects come first and you stay on the same tab where the other project has
-  it), and its tabs hold the Overview dashboard, Work items (with the requirements),
-  Test Cases, Test Runs, Defects, Reports, Plan and Team. Activity and
+  it), and the sidebar lists its pages: the Overview dashboard, Work items (with the
+  requirements, backlog and sprints), Test Cases (with suites), Test Runs (with test
+  plans), Defects, Reports (with traceability), Releases and Team. Activity and
   project Settings open from the two icons in the header.
 - **The same records as a board or a calendar?** The **List / Board / Calendar**
   switch above Defects, Test Cases and Test Runs (see "Views" below).
@@ -65,9 +76,9 @@ A quick map of where things live:
 - **Anything at all?** Ctrl/Cmd+K, the command palette.
 - **Changing the menus for everyone?** Admin > Layout (admins only).
 
-Select a heading in the sidebar (for example **Test Management**) to collapse or
-expand that part of the menu. The page you are on stays visible, and a collapsed
-heading shows the count of anything waiting inside it. **Reports** and **Admin**
+In the layouts with headings, select a heading (for example **Test Management**) to
+collapse or expand that part of the menu. The page you are on stays visible, and a
+collapsed heading shows the count of anything waiting inside it. **Reports** and **Admin**
 also have an arrow on the right that opens a submenu of their pages. The sidebar
 remembers what you left open.
 
@@ -101,8 +112,8 @@ is in your account menu as well as on **?**. **Metrics** is also a tab of Report
 ### Where records open
 
 A requirement, test case, test run or defect opens **inside its project**: the
-project name and tab strip stay above it, and the tab it belongs to is marked as
-the current one. Links you saved or were sent before (a bookmark, a favourite, a
+project name stays above it, and the page it belongs to is marked as the current one
+in the sidebar (or in the project's tabs). Links you saved or were sent before (a bookmark, a favourite, a
 notification) still work; they take you to the same record in its project. The
 lists that span every project (Defects, Test Runs, Test Cases in the sidebar) are
 unchanged.
@@ -454,7 +465,8 @@ Creating and configuring projects is a Manager task.
 
 #### The project workspace
 
-Every page of a project shares one header and one row of tabs. The header shows
+Every page of a project shares one header. Its pages are in the sidebar, or in a row
+of tabs under the header on a phone and in the other sidebar layouts. The header shows
 the project name, its status and priority, the owner, how many of its test cases
 are approved (a bar and the real counts; "0 test cases" when there are
 none), a star to add the project to your Favourites, and (if you can edit the
@@ -463,7 +475,13 @@ is the **project switcher**: type to search, recent projects come first, and
 choosing one keeps you on the same tab when the other project has it, otherwise
 it opens that project's Overview.
 
-The tabs are **Overview**, **Work items** (tasks, sub-tasks and the requirements in
+In the **Single sidebar** layout (the default) the pages are **Overview**, **Work
+items** (with the requirements, backlog and sprints), **Test Cases** (with a **Suites**
+tab), **Test Runs** (with a **Test plans** tab), **Defects**, **Reports** (with
+**Traceability**), **Releases** (releases, builds, milestones and workload) and
+**Team**. An old link to a section of Plan opens its new home.
+
+In the other layouts the tabs are **Overview**, **Work items** (tasks, sub-tasks and the requirements in
 them), **Test Cases**, **Test Runs**, **Defects**, **Reports**, **Plan** and
 **Team** (members and project roles). **Plan** (it was called Planning) holds
 everything that plans the work as sub-tabs: **Suites & plans**, **Sprints**,
@@ -1415,21 +1433,22 @@ and one **Save changes** button. Hiding only removes something from a menu: the
 page still opens from a direct link, and nobody gains or loses access to any
 data. People who may not open an area never see it, whatever you choose here.
 
-- **Sidebar layout**: how the sidebar groups the same pages. **By area** (the
-  default) uses Project Management, Test Management, Defect Management and
-  Reports & Analytics. **By lifecycle** uses Plan, Design, Run, Fix and Report:
+- **Sidebar layout**: how the sidebar shows the same pages. **Single sidebar** (the
+  default) is one menu that follows the project chosen at the top: its Overview,
+  Work items, Test Cases, Test Runs, Defects, Reports, Releases and Team, with the
+  organisation's pages below. It replaces the row of project tabs, which phones
+  keep. In this layout test suites are a tab of Test Cases, test plans a tab of
+  Test Runs, traceability a tab of Reports, and Plan is called Releases. Old links
+  still work, and you can switch at any time.
+  **By area** groups the pages as Project Management, Test Management, Defect
+  Management and Reports & Analytics, and projects have a row of tabs. It was the
+  default before. **By lifecycle** uses Plan, Design, Run, Fix and Report:
   Projects under Plan, Test Cases and Test Library under Design, Test Runs under
   Run, Defects under Fix, Reports under Report. When a project is chosen in the
   sidebar's project switcher, that project's **Plan** and **Work items** pages also
   appear under Plan. The phone menu and command palette use the same grouping.
   Nothing is added or removed and the choice applies to everyone in the
   organization.
-  **Single sidebar** replaces the row of project tabs with one menu that follows
-  the project chosen at the top: its Overview, Work items, Test Cases, Test Runs,
-  Defects, Reports, Releases and Team, with the organisation's pages below. In
-  this layout test suites are a tab of Test Cases, test plans a tab of Test Runs,
-  traceability a tab of Reports, and Plan is called Releases. Phones keep the
-  project tabs. Old links still work, and you can switch back at any time.
 - **Sidebar**: the entries of the left sidebar, the phone menu and the command
   palette. Untick **Show** to hide an entry (Test Cases, Test Runs, Defects,
   Reports) and use the up and down buttons to put them in order. The group
@@ -1488,13 +1507,12 @@ they fill in a run that has none and never replace what a run already records.
 
 ### Test suites and test plans in a project
 
-On **Plan > Suites & plans**, choose **New Suite** to save a selection of test cases, or
-**New Plan** to group test runs. A dialog asks for a name and lets you search and tick
+Under **Test Cases > Suites**, choose **New Suite** to save a selection of test cases.
+Under **Test Runs > Test plans**, choose **New Plan** to group test runs. A dialog asks for a name and lets you search and tick
 what belongs in it; what you ticked stays ticked while you search for more. In the
-**Single sidebar** layout, suites are under **Test Cases** and plans under **Test
-Runs**, with the button at the top right.
+other sidebar layouts both are on **Plan > Suites & plans**.
 
-Edit a plan under **Plan** to give it an **Owner**, **start and end dates**, a
+Edit a plan to give it an **Owner**, **start and end dates**, a
 **status** (Draft, Active, Complete) and **exit criteria**: a note of what must be
 true to call the plan complete. Nothing checks the criteria automatically.
 

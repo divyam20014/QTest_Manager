@@ -150,7 +150,7 @@ test('Manager: creates a project, authors and edits a test case, runs it, record
 
   // ---- edit the defect (priority is changed on the full edit form).
   await page.goto(`/defects/${mine.id}`)
-  await page.waitForSelector('text=Traceability')
+  await page.waitForSelector('main >> text=Traceability')
   await page.getByRole('link', { name: 'Edit', exact: true }).click()
   await nativeSelect(page, 'Priority').selectOption('Critical')
   await page.getByRole('button', { name: 'Save changes' }).click()
