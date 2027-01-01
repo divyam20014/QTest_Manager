@@ -1,3 +1,5 @@
+from datetime import UTC, datetime, timedelta
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -228,9 +230,7 @@ def test_tester_sees_own_past_action_after_losing_project_access(
     assert remove_response.status_code == 200, remove_response.text
 
     tester_stream = tester_client.get("/api/v1/dashboard/activity-stream").json()["data"]
-    own_action = next(
-        (e for e in tester_stream if e["entity_id"] == case_b["id"]), None
-    )
+    own_action = next((e for e in tester_stream if e["entity_id"] == case_b["id"]), None)
     assert own_action is not None, "tester should still see their own past action"
     assert own_action["action"] == "comment.created"
 
@@ -534,9 +534,14 @@ def test_compliance_detail_trend_computed_with_a_period(
     client: TestClient, platform_admin: dict
 ) -> None:
     _full_scenario(client, platform_admin)
+    # Relative to today: the scenario's records are created now, so a fixed year would expire.
+    now = datetime.now(UTC)
     report = client.get(
         "/api/v1/reports/compliance-detail",
-        params={"period_from": "2026-01-01T00:00:00Z", "period_to": "2026-12-31T23:59:59Z"},
+        params={
+            "period_from": (now - timedelta(days=30)).isoformat(),
+            "period_to": (now + timedelta(days=1)).isoformat(),
+        },
     ).json()["data"]
     assert report["trend"] is not None
     assert report["trend"]["test_cases_created_current"] == 1
@@ -548,15 +553,20 @@ def test_compliance_csv_includes_period_and_detail_tables(
     client: TestClient, platform_admin: dict
 ) -> None:
     _full_scenario(client, platform_admin)
+    now = datetime.now(UTC)
+    period_from = now - timedelta(days=30)
 
     response = client.get(
         "/api/v1/reports/compliance-export",
-        params={"period_from": "2026-01-01T00:00:00Z", "period_to": "2026-12-31T23:59:59Z"},
+        params={
+            "period_from": period_from.isoformat(),
+            "period_to": (now + timedelta(days=1)).isoformat(),
+        },
     )
     assert response.status_code == 200
     text = response.text
     assert "Reporting Period" in text
-    assert "2026-01-01" in text
+    assert str(period_from.date()) in text
     assert "Apex Motor Claims -- Test Cases" in text
     assert "Verify Total Loss Settlement" in text
     assert "Apex Motor Claims -- Defects" in text
