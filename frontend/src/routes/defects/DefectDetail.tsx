@@ -25,6 +25,7 @@ import { levelDot } from '@/lib/statusTones'
 import { isStaleWrite } from '@/lib/staleWrite'
 import { planTransition, quickActions, retestsAwaitingResult, statusMoveNeedsInput, transitionMenu } from '@/lib/defectWorkflow'
 import { changesOf } from '@/lib/historyChanges'
+import { storeDefect } from '@/lib/storeDefect'
 import { useToast } from '@/lib/toast'
 import { useCanListUsers } from '@/lib/useCanListUsers'
 import { DefectFixCard } from './DefectFixCard'
@@ -112,6 +113,8 @@ export function DefectDetail() {
     mutationFn: (v: { status: DefectStatus; resolution: Resolution | null; version?: number }) =>
       updateDefectStatus(defectId!, { status: v.status, resolution: v.resolution ?? undefined, expected_version: v.version }),
     onSuccess: (updated) => {
+      // First, so a second change made before the refetch lands carries the new version.
+      storeDefect(queryClient, updated)
       refresh()
       showToast('success', `${updated.display_id ?? 'Defect'} is now ${updated.status_label ?? updated.status}`)
     },
@@ -298,7 +301,8 @@ export function DefectDetail() {
                 label="Change status"
                 items={menu.map((o) => ({
                   label: o.shortReason ? `${o.status} (${o.shortReason})` : o.status,
-                  disabled: !!o.disabledReason,
+                  // These moves start from the status shown, so they wait while one is being saved.
+                  disabled: !!o.disabledReason || moveMutation.isPending,
                   onSelect: () => {
                     const plan = planTransition(defect.status, o.status)
                     // Retest has its own flow (it creates the Retest run), so it keeps the dialog.
