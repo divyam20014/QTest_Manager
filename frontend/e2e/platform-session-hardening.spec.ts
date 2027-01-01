@@ -1,4 +1,4 @@
-import { expect, request as pwRequest, test, type Page } from '@playwright/test'
+import { expect, request as pwRequest, test, type Locator, type Page } from '@playwright/test'
 
 import {
   API_BASE_URL,
@@ -72,6 +72,11 @@ async function noHorizontalOverflow(page: Page) {
   expect(overflow).toBeLessThanOrEqual(0)
 }
 
+/** At least 44px tall. Polled: a dialog scales up as it opens, so an early measurement is a little small. */
+async function expectTouchSize(control: Locator) {
+  await expect.poll(async () => (await control.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44)
+}
+
 test('a sensitive action asks for an authenticator code, then retries itself', async ({
   page,
   request,
@@ -96,12 +101,8 @@ test('a sensitive action asks for an authenticator code, then retries itself', a
     if (shots) await page.screenshot({ path: `${shots}/step-up-1280.png` })
     await page.setViewportSize({ width: 390, height: 844 })
     await noHorizontalOverflow(page)
-    expect(
-      (await stepUp.getByLabel('Authentication code').boundingBox())?.height ?? 0,
-    ).toBeGreaterThanOrEqual(44)
-    expect(
-      (await stepUp.getByRole('button', { name: 'Confirm' }).boundingBox())?.height ?? 0,
-    ).toBeGreaterThanOrEqual(44)
+    await expectTouchSize(stepUp.getByLabel('Authentication code'))
+    await expectTouchSize(stepUp.getByRole('button', { name: 'Confirm' }))
     if (shots) await page.screenshot({ path: `${shots}/step-up-390.png` })
     await page.setViewportSize({ width: 1280, height: 800 })
 
@@ -158,7 +159,7 @@ test('My sessions lists own sessions and signs another one out', async ({ page, 
     await page.setViewportSize({ width: 390, height: 844 })
     await noHorizontalOverflow(page)
     for (const button of await dialog.getByRole('button', { name: /^Sign out/ }).all()) {
-      expect((await button.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44)
+      await expectTouchSize(button)
     }
     if (shots) await page.screenshot({ path: `${shots}/my-sessions-390.png` })
     await page.setViewportSize({ width: 1280, height: 800 })

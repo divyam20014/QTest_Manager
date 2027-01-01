@@ -124,7 +124,8 @@ test('defects: filtered variant offers Clear filters', async ({ page }) => {
 test('error state with Retry, then success; skeleton is aria-busy while loading', async ({ page }) => {
   await admin(page)
   const casesApi = (u: URL) => u.pathname.startsWith('/api') && u.pathname.endsWith(`/projects/${projectId}/test-cases`)
-  const runsApi = (u: URL) => u.pathname.startsWith('/api') && u.pathname.endsWith(`/projects/${projectId}/test-runs`)
+  // One address for every run list; the project is a query parameter (ADR-078).
+  const runsApi = (u: URL) => u.pathname.startsWith('/api') && u.pathname.endsWith('/v1/test-runs')
   let fail = true
   await page.route(casesApi, async (route) => {
     if (fail) return route.abort()
@@ -138,12 +139,18 @@ test('error state with Retry, then success; skeleton is aria-busy while loading'
   await expect(page.getByText('No test cases yet')).toBeVisible()
 
   await page.unroute(casesApi)
+  // The answer is held back until the skeleton has been seen, however slowly the page opens.
+  let answer = () => {}
+  const seen = new Promise<void>((resolve) => {
+    answer = resolve
+  })
   await page.route(runsApi, async (route) => {
-    await new Promise((r) => setTimeout(r, 1500))
+    await seen
     await route.continue()
   })
   await page.goto(`/projects/${projectId}/test-runs`)
-  await expect(page.locator('table[aria-busy="true"]')).toBeVisible()
+  await expect(page.locator('table[aria-busy="true"]')).toBeVisible({ timeout: 20_000 })
+  answer()
   await expect(page.getByText('No test runs yet')).toBeVisible()
 })
 
